@@ -73,6 +73,8 @@ Noritsu — a single real **negative → Flextight-output pair** would let us
 calibrate the whole thing end-to-end and finally pin down the "Flextight look"
 computably.
 
+---
+
 ## Day 2 — the engine's math (the overnight pass)
 
 With the formats mapped, the next overnight target was the engine itself:
@@ -130,3 +132,39 @@ and the neg-gamma shape are reconstructed from class composition + defaults,
 not line-for-line assembly — confidence high, not absolute. And the visual
 truth still needs the one thing no amount of static RE can fake: a real
 **Flextight neg→output pair** to calibrate against.
+
+---
+
+## Day 3 — decompiling the gradation path (x86, headless Ghidra)
+Follow-up to Day 2's structural findings. The engine `FlexColor.dll` (x86,
+ImageBase `0x70000000`, stripped) was decompiled via Ghidra `analyzeHeadless`
+with `-noanalysis` + targeted post-scripts on known VAs.
+Confirmed from disassembly:
+- **Per-channel 16-bit LUT apply is real** — `0x702f4270`:
+  `dst[i]   = LUT_R[px_i]`, `dst[i+1] = LUT_G[...]`, `dst[i+2] = LUT_B[...]`,
+  stepping by 3 over the R/G/B interleave. The tables are indexed by the
+  16-bit pixel value (65536-entry, 16-bit out), not 256-float as previously
+  assumed — the exact tone/contrast stage is a big per-channel LUT.
+- **`>>2` domain normalization** — the gradation path shifts 16-bit samples
+  right by 2 (`0x702d3cf0`), confirming the "0..255 -> 0..1023" internal space.
+- **min-span 16 expansion recovered exactly** — `0x703cf560`: for adjacent
+  points with `gap < 16`, both endpoints are pushed apart by
+  `(16 + 1 - gap) / 2` around the midpoint, then clamped to the curve bounds.
+  Implemented verbatim as `render.normalize_segment`.
+- **Gradation process entry** `0x702d3cf0` and the class vtable map at
+  `0x7071a7b4` recovered (accessors + iterator + buffer-init); the adjacent
+  out-size/downsample helpers `0x702ed190`/`0x702ecfb0` are a box-average
+  path (3-channel ushort sum + divide), not the curve interpolator.
+Still open, honestly:
+- The **exact (X,Y,DY) -> LUT interpolation** lives in the SSE2-optimized
+  `CGradientInterpolate` class, reached through dense indirect/vtable calls
+  and partly through image-scaling helpers, and its RTTI strings appear
+  multiple times (debug + typeinfo), making the type-descriptor -> vftable
+  walk ambiguous. Recovering it line-for-line needs either deeper static
+  tracing or — decisively — a real `neg -> Flextight output` pair to fit
+  against.
+- The **neg-gamma signature** (`CGammaNegCurve`) likewise benefits from a real
+  sample; the composition `ContrastBrightness( GammaNeg( Gradation(x) ) )`
+  from Day 2 is well-supported by `0x702d3cf0`'s structure.
+
+---

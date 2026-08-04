@@ -18,30 +18,53 @@ from .profiles import gradations, image_setting, load_profile
 from .lut import load_lut
 
 
+def normalize_segment(x0, y0, x1, y1, min_span=16, xlo=0, xhi=255, ylo=0, yhi=255):
+    """Recovered from FlexColor.dll @0x703cf560 (gradation point normalisation).
+
+    If x1-x0 (or y1-y0) is below `min_span`, both endpoints are expanded apart
+    by ((gap)+2*min_span+1)/2 around the midpoint, then each is clamped to the
+    segment bounds. This is how the engine guarantees control points are never
+    closer than 16 units together before interpolating.
+    """
+    gap = x1 - x0
+    if gap < min_span:
+        d = (min_span + 1 - gap) // 2
+        x0 = x0 - d
+        x1 = x1 + d
+    gap = y1 - y0
+    if gap < min_span:
+        d = (min_span + 1 - gap) // 2
+        y0 = y0 - d
+        y1 = y1 + d
+    x0 = min(max(x0, xlo), xhi)
+    y0 = min(max(y0, ylo), yhi)
+    x1 = min(max(x1, xlo), xhi)
+    y1 = min(max(y1, ylo), yhi)
+    return x0, y0, x1, y1
+
+
 def build_lut(points, size=256, min_span=16):
     """X,Y,DY points (0..255) -> float LUT.
 
-    Scalar linear interpolation, slope-clamped by DY, min point span enforced
-    like the engine (0x703cf560). Returns float32 array len=size.
+    Segment gaps are first expanded to the engine's minimum 16-unit span
+    (0x703cf560), then linearly interpolated (curves.py interp). Returns
+    float32 array len=size.
     """
     if not points or len(points) < 2:
         return np.linspace(0, 1, size, dtype=np.float32)
-    xs = [p[0] for p in points]
-    ys = [p[1] for p in points]
-    dys = [p[2] for p in points]
-    # enforce min span (engine keeps adjacent points >= 16 apart in 0..255)
-    out_x = [xs[0]]
-    out_y = [ys[0]]
-    out_dy = [dys[0]]
-    for i in range(1, len(xs)):
-        if xs[i] - out_x[-1] < min_span:
-            continue
-        out_x.append(xs[i]); out_y.append(ys[i]); out_dy.append(dys[i])
-    # ensure monotone-ish clamp via DY (slope <= DY behavior) — light clamp
-    x = np.linspace(0, 1, size)
-    xi = np.array(out_x) / 255.0
-    yi = np.array(out_y) / 255.0
-    lut = np.interp(x * 255.0, np.array(out_x, float), np.array(out_y, float))
+    # enforce exact min-span on successive segments
+    pts = [list(p) for p in points]
+    for i in range(len(pts) - 1):
+        x0, y0 = pts[i][0], pts[i][1]
+        x1, y1 = pts[i + 1][0], pts[i + 1][1]
+        nx0, ny0, nx1, ny1 = normalize_segment(
+            x0, y0, x1, y1, min_span=min_span, xlo=0, xhi=255, ylo=0, yhi=255)
+        pts[i][0], pts[i][1] = int(nx0), int(ny0)
+        pts[i + 1][0], pts[i + 1][1] = int(nx1), int(ny1)
+    xs = [p[0] for p in pts]
+    ys = [p[1] for p in pts]
+    x = np.linspace(0, 255, size)
+    lut = np.interp(x, np.array(xs, float), np.array(ys, float))
     lut = np.clip(lut, 0, 255) / 255.0
     return lut.astype(np.float32)
 
