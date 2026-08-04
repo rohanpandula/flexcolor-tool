@@ -82,8 +82,11 @@ point the tools at your own FlexColor install.
 
 - ✅ Format recovery: per-film plists + LUTTable profiles fully parsed.
 - ✅ Curve application: piecewise tone curves reconstructable per film.
-- 🔲 Full 3fr decode and exact engine-equivalent render (needs the engine math
-  reverse-engineered — the matrices/LUTs give a strong starting point).
+- ✅ `.3fr`/`.fff` LogLuv decode: LogLuv32 (Thunder RLE) and LogLuv24
+  (uvcode index) -> XYZ -> linear sRGB, with a normalized negative converter
+  for external inversion tools.
+- 🔲 Full engine-equivalent render (needs the exact curve/grad math; the
+  matrices/LUTs + LogLuv decode give a strong starting point).
 - The profiles differ meaningfully by film (e.g. Portra 160 NC carries a real
   4-point S-curve; Tri-X, Superia and Gold default to linear) — confirming
   these encode real per-film character, not generic presets.

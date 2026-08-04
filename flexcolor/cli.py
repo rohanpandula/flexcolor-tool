@@ -32,6 +32,26 @@ def main(argv=None):
     p_render.add_argument("-o", "--out", required=True)
     p_render.add_argument("--lut", help="optional LUTTable*.xml for sensor chain")
 
+    p_dec = sub.add_parser("decode",
+        help="decode a 3F/FFF/3FR LogLuv raw to a normalized linear/gamma negative")
+    p_dec.add_argument("image", help=".3fr / .fff raw file")
+    p_dec.add_argument("-o", "--out", required=True,
+                       help="output .tif (linear) or .png")
+    p_dec.add_argument("--bits", type=int, default=16, choices=[8, 16])
+    p_dec.add_argument("--gamma", type=float, default=1.0,
+                       help="encode gamma (1.0=linear; 2.2=sRGB-ish)")
+    p_dec.add_argument("--png", action="store_true", help="force 8-bit PNG out")
+    p_dec.add_argument("--black", nargs=3, type=float, metavar=("R", "G", "B"),
+                       help="per-channel black point in linear float")
+    p_dec.add_argument("--white", nargs=3, type=float, metavar=("R", "G", "B"),
+                       help="per-channel white point in linear float")
+    p_dec.add_argument("--black-pct", type=float, default=0.2,
+                       help="auto black percentile per channel")
+    p_dec.add_argument("--white-pct", type=float, default=99.8,
+                       help="auto white percentile per channel")
+    p_dec.add_argument("--info", action="store_true",
+                       help="decode + print stats but do not write")
+
     args = ap.parse_args(argv)
 
     if args.cmd == "profiles":
@@ -94,6 +114,35 @@ def main(argv=None):
         out = render.apply_profile(arr, args.profile, lut_path=args.lut)
         Image.fromarray((np.clip(out, 0, 1) * 255).astype(np.uint8)).save(args.out)
         print(f"wrote {args.out}")
+
+    elif args.cmd == "decode":
+        from . import threef
+        import numpy as np
+        black = args.black and tuple(args.black)
+        white = args.white and tuple(args.white)
+        if args.info:
+            r = threef.load_3f(args.image)
+            lin = r["linear_rgb"]
+            lo = black or np.percentile(lin.reshape(-1, 3), args.black_pct, axis=0)
+            hi = white or np.percentile(lin.reshape(-1, 3), args.white_pct, axis=0)
+            print("size:", r["width"], "x", r["height"])
+            print("photometric:", r["photometric"],
+                  "compression:", r["compression"])
+            print("linear dtype:", lin.dtype, "min/max:",
+                  round(float(lin.min()), 3), round(float(lin.max()), 3))
+            print("auto black:", [round(x, 4) for x in lo])
+            print("auto white:", [round(x, 4) for x in hi])
+            return 0
+        stats = threef.convert(
+            args.image, args.out, gamma=args.gamma,
+            black=black, white=white,
+            black_pct=args.black_pct, white_pct=args.white_pct,
+            bits=args.bits, png=(args.png or args.bits == 8))
+        print(f"decoded {args.image} -> {args.out} "
+              f"({stats['size'][0]}x{stats['size'][1]})")
+        print("black:", [round(x, 4) for x in stats["black"]],
+              "white:", [round(x, 4) for x in stats["white"]],
+              "gamma:", stats["enc_gamma"])
     return 0
 
 

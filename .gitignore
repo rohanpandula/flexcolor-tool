@@ -2,3 +2,4 @@ __pycache__/
 *.pyc
 .DS_Store
 *.tif
+test_out_threef/

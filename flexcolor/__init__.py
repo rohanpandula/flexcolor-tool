@@ -8,6 +8,7 @@ from . import profiles
 from . import lut
 from . import curves
 from . import render
+from . import threef
 
-__all__ = ["profiles", "lut", "curves", "render"]
+__all__ = ["profiles", "lut", "curves", "render", "threef"]
 __version__ = "0.1.0"
