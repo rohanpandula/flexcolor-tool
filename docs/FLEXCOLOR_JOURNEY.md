@@ -155,6 +155,15 @@ Confirmed from disassembly:
   `0x7071a7b4` recovered (accessors + iterator + buffer-init); the adjacent
   out-size/downsample helpers `0x702ed190`/`0x702ecfb0` are a box-average
   path (3-channel ushort sum + divide), not the curve interpolator.
+- **The neg-gamma LUT builder recovered** — `CGammaNegCurve` method @`0x70266310`
+  builds a 256-entry 8-bit LUT with an x87 `_CIpow` loop (`0x7061c4a2`):
+  `lut[i] = round( gamma ** ((i/scale)**2 - 1) * 255 )`, where the exponent
+  `gamma` is validated to `[0.099, 10.1]` (fallback `0.2` = 1/Gamma) and
+  `scale` is `255.0` (or `275.5` in the alternative branch). So the curve is
+  **power-law via the CRT `pow`**, not a spline. Implemented as
+  `render.gamma_neg_table`. (The exact base/exponent orientation was pinned
+  from the `DE E1 FSUBRP` byte sequence and the MSVC `_CIpow` ST(0)^ST(1)
+  ABI.)
 Still open, honestly:
 - The **exact (X,Y,DY) -> LUT interpolation** lives in the SSE2-optimized
   `CGradientInterpolate` class, reached through dense indirect/vtable calls
