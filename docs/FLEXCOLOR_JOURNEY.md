@@ -72,3 +72,61 @@ faithful renderer + calibration against real machine outputs. And — as with
 Noritsu — a single real **negative → Flextight-output pair** would let us
 calibrate the whole thing end-to-end and finally pin down the "Flextight look"
 computably.
+
+## Day 2 — the engine's math (the overnight pass)
+
+With the formats mapped, the next overnight target was the engine itself:
+recover *how* those profiles and LUTs are consumed, not just what they mean.
+`FlexColor.dll` is a 10.5 MB, 32-bit, **stripped** C++/MFC app (CxImage-based) —
+only 5 named exports survive (`RunFlexcolorDLL`, `OLEInitialise…`, `SetVMBaseAddress`,
+`SetCmdLineArg`). Everything else is nameless, so the pass leaned on RTTI and
+direct disassembly (Kuna), with a subagent doing the exhaustive mapping.
+
+What came out — the hard-won bits:
+
+**(1) RTTI class map.** Locating the `.?AV...@@` type descriptors gave the class
+skeleton: `CCurvePoint`, `CCurve`, `CContrastBrightnessCurve`, `CGammaCurve`,
+`CGammaNegCurve`, `CAggregateCurve`, `CContrastCurve`, `CBufferedCurve`,
+`CGradientInterpolate(+Optimized/SSE2)`, `CHistogram`, `CFilmCurve`,
+`CGradation`, `CCaptureFetcher3fr`, `CCameraCalibration`, `CCalibrateLineHandler`,
+`CDeviceColorProfileCache`, plus the whole dialog family.
+
+**(2) Gradation math.** The `Gradations` points are stored 16-bit and the engine
+normalises them (`>>2`, i.e. the 0..255 profile domain becomes a 0..1023
+internal space), enforces a **minimum 16-unit span** between points
+(`0x703cf560`), and builds **256-float per-channel LUTs** (class vtable
+`0x7071a7b4`, ctor `0x702af270`, 0x404-byte objects). The channel apply is a
+per-channel 16-bit `out = table[in]` for R/G/B (`0x702f4270`). CGradientInterpolate
+is the point→LUT interpolator; SSE2/Optimized are the runtime-picked variants.
+
+**(3) Neg-gamma.** `CGammaNegCurve` implements the color-negative inversion:
+`pos = (1 − ((x − EndPoints[0]) / (EndPoints[1] − EndPoints[0]))) ** (1/Gamma)`,
+with `Gamma` = the profile's `<Gamma>` (default 2.0).
+
+**(4) Aggregate composition.** `CAggregateCurve` composes the stages:
+`final(x) = ContrastBrightness( GammaNeg( Gradation(x) ) )` — the exact stage
+order to replicate.
+
+**(5) LUT-table math.** The 18,690-float LUTs are **2 × 105 × 89 grids** (Cb ×
+Cr, counts from `CbE−CbS+1`, `CrE−CrS+1` — e.g. `LUTTable39MPC`: Cb −20..84,
+Cr −32..56). Indexing: `norm = raw/DivFactor(32)`, `idx = crix*105 + cbix`.
+The `mf/mfd/mt` 3×3 matrices apply as matrix × RGB, with `vf/vt` white-point
+scales.
+
+**(6) `.3fr` decode.** The raw format is a TIFF-family container with an
+embedded **libtiff SGILog/LogLuv** codec (`LogLuvDecode32`, `SGILogEncode`),
+Thunder-style RLE (run `b−0x7e`, bitpos cycling 0x18→0x10→0x08), and
+LogLuv32 → XYZ. So a `.3fr` reader is a bounded, well-specified project on its
+own.
+
+That pass became `flexcolor/render.py` — a working pipeline implementing the
+recovered stages (gradation LUT → contrast/brightness → neg-gamma → optional
+LUT table + color matrix), a CLI (`profiles|profile|lut|apply|render`), and
+`test_render.py`, all verified against the real Portra profile. The repo was
+committed and published: `github.com/rohanpandula/flexcolor-tool`.
+
+Remaining, honestly: the *exact* per-point interpolation formula (DY semantics)
+and the neg-gamma shape are reconstructed from class composition + defaults,
+not line-for-line assembly — confidence high, not absolute. And the visual
+truth still needs the one thing no amount of static RE can fake: a real
+**Flextight neg→output pair** to calibrate against.
