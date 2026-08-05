@@ -82,19 +82,21 @@ def gamma_neg_table(gamma=0.2, scale=255.0, size=256, out_max=255.0):
     """256-entry 8-bit gamma LUT, recovered from FlexColor.dll CGammaNegCurve.
 
     Disassembly @0x70266310 (x87 _CIpow loop, see docs/FLEXCOLOR_JOURNEY.md
-    Day 3): for each index i in 0..size-1,
+    Day 3/4): for each index i in 0..size-1,
 
-        lut[i] = round( gamma ** ((i/scale)**2 - 1) * out_max )
+        lut[i] = (byte) trunc_toward_zero( gamma ** ((i/scale)**2 - 1) * out_max )
 
     - `gamma` is the validated exponent (default 0.2 = 1/Gamma); the engine
       rejects values outside [0.099, 10.1] and substitutes 0.2.
     - `scale` is the input normalizer (255.0 or 275.5 in the binary).
-    - `out_max` is 255.0 (8-bit table).
+    - The engine sets FPU RC=round-toward-zero before FISTP and stores only the
+      low byte, so values > 255 wrap mod 256 rather than clamp.
     """
     i = np.arange(size, dtype=np.float64)
     x = (i / scale) ** 2 - 1.0
-    lut = np.power(gamma, x) * out_max
-    return np.clip(np.round(lut), 0, out_max)
+    v = np.power(gamma, x) * out_max
+    lut = (v.astype(np.int64)) & 0xFF   # trunc toward zero + low-byte wrap
+    return lut.astype(np.uint8)
 
 
 def contrast_brightness(lin, contrast=0, brightness=0):

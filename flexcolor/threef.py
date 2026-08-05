@@ -3,7 +3,7 @@
 FlexColor's raw files (`.3fr`, `.fff`, colloquially "3F") are TIFF-family
 containers whose pixels are stored as **LogLuv32** (SGI LogLuv, Greg Ward) —
 a 32-bit packing of log luminance + CIE u',v' chroma, run-length compressed
-per byte-plane (Thunder-style). That is *not* linear RGB, which is why generic
+per byte-plane (plane-split PackBits-style). That is *not* linear RGB, which is why generic
 negative-inversion tools (NLP et al.) that assume linear (or sRGB) RGB fail on
 them, worst on the red channel (per-channel sensor black/gain is the biggest
 on red; the C-41 cyan record is the weakest-separation layer).
@@ -314,7 +314,7 @@ def xyz_to_linear_rgb(xyz):
 
 
 # --------------------------------------------------------------------------- #
-# Thunder-style RLE (byte-plane) decode/encode for LogLuv32 strips
+# plane-split PackBits-style RLE (byte-plane) decode/encode for LogLuv32 strips
 # --------------------------------------------------------------------------- #
 def decode_strip(compressed, npixels):
     """Decode a LogLuv32 strip's RLE into npixels uint32 LogLuv values.
@@ -349,7 +349,7 @@ def decode_strip(compressed, npixels):
 
 
 def encode_strip(pixels):
-    """Encode npixels uint32 LogLuv values back to a Thunder RLE byte stream."""
+    """Encode npixels uint32 LogLuv values back to a PackBits-style plane-split RLE byte stream."""
     pixels = np.asarray(pixels, dtype=np.uint32).ravel()
     n = pixels.size
     out = bytearray()
@@ -455,6 +455,7 @@ def parse_tiff(path):
         "samples": tags.get(T_SAMPLESPERPIXEL),
         "rowsperstrip": int(rps),
         "strips": strips,
+        "order": order,
         "data": data,
     }
 
@@ -537,11 +538,19 @@ def write_tiff(path, width, height, rowsperstrip, strip_bytes, samples=3,
 def load_3f(path):
     """Decode a 3F/FFF/3FR file to XYZ + linear sRGB + metadata.
 
+    Handles the two real-world encodings found in Flextight raws:
+      * SGILOG / SGILOG24 (LogLuv32/24) -> XYZ -> linear sRGB, and
+      * uncompressed RGB (compression 1, 8/16-bit interleaved; a documented
+        .fff variant, e.g. read by the imaconfilm tool).
+
     Returns dict: {xyz, linear_rgb, width, height, logluv_packed,
     rowsperstrip, strips, photometric, compression}.
     """
     t = parse_tiff(path)
     comp = t["compress"]
+    if comp in (None, 0, 1):
+        return _load_uncompressed_rgb(t)
+
     if comp == COMPRESSION_SGILOG24:
         bpp, px_to_xyz = 3, logluv24_to_xyz
         dec = None  # 24-bit pixels are stored uncompressed (3 bytes / pixel)
@@ -550,8 +559,8 @@ def load_3f(path):
         dec = decode_strip
     else:
         raise NotImplementedError(
-            "unsupported compression tag %r (expected SGILOG 34676 or "
-            "SGILOG24 34677)" % (comp,))
+            "unsupported compression tag %r (expected SGILOG 34676, "
+            "SGILOG24 34677, or uncompressed 1)" % (comp,))
 
     w, h = t["width"], t["height"]
     rps = t["rowsperstrip"]
@@ -581,6 +590,43 @@ def load_3f(path):
     return {"xyz": xyz, "linear_rgb": lin, "logluv": packed,
             "width": w, "height": h, "rowsperstrip": rps,
             "photometric": t["photometric"], "compression": comp}
+
+
+def _load_uncompressed_rgb(t):
+    """Decode an uncompressed interleaved RGB TIFF strip (compression 1).
+
+    Used by one documented .fff variant (16-bit big-endian interleaved RGB,
+    single strip). Values are treated as linear RGB (transmittance) in [0,1].
+    """
+    import struct as _s
+    w, h = t["width"], t["height"]
+    samples = t.get("samples", 3)
+    bits = t.get("bits", 16)
+    bits = bits[0] if isinstance(bits, list) else bits
+    if bits not in (8, 16):
+        raise NotImplementedError("uncompressed RGB with %r bits/pixel" % bits)
+    bpp = 3 if samples == 3 else (4 if samples == 4 else 3)
+    npix_total = w * h
+    out = np.empty((npix_total, 3), dtype=np.float64)
+    filled = 0
+    order = t.get("order", True)  # True = little-endian
+    fmt = "<" if order else ">"
+    for (off, cnt) in t["strips"]:
+        chunk = t["data"][off:off + cnt]
+        npx = len(chunk) // (bpp * (bits // 8))
+        if bits == 16:
+            arr = np.frombuffer(chunk, dtype="%su2" % fmt, count=npx * bpp)
+            px = arr.reshape(npx, bpp).astype(np.float64) / 65535.0
+        else:
+            arr = np.frombuffer(chunk, dtype=np.uint8, count=npx * bpp)
+            px = arr.reshape(npx, bpp).astype(np.float64) / 255.0
+        out[filled:filled + npx] = px[:, :3]
+        filled += npx
+    lin = out[:filled].reshape(h, w, 3)
+    return {"xyz": None, "linear_rgb": lin, "logluv": None,
+            "width": w, "height": h, "rowsperstrip": t["rowsperstrip"],
+            "strips": t["strips"],
+            "photometric": t["photometric"], "compression": t["compress"]}
 
 
 # --------------------------------------------------------------------------- #

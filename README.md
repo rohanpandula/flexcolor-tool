@@ -82,9 +82,14 @@ point the tools at your own FlexColor install.
 
 - ✅ Format recovery: per-film plists + LUTTable profiles fully parsed.
 - ✅ Curve application: piecewise tone curves reconstructable per film.
-- ✅ `.3fr`/`.fff` LogLuv decode: LogLuv32 (Thunder RLE) and LogLuv24
-  (uvcode index) -> XYZ -> linear sRGB, with a normalized negative converter
-  for external inversion tools.
+- ✅ `.3fr`/`.fff` decode: LogLuv32 (PackBits-style RLE), LogLuv24 (uvcode
+  index), and uncompressed 16-bit RGB variants -> XYZ -> linear sRGB, with a
+  normalized negative converter for external inversion tools.
+- 🔶 Engine math partially recovered by decompilation: per-channel 16-bit LUT
+  apply, min-span/point normalization, pow-based neg-gamma LUT builder
+  (`CGammaNegCurve`), and `CPointCurve` interpolation (linear per segment for
+  <=2 points; de Boor B-spline basis for >=3 points, medium confidence). Exact
+  rendering still needs the B-spline orientation + a real sample to validate.
 - 🔲 Full engine-equivalent render (needs the exact curve/grad math; the
   matrices/LUTs + LogLuv decode give a strong starting point).
 - The profiles differ meaningfully by film (e.g. Portra 160 NC carries a real

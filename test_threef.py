@@ -112,6 +112,86 @@ def test_tiff24_roundtrip(tmp):
     print("   TIFF24 write->load roundtrip OK:", r["width"], "x", r["height"])
 
 
+def _write_uncompressed_rgb(path, px, little=True, bits=16):
+    """Write a minimal uncompressed interleaved RGB TIFF (compression 1)."""
+    import struct
+    h, w, _ = px.shape
+    order = "<" if little else ">"
+    npx = h * w
+
+    def ent(tag, typ, cnt, vb):
+        return (tag, typ, cnt, vb)
+
+    bps_bytes = struct.pack(order + "%dH" % 3, *([bits] * 3))
+    ents = [
+        ent(256, 4, 1, struct.pack(order + "I", w)),
+        ent(257, 4, 1, struct.pack(order + "I", h)),
+        ent(258, 3, 3, bps_bytes),
+        ent(259, 3, 1, struct.pack(order + "H", 1)),   # uncompressed
+        ent(262, 3, 1, struct.pack(order + "H", 2)),   # RGB
+        ent(273, 4, 1, struct.pack(order + "I", 0)),   # strip offset (patched)
+        ent(277, 3, 1, struct.pack(order + "H", 3)),
+        ent(278, 4, 1, struct.pack(order + "I", h)),
+        ent(279, 4, 1, struct.pack(order + "I", 0)),   # bytecount (patched)
+    ]
+    n = len(ents)
+    ifd_size = 2 + n * 12 + 4
+    extra_off = 8 + ifd_size
+    strip_off = extra_off + len(bps_bytes)
+    data = px.astype(">u2" if not little else "<u2").reshape(-1).tobytes() \
+        if bits == 16 else px.astype(">u1" if not little else "u1").reshape(-1).tobytes()
+    for i, (tag, typ, cnt, vb) in enumerate(ents):
+        if tag == 273:
+            ents[i] = ent(tag, typ, cnt, struct.pack(order + "I", strip_off))
+        if tag == 279:
+            ents[i] = ent(tag, typ, cnt, struct.pack(order + "I", len(data)))
+    out = bytearray()
+    out += (b"II" if little else b"MM") + struct.pack(order + "HI", 42, 8)
+    out += struct.pack(order + "H", n)
+    for tag, typ, cnt, vb in ents:
+        out += struct.pack(order + "HHI", tag, typ, cnt)
+        if cnt * {1: 1, 3: 2, 4: 4}[typ] > 4:
+            out += struct.pack(order + "I", 0)  # placeholder, patched below
+        else:
+            out += vb.ljust(4, b"\x00")
+    out += struct.pack(order + "I", 0)
+    # patch the bits/sample external offset
+    out_len = len(out)
+    bps_off = extra_off
+    # rewrite bits/sample entry value
+    for i, (tag, typ, cnt, vb) in enumerate(ents):
+        if tag == 258:
+            e = out[10 + i * 12: 10 + i * 12 + 12]
+            out[10 + i * 12 + 8: 10 + i * 12 + 12] = struct.pack(order + "I", bps_off)
+    out += bps_bytes
+    out += data
+    Path(path).write_bytes(bytes(out))
+
+
+def test_uncompressed(tmp):
+    import struct
+    rng = np.random.default_rng(9)
+    for little in (True, False):
+        for bits in (16, 8):
+            w, h = 12, 8
+            px = rng.random((h, w, 3))
+            if bits == 16:
+                px = (px * 65535)
+            else:
+                px = (px * 255)
+            path = tmp / ("uncomp_%s_%d.fff" % ("le" if little else "be", bits))
+            _write_uncompressed_rgb(path, px, little=little, bits=bits)
+            r = threef.load_3f(str(path))
+            assert (r["width"], r["height"]) == (w, h)
+            assert r["compression"] in (None, 1)
+            assert np.all(np.isfinite(r["linear_rgb"]))
+            # linear RGB in [0,1] should round-trip the original normalized values
+            err = np.abs(r["linear_rgb"] - (px.astype(np.float64) / (2 ** bits - 1))).max()
+            print("   uncompressed %s %d-bit err=%.4f" %
+                  ("LE" if little else "BE", bits, err))
+            assert err < 0.02
+
+
 def test_convert(tmp):
     w, h = 32, 24
     # linear transmittance negative: rebate(high) -> 1, dense -> ~0; red weakest
@@ -149,6 +229,7 @@ def main():
     print("== rle roundtrip =="); test_rle_roundtrip()
     print("== tiff roundtrip =="); test_tiff_roundtrip(tmp)
     print("== tiff24 roundtrip =="); test_tiff24_roundtrip(tmp)
+    print("== uncompressed RGB =="); test_uncompressed(tmp)
     print("== convert =="); test_convert(tmp)
     print("\nOK: 3F decoder is internally consistent")
 

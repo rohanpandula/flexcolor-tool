@@ -177,3 +177,65 @@ Still open, honestly:
   from Day 2 is well-supported by `0x702d3cf0`'s structure.
 
 ---
+
+## Day 4 — autonomous research pass (multi-agent)
+
+Two parallel research agents (one binary-RE, one web) to settle the open
+interpolation question. Summary of what landed:
+
+**Binary RE (Karpathy-style fresh-context agent):**
+- The earlier `CGradientInterpolate` vftable was *correct after all*; the
+  "spurious" check missed `C7 06` (`mov [esi], vptr`) ctor sites. But the real
+  finding: **CGradientInterpolate is the image-side LUT-apply processor**, not
+  the point->LUT interpolator. The concrete SSE2 subclass is
+  `CGradientInterpolateSSE2` (vftable `0x7071a774`); Optimized is abstract.
+- The **control-point -> LUT interpolation lives in `CPointCurve`** (vftable
+  `0x707198b0`): vf7 `0x70268d60` builds the 256-byte LUT, vf8 `0x70268fc0`
+  the 16384-entry 16-bit LUT. Formula:
+  - **<= 2 points: linear per segment (certain):**
+    `LUT[x] = y0 + (x-x0)*(y1-y0)/(x1-x0)` (integer ramp in the binary).
+  - **>= 3 points: recursive de Boor B-spline basis (medium confidence)** —
+    knot-interval base case (degree-0) + decrementing order + `(x-t)/span`
+    weights; interpolating-vs-approximating not fully closed.
+- Control-point records: 20 bytes at `this+0x24` (X=byte+0, Y=byte+1,
+  **DY=double at +4**). **DY is never read by any LUT builder** — it is a
+  slope/tangent parameter used outside the tone-LUT math (curve editor
+  rendering). Honest open item.
+- `CGradation` vftable is `0x7071d840` (not `0x7071a7b4`, which is
+  CHistogram); its 65536-entry per-channel tables are built by
+  `0x703245e0` (evaluate curve at x=i/65536 via a power/rational `0x70324920`,
+  then piecewise-linear map -> 16-bit). Also: `0x702d3cf0` belongs to
+  `CImageConverterOffscreen`, and `0x703cf560` is likely a **region-bounds
+  min-size clamp** rather than a control-point span (attribution of
+  `render.normalize_segment` now in doubt).
+- **Neg-gamma confirmed with two corrections**: the expression is
+  `(byte) trunc_toward_zero( 255.0 * (1/gamma)^(1-(i/scale)^2) )`
+  (= `gamma^((i/scale)^2-1)`), with FPU RC=round-to-zero and **low-byte wrap**
+  (values > 255 wrap mod 256, not clamp). `render.gamma_neg_table` updated
+  accordingly. Constants read: scale 255.0 (default) / 275.5 (alt), gamma
+  default 0.2, validation [0.099, 10.1].
+
+**Web research:**
+- **3F/FFF format**: Hasselblad manual confirms 3F = extended TIFF (raw 16-bit
+  + settings history + preview + IPTC). No open-source decoder for the SGILog
+  variant exists — ours is the only one. A second real-world variant exists:
+  **uncompressed 16-bit RGB, big-endian, compression 1** (firenzemc/imaconfilm)
+  — `threef.py` now decodes this too (LE/BE, 8/16-bit).
+- **LogLuv32 decode fully confirmed** against libtiff `tif_luv.c` + Greg Ward's
+  page. Only label fix: the RLE is **PackBits-style plane-split**, not
+  ThunderScan (`COMPRESSION_THUNDERSCAN=32809` is a different codec) — relabeled.
+- **Pipeline**: FlexColor manual describes gradation points as *gravity points*
+  that pull the curve (consistent with B-spline approximation, not
+  through-points). Gamma default documented 2.0 (4.0 manual) / 2.2 (4.5
+  addendum) — **discrepancy vs our fallback 0.2 (=1/Gamma)**; reconciling
+  needs a real profile/sample. ColorPerfect documents that setting UI Gamma to
+  1.0 does *not* linearize (a hidden compensation curve survives) and that 3F
+  leaves the plugin gamma-encoded 2.2/1.8 — independently confirming the
+  hidden power curve exists.
+
+Open after this pass: exact B-spline basis orientation (interpolate vs
+approximate) for >= 3 points; DY's real consumer; the gamma-parameter
+reconciliation (0.2 vs 2.0/2.2); and end-to-end validation against a real
+3F/FFF file + its FlexColor positive.
+
+---
