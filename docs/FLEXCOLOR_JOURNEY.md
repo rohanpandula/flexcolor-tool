@@ -309,3 +309,52 @@ sample pair (deliberately deferred), the gamma-parameter reconciliation
 (0.2 vs 2.0/2.2 — the ICC family's 1.797/2.2 mix adds context but doesn't
 settle it), the modified `scsiscan.sys` inside the inner installer, and
 deeper disassembly of the ARM/x86 scanner firmware (each its own project).
+
+---
+
+## Day 5, round 2 — scsiscan.sys settled, gamma closed, mode-page map
+
+**The missing scsiscan.sys — settled: it never shipped.** The inner
+`FlexColor_v4891_Installer.exe` (23.7 MB PE bootstrapper) carries an MSCF
+cabinet at 0x18b600 (22,090,807 bytes) whose 231 files are *byte-identical in
+roster* to the already-extracted set — no `.sys` anywhere, and no "scsiscan"
+string in the whole bootstrapper. The driver catalog (`hasselblad_x86.cat`)
+doesn't cover a scsiscan.sys either. Conclusion: FlexColor 4.8.9.1's web
+installer relies on the Windows in-box scsiscan.sys; the "install the
+scsiscan.sys that comes with the FlexColor installer" error text is stale
+CD-era messaging. Loose end closed as a non-issue.
+
+**Gamma reconciliation — closed (category error).** Decompling the
+CGammaNegCurve builder pair settles it: @0x70266310 (256-entry) and
+@0x702664e0 (16384-entry 16-bit variant — new find) read their knob from a
+**name-keyed parameter store**: `NegVarGamma` (default 0.2, validated
+[0.099, 10.1]) with the exponent formed as 1/NegVarGamma, plus a
+`StretchNegGamma` parameter (default 1.0, validated (1.01, 1.11)) that
+multiplies the scale. Constants from .rdata:
+
+| constant | value |
+| --- | --- |
+| 8-bit scale | 255.0 (alt 275.5 when a this+0x1c→0x518 flag is set) |
+| 16-bit scale | 16383.0 (alt 17700.0) |
+| 16-bit default NegVarGamma | **100.0** (effective base 1/100) |
+
+The film plist's `Gamma = 2.0` is a *different parameter* (display/scanner
+gamma — cf. `NoScannerGamma`, `SetGrayProfileGamma` strings). The manual's
+UI 2.0/2.2 and the neg-curve 0.2 were never in conflict; they are separate
+knobs. `render.gamma_neg_table_16` added.
+
+**SCSI mode-page map (stone C).** `CScannerSCSI`'s ctor reveals the vendor
+config surface — 45 `CModePage*` classes with their page codes assigned in
+the constructor: Mainboard 0x19, Conf 0x2F, ExtConf 0x0F, Drum 0x5B,
+MotorConv 0x17, ScannerStatus 0x0C, Registry 0x06, MotorTable 0x04, plus
+CCD, Calibration, Focus, Timing, Capture/Capture2, DataSelection,
+EEPROM/BackEEPROM, ShortStatus/Status/Status2, LiveVideo, DebugFeatures —
+and the non-scanner families: Leica DMR (Body/Capture/Display/EEPROM/ID)
+and iXpress backs (Card, CardFAT, FAT, Disk, LogicalDisk, Memory/Memory2 —
+the back presents as a disk on the SCSI bus). Base class `CModePage`
+stores the page code and allocates page+8 buffers (MODE SENSE/SELECT
+shaped). The `SCSISCAN_CMD` IOCTL payload structure (SrbFlags, CdbLength,
+SenseLength, TransferLength) is confirmed by the debug dump string. The
+exact per-opcode CDB table (which commands move scan data) remains open —
+the entry points to chase are the CModePage vtable read/write methods and
+`SCSIScanClient::SCSICommandSend` in HasDeviceLink64.dll.

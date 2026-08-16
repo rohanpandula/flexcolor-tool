@@ -106,11 +106,20 @@ point the tools at your own FlexColor install.
   scsiscan.sys -> SCSI/SBP-2 FireWire, whole 1996-2010 fleet; firmware
   blobs identified (x86 real-mode + Cyrix-config SoC, ARM for newest gen,
   XC3020/4040 and Spartan-II-era FPGA images per scanner generation).
+- ✅ **Gamma question closed (Day 5 r2)**: the neg-curve knob is a
+  name-keyed runtime parameter `NegVarGamma` (default 0.2, range
+  [0.099,10.1], exponent = 1/NegVarGamma) with a `StretchNegGamma` scale
+  multiplier (1.01–1.11) and a 16-bit 16384-entry variant (default 100.0,
+  scale 16383/17700) — a *different* knob from the plist `Gamma` 2.0.
+- ✅ `scsiscan.sys` mystery settled: the driver never shipped in this
+  installer (inner cab = the same 231 files; catalog doesn't cover it) —
+  the error text is stale CD-era messaging.
+- ✅ SCSI vendor surface mapped: 45 `CModePage*` classes with page codes
+  (CCD/Calibration/Focus/Timing/motor/drum/EEPROM + Leica DMR + iXpress
+  disk pages) over the SCSISCAN_CMD IOCTL.
 - 🔲 Full engine-equivalent render: the curve/grad math is now exact, but
   end-to-end validation still needs a real 3F/FFF + FlexColor-positive pair
-  (the one stone deliberately left unturned), plus the gamma-parameter
-  reconciliation (0.2 fallback vs manual's 2.0/2.2; ICC family mixes
-  1.797/2.2 TRCs).
+  (the one stone deliberately left unturned).
 - The profiles differ meaningfully by film (e.g. Portra 160 NC carries a real
   4-point S-curve; Tri-X, Superia and Gold default to linear) — confirming
   these encode real per-film character, not generic presets.

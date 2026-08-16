@@ -72,22 +72,37 @@ def neg_gamma(lin, gamma=2.0, endpoints=(0, 255)):
 def gamma_neg_table(gamma=0.2, scale=255.0, size=256, out_max=255.0):
     """256-entry 8-bit gamma LUT, recovered from FlexColor.dll CGammaNegCurve.
 
-    Disassembly @0x70266310 (x87 _CIpow loop, see docs/FLEXCOLOR_JOURNEY.md
-    Day 3/4): for each index i in 0..size-1,
+    Day-5 update — the builder pair @0x70266310 (8-bit) / 0x702664e0
+    (16384-entry 16-bit) reads its knob from a name-keyed parameter store
+    (`NegVarGamma`, default 0.2, validated [0.099, 10.1]) and multiplies the
+    scale by a second parameter (`StretchNegGamma`, default 1.0, validated
+    (1.01, 1.11)). **This is a different knob from the film plist `Gamma`
+    (=2.0)** — the manual's UI gamma and the neg-curve parameter are
+    separate, which closes the "0.2 vs 2.0/2.2" reconciliation question.
+
+    Constants read from .rdata: 8-bit scale 255.0 (alt 275.5 when a
+    this+0x1c->0x518 flag is set); 16-bit variant scale 16383.0 (alt
+    17700.0) with default NegVarGamma **100.0** (effective base 1/100).
 
         lut[i] = (byte) trunc_toward_zero( gamma ** ((i/scale)**2 - 1) * out_max )
 
-    - `gamma` is the validated exponent (default 0.2 = 1/Gamma); the engine
-      rejects values outside [0.099, 10.1] and substitutes 0.2.
-    - `scale` is the input normalizer (255.0 or 275.5 in the binary).
-    - The engine sets FPU RC=round-toward-zero before FISTP and stores only the
-      low byte, so values > 255 wrap mod 256 rather than clamp.
+    The engine sets FPU RC=round-toward-zero before FISTP and stores only the
+    low byte, so values > 255 wrap mod 256 rather than clamp.
     """
     i = np.arange(size, dtype=np.float64)
     x = (i / scale) ** 2 - 1.0
     v = np.power(gamma, x) * out_max
     lut = (v.astype(np.int64)) & 0xFF   # trunc toward zero + low-byte wrap
     return lut.astype(np.uint8)
+
+
+def gamma_neg_table_16(negvar_gamma=100.0, stretch=1.0, size=16384):
+    """16-bit variant @0x702664e0: scale 16383*stretch (alt 17700), default
+    NegVarGamma 100.0, output range 0..65535 with mod-0x10000 wrap."""
+    s = 16383.0 * stretch
+    i = np.arange(size, dtype=np.float64)
+    v = np.power(negvar_gamma, (i / s) ** 2 - 1.0) * 65535.0
+    return (v.astype(np.int64) & 0xFFFF).astype(np.uint16)
 
 
 def contrast_brightness(lin, contrast=0, brightness=0):
