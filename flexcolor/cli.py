@@ -32,6 +32,11 @@ def main(argv=None):
     p_render.add_argument("-o", "--out", required=True)
     p_render.add_argument("--lut", help="optional LUTTable*.xml for sensor chain")
 
+    p_icc = sub.add_parser("icc", help="summary of a shipped ICC profile")
+    p_icc.add_argument("icc")
+    p_icc.add_argument("--trc", metavar="TAG", default=None,
+                       help="dump a TRC table (redTRC/greenTRC/blueTRC/grayTRC)")
+
     p_dec = sub.add_parser("decode",
         help="decode a 3F/FFF/3FR LogLuv raw to a normalized linear/gamma negative")
     p_dec.add_argument("image", help=".3fr / .fff raw file")
@@ -114,6 +119,28 @@ def main(argv=None):
         out = render.apply_profile(arr, args.profile, lut_path=args.lut)
         Image.fromarray((np.clip(out, 0, 1) * 255).astype(np.uint8)).save(args.out)
         print(f"wrote {args.out}")
+
+    elif args.cmd == "icc":
+        from . import icc as iccmod
+        p = iccmod.ICC(args.icc)
+        s = p.summary()
+        print(f"file       : {s['file']}")
+        print(f"version    : ICC v{s['version']}")
+        print(f"class      : {s['class']}   space: {s['space']} -> {s['pcs']}")
+        print(f"description: {s['description']}")
+        print(f"tags       : {sorted(p.tags)}")
+        if p.rgb_to_xyz() is not None:
+            print("colorants  :")
+            for row in p.rgb_to_xyz():
+                print(f"    ({row[0]:.5f}, {row[1]:.5f}, {row[2]:.5f})")
+        if args.trc:
+            t = p.trc_table(args.trc)
+            if t is None:
+                print(f"{args.trc}: identity")
+            else:
+                print(f"{args.trc}: {len(t)} pts  "
+                      f"min={min(t):.5f} max={max(t):.5f}")
+                print("    ", [round(v, 4) for v in t[::max(1, len(t) // 16)]])
 
     elif args.cmd == "decode":
         from . import threef

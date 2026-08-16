@@ -9,6 +9,7 @@ from . import lut
 from . import curves
 from . import render
 from . import threef
+from . import icc
 
-__all__ = ["profiles", "lut", "curves", "render", "threef"]
+__all__ = ["profiles", "lut", "curves", "render", "threef", "icc"]
 __version__ = "0.1.0"

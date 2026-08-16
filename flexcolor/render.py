@@ -8,9 +8,10 @@ Pipeline recovered (see docs/FLEXCOLOR_FORMAT.md and the engine RE):
             idx=crix*CbCount+cbix] -> 3x3 color matrix (mf/mfd/mt)
          -> white-point (vf/vt) -> out
 
-Confidence: high for the LUT/matrix/format pieces (direct disasm); the exact
-gradation interpolation and neg-gamma are reconstructed from point-setter +
-class composition (see subagent report A-E in docs).
+Confidence: high for the LUT/matrix/format pieces (direct disasm); the
+gradation interpolation is now exact (<3 pts linear DDA, >=3 pts global
+Bezier — CPointCurve @0x70268d60, Day-5 pass); neg-gamma is recovered from
+the point-setter + class composition (see subagent report A-E in docs).
 """
 import numpy as np
 
@@ -19,12 +20,14 @@ from .lut import load_lut
 
 
 def normalize_segment(x0, y0, x1, y1, min_span=16, xlo=0, xhi=255, ylo=0, yhi=255):
-    """Recovered from FlexColor.dll @0x703cf560 (gradation point normalisation).
+    """Recovered from FlexColor.dll @0x703cf560 — **region clamp, not curves**.
 
-    If x1-x0 (or y1-y0) is below `min_span`, both endpoints are expanded apart
-    by ((gap)+2*min_span+1)/2 around the midpoint, then each is clamped to the
-    segment bounds. This is how the engine guarantees control points are never
-    closer than 16 units together before interpolating.
+    Day-5 correction: the decompile shows two int pairs at this+8..this+0x14
+    (a rect x0,y0,x1,y1) clamped to a minimum 16-unit span, then intersected
+    with a bounding rect (the four extra params). It is an image
+    region-of-interest / selection min-size clamp — it has nothing to do with
+    gradation control points. Retained for reference only; the gradation path
+    no longer applies it (that was a mis-attribution).
     """
     gap = x1 - x0
     if gap < min_span:
@@ -43,30 +46,18 @@ def normalize_segment(x0, y0, x1, y1, min_span=16, xlo=0, xhi=255, ylo=0, yhi=25
     return x0, y0, x1, y1
 
 
-def build_lut(points, size=256, min_span=16):
-    """X,Y,DY points (0..255) -> float LUT.
+def build_lut(points, size=256):
+    """X,Y,DY points (0..255) -> float LUT, the engine's CPointCurve::vf7.
 
-    Segment gaps are first expanded to the engine's minimum 16-unit span
-    (0x703cf560), then linearly interpolated (curves.py interp). Returns
-    float32 array len=size.
+    < 3 points: linear per segment. >= 3 points: global Bezier (control
+    points pull, endpoints interpolate) sampled at t=k/255 with linear
+    fill — see curves.bezier_lut. The earlier min-span preprocessing was a
+    mis-attribution of the region clamp 0x703cf560 and has been removed.
     """
-    if not points or len(points) < 2:
-        return np.linspace(0, 1, size, dtype=np.float32)
-    # enforce exact min-span on successive segments
-    pts = [list(p) for p in points]
-    for i in range(len(pts) - 1):
-        x0, y0 = pts[i][0], pts[i][1]
-        x1, y1 = pts[i + 1][0], pts[i + 1][1]
-        nx0, ny0, nx1, ny1 = normalize_segment(
-            x0, y0, x1, y1, min_span=min_span, xlo=0, xhi=255, ylo=0, yhi=255)
-        pts[i][0], pts[i][1] = int(nx0), int(ny0)
-        pts[i + 1][0], pts[i + 1][1] = int(nx1), int(ny1)
-    xs = [p[0] for p in pts]
-    ys = [p[1] for p in pts]
-    x = np.linspace(0, 255, size)
-    lut = np.interp(x, np.array(xs, float), np.array(ys, float))
-    lut = np.clip(lut, 0, 255) / 255.0
-    return lut.astype(np.float32)
+    from .curves import engine_lut
+    lut = engine_lut([(p[0], p[1], p.get("DY", 1) if isinstance(p, dict) else p[2])
+                      if isinstance(p, dict) else p for p in points], size)
+    return np.clip(np.asarray(lut, dtype=np.float32), 0, 255) / 255.0
 
 
 def neg_gamma(lin, gamma=2.0, endpoints=(0, 255)):

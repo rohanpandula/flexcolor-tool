@@ -239,3 +239,73 @@ reconciliation (0.2 vs 2.0/2.2); and end-to-end validation against a real
 3F/FFF file + its FlexColor positive.
 
 ---
+
+---
+
+## Day 5 — the unturned-stones pass (everything except real samples)
+
+A deliberate sweep of everything the first four days catalogued but never
+opened: the 15 ICC profiles, the Photoshop plugin, the device/transport
+layer, the firmware blobs, and the two attribution doubts left in Day 4.
+Tooling: Ghidra 12 headless (JDK 21), capstone, pefile.
+
+**ICC profiles — parsed, and one hypothesis corrected.** New module
+`flexcolor/icc.py` (+ `python -m flexcolor icc <file>`). The
+`Hasselblad_250GCR_40K90`-style files we'd guessed were devicelinks are
+**output-class CMYK→Lab press profiles** (name = total-ink % / GCR % /
+black-start %; "Skel" = skeleton black curve). The real "Flextight look"
+lives in the per-sensor input profiles: RGB→Lab, 17³ lut16 A2B tables,
+515-point measured TRC S-curves and 3×3 colorants. `Flextight_Input` alone
+is a plain γ1.797 — the family confirms 1.8-era encoding for the generic
+path. `Hasselblad_RGB` is a wide-gamut D50 γ2.2 working space (red primary
+wider than Adobe RGB).
+
+**Photoshop plugin — the oracle was vanilla all along.** `Imacon_3f(.8bi)`
+v1.3 (Hasselblad 2010) embeds a 3.6/3.7-era **libtiff with the SGILog
+codec** — the same `tif_luv.c` math `threef.py` mirrors. Decompiled
+`PluginMain` (standard PICA selector dispatch) and scanned both binaries:
+**no gamma constants, no ICM imports, no RGBA-interface strings**. The
+plugin decodes strips and hands raw data to Photoshop untouched — the
+"hidden compensation curve" ColorPerfect reported is not in the plugin.
+
+**Device stack — mapped end to end.** INFs + `HasDeviceLink64.dll` (RTTI:
+`SCSIScanClient/Server`, `SCSICommandSend` via DeviceIoControl) + FlexColor
+strings give the full chain to the Windows in-box `scsiscan.sys` and out to
+SCSI/SBP-2 FireWire — the whole 1996–2010 fleet, iXpress backs included.
+Two catches: FlexColor insists on **its own modified scsiscan.sys** (not
+among the 231 files — it's inside the unexplored inner installer), and
+`DebugDlg.dll` hides a developer property sheet (Calib/Color/ID/**LCAC**)
+behind a "DebugCommandoKey" position combo.
+
+**Firmware — every blob identified.** x86 real-mode OS + loader (Cyrix
+0x22/0x23 config ports ⇒ MediaGX/Geode-class SoC) for the middle
+generations, **ARM firmware** (`OSCodeCC*.bin`) for the newest, and two
+FPGA dynasties: XC3020/XC4040 ("Stamp"/"ZuluFpga" headers, 1990s) and
+Spartan-II-era bitstreams (`0FF0` preamble + `aa995566` sync) with
+per-function images (ccd/main/bank/link, `p3*` = Flextight III).
+`Chinese_*.bin` turned out to be "AuxFont" UI glyphs.
+
+**The Day-4 doubts — both settled by decompilation.**
+
+- `0x703cf560` is a **region-of-interest rect clamp** (min 16-unit width/
+  height, then intersect with a bounding rect) — nothing to do with control
+  points. `render.normalize_segment` re-documented as such and removed from
+  the gradation path (it was mis-applied there).
+- The ≥3-point curve question is closed: `CPointCurve::vf7` (@0x70268d60)
+  builds a knot vector `[0]×n + [1]×n` (@0x70269860) with order n, then
+  evaluates a **textbook Cox–de Boor recursion** (@0x702699e0) at
+  t = k/255 (divisor constant at 0x707336f8 = 255.0). Knots `[0…0,1…1]`
+  with order n is the **Bernstein/degenerate case: a single global Bézier
+  over all control points** — approximating (the manual's "gravity
+  points"), endpoints interpolated, sampled at 255 t-steps with integer-DDA
+  linear fill between samples and a tail ramp to (255,255). The ≤2-point
+  path is the same DDA directly between adjacent points — confirmed at
+  instruction level. `DY` is the curve-editor tangent (handle) data, never
+  read by the LUT builders. Implemented as `curves.bezier_lut` /
+  `curves.engine_lut` (validated against de Casteljau in `test_day5.py`).
+
+**Still open after Day 5:** end-to-end validation against a real 3F/FFF
+sample pair (deliberately deferred), the gamma-parameter reconciliation
+(0.2 vs 2.0/2.2 — the ICC family's 1.797/2.2 mix adds context but doesn't
+settle it), the modified `scsiscan.sys` inside the inner installer, and
+deeper disassembly of the ARM/x86 scanner firmware (each its own project).

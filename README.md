@@ -11,6 +11,7 @@ profile's tone curves to a linear scan.
 python -m flexcolor profiles path/to/FlexColor/curves
 python -m flexcolor profile  Kodak_Portra_160_NC.xml
 python -m flexcolor lut      LUTTable39MPC.xml
+python -m flexcolor icc      Flextight_X5_949.icc --trc redTRC
 python -m flexcolor apply    Kodak_Portra_160_NC.xml in.tif -o out.tif
 ```
 
@@ -85,13 +86,31 @@ point the tools at your own FlexColor install.
 - ✅ `.3fr`/`.fff` decode: LogLuv32 (PackBits-style RLE), LogLuv24 (uvcode
   index), and uncompressed 16-bit RGB variants -> XYZ -> linear sRGB, with a
   normalized negative converter for external inversion tools.
-- 🔶 Engine math partially recovered by decompilation: per-channel 16-bit LUT
-  apply, min-span/point normalization, pow-based neg-gamma LUT builder
-  (`CGammaNegCurve`), and `CPointCurve` interpolation (linear per segment for
-  <=2 points; de Boor B-spline basis for >=3 points, medium confidence). Exact
-  rendering still needs the B-spline orientation + a real sample to validate.
-- 🔲 Full engine-equivalent render (needs the exact curve/grad math; the
-  matrices/LUTs + LogLuv decode give a strong starting point).
+- ✅ **Gradation interpolation exact (Day 5)**: `CPointCurve` @0x70268d60 —
+  <3 points is a linear integer-DDA fill between adjacent points; >=3 points
+  is a single **global Bezier** over the control polygon (knot vector
+  `[0]x n + [1]x n`, order n, Cox-de Boor @0x702699e0 degenerating to
+  Bernstein), sampled at t=k/255 with DDA fill and a tail ramp to (255,255).
+  Control points *pull* the curve (the manual's "gravity points"); only the
+  endpoints lie on it. Implemented as `curves.engine_lut`, validated against
+  de Casteljau. `DY` is curve-editor tangent data, never read by the LUT.
+- ✅ ICC profiles parsed (`flexcolor/icc.py`): per-sensor input profiles
+  (RGB->Lab, 17^3 lut16 A2B + 515-pt measured TRCs + colorants), the
+  Hasselblad_{..}GCR/Skel family (output-class press profiles — total-ink/
+  GCR/black-start, *not* devicelinks), and the wide-gamut Hasselblad RGB
+  working space.
+- ✅ Photoshop plugin (`Imacon_3f.8bi` v1.3) audited: vendored libtiff SGILog
+  decode (same math as our decoder), **no gamma/color transform of its own**,
+  raw strip reads, no ICM — the plugin is an independent decode oracle.
+- ✅ Device stack mapped: FlexColor.dll -> HasDeviceLink (SCSI CDB) ->
+  scsiscan.sys -> SCSI/SBP-2 FireWire, whole 1996-2010 fleet; firmware
+  blobs identified (x86 real-mode + Cyrix-config SoC, ARM for newest gen,
+  XC3020/4040 and Spartan-II-era FPGA images per scanner generation).
+- 🔲 Full engine-equivalent render: the curve/grad math is now exact, but
+  end-to-end validation still needs a real 3F/FFF + FlexColor-positive pair
+  (the one stone deliberately left unturned), plus the gamma-parameter
+  reconciliation (0.2 fallback vs manual's 2.0/2.2; ICC family mixes
+  1.797/2.2 TRCs).
 - The profiles differ meaningfully by film (e.g. Portra 160 NC carries a real
   4-point S-curve; Tri-X, Superia and Gold default to linear) — confirming
   these encode real per-film character, not generic presets.
