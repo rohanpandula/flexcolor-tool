@@ -10,6 +10,7 @@ from . import curves
 from . import render
 from . import threef
 from . import icc
+from . import iccapply
 
-__all__ = ["profiles", "lut", "curves", "render", "threef", "icc"]
+__all__ = ["profiles", "lut", "curves", "render", "threef", "icc", "iccapply"]
 __version__ = "0.1.0"
