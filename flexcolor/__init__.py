@@ -11,6 +11,8 @@ from . import render
 from . import threef
 from . import icc
 from . import iccapply
+from . import scanner_fff
 
-__all__ = ["profiles", "lut", "curves", "render", "threef", "icc", "iccapply"]
+__all__ = ["profiles", "lut", "curves", "render", "threef", "icc",
+           "iccapply", "scanner_fff"]
 __version__ = "0.1.0"

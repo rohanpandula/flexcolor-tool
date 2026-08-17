@@ -57,6 +57,15 @@ def main(argv=None):
     p_dec.add_argument("--info", action="store_true",
                        help="decode + print stats but do not write")
 
+    p_fff = sub.add_parser("fff",
+        help="parse a scanner FFF file and optionally render it through the pipeline")
+    p_fff.add_argument("fff", help="scanner .fff file (uncompressed RGB16)")
+    p_fff.add_argument("-o", "--out", default=None,
+                       help="output .tif (if omitted, prints info only)")
+    p_fff.add_argument("--profile-dir", default=None,
+                       help="directory of film profiles + ICC files (for rendering)")
+    p_fff.add_argument("--bits", type=int, default=16, choices=[8, 16])
+
     args = ap.parse_args(argv)
 
     if args.cmd == "profiles":
@@ -170,6 +179,57 @@ def main(argv=None):
         print("black:", [round(x, 4) for x in stats["black"]],
               "white:", [round(x, 4) for x in stats["white"]],
               "gamma:", stats["enc_gamma"])
+
+    elif args.cmd == "fff":
+        from . import scanner_fff
+        import numpy as np
+        try:
+            fff = scanner_fff.read_scanner_fff(args.fff)
+        except scanner_fff.UnsupportedFFF as e:
+            sys.exit(f"not a scanner FFF: {e}")
+        s = fff.summary()
+        print(f"file       : {s['path']}")
+        print(f"dimensions : {s['width']} x {s['height']}")
+        print(f"pixel range: {s['pixel_range']}")
+        print(f"IFDs       : {s['n_ifds']}")
+        if s["acquisition_ppi"]:
+            print(f"acq ppi    : {s['acquisition_ppi']}")
+        if s["software"]:
+            print(f"software   : {s['software']}")
+        if s["has_settings"]:
+            print(f"settings   : {s['n_settings_records']} records, "
+                  f"selected #{s['current_ix']}")
+            fs = s.get("film_settings")
+            if fs:
+                print(f"  FilmType={fs.get('FilmType')} "
+                      f"FilmCurve={fs.get('FilmCurve')} "
+                      f"Gamma={fs.get('Gamma')} Mode={fs.get('Mode')}")
+            icc = s.get("icc_profiles")
+            if icc:
+                print(f"  InputProfile: {icc.get('InputProfile')}")
+                print(f"  RGBProfile:   {icc.get('RGBProfile')}")
+        else:
+            print("settings   : (none / not parseable)")
+        if s["has_thumbnail"]:
+            print(f"thumbnail  : present")
+        if s["has_legacy_settings"]:
+            print(f"legacy     : B4C5 present")
+
+        if args.out:
+            # Write the raw 14-bit source raster as a 16-bit TIFF
+            try:
+                import tifffile
+            except ImportError:
+                sys.exit("16-bit TIFF output needs `tifffile` (pip install tifffile)")
+            pixels = fff.pixels_u14.astype(np.uint16)
+            if args.bits == 8:
+                from PIL import Image
+                arr = (pixels / 16383.0 * 255).astype(np.uint8)
+                Image.fromarray(arr, "RGB").save(args.out)
+            else:
+                tifffile.imwrite(args.out, pixels, photometric="rgb")
+            print(f"wrote {args.out} ({s['width']}x{s['height']}, "
+                  f"{args.bits}-bit)")
     return 0
 
 
