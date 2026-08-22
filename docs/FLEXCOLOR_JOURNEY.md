@@ -358,3 +358,81 @@ SenseLength, TransferLength) is confirmed by the debug dump string. The
 exact per-opcode CDB table (which commands move scan data) remains open —
 the entry points to chase are the CModePage vtable read/write methods and
 `SCSIScanClient::SCSICommandSend` in HasDeviceLink64.dll.
+
+---
+
+## Day 6 — the no-hardware pass: negative curve, sharpening, vignetting recovered
+
+With no scanner and no neg→output pair available, this pass closed every
+remaining stage that pure static RE can close. Tooling shift that made it
+work: Ghidra 12's headless Jython is gone, but **PyGhidra** (pip) drives the
+decompiler from Python against the already-imported project — targeted
+`CreateFunctionCmd` + `DecompInterface` per VA, no full auto-analysis.
+
+**(1) CNegativeCurve — the real negative inversion curve, closed.**
+Vftable `0x707198fc`; builders `0x70266ac0` (16384-entry 16-bit) and
+`0x70266ca0` (256-entry 8-bit). Not a gamma at all — a **piecewise quadratic
+through (0,0), (a·64, b·64), (16383,16383) with unit slope at all three
+anchors** (C¹ continuous):
+
+- left of a: `v(x) = ((a−b)/a²)x² + (1 − 2(a−b)/a)x`
+- right of a: `t = x − a·64`, `v(t) = ((max−b−hi)/hi²)t² + t + b`, `hi = max − a·64`
+
+`a`,`b` are floats at this+0x20/0x24 (8-bit-domain units). The pipeline ctor
+(@0x702d5adb, found by vtable-xref) writes **per-channel defaults:
+R(108.0,145.1) G(141.8,124.0) B(146.7,90.4)**, generic fallback (128,128).
+Overflow quirks preserved: 16-bit builder clamps right-segment overflow to
+0x4000 and zeroes left-segment; 8-bit builder zeroes both. Disabled state =
+identity ramp. Implemented as `engine.negative_curve_lut` /
+`engine.apply_negative_curve`.
+
+**(2) CSharpen family — the USM stack, closed.**
+- Kernel (`BuildKernel`): truncated sampled Gaussian, `w[i] =
+  round(exp(-(i/σ)²)·10000)` for i∈[−4,4], keep >1000, min 3 taps, radius ≤4.
+  Constants: scale 10000.0 @0x70733680.
+- Gate LUT_B (@0x7036d9a0): soft threshold, T = profile USMDarkLimit<<6,
+  knee r = max(T>>2, 128); ramp 0→255 across [T−r, T].
+- Tone LUT_A (@0x7036d590): quadratic through (0,0),(P,Q),(16383,16383),
+  slope 3 at P; P = USMNoiseLimit<<6 clamp 16383,
+  Q = clamp(1638400/(mode+100), [1000,10000]); overflow entries take the raw
+  mode value (yes, really); optional table inversion flag.
+- Combine (gate eval @0x7036da80): `f = LUT_B[|sharp−blur|] · LUT_A[sharp] /
+  25500.0` (divisor @0x70734620), then
+  `out_c = clamp14(in_c + amount_c · f · (in_c − blur_c))`.
+- Configure mapping to film profiles confirmed: sigma = USMRadius·0.05
+  (clamp 1.0), amount_c = USMAmount·USMColFactor_c/100², threshold =
+  USMDarkLimit<<6 (Gold_100's 10 → 640 matches the hardcoded default).
+- CSharpenYcc (@0x7036fa30 decompiled): luma-only variant — one shared delta
+  added identically to R,G,B (hue-preserving). The "IIR" suspicion is dead:
+  the whole family is separable FIR.
+
+Implemented as `engine.sharpen_kernel / gate_lut / tone_lut / unsharp_mask`
+(with `luma_only=True` selecting the Ycc behaviour).
+
+**(3) CVignettingAnalysis — model identified.** Piecewise-linear radial gain
+field in **r²**, bin edges at multiples of **149 px** squared (breakpoint
+tables @0x706D4138/@0x706D4190, 16 live bins, dead zone r≤149 px gets base
+gain), per-bin {u16 base, i32 Q16 slope}, applied directly or as separable
+gx(x)·gy(y)/8192 (@0x704f8630). Per-zone gains are *measured* calibration
+data (`Analyze` @0x704fa0f0 fits them from flat fields and dumps a log with
+`0x200000/gain[i]` per zone). Implemented as `engine.vignette_gain_map` with
+the recovered bin geometry.
+
+**(4) CRawColorCorrection — layout closed.** Version-gated record (v6):
+per-channel f32 gains (+0x0C), row-major 3×3 f32 matrix (+0x18), WB doubles
+(+0x48/+0x50), stored per light-source channel with 36-byte stride in the
+consumer (+0x14). Hardcoded default matrix recovered from .rdata:
+[[1.7559,−0.7549,−0.0015],[−0.4504,1.8143,−0.3644],[0.3262,−0.9672,1.6405]].
+Implemented as `engine.raw_color_correct`.
+
+Also this session: repo synced with flexcolor-tool-public (Day-5 arc);
+Ghidra headless workflow replaced with PyGhidra scripting
+(`pdecomp.py`); sharpen/vignette/raw-color disassembly passes delegated to
+parallel agents and cross-checked against decompilation.
+
+**Still open (genuinely needs hardware or samples now):** end-to-end
+calibration vs a real Flextight output; the CSharpenYcc external color-coef
+provider wiring ([+0xF4] object); C2DIIRFilter coefficients (separate
+family, unused by the main USM path); exact per-opcode SCSI CDB scan-data
+table; firmware deep-dives. Everything recoverable from the binary alone is
+now recovered and encoded.
