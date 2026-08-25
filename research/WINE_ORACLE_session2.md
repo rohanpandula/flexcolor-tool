@@ -1,0 +1,91 @@
+# WINE ORACLE — session 2 continuation notes (ox-alpha, 2026-08-25)
+
+Continuation of fc9/SESSION_FINDINGS.md UPDATE 8. Scratch dir: fc9/ (temp — copy
+anything you need). Wine prefix: fcre/wineprefix. Repo: defb3f8, clean.
+
+## What happened this session
+
+1. **Concurrent-agent collision**: a Codex CLI session (`codex --dangerously-
+   bypass...` on ttys008, worktree flexcolor-tool-public/hagfish) was working the
+   SAME prefix concurrently. User authorized killing it; its process tree was
+   killed (~10:25). Its artifacts remain in fc9/ and are ADOPTED here.
+
+2. **UPDATE 8's deployed cave was byte-corrupted** (root cause of "sources ARE
+   constructed now" confusion):
+   - `mov edx,eax` + `lea ecx,[ebp-0x448]` arg-setup bytes were missing/garbled.
+   - Success path fell into `add [eax],al` (heap corruption) then `xor eax,eax`
+     → wrapper ALWAYS returned NULL despite internal constructions succeeding.
+   - Codex's repatch_wrapper.py replaces it with an ABI-correct version:
+     consumes the caller's BY-VALUE 0x424-byte CFileSpec at [ebp+8] (works for
+     any file, no hardcoded path), validates via source->vtable[0x34](),
+     `ret 0x424`. Plus a RESET GUARD shim (cave 0x706b2580 hooked over call
+     0x7033C634→FUN_7033D7E0): refuses to replace a live capture object
+     ([obj+0x4f4]==1 && [obj+0x4f8]!=0 && [[obj+0x4f8]+0x20]!=0 → return al=1)
+     — neutralizes the 0x7024D4EA bare-0x74 doc-open crash chain. ABI verified:
+     FUN_7033D7E0 ends in single `ret 4`; result unused at that call site.
+
+3. **FUN_704e1270 ground truth** (disasm): arg1=obj gets fields written
+   ([+4,+5,+0x10w,+0x14,+0x420,+0x424,+0x428]), FUN_704e09c0 called, then
+   `mov ecx,[esp+0x1c]`(=&spec); push esi; call FUN_704e0f00(this=ecx=&spec? no —
+   thiscall ecx=&spec, stack=esi); `mov eax,esi`; SEH teardown; **ret 8**
+   (stdcall, returns obj=arg1). 5 prologue pushes ⇒ [esp+0x18]=arg1, [esp+0x1c]=arg2.
+
+4. **mfc90u.dll load failure invalidated every boot between ~10:24–11:15**
+   (including my first "pristine vs wrapped" A/B — both were headless EXE-only).
+   Chain: FlexColor.dll's embedded manifest requests Microsoft.VC90.MFC
+   9.0.21022.8; winsxs has the assembly FOLDER but wine's manifest glob failed;
+   without assembly binding, mfc90u resolution falls to plain search path which
+   NEVER includes DLLS\ (probed: appdir, system32, syswow64, system, windows…).
+   Why good boots worked: actctx policy redirect (21022.8→30729.1) binds the
+   assembly and loads mfc90u straight from winsxs. My DLL-overrides experiment
+   (mfc90u=native) made it WORSE (bypasses assembly binding). Current state:
+   fabricated `winsxs/manifests/x86_microsoft.vc90.mfc_..._9.0.21022.8....manifest`
+   (copy of 30729 one with version sed'd) AND emptied FlexColor.dll's RT_MANIFEST
+   resource (res id #2, 850 bytes → empty <assembly/>, same length). Boots now
+   load the DLL reliably-ish. NOTE: repatch_wrapper.py rebuilds from .orig, i.e.
+   RESTORES the original manifest — if load failures return, re-empty the
+   manifest (see fc9/strip_manifest.py-style code in transcript) or keep the
+   fabricated winsxs manifest in place.
+
+5. **Silent-exit root cause partially identified**: relay trace of a dying run:
+   app's own thread does InterlockedDecrement(0x424000)→hits 0 → CRT/MFC teardown
+   → `NtTerminateProcess(self, 0)` (line 1731251 in fc_relaydie.log) → THEN
+   services.exe tears down (prefix shutdown fallout; svcctl RPC stop + mscoree
+   probe + ExitProcess are all AFTERMATH, not cause). The self-exit is
+   INTERMITTENT even with DLL loaded (died at ~35s/80s/~65s; survived other runs
+   incl. 120s+). Not yet attributed — suspect a startup component losing a race
+   (RPC service layer? Bugslayer?). winedbg/+exception presence seems to shift
+   timing (heisenbug).
+
+6. **Scan-path reframe**: browser listing does NOT run CRawImageFile ctor→parse
+   per candidate. Instrumented boots show ctor parse path (FUN_7033cfa0 entry bp)
+   NOT hit during startup scan while Images:0; mksource-ret hits were THE
+   FACTORY's own calls (FUN_704e1270 has exactly ONE direct caller: 0x7044bce4 =
+   inside factory FUN_7044bc10!). FUN_7033cfa0 is a generic helper with ~50
+   callers. Listing gate is elsewhere (thumbnail extraction?), doc-open/drop
+   rescan DOES drive the ctor+parse path (previous session's drop-dance evidence).
+
+## Current instrumented state
+- DLL: wrapper + reset guard installed (repatch_wrapper.py, assert-verified).
+- Boot: `cd drive_c/FlexColor && wine FlexColor.exe [C:\4.fff]`.
+- Drivers: fc9/run_dbg.py (bps+autocont), run_drop.py (auto WM_DROPFILES via
+  drive_c/dropfile.exe onto Thumbnails hwnd), run_probe2.py (post-parse probes).
+- Key bps: 0x7033CFA0 parse-entry · 0x7033D023 patched factory call-site ·
+  0x704E12F0 mksource near-ret · 0x705373F0 dng-entry · 0x705374EE/511 fail ·
+  0x70537548 ok · 0x7033BC87 ctor-failsite · 0x7033BB5A post-parse ·
+  0x7033BBC6 C621 lookup · 0x7033BB4C ctor→parse call.
+- Ctor flow decoded: ctor 0x7033B8A0 → (path via 0x7033BB19) copies spec esi→
+  stack, edi=1, call FUN_7033CFA0(obj,1) → afterwards reads tag store [ebp+
+  0x458]; NULL store ⇒ C621 lookup skipped entirely (0x7033BBC2 cmp/je).
+  Parse stores source→[esi+0x454], store→[esi+0x458].
+
+## Next steps
+a) Attribute & neutralize the intermittent self-exit (bp 0x408532 caller region;
+   find what object hits refcount 0; consider patching the ExitProcess branch).
+b) Once a boot stays alive: drop-dance small4.fff onto Thumbnails (visible!),
+   watch parse-entry/mksource/dng-entry sequence → confirm wrapper-built source
+   parses REAL file → Images count > 0.
+c) Then doc-open + reset-guard should prevent 0x7024D4EA → attempt Save flow
+   WM_COMMAND 0x80bf (dialog automation proven in previous session).
+d) Ghidra FCProj.gpr marker file was lost (temp cleanup) — .rep contents exist
+   but headless needs fresh import+analysis (~15 min) if decompilation needed.
