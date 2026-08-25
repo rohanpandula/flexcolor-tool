@@ -79,6 +79,40 @@ anything you need). Wine prefix: fcre/wineprefix. Repo: defb3f8, clean.
   0x458]; NULL store ⇒ C621 lookup skipped entirely (0x7033BBC2 cmp/je).
   Parse stores source→[esi+0x454], store→[esi+0x458].
 
+## GAP CLOSED (same session, later): the "self-exit"
+- NOT app logic and NOT patch-related: pristine died 3/3 in the first A/B
+  (trials.py), wrapped died 2/3 with the DLL often not even loaded.
+- Two stacked environmental causes:
+  1. **Flaky mfc90u resolution** — SxS assembly binding is unreliable
+     run-to-run; when it fails, the plain search path never sees DLLS\.
+     FIX (deterministic): copied mfc90u/mfc90/mfcm90*/msvcr90/msvcp90/msvcm90
+     into drive_c/windows/syswow64\ — the always-probed fallback. Since then:
+     dll_load_fail = 0 across all boots.
+  2. **Stale wine infrastructure** — leftover services.exe/winedevice/plugplay/
+     explorer from prior boots corrupt subsequent sessions (zombie pileups of
+     10+ winedevice.exe were found). FIX: full-kill between boots (see
+     full_kill() in fc9 scripts: FlexColor, HasDeviceLink, winedevice,
+     services.exe, plugplay, rpcss, explorer.exe, wineserver).
+- With both fixes: **6/6 boots stable ≥95s**, final re-check alive at 75s with
+  UI. The relay-traced NtTerminateProcess(self,0) deaths were real but are
+  fully explained by broken loads + infra collisions; no app-level quit logic
+  needs patching.
+- winedbg limitations discovered: no symbol breakpoints (`break user32.X` ⇒
+  syntax error), no `x` examine command; only `break *ADDR`, `info regs`,
+  `print *(int*)ADDR`, `bt`. Commands sent while running are queued until a
+  stop occurs. Attach-by-macOS-pid fails (error 87) — launch-under-debug only.
+
+## Still open (next session)
+a) Listing gate: boot-time parse cycles DO run sometimes (4× parse-entry →
+   wrapper-callsite → cave mksource in dbgD2.log) yet Images stays 0 and
+   dng-entry never fires; other boots run ZERO parses. Per-parse file identity
+   unconfirmed (winedbg memory reads are dword-at-a-time via print; script
+   ready in transcript). Startup behavior is nondeterministic across boots.
+b) WM_DROPFILES via drive_c/dropfile.exe posts OK but triggers NO ctor path —
+   instrument or target hwnd wrong; previous session's successful drop-dance
+   may have used a different mechanism.
+c) Once listing works: doc-open (reset guard should hold) → Save 0x80bf flow.
+
 ## Next steps
 a) Attribute & neutralize the intermittent self-exit (bp 0x408532 caller region;
    find what object hits refcount 0; consider patching the ExitProcess branch).
