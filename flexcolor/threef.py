@@ -56,7 +56,7 @@ T_STRIPBYTECOUNTS = 279
 _TAG_TYPES = {1: "B", 2: "c", 3: "H", 4: "I", 5: "II", 6: "b", 7: "B",
               8: "s", 9: "i", 11: "f", 12: "d"}
 _TAG_SIZE = {"B": 1, "c": 1, "H": 2, "I": 4, "b": 1, "s": 2, "i": 4,
-             "f": 4, "d": 8}
+             "f": 4, "d": 8, "II": 8}
 
 
 # --------------------------------------------------------------------------- #
@@ -394,6 +394,9 @@ def _read_value(typ, count, chunk, order):
         out = list(struct.unpack(fmt + "%dI" % count, chunk))
     elif typ == "f":
         out = list(struct.unpack(fmt + "%df" % count, chunk))
+    elif typ == "II":
+        vals = struct.unpack(fmt + "%dI" % (count * 2), chunk)
+        out = [(vals[i], vals[i + 1]) for i in range(0, len(vals), 2)]
     else:
         out = list(chunk)
     return out[0] if count == 1 else out

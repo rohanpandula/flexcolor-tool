@@ -49,7 +49,7 @@ def test_rle_roundtrip():
     print("   RLE constant-run OK")
 
 
-def test_tiff_roundtrip(tmp):
+def test_tiff_roundtrip(tmp_path):
     rng = np.random.default_rng(2)
     w, h = 40, 30
     xyz = np.empty((h, w, 3))
@@ -60,7 +60,7 @@ def test_tiff_roundtrip(tmp):
     xyz[..., 2] = t * (0.5 + 0.3 * (yy / h))
     packed = threef.xyz_to_logluv32(xyz)
     strip = threef.encode_strip(packed)
-    path = tmp / "sample.3fr"
+    path = tmp_path / "sample.3fr"
     threef.write_tiff(path, w, h, rowsperstrip=h, strip_bytes=strip)
     r = threef.load_3f(path)
     assert (r["width"], r["height"]) == (w, h)
@@ -86,7 +86,7 @@ def test_logluv24_roundtrip():
     assert np.all(np.isfinite(back))
 
 
-def test_tiff24_roundtrip(tmp):
+def test_tiff24_roundtrip(tmp_path):
     rng = np.random.default_rng(8)
     w, h = 40, 30
     yy, xx = np.mgrid[0:h, 0:w]
@@ -101,7 +101,7 @@ def test_tiff24_roundtrip(tmp):
     b2 = (packed & 0xFF).astype(np.uint8)
     strip = bytes(np.stack([b0.ravel(), b1.ravel(), b2.ravel()], -1).ravel())
 
-    path = tmp / "sample24.3fr"
+    path = tmp_path / "sample24.3fr"
     threef.write_tiff(path, w, h, rowsperstrip=h, strip_bytes=strip,
                       compress=threef.COMPRESSION_SGILOG24)
     r = threef.load_3f(path)
@@ -168,7 +168,7 @@ def _write_uncompressed_rgb(path, px, little=True, bits=16):
     Path(path).write_bytes(bytes(out))
 
 
-def test_uncompressed(tmp):
+def test_uncompressed(tmp_path):
     import struct
     rng = np.random.default_rng(9)
     for little in (True, False):
@@ -179,7 +179,7 @@ def test_uncompressed(tmp):
                 px = (px * 65535)
             else:
                 px = (px * 255)
-            path = tmp / ("uncomp_%s_%d.fff" % ("le" if little else "be", bits))
+            path = tmp_path / ("uncomp_%s_%d.fff" % ("le" if little else "be", bits))
             _write_uncompressed_rgb(path, px, little=little, bits=bits)
             r = threef.load_3f(str(path))
             assert (r["width"], r["height"]) == (w, h)
@@ -192,7 +192,7 @@ def test_uncompressed(tmp):
             assert err < 0.02
 
 
-def test_convert(tmp):
+def test_convert(tmp_path):
     w, h = 32, 24
     # linear transmittance negative: rebate(high) -> 1, dense -> ~0; red weakest
     yy, xx = np.mgrid[0:h, 0:w]
@@ -202,10 +202,10 @@ def test_convert(tmp):
     xyz = _linear_rgb_to_xyz(np.clip(lin, 1e-6, 1))
     packed = threef.xyz_to_logluv32(xyz)
     strip = threef.encode_strip(packed)
-    src = tmp / "neg.3fr"
+    src = tmp_path / "neg.3fr"
     threef.write_tiff(src, w, h, rowsperstrip=h, strip_bytes=strip)
 
-    out = tmp / "neg_linear.tif"
+    out = tmp_path / "neg_linear.tif"
     stats = threef.convert(str(src), str(out), gamma=1.0)
     assert Path(out).exists()
     print("   convert ->", out.name, "size", stats["size"],
