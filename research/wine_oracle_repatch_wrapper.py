@@ -125,10 +125,15 @@ def main():
     assert patched[fo(CALLSITE) + 13:fo(CALLSITE) + 18] == NEXT_INSTRUCTION
     assert patched[fo(0x7053743F):fo(0x7053743F) + 6] == bytes.fromhex("0f84a2180000")
     assert patched[fo(0x70537490):fo(0x70537490) + 2] == bytes.fromhex("747f")
+    # ctor: FUN_705373f0 returned al=0 despite successful parse -> je takes fail.
+    # Force the success path so C621/DNG docs construct their capture object.
+    DNG_FAIL_JMP = 0x7033BC87
+    assert patched[fo(DNG_FAIL_JMP):fo(DNG_FAIL_JMP) + 6] == bytes.fromhex("0f84f1010000")
+    patched[fo(DNG_FAIL_JMP):fo(DNG_FAIL_JMP) + 6] = b"\x90" * 6
     DLL.write_bytes(patched)
     print(
         f"installed {len(cave)}-byte wrapper + {len(reset_shim)}-byte DNG reset guard; "
-        "factory call=13 bytes; DNG reader pristine"
+        "factory call=13 bytes; DNG reader pristine; ctor dng-result je nopped"
     )
 
 

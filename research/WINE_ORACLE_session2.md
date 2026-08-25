@@ -123,3 +123,30 @@ c) Then doc-open + reset-guard should prevent 0x7024D4EA → attempt Save flow
    WM_COMMAND 0x80bf (dialog automation proven in previous session).
 d) Ghidra FCProj.gpr marker file was lost (temp cleanup) — .rep contents exist
    but headless needs fresh import+analysis (~15 min) if decompilation needed.
+
+## ADDENDUM (same day, "close the gap" round 2)
+- **Wrapper validated end-to-end**: instrumented chain (chain_probe.py) shows
+  callsite -> post-parse -> c621-lookup -> c621-FOUND(0x7033BBD5) ->
+  dng-entry(0x705373F0) -> internal OK label(0x70537548). Cave-built sources
+  parse the REAL candidate file (relay: FlexColor opens
+  Scratchpad\small4.fff 2x during boot).
+- **New gate found**: FUN_705373f0 returns AL=0 despite passing its main
+  validation (0x70537548 is a mid-function label, NOT the exit). Ctor takes
+  `je 0x7033BE7E` at 0x7033BC87 => capture object never built => no listing.
+  FIX APPLIED: repatch_wrapper.py now also nops that je (6 bytes @0x7033BC87).
+- vtable semantics confirmed statically: source obj [0]=vt 0x7072710C;
+  vt[0x34]=IsOpen() (`cmp [ecx+0x440],-1; setne al`), vt[0x30]=closer.
+  Codex's cave validation was semantically correct.
+- winedbg wins discovered: `print *(int*)$esp` works and prints HEX
+  (`0x701a5490`); decimal-only regexes silently miss it. Attach-by-pid fails
+  (error 87) - only launch-under-debug works.
+- Live ctor caller during scan: ret 0x701A5490 => call site 0x701A548B inside
+  big UI-update function starting 0x701A5090 (browser panel class).
+- REMAINING for oracle: (1) boot-to-boot nondeterminism - some boots run zero
+  scan parses; find the trigger (folder rescan condition / race with init);
+  (2) even with ctor-fail nopped, Images stays 0 - inspect post-ctor checks in
+  the 0x701A548B caller (thumbnail extraction? second validation?); (3) then
+  browser-open -> Save flow (0x80bf known; menu bar introspection still broken:
+  GetMenu cross-process returns stale HMENU, menustate shows count=-1).
+- Mission attempt artifacts: fc9/mission.py (cmdline-open -> 0x80bf -> dialog
+  drive) works mechanically but Save cmd is inert until frames exist.
