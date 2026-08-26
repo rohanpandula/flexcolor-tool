@@ -440,3 +440,27 @@ ENVIRONMENT DELTAS TO REMEMBER:
   to research/. daybreak_findings.md + daybreak2_findings.md = static reports
   (daybreak2 Q1-Q4 architecture map is GOLD; its "no TCP recipe" conclusion is
   correct for STOCK binary — our predicate patch changes that equation).
+
+## SESSION 4 CLOSE-OUT (morning)
+With controller-link injected (b104), Scan3f processing completes with
+eErrorOK / FlexColorErrorCode=0 consistently — the REMOTE protocol is now fully
+functional end-to-end at the control-plane level. However no conversion runs:
+the remote Scan3f request is an ACK/control message only; the actual 3F→TIFF
+conversion is performed by the LOCAL task pipeline
+(CTaskServerImageFileReader → Preprocess → CTaskServerSaveFrom3fPC) which is a
+separate producer (daybreak2 Q4 confirmed: no static edge from remote handlers
+to the task).
+
+FINAL STATE OF THE ORACLE ROUTE — two remaining options, both concrete:
+1. TASK-CHAIN CAVE (recommended): patch-cave into the pipeline where
+   CTaskServerSaveFrom3fPC gets configured (chain 0x70438AA0/0x70397B60/
+   0x703960D0 during boot init) and feed our src path + out dir; or hook
+   CTaskServerImageFileReader::ReadDirectory to enumerate our Scratchpad.
+   All stages are software tasks (see MICROCOD_AND_VIRTUAL_SCANNER.md).
+2. Capture a legit local SaveFrom3F: drive FlexColor's own UI File>Save-TIFF-
+   from-3F once manually (menus exist on real UI builds?) OR find the menu
+   command handler for "Save TIFF picture from 3f file" string and post that
+   WM_COMMAND to the main frame — the handler will configure+schedule the same
+   task chain with a real file dialog path; automate dialog via helpers.
+All infra (boot recipe, protocol stack, bp/injection drivers, decoders) is done
+and scripted. Nothing else blocks.
