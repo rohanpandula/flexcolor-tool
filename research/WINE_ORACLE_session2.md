@@ -366,3 +366,42 @@ with a hand-built job spec once consumer understood.
   "no bridge" conclusion predates discovery of runtime vtable 0x707245b4).
 - DLL state: repatch_wrapper.py stack + NOTHING else. The experimental gate
   patch at 0x7017C760 was REVERTED (rebuild with repatch_wrapper.py to reproduce).
+
+## SESSION 4 ADDENDUM B (night): Scan3f handler REACHED — response decoded
+Breakthrough stack (each live-bp-verified):
+```
+wire19 frame → OnMessage 0x703e7d50 → processor 0x703e79f0 → BRIDGE 0x703d2220
+→ factory 0x703d94d0 (ParseHeader→selector table 0x703d9b58[idx=eventType-1])
+→ CEventScan3fRequest constructed → dispatch[18] 0x703d2680 (RTTI-checked)
+→ dlg slot23 0x704ead00 → queues + pumppush 0x7017cf90
+→ **54× eScan3fResponse logged, eErrorOK, FlexColorErrorCode=115**
+```
+KEY CORRECTIONS (daybreak2 report = research/daybreak2_findings.md):
+- Repeated pumppush ≠ failure-enqueue: status 0x73 (=115 dec) means DEFER/retry;
+  callback 0x70177E90 re-queues on 0x73 and returns 0 (don't free).
+- Readiness globals 0x7099bd4d/0x7099ac06/0x7099b4a0 are RE-ENTRANCY/TEARDOWN/
+  UI-BUSY guards: nonzero ⇒ DEFER (I had them backwards; flipping them ON causes
+  the defer loop; they're zero normally).
+- Real gate inside sync processor 0x70179590 AND predicate 0x7017c760:
+  `[controller+0xF0]` (controller = *(dlg+0x6DC)) must be a live skinned-button
+  control (CXPStyleButtonST vtable 0x70726D54); its method at vt+0x4B4 via thunk
+  0x704a4b42 decides runnable. EnableWindow() on all 93 process windows did NOT
+  satisfy it (owner-drawn control, no real hwnd state).
+- Current DLL experiment: predicate 0x7017C760 patched to `xor eax,eax; ret`
+  (always-runnable → forces SYNCHRONOUS processing branch in cf90). With it,
+  wire19 frames produce eScan3fResponse(eErrorOK, FCerr=115=0x73) every time.
+- Wire-type map correction vs enum names (selector table ground truth):
+  1 Logon, 2 LogoffReq?, 4 GetCameraSetupReq, 6 PutCameraSetupReq,
+  16 PingReq(?), 19 **Scan3fRequest**, 22 also constructs Scan3fRequest per
+  selector scan (ambiguous), 18 ProgressRequest. Empirical responders seen:
+  odd 3..17 + 24-echo. Trust LIVE results per command.
+
+### NEXT (single missing link)
+event+0xF0 must be linked to the remoteController before the sync handler will
+actually execute the save (115=defer/inaccessible otherwise). The controller ptr
+IS available at factory time (selectors pass edi=arg into ctors). Find where
+ctors store it (should land at event+0xF0) — if they store at a different
+offset, either our buffer layout shifts fields, or OnMessage must pass mgr not
+conn. Then FlexColorErrorCode should become 0 and the task pipeline executes.
+Alternative brute force: runtime-write *(event+0xF0)=*(dlg+0x6DC) via bp at
+slot23 before cont (one winedbg session, trivial).
