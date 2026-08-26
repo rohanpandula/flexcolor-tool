@@ -150,3 +150,56 @@ d) Ghidra FCProj.gpr marker file was lost (temp cleanup) — .rep contents exist
   GetMenu cross-process returns stale HMENU, menustate shows count=-1).
 - Mission attempt artifacts: fc9/mission.py (cmdline-open -> 0x80bf -> dialog
   drive) works mechanically but Save cmd is inert until frames exist.
+
+## SESSION 3 ADDENDUM (opencode continuation)
+### B1 SOLVED
+- Boot parses are deterministic (4/boot); "nondeterminism" was instrumentation timing.
+- small4.fff boot opens = MRU validation/parse (Recent File List File1), NOT folder scan.
+- Browser never enumerates folders (no FindFirstFileW wildcard on Scratchpad, ever).
+- settext into Thumbnails path-edit id=1012 (+EN_CHANGE) triggers re-parse of current file;
+  RETURN adds nothing structural. Images stays 0 regardless => B2 is upstream of parse.
+### LISTING CHAIN DECODED (browser route)
+- Scan fn 0x701A5090; ctor callsite 0x701A548B; post-ctor gates:
+  GATE1 0x7033C5C0 = lazy capture-getter (returns [obj+0x4F8]; ctor always creates it
+  after our dng-je nop) -> passes.
+  thumb build new(0xCC)->0x705364C0(vt 0x7071CA44) -> init 0x70536340:
+    requires [app+0xBED]==0, 0x7031E290([capclone+0x20]) i.e. [sub+0x48]==2,
+    then [thumb+0x29]=AL of 0x70544E10(stats).
+  add-to-list only if [thumb+0x29]!=0 -> call 0x701A4FB0(1,ebx); else funnel
+    0x701A552E NOTADDED (observed once per boot, deterministic).
+- FORCE_THUMB=1 env in repatch_wrapper.py flips fail-store c6462900->01 @0x705363C3;
+  did NOT yield Images>0 => browser add path gated deeper (likely needs active scan
+  session/device; minilab model: thumbnails come from scans, not folders).
+- Images count updater fn 0x704513D0 renders [[browser+0xEC8]+0x20]; whole updater
+  no-ops when [browser+0xEC8]==NULL.
+### DOC-OPEN ROUTE (new main line)
+- cmdline argv IGNORED as document: single CreateFileW by shell/icon probe
+  (ret=7af979b1 kernelbase, NO ReadFile even when filtered), zero mksource.
+  Doc frame id=0xff00 exists always (default empty MDI child).
+- Doc-open loader fn @0x70247F40: caches CRawImageFile at [doc+0xC] via 0x7039B940;
+  gate FUN_7033E700(img): ensure-parsed(store==NULL -> parse(obj,1)), requires
+  store non-null AND byte[store+0x62]!=0 AND tag C621 present (B4C1/C51A shortcuts);
+  then parse-helper 0x7033CFA0(obj,flag) -- NOTE alt ABI (obj,flag) vs byval-spec!
+- .fff/.3fr assoc = fc3ffile, icon-only, NO shell\open command/DDE.
+- Shell-open broadcast key kShellOpenBroadcastMsgIDSectionKey=49244 in UserLinks.ini;
+  ShellHandlers dir EMPTY (handler side absent); strings have NO code xrefs (table-driven).
+- File>Open UI: menus are owner-drawn (no Win32 menu; GetMenu broken cross-process),
+  posted WM_COMMAND 0xE101 ineffective; posted Ctrl+O accel sequence does not fire.
+### INFRA NOTES
+- mingw-w64 (i686-w64-mingw32-gcc) builds helpers; winegcc unavailable.
+- New helper shellmsg.exe (atom/copydata/plain posting).
+- RelayInclude value syntax: semicolon-separated module.function list works;
+  commas silently disable filtering! Set ONCE outside runs; 'wine reg' hangs
+  intermittently on fresh wineserver (avoid per-run reg writes; full_kill AFTER reg ops loses flush).
+- Orphaned wine procs survive timed-out python drivers -> poison later boots
+  ("DIED" cluster). After any timeout: kill ALL wine procs incl stray pythons.
+- winedbg under current patches: single-stop mystery persists (upstream bps skipped,
+  only late bp fires); Thumbnails window often absent under debugger. Prefer relay+outcome probes.
+- FORCE_THUMB left crashes risk; base state = wrapper+guard+dng-nop ONLY (reverted).
+### NEXT
+1. Locate CDocTemplate/OpenDocumentFile for fc3ffile docs (MFC90u) and force-call it
+   with our path via a patch cave triggered by a posted benign message.
+2. Alternatively find what UI action maps to doc-open (owner-drawn menu table walk:
+   find WM_COMMAND handler dispatch of CWinApp::OnFileOpen in exe/dll) and post that ID
+   to the RIGHT window (maybe MDI frame vs app window differs).
+3. If doc opens: Save via 0x80bf should light up (gates need frames).
