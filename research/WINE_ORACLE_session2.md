@@ -405,3 +405,38 @@ offset, either our buffer layout shifts fields, or OnMessage must pass mgr not
 conn. Then FlexColorErrorCode should become 0 and the task pipeline executes.
 Alternative brute force: runtime-write *(event+0xF0)=*(dlg+0x6DC) via bp at
 slot23 before cont (one winedbg session, trivial).
+
+## SESSION 4 FINAL ADDENDUM C: controller-link injection works mechanically
+Runtime injection via winedbg at SLOT23 stop (bp 0x704ead00):
+```
+args: [esp+4]=event (vtable 0x70725578 = CEventScan3fRequest ✓),
+      [esp+8]=mgr-ish (vt 0x7072459c), [esp+C]=1 (userId)
+parser = *(0x70a3caac); dlg = parser-0x74; controller = *(dlg+0x6DC)
+inject: set *(int*)(event+0xF0) = controller      ← VERIFIED write-back OK
+cont → sync processor runs with linked controller
+```
+Observed after inject: responses continue; FCerr sequence showed 115→0,0,0
+(zeros = non-defer!) but still no TIFF/files and response frames not always
+captured on socket. Remaining unknowns (next session, ~1-2h):
+1. Verify +0xF0 is the SEMANTIC field (vs some other link): trace 0x70179590
+   with injected event — which branch executes after `ebx=[edi+0xF0]; test`?
+   Follow to the Scan3f-specific work & see what it needs for real execution
+   (does it spawn CTaskContextSaveFrom3f? read src path from our strings?).
+2. Scan3fRequest payload semantics: confirm string/dword meaning by varying
+   one field at a time and watching handler behavior/logs.
+3. If remote path stays a pure ACK protocol: pivot to invoking the configured
+   task chain directly (CTaskServerImageFileReader → Preprocess → SaveFrom3fPC)
+   via patch cave fed with our file path — all pipeline stages exist as software
+   tasks (see MICROCOD_AND_VIRTUAL_SCANNER.md).
+ENVIRONMENT DELTAS TO REMEMBER:
+- DLL predicate patch ACTIVE: 0x7017C760 = `xor eax,eax; ret` (always-runnable;
+  forces synchronous event processing). Without it scan3f defers forever in
+  this environment (skinned button has no real hwnd). Logon/Ping/etc unaffected.
+- UserLinks.ini deltas: AutoStart=1, Log=1, ShowDetailed=1,
+  AddAllVirtualDeviceTypes Action=1.
+- New helper exes in drive_c: enableall.exe, postall.exe (window enum tools);
+  getstyle.exe has argv[2] bug (should be argv[1]) — fix if reused.
+- b-series scripts b34..b103 in fc9/ document every experiment; key ones copied
+  to research/. daybreak_findings.md + daybreak2_findings.md = static reports
+  (daybreak2 Q1-Q4 architecture map is GOLD; its "no TCP recipe" conclusion is
+  correct for STOCK binary — our predicate patch changes that equation).
