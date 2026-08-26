@@ -203,3 +203,38 @@ d) Ghidra FCProj.gpr marker file was lost (temp cleanup) — .rep contents exist
    find WM_COMMAND handler dispatch of CWinApp::OnFileOpen in exe/dll) and post that ID
    to the RIGHT window (maybe MDI frame vs app window differs).
 3. If doc opens: Save via 0x80bf should light up (gates need frames).
+
+## SESSION 3 FINAL (late findings — the automation surface)
+### FCRP SERVER (best lead for scripted oracle)
+- 'FlexColor Server Consol' (#32770) = real TCP server UI: '&Start Server'(id=1000),
+  Port Edit(id=1008, empty by default), Users ListBox(1003)+count, Disconnect buttons,
+  Auto start checkbox, log file FCRPServerLog.txt.
+- Classes: CFCRPServer<CMFCSocketServer>, CFCRPConnection, CFCRPServerDlg,
+  CNDKClientSocket/CNDKServerSocket (NDK socket lib!), CMFCSocketServer.
+- TASK SYSTEM built on it: CTaskServerSaveFrom3f / CTaskServerSaveFrom3fPC /
+  CTaskContextSaveFrom3f / CExportJob / CSaveThumbnails / CSaveBatchComboBox /
+  CTaskManagerPC::LaunchTask + "1.CTask::Run: MADED ACTIVE pTask:%x taskID:%u name:%s".
+- 3f* job-parameter keys seen in .rdata: 3fJobName 3fJobFolder 3fFileName 3fFormatWidth
+  3fFormatHeight 3fOutputPPI 3fDPIResize 3fBleed 3fMaxSize 3fUseFormat 3fUseJobFolder
+  3fSaveFinal 3fScan40 3fBleed -> the SaveFrom3f batch job spec.
+=> NEXT SESSION PLAN (highest value):
+   1. Static RE of CFCRPConnection::OnReceive/dispatch (vtable from RTMS '.?AV...' refs)
+      to recover the wire protocol (NDK framing).
+   2. Start Server needs port set first (Port edit was EMPTY): settext id=1008 e.g. 8100
+      then click 1000; verify listener via lsof (filter wine pids only).
+   3. Speak enough FCRP to enqueue CTaskServerSaveFrom3f for our synthetic .fff and
+      collect rendered output. This bypasses ALL UI gates (browser/doc/save dialogs).
+### Batch Scan window (secondary)
+- hwnd title 'Batch Scan'; Add=0xE102(57602) [BM_CLICK did not open file dialog when
+  children hidden], Scan=0x197(407), queue ListBox=1043, preset combo=1038,
+  Load/Save/New=1040/1041/1042, Remove=57606 Update=57607 Preview=1044.
+- Most children vis=0 until properly shown; msgtool2 show left them hidden — may need
+  ShowWindow(SW_SHOW) on dialog AND page activation or preset loaded first.
+### Misc
+- exe has EMPTY resource tree (no menus/accels/dialogs at all) => fully custom UI;
+  stop guessing WM_COMMAND IDs for File>Open.
+- fc3ffile assoc has no shell\open verb; ShellHandlers dir empty; DebugDlg.dll is a
+  debug-about helper (also contains UserLinks key strings but is NOT the broadcaster).
+- New scripts: b20/b21 (enter-key test), b22-b28 (cmdline-open disproofs + LE tiff
+  converter o5.3fr), b29 (posted accel), b30 (console dump), b31/b32 (batch scan),
+  b33 (server start attempt). Helper: shellmsg.exe (+shellmsg.c, mingw-built).
