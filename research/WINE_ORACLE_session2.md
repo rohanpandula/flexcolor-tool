@@ -238,3 +238,131 @@ d) Ghidra FCProj.gpr marker file was lost (temp cleanup) — .rep contents exist
 - New scripts: b20/b21 (enter-key test), b22-b28 (cmdline-open disproofs + LE tiff
   converter o5.3fr), b29 (posted accel), b30 (console dump), b31/b32 (batch scan),
   b33 (server start attempt). Helper: shellmsg.exe (+shellmsg.c, mingw-built).
+
+## SESSION 4 (2026-08-25 night → 08-26): FCRP PROTOCOL CRACKED END-TO-END (transport→dispatch)
+Massive session. The FCRP server is now fully scriptable at the transport level;
+Logon/Ping/CameraSetup/etc. round-trip with real responses. Scan3f reaches the
+app's event pipeline; final consumer delivery is the last wall.
+
+### BRING-UP (solved for good)
+- Server autostart: edit `C:\users\rohan\AppData\Roaming\FlexColor\UserLinks.ini`
+  `[ServerStartup]` → `AutoStart=1` (+ `PortNo=6000`, optional `Log=1`,
+  `ShowDetailed=1`). Boots straight to a listening server on :6000 — NO console
+  UI needed (the Port Edit id=1008 rejects WM_SETTEXT *and* WM_CHAR; its EN_CHANGE
+  handler reverts text; don't fight it).
+- **fcbomblog.txt trap**: if
+  `<prefix>/drive_c/users/rohan/AppData/Roaming/FlexColor/FCLogs/fcbomblog.txt`
+  exists, every boot shows a modal "FlexColor bomblog notification" that BLOCKS
+  init forever (no listener). DELETE IT before every boot. This caused ~2h of
+  phantom "boot flakiness".
+- Real boot race exists too: rare AV `mov ecx,[ecx+0xF0]` @0x7017C77B (ready-
+  check called with garbage `this`) — Bugslayer catches it → writes bomblog →
+  modal. With the file deleted each boot, retries succeed.
+- ⚠️ DO NOT patch 0x7017C760 to `mov al,1;ret`: that fn gates the EVENT PUMP
+  (`jne skip` at 0x70177eb8/ed8); forcing TRUE silently disables all event
+  processing. (Cost: another hour.)
+- ⚠️ wine reg add needs `/f` or it loops on "already exists?"; RelayInclude must
+  use `kernelbase.CreateFileW` (not kernel32) on this wine.
+
+### WIRE PROTOCOL (all verified live)
+Transport framing = MFC CNDKMessage over TCP:
+```
+[i32 msgid][i32 count] then count elements:
+  element := [u8 type] payload
+    type 10 = MFC count-prefixed ANSI string ([u8 len][bytes])
+    type 11 = buffer ([i32 len][bytes])          ← the one FCRP uses
+    other  = raw 8 bytes (land at elemData+4/+8)
+```
+Server-side receive chain (bp-verified): accept → recv(5,MSG_PEEK) availability
+check (fn 0x703e6860) → CNDKMessage::Serialize-load (0x703e3b80, load-end bp
+0x703e3d46 fires) → queue → per-msg dispatch 0x703e5b90(mgr, item, &msg):
+  - msgid -4/-3/-2 = NDK specials (-4 disconnect, -3 join/setuid via GetTickCount
+    arithmetic, -2 misc) — NOT needed for FCRP!
+  - else mgr->vt[3]. mgr runtime vtable = **0x707245b4** (NOT 0x7072459c whose
+    slot[3]=empty ret — static analysis trap!). slot[3]=**0x703e7d50** = real
+    OnMessage(userId, msg):
+    * accepts ONLY msgid ∈ {1,2,3,4}; everything else SILENTLY ignored
+      (ids ≤0 → error path 0x703e5c00: replies empty frame id=-5 + disconnect).
+    * takes FIRST element, requires type==11(buffer):
+        id 1/2 → buffer passed verbatim to processor
+        id 3/4 → 13-byte envelope built from msg fields + buffer appended @+0xD
+    * calls 0x703e79f0 → 0x703e77e0 → parser virtual → ParseHeader/factory/
+      dispatch (see below). Use **msgid=1** for requests.
+- Error replies: empty CNDK frame with id=-5 (0xFFFFFFFB), then disconnect.
+- Responses come back as NDK frames msgid=**2**, count=1, type-11 buffer =
+  response event bytes (header layout below; eventType@+14 distinguishes).
+
+EVENT BUFFER (CEventHeader, ParseHeader 0x703d8d60 / BuildBuffer 0x703d8c50),
+min size 0x13=19:
+```
++0  u32 userId       +4  u32 numElems    +8  u8  dataType (use 0x0B)
++9  u32 eventSize    +13 u8 version(1)   +14 u8 eventType   ← THE command
++15 u32 token (BE)
+then per-event payload
+```
+⚠️ pack carefully: our first attempts used `"<iBiBbb"` (dataType as i32!) → 16-byte
+truncated header → "could'nt parse it!" in log. Correct: `struct.pack("<IIBIBB",...)`
+(15 B) + `struct.pack(">I",tok)` = 19.
+
+WIRE-TYPE MAP (empirically confirmed by responses; odd=request, even=response):
+```
+1 LogonReq→resp2   3 Logoff→4    5 SingleShot→6    7 GetCameraSetup→8
+9 PutCameraSetup→10              11 MultiShot→12   13 MicroStep→14
+15 Preview→16     17 Ping→18     19 **Scan3fRequest→20 eScan3fResponse**
+24 Remote3FRMode echo           23/25 FlexColorLogon/Logoff
+```
+(the enum-string order in .rdata lists Progress before Scan3f but the LIVE
+mapping is as above; wire 21 = something silent, do not use.)
+
+WORKING EXCHANGE (python):
+```python
+hdr=lambda uid,n,dt,esize,ver,et,tok=0: struct.pack("<IIBIBB",uid,n,dt,esize,ver,et)+struct.pack(">I",tok)
+ndk=lambda mid,buf: struct.pack("<ii",mid,1)+b"\x0b"+struct.pack("<I",len(buf))+buf
+s.sendall(ndk(1,hdr(1,0,0x0B,6,1,1)))            # LogonRequest  -> LogonResponse OK
+s.sendall(ndk(1,hdr(1,0,0x0B,6,1,17)))           # PingRequest   -> PingResponse OK
+```
+LogonResponse payload: [clientType u8?][u8 len]["FCRPFlexColor"] etc.; HEADINFO of
+every parsed event lands in FCRPServerLog.txt (ShowDetailed=1) incl. field dumps
+(ePutCameraSetupRequest prints Aperture/ShutterSpeed/ISO/ImageName/ImagePath/
+DateTime — strings are BE-counted).
+
+### SCAN3F STATUS
+Scan3fRequest (wire 19) payload after 19-byte header (per daybreak static +
+observed dumps): 3×BE u32 + 4×BE-counted strings (semantic names unknown;
+guesses: jobname/src-path/out-dir/format). With readiness flags flipped (below),
+the full app chain executes live (all bps verified in ONE run):
+```
+processor 0x703e79f0 → BRIDGE 0x703d2220 → factory/dispatch[18] 0x703d2680
+  (RTTI-checked vs .?AVCEventScan3fRequest@@) → dlg slot23 0x704ead00
+  → queues into dlg+0x6E8 list + PostMessage signal 0x703d33c0
+  AND pump-push 0x7017cf90(event,userId,1)  [REPEATEDLY — retry loop]
+```
+BLOCKER: after pumppush, nothing consumes: no CTask::Run, no eScan3fResponse,
+no files. slot23 gate `[ecx+0x668]!=0` was already satisfied (nonzero ptr).
+Readiness globals 0x7099bd4d(b)/0x7099ac06(b)/0x7099b4a0(dword) gate receipt
+itself: with them ZERO the clean DLL drops scan3f BEFORE the received-message
+logger; set ANY to nonzero at runtime and the whole chain above lights up
+(wine: `set *(int*)0x7099bd4d = 1`). They likely mean "FlexColor session/busy"
+and are what the always-TRUE patch faked (which ALSO killed the pump via
+0x70177eb8 jne — hence revert).
+NEXT (ordered): (a) dump args at repeated PUMPPUSH stops — same event ptr
+re-pushed = consumer-reject/retry loop; find reject branch near 0x70177e90/0x70177e...
+pump threadproc registered at [obj+0x150]=0x70177e90 & [eax+0x30] (0x70176b70);
+(b) check whether dlg+0x6E8 queue's PostMessage target fields (q+0x28 msg /
+q+0x2c hwnd) are registered at runtime — defaults 0/-1 make the signal a no-op;
+find intended window (Tasks window? 'Socket Notification Sink' Afx window seen
+in enumwin!); (c) consider driving CTaskManagerPC::LaunchTask directly via cave
+with a hand-built job spec once consumer understood.
+
+### TOOLING NOTES
+- winedbg: `print *(int*)0xADDR` works; output glued to prompt ("Wine-dbg>0x...")
+  so capture by diffing lines, regex `0x[0-9a-f]+` (NOT {6,} — misses 0x1);
+  `(unsigned int*)` cast unsupported; no `echo`; commands don't echo — diff-based
+  capture only. Snapshot BEFORE sending cmd.
+- python struct gotcha that cost an hour: "<iBiBbb" makes dataType 4 bytes.
+- Scripts this session: fc9/b34–b83 series (bring-up, sweeps, bp drivers),
+  re_fcrp.py/re_vft*.py/re_dis.py (static toolkit: RTTI→vtable→ILT resolve→
+  disasm+xrefs), daybreak_findings.md (codex static report — note its
+  "no bridge" conclusion predates discovery of runtime vtable 0x707245b4).
+- DLL state: repatch_wrapper.py stack + NOTHING else. The experimental gate
+  patch at 0x7017C760 was REVERTED (rebuild with repatch_wrapper.py to reproduce).
