@@ -51,3 +51,8 @@ as an exact raw capture rather than treated as a generated gamma curve. This
 does not establish Gamma 0.0 with FilmCurve 4. Separately, an omitted FilmCurve
 is exactly equivalent to FilmCurve 0 on the same source but differs from curves
 2 and 4; its correction LUT has not been captured, so that cell remains rejected.
+
+An omitted root `CurrentIx` selects record 0, exactly as the parser's existing
+fallback does. The C519-only native differential and pure-Python CLI both match
+the record-0 native RGB8 reference at 0/2,880; this is a spelling/default proof,
+not a claim that `CurrentIx` is semantically inert.

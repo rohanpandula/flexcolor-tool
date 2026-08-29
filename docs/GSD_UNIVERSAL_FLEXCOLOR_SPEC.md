@@ -48,6 +48,10 @@ remaining settings, and fail closed outside the admitted values. Do not use
 `flexcolor.render.apply_profile` as an exact bridge: that legacy path documents
 representative/approximate LUT behavior.
 
+An omitted root `CurrentIx` selects record 0. The parser already implements that
+fallback; a C519-only native differential and the pure-Python CLI both match the
+record-0 reference at 0/2,880.
+
 ## Non-negotiable gates
 
 1. Exact support is admitted only after the pure-Python CLI and its matching

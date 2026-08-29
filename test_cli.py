@@ -104,6 +104,26 @@ def test_exact_render_missing_gamma_uses_native_zero_table(tmp_path):
     )
 
 
+def test_exact_render_missing_current_ix_uses_native_record_zero(tmp_path):
+    source = tmp_path / "missing-current-ix.fff"
+    output = tmp_path / "actual.tif"
+    mosaic = _oracle(_ORACLE_MOSAIC_XZ, "<u2", (32, 48))
+    build_synthetic_fff(
+        source, width=48, height=32, margins=(4, 4, 4, 4), mosaic=mosaic,
+        current_ix=1,
+    )
+    data = source.read_bytes()
+    settings = read_c519(data)
+    del settings["CurrentIx"]
+    source.write_bytes(replace_c519(data, settings))
+
+    assert main(["fff", str(source), "-o", str(output)]) == 0
+    pixels = np.asarray(Image.open(output).convert("RGB"))
+    assert hashlib.sha256(pixels.tobytes()).hexdigest() == (
+        "9f57c1e95128a914af24dd24dbec5b86ef66a7a19ca73d4348a170a1720a543c"
+    )
+
+
 def test_exact_render_skips_ifd0_rgb_arrays(tmp_path, monkeypatch):
     source = tmp_path / "source.fff"
     output = tmp_path / "actual.tif"

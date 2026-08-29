@@ -759,7 +759,7 @@ The raw-stage harness separately reports:
 - `CRawColorCorrection` replay versus native: 0/2,880.
 - Bilinear negative control versus native: 2,809/2,880 differences.
 
-The full Python suite reports 77 passed and 11 skipped.
+The full Python suite reports 78 passed and 11 skipped.
 The accepted input contract remains deliberately narrow and fail-closed.
 
 ### External adversarial review
