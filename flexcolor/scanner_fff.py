@@ -44,6 +44,7 @@ T_STRIPBYTECOUNTS = 0x0117
 T_PLANARCONFIG = 0x011C
 
 # Private FlexColor tags
+T_B4C3 = 0xB4C3   # private full-resolution sample plane (big-endian uint16)
 T_B4C5 = 0xB4C5   # legacy binary settings
 T_B4C7 = 0xB4C7   # version + acquisition context
 T_C519 = 0xC519   # XML plist settings/history
@@ -179,6 +180,17 @@ def parse_b4c7(tag_bytes):
             info["fx_id"] = fx.decode("latin1")
         except Exception:
             info["fx_id"] = fx.hex()
+    if len(payload) >= 98:
+        fields = struct.unpack_from(">6I", payload, 74)
+        for key, value in zip(
+            ("raw_width", "raw_height", "left", "top", "right", "bottom"),
+            fields,
+        ):
+            info[key] = value
+    if len(payload) >= 162:
+        info["gains"] = struct.unpack_from(">3f", payload, 150)
+    if len(payload) >= 278:
+        info["orientation"] = struct.unpack_from(">H", payload, 276)[0]
     return info
 
 
@@ -215,8 +227,11 @@ class ScannerFFF:
     Attributes:
         path: source file path
         width, height: full-resolution raster dimensions (IFD 0)
-        pixels_u16: (H, W, 3) uint16 array of stored TIFF words (0..65532)
-        pixels_u14: (H, W, 3) uint16 array of native 14-bit codes (0..16383)
+        pixels_u16: (H, W, 3) uint16 array of stored TIFF words (0..65532),
+            or None when RGB rasters were not requested
+        pixels_u14: (H, W, 3) uint16 array of native 14-bit codes (0..16383),
+            or None when RGB rasters were not requested
+        active_pixels_u14: pixels_u14 cropped by B4C7 left/top/right/bottom
         settings: parsed C519 plist (selected ImageSettings record)
         all_settings: list of all ImageSettings records
         current_ix: selected settings index
@@ -226,10 +241,11 @@ class ScannerFFF:
         preview_rgb16: (H, W, 3) uint16 scanner preview (IFD 2, or None)
     """
 
-    def __init__(self, path, validate_14bit=True):
+    def __init__(self, path, validate_14bit=True, load_ifd0_pixels=True):
         self.path = Path(path)
         self.data = self.path.read_bytes()
         self._validate_14bit = validate_14bit
+        self._load_ifd0_pixels = load_ifd0_pixels
         self._parse()
 
     def _parse(self):
@@ -259,17 +275,18 @@ class ScannerFFF:
 
         self._ifds = ifds
         self._parse_ifd0(ifds[0], order)
-        if len(ifds) >= 2:
-            self._parse_preview_rgb8(ifds[1], order)
-        else:
-            self.preview_rgb8 = None
-        if len(ifds) >= 3:
-            self._parse_preview_rgb16(ifds[2], order)
-        else:
-            self.preview_rgb16 = None
+        self.preview_rgb8 = None
+        self.preview_rgb16 = None
+        if self._load_ifd0_pixels:
+            if len(ifds) >= 2:
+                self._parse_preview_rgb8(ifds[1], order)
+            if len(ifds) >= 3:
+                self._parse_preview_rgb16(ifds[2], order)
 
         # Parse private tags from IFD 0
         self._parse_private_tags(ifds[0], order)
+        if not self._load_ifd0_pixels:
+            self.data = None
 
     def _parse_ifd0(self, tags, order):
         data = self.data
@@ -310,23 +327,30 @@ class ScannerFFF:
         if strip_off + strip_count > len(data):
             raise UnsupportedFFF("IFD 0 strip extends past end of file")
 
-        # Read the raster: big-endian uint16, chunky RGB
+        # Validate through a zero-copy view so B4C3-only rendering need not retain
+        # three full-size RGB arrays.
         import numpy as np
-        chunk = data[strip_off:strip_off + strip_count]
-        self.pixels_u16 = np.frombuffer(chunk, dtype=">u2").reshape(
+        stored = np.frombuffer(
+            data, dtype=">u2", count=strip_count // 2, offset=strip_off,
+        )
+        if (self._validate_14bit and stored.size
+                and int(np.bitwise_or.reduce(stored)) & 0x0003):
+            count_bad = int(np.count_nonzero(stored & 0x0003))
+            raise UnsupportedFFF(
+                "IFD 0: %d pixels have non-zero low bits (not 14-bit left-aligned)"
+                % count_bad)
+
+        self.pixels_u16 = None
+        self.pixels_u16_native = None
+        self.pixels_u14 = None
+        if not self._load_ifd0_pixels:
+            return
+
+        # Read the raster: big-endian uint16, chunky RGB
+        self.pixels_u16 = stored.reshape(
             self.height, self.width, 3).astype(np.uint16)
         # Also keep a native-endian copy for numpy operations
         self.pixels_u16_native = self.pixels_u16.astype("<u2")
-
-        # Validate 14-bit alignment
-        if self._validate_14bit:
-            import numpy as np
-            low_bits = self.pixels_u16_native & 0x0003
-            if np.any(low_bits):
-                count_bad = int(np.count_nonzero(low_bits))
-                raise UnsupportedFFF(
-                    "IFD 0: %d pixels have non-zero low bits (not 14-bit left-aligned)"
-                    % count_bad)
 
         # Native 14-bit codes
         self.pixels_u14 = (self.pixels_u16_native >> 2).astype(np.uint16)
@@ -348,6 +372,9 @@ class ScannerFFF:
             self.preview_rgb8 = None
             return
         strip_off, strip_count = strips[0]
+        expected = int(height) * int(width) * 3
+        if len(strips) != 1 or strip_count != expected or strip_off + strip_count > len(data):
+            raise UnsupportedFFF("IFD 1 strip does not match its RGB8 dimensions")
         chunk = data[strip_off:strip_off + strip_count]
         import numpy as np
         self.preview_rgb8 = np.frombuffer(chunk, dtype=np.uint8).reshape(
@@ -370,6 +397,9 @@ class ScannerFFF:
             self.preview_rgb16 = None
             return
         strip_off, strip_count = strips[0]
+        expected = int(height) * int(width) * 6
+        if len(strips) != 1 or strip_count != expected or strip_off + strip_count > len(data):
+            raise UnsupportedFFF("IFD 2 strip does not match its RGB16 dimensions")
         chunk = data[strip_off:strip_off + strip_count]
         import numpy as np
         self.preview_rgb16 = np.frombuffer(chunk, dtype=">u2").reshape(
@@ -401,6 +431,36 @@ class ScannerFFF:
                 self.acquisition = parse_b4c7(b4c7_bytes)
             except Exception:
                 pass
+
+        geometry = self.acquisition or {}
+        raw_width = int(geometry.get("raw_width", self.width))
+        raw_height = int(geometry.get("raw_height", self.height))
+        left = int(geometry.get("left", 0))
+        right = int(geometry.get("right", 0))
+        top = int(geometry.get("top", 0))
+        bottom = int(geometry.get("bottom", 0))
+        self.active_pixels_u14 = None
+        if (self.pixels_u14 is not None
+                and (raw_width, raw_height) == (self.width, self.height)
+                and left + right < raw_width and top + bottom < raw_height):
+            self.active_pixels_u14 = self.pixels_u14[
+                top:raw_height - bottom, left:raw_width - right]
+
+        # B4C3 — private full-resolution sample plane. Unlike scanner RGB words, these
+        # are native 16-bit samples and must not be shifted down by two bits.
+        self.mosaic_u16 = None
+        self.active_mosaic_u16 = None
+        if T_B4C3 in tags:
+            typ, count, raw = tags[T_B4C3]
+            if typ == 3 and count == raw_width * raw_height:
+                mosaic_bytes = _read_tag_raw(data, (T_B4C3, typ, count, raw), order)
+                if len(mosaic_bytes) == count * 2:
+                    import numpy as np
+                    self.mosaic_u16 = np.frombuffer(mosaic_bytes, dtype=">u2").reshape(
+                        raw_height, raw_width).astype(np.uint16)
+                    if left + right < raw_width and top + bottom < raw_height:
+                        self.active_mosaic_u16 = self.mosaic_u16[
+                            top:raw_height - bottom, left:raw_width - right]
 
         # C51A — processed thumbnail
         self.thumbnail = None
@@ -485,7 +545,7 @@ class ScannerFFF:
             "path": str(self.path),
             "width": self.width,
             "height": self.height,
-            "pixel_range": "14-bit left-aligned (0..16383)" if self.pixels_u14 is not None else "unknown",
+            "pixel_range": "14-bit left-aligned (0..16383)",
             "n_ifds": len(self._ifds),
             "has_settings": self.settings is not None,
             "n_settings_records": len(self.all_settings) if self.all_settings else 0,
@@ -496,12 +556,24 @@ class ScannerFFF:
             "icc_profiles": self.get_icc_profile_names(),
             "has_thumbnail": self.thumbnail is not None,
             "has_legacy_settings": self.legacy_settings is not None,
+            "has_mosaic": self.mosaic_u16 is not None,
+            "active_mosaic_size": (
+                (self.active_mosaic_u16.shape[1], self.active_mosaic_u16.shape[0])
+                if self.active_mosaic_u16 is not None else None
+            ),
         }
 
 
-def read_scanner_fff(path, validate_14bit=True):
+def read_scanner_fff(path, validate_14bit=True, load_ifd0_pixels=True):
     """Convenience function: parse a scanner FFF file.
+
+    Disabling ``load_ifd0_pixels`` keeps B4C3/private metadata only and releases
+    the unused IFD RGB rasters and backing file bytes after parsing.
 
     Returns a :class:`ScannerFFF` instance.
     """
-    return ScannerFFF(path, validate_14bit=validate_14bit)
+    return ScannerFFF(
+        path,
+        validate_14bit=validate_14bit,
+        load_ifd0_pixels=load_ifd0_pixels,
+    )

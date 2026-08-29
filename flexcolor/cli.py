@@ -62,9 +62,15 @@ def main(argv=None):
     p_fff.add_argument("fff", help="scanner .fff file (uncompressed RGB16)")
     p_fff.add_argument("-o", "--out", default=None,
                        help="output .tif (if omitted, prints info only)")
-    p_fff.add_argument("--profile-dir", default=None,
-                       help="directory of film profiles + ICC files (for rendering)")
-    p_fff.add_argument("--bits", type=int, default=16, choices=[8, 16])
+    p_fff.add_argument("--bits", type=int, default=8, choices=[8, 16],
+                       help="8=exact B4C3 render; 16=raw active IFD0 source")
+    p_fff.add_argument("--mosaic-out", default=None,
+                       help="write the active B4C3 sample plane as a 16-bit TIFF")
+
+    p_compare = sub.add_parser("compare",
+        help="compare two images by decoded RGB8 pixels (zero tolerance)")
+    p_compare.add_argument("actual")
+    p_compare.add_argument("reference")
 
     args = ap.parse_args(argv)
 
@@ -184,7 +190,9 @@ def main(argv=None):
         from . import scanner_fff
         import numpy as np
         try:
-            fff = scanner_fff.read_scanner_fff(args.fff)
+            fff = scanner_fff.read_scanner_fff(
+                args.fff, load_ifd0_pixels=(args.bits == 16),
+            )
         except scanner_fff.UnsupportedFFF as e:
             sys.exit(f"not a scanner FFF: {e}")
         s = fff.summary()
@@ -214,22 +222,60 @@ def main(argv=None):
             print(f"thumbnail  : present")
         if s["has_legacy_settings"]:
             print(f"legacy     : B4C5 present")
+        if s["has_mosaic"]:
+            width, height = s["active_mosaic_size"]
+            print(f"B4C3 raw   : present ({width}x{height} active)")
 
-        if args.out:
-            # Write the raw 14-bit source raster as a 16-bit TIFF
+        if args.mosaic_out:
+            if fff.active_mosaic_u16 is None:
+                sys.exit("FFF has no valid B4C3 mosaic")
             try:
                 import tifffile
             except ImportError:
                 sys.exit("16-bit TIFF output needs `tifffile` (pip install tifffile)")
-            pixels = fff.pixels_u14.astype(np.uint16)
+            tifffile.imwrite(args.mosaic_out, fff.active_mosaic_u16,
+                             photometric="minisblack", metadata=None)
+            print(f"wrote {args.mosaic_out} (active B4C3, 16-bit)")
+
+        if args.out:
             if args.bits == 8:
+                from . import scanner_render
                 from PIL import Image
-                arr = (pixels / 16383.0 * 255).astype(np.uint8)
-                Image.fromarray(arr, "RGB").save(args.out)
+                try:
+                    pixels = scanner_render.render_rgb8(fff)
+                except scanner_fff.UnsupportedFFF as e:
+                    sys.exit(f"unsupported exact scanner render: {e}")
+                Image.fromarray(pixels, "RGB").save(args.out)
+                label = "exact FlexColor RGB8"
             else:
+                # This is an explicit source export, not a rendered image.
+                if fff.active_pixels_u14 is None:
+                    sys.exit("IFD0 dimensions do not match the B4C7 crop geometry")
+                try:
+                    import tifffile
+                except ImportError:
+                    sys.exit("16-bit TIFF output needs `tifffile` (pip install tifffile)")
+                pixels = fff.active_pixels_u14.astype(np.uint16)
                 tifffile.imwrite(args.out, pixels, photometric="rgb")
-            print(f"wrote {args.out} ({s['width']}x{s['height']}, "
-                  f"{args.bits}-bit)")
+                label = "16-bit raw IFD0 source"
+            height, width = pixels.shape[:2]
+            print(f"wrote {args.out} ({width}x{height}, {label})")
+
+    elif args.cmd == "compare":
+        from PIL import Image
+        import numpy as np
+        actual = np.asarray(Image.open(args.actual).convert("RGB"))
+        reference = np.asarray(Image.open(args.reference).convert("RGB"))
+        if actual.shape != reference.shape:
+            print(f"exact: no (dimensions {actual.shape[1]}x{actual.shape[0]} != "
+                  f"{reference.shape[1]}x{reference.shape[0]})")
+            return 1
+        delta = np.abs(actual.astype(np.int16) - reference.astype(np.int16))
+        differing = int(np.count_nonzero(delta))
+        print(f"exact: {'yes' if differing == 0 else 'no'}")
+        print(f"differing components: {differing}/{delta.size}")
+        print(f"maximum delta: {int(delta.max())}")
+        return int(differing != 0)
     return 0
 
 

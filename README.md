@@ -13,6 +13,8 @@ python -m flexcolor profile  Kodak_Portra_160_NC.xml
 python -m flexcolor lut      LUTTable39MPC.xml
 python -m flexcolor icc      Flextight_X5_949.icc --trc redTRC
 python -m flexcolor apply    Kodak_Portra_160_NC.xml in.tif -o out.tif
+python -m flexcolor fff      scan.fff --bits 8 -o scan.tif
+python -m flexcolor compare  cli.tif flexcolor-reference.tif
 ```
 
 ## Why this is interesting
@@ -40,7 +42,7 @@ a preset.
 ## Install
 
 ```
-pip install numpy pillow
+python -m pip install .
 ```
 
 ## The recovered format (see docs/FLEXCOLOR_FORMAT.md for the full spec)
@@ -117,9 +119,39 @@ point the tools at your own FlexColor install.
 - ✅ SCSI vendor surface mapped: 45 `CModePage*` classes with page codes
   (CCD/Calibration/Focus/Timing/motor/drum/EEPROM + Leica DMR + iXpress
   disk pages) over the SCSISCAN_CMD IOCTL.
-- 🔲 Full engine-equivalent render: the curve/grad math is now exact, but
-  end-to-end validation still needs a real 3F/FFF + FlexColor-positive pair
-  (the one stone deliberately left unturned).
+- ✅ Native reference path: FlexColor 4.8.9.1 under Wine now renders the same
+  synthetic B4C3 fixture repeatably. `flexcolor compare` checks decoded RGB8
+  with zero tolerance; B4C3 and its B4C7 dimensions/margins are parsed without
+  the scanner-only 14-bit shift, and `fff -o` applies the native active crop.
+- ✅ Native RGB tail recovered exactly for the fixture: scanner words are
+  shifted `>> 2`, mapped through the recovered endpoint/gamma curve, then
+  quantized `>> 6`. `research/verify_native_tail.py` matches all 16,384 LUT
+  inputs at RGB8 precision and the full native TIFF at 0/2,880 differences.
+- ✅ Exact scanner-FFF RGB8 render for the oracle-proven X5/949 fixtures
+  and settings:
+  the loader, four-phase pixel correction, Bayer noise/highlight preprocessing,
+  `CGradientInterpolateSSE2` passes, `CRawColorCorrection`, and serializer tail
+  now run locally in Python.
+  `flexcolor compare` reports zero differences against FlexColor 4.8.9 for a
+  40×24 gradient (0/2,880), a high-entropy mosaic (0/2,880), an adversarial
+  hot-pixel threshold sweep (0/2,880), a 42×26 unaligned-filter case
+  (0/3,276), a 96×80 tiled chart (0/23,040), a 104×80 tiled chart
+  (0/24,960), and a full-range random 104×80 mosaic (0/24,960).
+  FlexColor chooses between two exact noise-filter branches using a temporary
+  buffer's address. Both branches match native instruction oracles
+  independently (0/407,680 words over 38 adversarial planes), but they can
+  produce different RGB8 results: a known 80×48 fixture differs in 12/11,520
+  components. For address-ambiguous widths the CLI renders both branches and
+  emits an image only when their final RGB8 is identical; otherwise it rejects
+  the input as pointer-dependent. Wine is only the reference oracle, never a
+  runtime dependency. Zeroing IFD0 RGB and preview data leaves the reference
+  unchanged: B4C3 alone drives rendering. The exact path admits only five
+  oracle-proven active sizes, the native fixtures' X5/949 FilmCurve 2/Gamma 2.2
+  or FilmCurve 4/Gamma 2.0 records, and four-pixel margins; size admission does
+  not bypass the pointer-convergence check. Unproven sizes, gains, orientations,
+  or render settings are rejected instead of using an approximate demosaic. A
+  native differential sweep of B4C7 margins 0–7 confirmed that only margin 4
+  belongs to this recovered path; the others change native geometry or phase.
 - The profiles differ meaningfully by film (e.g. Portra 160 NC carries a real
   4-point S-curve; Tri-X, Superia and Gold default to linear) — confirming
   these encode real per-film character, not generic presets.

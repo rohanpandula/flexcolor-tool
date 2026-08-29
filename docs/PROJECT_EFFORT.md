@@ -1,0 +1,940 @@
+# FlexColor Project Record
+
+> Consolidated working-tree record through 2026-08-28. This document combines the
+> committed history, Journey, Blog, format notes, engine and firmware research,
+> Wine-oracle sessions, handoffs, and the final exact-render continuation.
+
+## 1. Project in one paragraph
+
+This project began with Hasselblad's public FlexColor 4.8.9.1 Windows
+installer and the question: can the proprietary Flextight negative-rendering
+pipeline be recovered rather than approximated? The work unpacked the nested
+installer, catalogued the film recipes and scanner calibration data, decoded
+3F/FFF containers, reconstructed curve, ICC, correction, sharpening, firmware,
+and device behavior, and built a Wine-based native oracle. The current
+working tree goes further: it ports the scanner B4C3 raw path, native
+preprocessing, the multi-pass `CGradientInterpolateSSE2` demosaic, raw color
+correction, and the exact serializer tail to pure Python. Wine is used only to
+obtain reference evidence; it is not a runtime dependency.
+
+## 2. Final working-tree snapshot and equivalent effort
+
+- First commit: 2026-08-04 02:35 PDT (`38bf5fd`).
+- Snapshot date: 2026-08-28.
+- Elapsed calendar time: 24 days.
+- Commits: 25, across 8 dates with committed activity.
+- Committed change volume: approximately 9,046 insertions, 102 deletions, and
+  93 file touches.
+- Current exact-render implementation: approximately 2,824 lines across
+  `scanner_render.py`, `scanner_selector.py`, `scanner_preprocess.py`, and
+  `scanner_noise.py`, before tests and research harnesses.
+- Documentation and research include the format specification, a chronological
+  Journey, a public-facing Blog, engine/firmware/SCSI studies, multi-session
+  Wine notes, reproducible scripts, and handoffs.
+
+Calendar time is not ordinary solo engineering time. The work used multiple
+parallel LLM agents, long uninterrupted sessions, automated binary analysis,
+repeated native experiments, and adversarial review. Agents could continue
+while other agents tested or investigated a separate boundary, and they did
+not observe a five-day workweek or an eight-hour workday.
+
+### Best solo-SWE estimate
+
+For one competent senior generalist starting from the original installer and
+working a normal **five-day, 40-hour week**, the best point estimate is:
+
+> **33 full-time person-weeks: about 165 working days, 1,320 hours, or 7.6
+> calendar months. Round this to eight months for planning.**
+
+A defensible planning range is **26–42 weeks** (1,040–1,680 hours, roughly
+6–10 months). The lower end assumes strong x86 reverse-engineering, imaging,
+and Wine experience. The upper end allows for a normal SWE's learning curve
+and for dead ends that the recorded handoffs now make visible.
+
+| Workstream | Estimated solo weeks |
+| --- | ---: |
+| Installer extraction, artifact inventory, and profile/LUT formats | 2 |
+| TIFF, LogLuv, uncompressed 3F/FFF, and scanner-FFF parsers | 3 |
+| Curve, ICC, color, negative, sharpen, and vignetting recovery | 6 |
+| Device, SCSI, mode-page, x86/ARM firmware, and microcode analysis | 4 |
+| Wine stabilization, native reader, FCRP protocol, and task tracing | 6 |
+| Exact B4C3 repair, correction, noise, demosaic, color, and RGB8 tail | 8 |
+| Integration, oracle corpora, regression tests, adversarial review, and docs | 4 |
+| **Total** | **33** |
+
+An experienced binary-reversing/imaging specialist could plausibly compress
+this to **18–24 weeks**. An engineer receiving all completed research and only
+implementing and validating the Python renderer would need roughly **6–10
+weeks**.
+
+### Parallel-agent compression
+
+The observed 24-day project span is 3.4 calendar weeks. Comparing that with
+the 33-person-week point estimate gives approximately **9.6× wall-clock
+compression** relative to one conventional full-time SWE. This is credible
+because research, implementation, native probing, test generation, and review
+frequently ran in parallel and outside business hours.
+
+This is deliberately not calculated by multiplying every elapsed hour by the
+maximum agent count: agents sometimes duplicated work, waited on the same
+dependency, pursued failed hypotheses, or required integration and review.
+Estimating each delivered workstream is the more conservative model. The main
+cost remains experimental discovery and proof, not line count.
+
+## 3. Provenance and method
+
+### Source material
+
+The starting artifact was Hasselblad's archived `fc4891win.zip`. Its extraction
+chain was:
+
+```text
+fc4891win.zip
+└── SetupFlexColor4891.exe                  WinZip self-extractor
+    └── fc/FlexColor_v4891_Installer.exe    packed bootstrapper
+        ├── CFB/MSI database
+        └── MSCF cabinet at offset 0x18b600
+            └── 231 files, roughly 50 MB
+```
+
+The extracted set includes the 10.5 MB x86 `FlexColor.dll`, roughly 100 film
+profiles, sensor LUT tables, ICC profiles, Photoshop plugins, language and UI
+resources, controller firmware, scanner microcode, and FPGA bitstreams. No
+proprietary binaries or profiles are redistributed by this repository.
+
+### Research methods
+
+- Static x86 and ARM analysis with Ghidra/PyGhidra, Capstone, PE inspection,
+  RTTI walks, vtable reconstruction, string xrefs, and targeted decompilation.
+- Firmware identification through instruction-set signatures, vector tables,
+  boot code, build stamps, protocol strings, and bitstream headers.
+- Dynamic FlexColor execution under a dedicated Wine prefix.
+- Binary patch caves and breakpoint probes with exact original-byte assertions.
+- Small synthetic FFF fixtures designed to isolate one native behavior at a
+  time.
+- Frozen intermediate buffers and native TIFFs used as zero-tolerance oracles.
+- Differential and adversarial corpora around branch, rounding, threshold,
+  phase, edge, alignment, and tiling boundaries.
+- Pure-Python implementations accepted only when their decoded output matched
+  the native oracle bit for bit for the stated contract.
+
+### Evidence discipline
+
+The project deliberately records false hypotheses and failed routes. Later
+findings supersede earlier notes where they conflict. Addresses refer to
+`FlexColor.dll` loaded at image base `0x70000000` unless stated otherwise.
+
+## 4. Chronological project history
+
+### Day 1 — installer extraction and the data model
+
+The first pass turned the installer into a usable inventory and Python package.
+The important discovery was that much of the "Flextight look" is shipped as
+plain data rather than hidden in opaque code.
+
+Film profiles are Apple plist documents under
+`ImageSetting.ImageCorrection`. Their fields include:
+
+- `FilmType`, `Mode`, `Gamma`, application toggles, and conversion state.
+- Seven `Gradations` curves containing `(X, Y, DY)` control records.
+- End points, highlight/shadow values, brightness, contrast, saturation, and
+  lightness.
+- A 36-value `ColorCorr` record and other color vectors.
+- USM amount, radius, limits, and per-channel factors.
+- Input, RGB, CMYK, and gray ICC-profile references.
+
+The profiles contain real stock-specific distinctions. Portra 160 NC carries a
+four-point S-curve, while multiple Tri-X, Superia, and Gold presets use linear
+defaults. These are factory recipes, not generic Lightroom-style presets.
+
+Sensor `LUTTable*.xml` files are `ColorProfile` v2 plists containing:
+
+- Flash, flash-daylight, and tungsten 3×3 matrices (`mf`, `mfd`, `mt`).
+- Flash/tungsten white points and temperatures.
+- Cb/Cr clip ranges and a division factor.
+- Four 18,690-float calibration arrays. The recovered layout is two
+  105×89 Cb/Cr grids, indexed from the declared clip ranges.
+
+The initial package added profile, LUT, curve, and render modules, a CLI, tests,
+and the first versions of the Format, Journey, and Blog documents.
+
+### Day 2 — engine class map and initial pipeline
+
+RTTI and direct disassembly exposed the major engine classes:
+
+- Curve family: `CCurve`, `CPointCurve`, `CFilmCurve`,
+  `CContrastBrightnessCurve`, `CGammaCurve`, `CGammaNegCurve`,
+  `CNegativeCurve`, `CAggregateCurve`, and buffered/spline variants.
+- Image processing: `CGradientInterpolate`, optimized/SSE2 implementations,
+  histogram and gradation classes.
+- Capture and calibration: `CCaptureFetcher3fr`, camera calibration, line
+  handlers, color-profile cache, and device abstractions.
+
+An initial nine-stage pipeline map emerged:
+
+```text
+scanner/3F input
+  → raw decode and scan-line validation
+  → pixel, line, column, dark-current, and ADC correction
+  → lens/chromatic-aberration/vignetting correction
+  → raw color correction and white balance
+  → per-film gradation curves
+  → negative curve and negative gamma
+  → ICC color transform
+  → sharpening and noise filtering
+  → 8/16-bit file or display output
+```
+
+Some early class attributions were intentionally marked provisional and were
+corrected during Days 3–5.
+
+### Day 3 — targeted gradation and gamma decompilation
+
+Targeted headless Ghidra work established that native tone application uses
+large per-channel 16-bit LUTs indexed directly by 16-bit samples. The path
+also contains a `>>2` normalization into the scanner's 14-bit domain.
+
+An x87 `_CIpow` loop in `CGammaNegCurve` was recovered. The exact expression
+and conversion semantics were refined in the next pass after checking x87
+rounding and low-byte behavior.
+
+The function at `0x703cf560` was first interpreted as a minimum-span curve
+normalizer. Later decompilation proved it is a region-of-interest rectangle
+clamp, and the incorrect use was removed from the gradation implementation.
+
+### Day 4 — interpolation and container corrections
+
+The class boundary was corrected:
+
+- `CGradientInterpolateSSE2` is an image-side gradient/demosaic processor, not
+  the control-point-to-LUT builder.
+- `CPointCurve` builds the curve LUT.
+- For zero, one, or two points, the builder uses integer linear/DDA ramps.
+- For three or more points, the builder evaluates a Cox–de Boor basis.
+- The knot vector and order were not yet fully closed at this stage.
+- `DY` is stored as an editor tangent/handle value but is not read by the LUT
+  builders.
+
+The raw-container work was also corrected and broadened:
+
+- The SGILog byte-plane codec is PackBits-style RLE, not TIFF's unrelated
+  ThunderScan compression.
+- LogLuv32 and LogLuv24 decode were implemented from libtiff-compatible math.
+- Uncompressed big- and little-endian 8/16-bit RGB FFF variants were added.
+- The negative-gamma builder was corrected to x87 truncation and low-byte wrap
+  rather than round-and-clamp behavior.
+
+### Day 5 — the unturned-stones pass
+
+#### CPointCurve closed
+
+The final curve interpretation was proven from the native builder:
+
+- `CPointCurve::vf7` builds the 256-entry curve.
+- For `n >= 3`, it creates knots `[0] × n + [1] × n` with order `n`.
+- Cox–de Boor on that knot/order combination reduces to Bernstein basis
+  functions: one global Bézier over the control polygon.
+- It samples `t = k/255`, fills gaps with integer DDA, and ramps the tail to
+  `(255,255)`.
+- The curve is approximating except at its endpoints, matching the manual's
+  description of control points as "gravity points."
+- `DY` remains editor-only data.
+
+#### ICC families identified
+
+Fifteen unique ICC profiles were grouped into three families:
+
+- Flextight sensor input profiles: RGB→Lab, measured 515-point TRCs, 3×3
+  colorants, and 17³/32³/33³ `lut16` A2B transforms.
+- Hasselblad GCR/Skel profiles: output-class press profiles rather than device
+  links. Their names encode total ink, GCR, and black-start behavior.
+- Hasselblad RGB/Gray and Leica working/input spaces. Hasselblad RGB is a
+  wide-gamut D50 gamma-2.2 space; `Flextight_Input` uses plain gamma 1.797.
+
+`flexcolor/icc.py` parses the tags and TRCs. `flexcolor/iccapply.py` implements
+the `mft2` pipeline:
+
+```text
+input tables → 3×3 matrix → n-linear CLUT interpolation → output tables
+```
+
+Both 3→3 scanner profiles and 4→3 CMYK transforms were exercised.
+
+#### Photoshop plugin audited
+
+`Imacon_3f.8bi`/`Imacon_3fX64.8bi` v1.3 embeds a vintage libtiff SGILog codec.
+It supplies an independent confirmation of the LogLuv decoder. No hidden
+gamma constants, ICM/CMS imports, or separate color transform were found. The
+plugin reads strips/scanlines and hands decoded data to the host.
+
+#### Device and transport stack mapped
+
+```text
+FlexColor.dll
+  → HasDeviceLink64.dll / SCSIScanClient
+  → DeviceIoControl / scsiscan interface
+  → SCSI or SBP-2 over FireWire
+  → scanner controller
+```
+
+The installer enumerates the Flextight, Progression, iXpress, H-camera, and
+Leica families across decades of hardware. An early belief that a modified
+`scsiscan.sys` was hidden in the installer was disproven: the inner cabinet is
+the same 231-file set, the catalog does not cover such a driver, and the error
+message is stale CD-era text. FlexColor relies on the Windows-provided path.
+
+The SCSI work recovered:
+
+- Standard INQUIRY, MODE SENSE/SELECT, and READ(10) use.
+- Vendor CDB fields for controller commands, transfer length, and subcommands.
+- SRB status and transfer-direction handling.
+- HasDeviceLink's shared-memory, overlapped-I/O, event, and semaphore model.
+- SPTI/ASPI compatibility and SBP-2 alternatives.
+- Temperature, light, EEPROM, status, reset, and camera-controller command
+  categories.
+- Forty-five `CModePage*` classes covering mainboard, CCD, calibration, focus,
+  timing, motors, capture, status, EEPROM, Leica, and iXpress disk functions.
+
+#### Firmware families mapped
+
+The extracted firmware spans two controller and two FPGA eras.
+
+The older family is 16-bit real-mode x86 on Cyrix/MediaGX/Geode-class
+controllers. `osloader.bin`, `oscode.bin`, `fwcode.bin`, `CC325011/12.bin`, and
+64 KB `microcod.*` images reveal:
+
+- F8, F8+, and MkII controller revisions.
+- SCSI target handling, DMA, dual-bank DRAM, flash, timers, and debug menus.
+- TAXI/FIFO links to camera backs.
+- Kodak, Philips, and Thomson CCD families.
+- Piezo multi-shot positioning, temperature/fan control, and body/lens control.
+- Carnival 2000/2020/3020 camera-back protocols.
+- Altera Flex 10K/20K/30K and Xilinx XC3020/XC4040-era programming paths.
+
+The newer `OSCodeCC*.bin` family is ARM C++ firmware running eCos, with an ARM
+vector table based at `0x02000000`. It includes:
+
+- Kodak KAF-16802 and KAF-22000 sensor support.
+- Hasselblad H1/H2, Contax 645, Mamiya, Rollei 6008 AF, and Schneider adapter
+  protocols.
+- C2 programming for adapter microcontrollers.
+- Six-rail voltage monitoring, CCD temperature checks, EEPROM/flash backup,
+  and NAND support.
+- Separate motherboard, CCD, and Lynx FireWire FPGA programming.
+- SBP-2 CSR, asynchronous packet, and DMA engines.
+- LCD/menu threads and a full C++ RTTI hierarchy.
+
+The 64 KB runtime-uploaded microcode images identify specific scanners:
+
+| File | Model | Code |
+| --- | --- | --- |
+| `microcod.dtp` | Flextight Photo | M414 |
+| `MICROCOD.3XX` | Flextight Precision II | M333 |
+| `Microcod.a3` | Flextight Progression | M532 |
+
+The Photo is a firmware-limited Precision-family machine. Swapping microcode
+changes exposed features, demonstrating that firmware gates capabilities over
+shared hardware.
+
+#### Virtual/software-only path identified
+
+FlexColor contains a complete file-to-TIFF task chain:
+
+```text
+CTaskServerImageFileReader
+  → CTaskContextRawCorrection
+  → CTaskServerPreprocess
+  → CTaskServerSaveFrom3fPC
+  → output TIFF
+```
+
+`CHWInterfaceVirtual`, virtual device registration, batch support, and the
+"Save TIFF picture from 3f file" path show that firmware emulation is not
+needed to process an existing 3F file. Hardware is needed to acquire a new
+scan, not to run the PC-side rendering engine.
+
+### Day 5, round 2 — gamma reconciliation
+
+The apparent conflict between UI/profile gamma around 2.0/2.2 and a recovered
+0.2 default was a category error. `CGammaNegCurve` reads name-keyed runtime
+parameters:
+
+- `NegVarGamma`, validated in `[0.099, 10.1]`.
+- `StretchNegGamma`, controlling the alternative scale.
+- 8-bit scales 255.0/275.5.
+- 16-bit scales 16,383/17,700.
+
+These are separate from the film plist's `Gamma` field and scanner/display
+gamma configuration.
+
+### Day 6 — static recovery without hardware
+
+#### CNegativeCurve
+
+The native negative curve is a C¹-continuous piecewise quadratic through
+`(0,0)`, `(a·64,b·64)`, and `(16383,16383)`, with unit slope at the anchors.
+Per-channel defaults were recovered:
+
+- R: `(108.0, 145.1)`
+- G: `(141.8, 124.0)`
+- B: `(146.7, 90.4)`
+- Generic fallback: `(128, 128)`
+
+The implementation preserves the builder's distinct 8/16-bit overflow
+quirks and its disabled identity state.
+
+#### CSharpen family
+
+The main USM path is separable FIR, not the initially suspected IIR family.
+Recovered components include:
+
+- A sampled Gaussian kernel, scaled by 10,000, truncated to radius four, and
+  retaining weights above 1,000.
+- A soft-threshold gate LUT driven by `USMDarkLimit`.
+- A quadratic tone LUT driven by `USMNoiseLimit` and mode.
+- A combine stage using sharp-minus-blur, the two LUTs, per-channel amount,
+  and 14-bit clamping.
+- `CSharpenYcc`, which adds one shared luma delta to R, G, and B.
+
+Profile mapping was tied to `USMRadius`, `USMAmount`, `USMColFactor`,
+`USMDarkLimit`, and `USMNoiseLimit`.
+
+#### Vignetting and raw color correction
+
+`CVignettingAnalysis` uses a measured piecewise-linear radial gain field in
+`r²`, with 149-pixel-spaced radial bins, Q16 slopes, and direct or separable
+application.
+
+`CRawColorCorrection` uses per-channel gains, a row-major 3×3 float matrix,
+and white-balance values. The recovered default matrix is:
+
+```text
+[ 1.7559  -0.7549  -0.0015 ]
+[-0.4504   1.8143  -0.3644 ]
+[ 0.3262  -0.9672   1.6405 ]
+```
+
+These stages landed in `flexcolor/engine.py` with regression tests.
+
+### Scanner FFF reader
+
+The committed scanner reader added strict big-endian classic-TIFF support for:
+
+- IFD0 full-resolution RGB16, verified as 14-bit values left-aligned in
+  16-bit words.
+- IFD1 RGB8 preview and IFD2 reduced RGB16 preview.
+- `C519`: length-prefixed XML settings history plus `CurrentIx` selection.
+- `B4C7`: acquisition context, PPI, software string, and scanner identifier.
+- `C51A`: processed thumbnail.
+- `B4C5`: preserved opaque legacy settings.
+- Strict rejection of unsupported byte order, compression, channels, sample
+  alignment, and strip layouts.
+
+The first implementation exposed summary and recipe helpers through the CLI.
+Later working-tree changes add B4C3 raw-mosaic parsing and exact B4C7 geometry.
+
+### TIFF RATIONAL repair
+
+The generic TIFF parser originally omitted the type-size entry for RATIONAL
+fields. Any file with X/Y resolution could therefore fail. Commit `defb3f8`
+added the missing two-integer representation, unpacked numerator/denominator
+pairs, repaired four tests that were not actually running, and restored the
+decoder suite to green.
+
+## 5. Wine oracle: the full route and what each session learned
+
+### Initial reader/open-path work
+
+The native reader path was mapped from `CRawImageFile` through TIFF-directory
+validation and DNG/3FR handling. A `C621` UniqueCameraModel tag selects the
+DNG/3FR branch. Early synthetic files produced several misleading outcomes:
+
+- Files without C621 could list and save, but had zero frames and yielded a
+  118×118 nearly-white placeholder TIFF.
+- C621 files could reach native parsing but failed at different UI/listing or
+  source-factory boundaries.
+- Command-line and overlay/display paths appeared promising but were later
+  shown to be metadata, checkerboard, empty, or non-film-pipeline routes.
+
+The research retained these failures so placeholder output could never be
+mistaken for an oracle again.
+
+### Session 2 — source construction and Wine stability
+
+The first deployed cave was byte-corrupted: argument setup was missing and the
+success path damaged state before returning NULL. It was replaced with an
+ABI-correct wrapper consuming the caller's by-value `CFileSpec`, constructing a
+real source, validating `IsOpen`, and preserving stack cleanup.
+
+A reset guard prevented a live capture object from being replaced by a bare
+object whose null child caused the deterministic `0x7024D4EA` crash.
+
+Two environmental failures were separated from app logic:
+
+- VC90 MFC side-by-side binding intermittently failed. Supplying the proper
+  runtime in Wine's fallback paths made loading deterministic.
+- Stale Wine infrastructure polluted later boots. Exact-prefix process
+  cleanup between experiments removed the apparent self-exit nondeterminism.
+
+After those fixes, six consecutive boots remained stable. The wrapper chain
+was observed live through parse, C621 lookup, DNG entry, and internal success.
+A native conditional branch at `0x7033BC87` still treated the successful
+reader return as failure, so the experimental oracle DLL nopped that branch.
+
+### First handoff — three remaining gates
+
+The first committed handoff captured the environment, patch state, debugger
+limitations, key addresses, and three blockers:
+
+1. Explain inconsistent startup parse observations.
+2. Understand why the browser image count remained zero.
+3. Reach a real Save-from-3F path and validate non-placeholder pixels.
+
+It also documented an important operational rule: debugger breakpoint hits
+freeze all Wine threads and must be resumed; queued commands and hexadecimal
+output caused multiple false readings.
+
+### Session 3 — browser route closed, automation route discovered
+
+Startup parses were MRU validation rather than directory enumeration. The
+browser's thumbnail chain was decoded, including the thumbnail flag, list
+adder, and count updater. Command-line arguments were not a usable document
+open mechanism, the executable's UI was custom rather than normal Win32 menus,
+and guessed `WM_COMMAND` routes were closed.
+
+The major discovery was FlexColor's FCRP server and task system:
+
+- `CFCRPServer`, `CFCRPConnection`, and CNDK socket classes.
+- `CTaskServerSaveFrom3f`/`PC`, image-reader, preprocess, task-context, export,
+  thumbnail, and batch classes.
+- `3fJob*` parameters describing source, output, size, PPI, bleed, and format.
+
+This shifted the oracle strategy away from brittle UI automation toward a
+scriptable protocol and native task pipeline.
+
+### Session 4 — FCRP protocol recovered
+
+Server autostart was enabled through `UserLinks.ini`, and the listener was
+made repeatable. A stale Bugslayer `fcbomblog.txt` notification was found to
+block initialization after rare boot crashes; deleting that stale artifact
+before a new boot prevented hours of false "server flakiness."
+
+CNDK framing was recovered and live-verified:
+
+```text
+int32 message_id
+int32 element_count
+repeated element_count times:
+    uint8 element_type
+    payload
+
+element type 10: MFC count-prefixed ANSI string
+element type 11: uint32 little-endian length + raw buffer
+```
+
+Normal application requests use message IDs 1–4; requests were sent as ID 1
+and responses returned as ID 2 with a type-11 event buffer.
+
+The common event header is 19 bytes:
+
+| Offset | Field |
+| ---: | --- |
+| `+0` | little-endian user ID |
+| `+4` | little-endian element count |
+| `+8` | data type, normally `0x0B` |
+| `+9` | little-endian event size |
+| `+13` | version |
+| `+14` | event type |
+| `+15` | big-endian token |
+
+Live event mapping established Logon, Logoff, camera setup, single/multi-shot,
+micro-step, Preview, Ping, Scan3f, and remote-mode traffic. The crucial
+correction was that `CEventScan3fRequest` is event type 19 (`0x13`), not 21.
+Its payload parses as three big-endian 32-bit fields followed by four
+big-endian-length-prefixed strings.
+
+The runtime receive path was proven through:
+
+```text
+socket receive
+  → CNDK deserialize
+  → runtime OnMessage vtable
+  → event bridge and parser/factory
+  → dispatch entry 18
+  → Scan3f dialog slot 23
+  → queue and pump
+```
+
+A static review initially saw a different vtable whose normal-message slot was
+an empty `ret`; dynamic work found the actual runtime vtable and reconciled the
+apparent contradiction.
+
+### Session 4b/4c — defer semantics and controller link
+
+The Scan3f handler was reached repeatedly and returned FlexColor error 115.
+That value is status `0x73`, meaning defer/retry rather than fatal failure.
+Several readiness globals were initially interpreted backwards; nonzero means
+busy/reentrant/teardown and causes defer.
+
+The synchronous processor also required a live controller link at
+`event+0xF0`. Injecting the runtime controller pointer at the slot-23 boundary
+changed the response from 115 to zero and proved the control path.
+
+The decisive limitation was then established: remote Scan3f is a control-plane
+acknowledgement. It does not launch the local file-to-TIFF task graph. No amount
+of wire-payload tuning can replace the local task producer.
+
+### Session 5 handoff — local task chain isolated
+
+The second committed handoff preserved the complete protocol, runtime vtable,
+event and payload layouts, task addresses, environmental rules, and two viable
+routes:
+
+1. Invoke/configure the local `CTaskServerSaveFrom3fPC` chain from a safe
+   in-process app thread.
+2. Capture and drive FlexColor's legitimate local Save-from-3F producer.
+
+The preferred route became a small app-thread cave around the natural task
+construction context. Experiments using a foreign/deferred thread crashed,
+showing the bridge is COM/MFC thread-affine.
+
+### Session 6 working-tree handoff
+
+The current uncommitted Session 6 handoff records two additional startup
+causes and fixes:
+
+- FlexColor spawns the x64 `HasDeviceLinkMFC64.exe`; the x64 VC90 runtime had
+  to be supplied as well as the x86 runtime.
+- A missing `Language/English/Cross/messages.xml` catalog caused an app modal,
+  not a Bugslayer error.
+
+With those supplied, the listener reached a steady boot in roughly five
+seconds with no modal. FCRP Logon, Ping, and Scan3f control responses were
+again green. The exact boot-thread construction site, task context factory,
+scheduler bridge, and native caller scaffold were mapped for the next cave.
+
+The later exact-render work ultimately made this UI/task automation route less
+important: once the native intermediate buffers could be captured directly,
+the Python implementation could be validated stage by stage without treating
+Wine as a deployable component.
+
+## 6. Current working-tree continuation after the latest commit
+
+This section is intentionally separated from the 25-commit ledger. It records
+work present in the current checkout but not yet represented by a final commit.
+
+### B4C3 and native preprocessing
+
+- B4C3 is the rendering source. Zeroing IFD0 RGB and preview data leaves native
+  output unchanged.
+- B4C7 supplies the active crop and orientation. The recovered exact path uses
+  four-pixel margins.
+- Native edge/halo repair and the AP highlight filter have been ported.
+- On the base oracle, active repaired mosaic comparison is 0/960 and the full
+  rebuilt 72×56 descriptor comparison is 0/4,032.
+- Bilinear demosaic is retained only as a negative control: 2,809/2,880 RGB16
+  components differ from native.
+
+### Pixel correction
+
+The four Bayer phases and native acceptance tests were ported into one shared
+correction engine. Native comparison reached 0/20,000 isolated probes and
+zero differences across randomized planes. An important edge case came from
+native floating-point unordered comparison: a NaN score is accepted where a
+straight Python ordered comparison rejected it. The production predicate was
+changed to mirror the native unordered behavior.
+
+Full descriptor comparisons include:
+
+- 112×80 descriptor: 0/8,960.
+- Threshold-focused 72×56 descriptor: 0/4,032.
+
+### Native noise reduction
+
+Both native branches were recovered:
+
+- Aligned SSE2 path for proven aligned descriptor widths.
+- Unaligned path with its central SIMD region, scalar right strip, distinct
+  thresholds, diagonal rounding, 64-sample wrap behavior, and stateful
+  southeast-corner value.
+
+The W74 boundary was initially set to x44 because the clean fixture still
+matched. Adversarial jitter/ramp/Bayer planes exposed the mistake. Native
+disassembly showed one 32-pixel SIMD block spanning x16–47, so the exclusive
+scalar boundary is x48. Independent validation then reached 0/154,512 uint16
+components over 36 W74 planes. W112 also matches its native filter corpus at
+zero differences.
+
+Native selects the unaligned branch when `(width & 7) != 0` or the source
+pointer's low nibble is nonzero. Descriptor width 74 is therefore always
+unaligned. Widths 72, 112, 128, and 136 are pointer-ambiguous; both Python
+branches match their native routines independently at 0/407,680 words over 38
+adversarial planes. The CLI renders both branches for those widths and emits an
+image only when their final RGB8 agrees. A known active 80×48 fixture
+(descriptor width 112) differs between branches in 12/11,520 RGB8 components,
+so the CLI rejects it rather than guessing the temporary allocation alignment.
+
+### Native gradient demosaic and tail
+
+The large multi-pass `CGradientInterpolateSSE2` engine is implemented in
+`scanner_render.py` and `scanner_selector.py`, including prefilters,
+horizontal/vertical feature passes, compact direction selection, fill,
+diagonal chroma reconstruction, and final interpolation.
+
+The post-demosaic boundary was captured as one linked 17,280-byte record:
+
+1. 5,760 bytes immediately after demosaic.
+2. 5,760 bytes at the outer function's completion.
+3. 5,760 bytes at serializer entry.
+
+Buffers 2 and 3 are identical at 0/2,880 differences; buffer 1 differs in all
+2,880 words. This pins raw color correction between demosaic and the final
+serializer boundary.
+
+The serializer tail is exact:
+
+```text
+scanner RGB16 word >> 2
+  → recovered 16,384-entry gamma mapping
+  → >> 6 quantization to RGB8
+```
+
+`verify_native_tail.py` matches all 16,384 LUT inputs and the complete base
+image at zero RGB8 differences.
+
+### Current native-oracle comparisons
+
+The following zero-tolerance comparisons have been observed in the current
+workspace:
+
+| Active size / corpus | Differing RGB8 components | Maximum delta |
+| --- | ---: | ---: |
+| 40×24 base gradient | 0/2,880 | 0 |
+| 40×24 high-entropy mosaic | 0/2,880 | 0 |
+| 40×24 hot-pixel threshold sweep | 0/2,880 | 0 |
+| 42×26 unaligned-filter fixture | 0/3,276 | 0 |
+| 80×48 forced-unaligned native oracle | 0/11,520 | 0 |
+| 96×80 tiled chart | 0/23,040 | 0 |
+| 104×80 tiled chart | 0/24,960 | 0 |
+| 104×80 full-range random mosaic | 0/24,960 | 0 |
+
+The raw-stage harness separately reports:
+
+- Exact repair versus native pre-stage: 0/960.
+- Rebuilt descriptor versus native pre-stage: 0/4,032.
+- Post-correction versus serializer: 0/2,880.
+- `CRawColorCorrection` replay versus native: 0/2,880.
+- Bilinear negative control versus native: 2,809/2,880 differences.
+
+The full Python suite reports 70 passed, 11 skipped, and two passing subtests.
+The accepted input contract remains deliberately narrow and fail-closed.
+
+### External adversarial review
+
+The current implementation was reviewed with OpenCode using exactly
+`openrouter/z-ai/glm-5.3-flash`. The review identified:
+
+- Alignment-dependent noise dispatch as the highest-risk exactness boundary.
+- Missing committed end-to-end threshold/random regressions.
+- A malformed direction-count guard missing from one gradient stage.
+- Invalid-crop fallback behavior in the raw IFD0 export path.
+- Lower-risk provenance, compare-mode, and generated-DLL hygiene items.
+
+The direction guard, invalid-crop behavior, regression hashes, IFD0-zeroing
+proof, DLL ignore rule, and alignment-dispatch boundary were addressed.
+A final focused OpenCode review using the same exact model returned
+`NO_ACTIONABLE_FINDINGS` for the fail-closed pointer-convergence boundary.
+
+## 7. Corrections and retractions ledger
+
+These corrections are part of the result, not embarrassing footnotes:
+
+| Earlier interpretation | Final/current finding |
+| --- | --- |
+| SGILog RLE called Thunder/ThunderScan | It is PackBits-style byte-plane RLE; ThunderScan is a different TIFF codec. |
+| `CGradientInterpolate` builds point curves | `CPointCurve` builds LUTs; `CGradientInterpolateSSE2` is the image demosaic engine. |
+| Three-plus-point curve was a generic B-spline | Native knots/order reduce it to one global Bézier. |
+| `0x703cf560` enforces curve-point spacing | It clamps/intersects a region of interest and was removed from curve generation. |
+| Neg-gamma should round and clamp | Native x87 behavior truncates and the 8-bit builder preserves low-byte wrap. |
+| Film `Gamma=2.0/2.2` conflicts with `NegVarGamma=0.2` | They are separate parameter families. |
+| A modified `scsiscan.sys` was hidden in the installer | It never shipped in this web installer; the message is stale. |
+| Overlay/cmdline canvas was a real rendered oracle | It was empty/checkerboard or a non-film-pipeline path. |
+| Startup browser parsed directory contents | Observed opens were MRU validation; the browser did not enumerate the folder. |
+| FCRP normal messages ended at an empty static vtable slot | Dynamic execution used a different runtime vtable and reached the event bridge. |
+| Readiness globals needed to be set | Nonzero means busy/reentrant and causes defer. |
+| FCRP Scan3f would run SaveFrom3f | It is control-plane acknowledgement only; local tasks produce TIFFs. |
+| Clean W74 output proved the x44 split | Adversarial planes proved native SIMD continues through x47; split is x48. |
+| Wine "out of memory" or a generated file proved CLI correctness | Only decoded RGB8 zero-difference comparison is accepted as proof. |
+
+## 8. Code and artifact map
+
+### Public-facing documentation
+
+- [`README.md`](../README.md) — install, CLI, capabilities, and honest status.
+- [`FLEXCOLOR_FORMAT.md`](FLEXCOLOR_FORMAT.md) — recovered file, profile, ICC,
+  plugin, device, and firmware formats.
+- [`FLEXCOLOR_JOURNEY.md`](FLEXCOLOR_JOURNEY.md) — chronological Days 1–6
+  narrative and corrections.
+- [`FLEXCOLOR_BLOG.md`](FLEXCOLOR_BLOG.md) — short public story of the project
+  and why exact proof matters.
+- This file — consolidated history, evidence, effort, handoffs, and present
+  status.
+
+### Committed engine and hardware research
+
+- [`ENGINE_PIPELINE.md`](../research/ENGINE_PIPELINE.md) — class hierarchy and
+  nine-stage pipeline map.
+- [`FIRMWARE_X86.md`](../research/FIRMWARE_X86.md) — real-mode controllers,
+  scanner mechanics, SCSI, FPGA, camera-back, and debug surfaces.
+- [`FIRMWARE_ARM.md`](../research/FIRMWARE_ARM.md) — eCos ARM controllers,
+  sensors, adapters, FireWire, storage, power, and boot threads.
+- [`SCSI_CDB.md`](../research/SCSI_CDB.md) — host transport, CDB fields,
+  commands, SRBs, mode pages, and SBP-2.
+- [`MICROCOD_AND_VIRTUAL_SCANNER.md`](../research/MICROCOD_AND_VIRTUAL_SCANNER.md)
+  — runtime firmware identities and the hardware-free task path.
+
+### Committed Wine-oracle record
+
+- [`SESSION_FINDINGS_fc9.md`](../research/SESSION_FINDINGS_fc9.md) — native
+  reader/open path, crash chain, failed approaches, and wrapper correction.
+- [`WINE_ORACLE_session2.md`](../research/WINE_ORACLE_session2.md) — cumulative
+  Sessions 2–4 record, including FCRP framing and live dispatch.
+- [`HANDOFF_flexcolor_oracle.md`](../research/HANDOFF_flexcolor_oracle.md) —
+  first reproducible environment/patch/blocker handoff.
+- [`HANDOFF_flexcolor_oracle_session5.md`](../research/HANDOFF_flexcolor_oracle_session5.md)
+  — full protocol and local-task handoff.
+- [`daybreak_findings.md`](../research/daybreak_findings.md) — independent
+  static FCRP/event analysis and the corrected Scan3f wire layout.
+
+### Current working-tree research
+
+- `research/HANDOFF_flexcolor_oracle_s6.md` — Session 6 startup and task-cave
+  continuation.
+- `research/prototype_native_raw_stage.py` — B4C3, repair, descriptor, and
+  correction boundary verifier.
+- `research/prototype_pixel_correction*.py` — Bayer-phase native correction
+  reconstruction.
+- `research/prototype_gradient_stage.py` — recovered gradient-stage work.
+- `research/emulate_pixel_correction.py` — instruction-oracle replay helpers.
+- `research/verify_native_tail.py` — exhaustive RGB8 tail validation.
+- `research/b119*` through `research/b129*` — progressively narrowed Wine
+  bootstrap, staged-probe, manager, and native-callsite experiments.
+
+### Python implementation
+
+- `flexcolor/profiles.py` — film plist parsing.
+- `flexcolor/lut.py` — sensor LUT-table parsing.
+- `flexcolor/curves.py` — native point-curve/Bezier LUT construction.
+- `flexcolor/render.py` — early recovered film-render stages.
+- `flexcolor/threef.py` — TIFF/3F/FFF LogLuv and uncompressed RGB decode.
+- `flexcolor/icc.py` and `flexcolor/iccapply.py` — ICC inspection and `mft2`
+  application.
+- `flexcolor/engine.py` — negative curve, sharpen, vignetting, and raw color
+  stages.
+- `flexcolor/scanner_fff.py` — scanner TIFF/private-tag reader.
+- `flexcolor/scanner_preprocess.py` — exact Bayer correction stages.
+- `flexcolor/scanner_noise.py` — exact supported native noise branches.
+- `flexcolor/scanner_selector.py` — native gradient direction selector.
+- `flexcolor/scanner_render.py` — exact supported B4C3-to-RGB8 renderer.
+- `flexcolor/cli.py` — inspection, decode, render, export, and zero-tolerance
+  compare commands.
+
+### Dynamic and static helpers
+
+The committed `research/re_dis.py`, `re_fcrp.py`, and `re_vft2.py` scripts
+automate disassembly, FCRP inspection, and vtable reconstruction. The b-series
+scripts preserve server, batch, protocol, reply-map, and deep-trace
+experiments. `catch_exit.py`, `chain_probe.py`, `mission.py`, `trials.py`, and
+`wine_oracle_repatch_wrapper.py` preserve the boot, wrapper, save, and failure
+investigations. `prototype_green_lowflag.py` is the latest committed native
+pixel-correction port.
+
+## 9. Commit ledger
+
+| Commit | Date | Recorded milestone |
+| --- | --- | --- |
+| `38bf5fd` | 2026-08-04 | Initial film profiles, sensor LUTs, engine math, package, CLI, Format, Journey, and Blog. |
+| `52c477f` | 2026-08-04 | Day-2 engine class, gradation, neg-gamma, LUT, and 3FR notes. |
+| `a6573be` | 2026-08-04 | LogLuv32/24 decoder, TIFF reader, converter, CLI, and tests. |
+| `a88b441` | 2026-08-04 | Targeted gradation disassembly and then-current min-span interpretation. |
+| `74b8636` | 2026-08-04 | x87 `CGammaNegCurve` LUT builder recovery. |
+| `04e745a` | 2026-08-04 | Interpolation/gamma corrections and uncompressed FFF variants. |
+| `cd2bae1` | 2026-08-16 | ICC/plugin/device/firmware sweep; global-Bezier curve closed; ROI correction. |
+| `321b239` | 2026-08-16 | `scsiscan.sys` question closed, gamma parameters separated, mode pages mapped. |
+| `0e89376` | 2026-08-16 | x86/ARM firmware, SCSI, ICC `mft2`, and engine pipeline studies. |
+| `2611c1b` | 2026-08-16 | Runtime microcode identities and virtual/software-only scanner path. |
+| `9eeb0ca` | 2026-08-17 | Strict scanner FFF reader, private tags, CLI, and 23 tests. |
+| `0abd4ee` | 2026-08-21 | Negative curve, USM, vignetting, raw color correction, and tests. |
+| `defb3f8` | 2026-08-24 | TIFF RATIONAL parsing and previously inert test repair. |
+| `32e61c7` | 2026-08-25 | Wine Session 2: corrupted cave fixed, source ABI recovered, VC90 issue found. |
+| `78a431e` | 2026-08-25 | Apparent self-exit reduced to runtime loading and stale Wine infrastructure. |
+| `f16e531` | 2026-08-25 | Wrapper chain live-validated; DNG success/failure branch and browser caller mapped. |
+| `96a3fa7` | 2026-08-25 | First full Wine-oracle handoff. |
+| `a0cf514` | 2026-08-25 | MRU/listing behavior, thumbnail chain, and document-open loader mapped. |
+| `ffd383e` | 2026-08-25 | FCRP server and SaveFrom3f task system discovered. |
+| `c515d01` | 2026-08-26 | CNDK/FCRP protocol, live wire types, and runtime dispatch recovered. |
+| `fe8cb81` | 2026-08-26 | Scan3f handler reached; error 115 decoded as defer/retry. |
+| `bb6175e` | 2026-08-26 | Controller link injected; synchronous processing returned zero. |
+| `0fe2edd` | 2026-08-26 | Remote Scan3f proven control-only; local task routes isolated. |
+| `9ad5755` | 2026-08-26 | Session 5 self-contained protocol/task handoff. |
+| `7d7e843` | 2026-08-28 | Green low-flag pixel-correction phase ported. |
+
+## 10. Test and proof progression
+
+- Initial profile/render tests were self-contained and shipped without vendor
+  data.
+- LogLuv32, LogLuv24, RLE, and TIFF round-trips received synthetic tests.
+- ICC `mft2` parsing/application reached 11/11 tests against available real
+  FlexColor profiles.
+- The committed scanner FFF reader introduced 23 targeted tests and reported
+  a 39-test full suite at that milestone.
+- The RATIONAL repair restored four tests that had been silently misconfigured.
+- Current exact-render tests include frozen RGB hashes, IFD0 independence,
+  malformed direction masks/counts, randomized correction checks, threshold
+  fixtures, multiple geometries, and tile stitching.
+- The present working tree reports 70 passed, 11 skipped, and two passing
+  subtests, plus the separate raw-stage and native-TIFF comparisons listed
+  above.
+
+## 11. What is and is not claimed
+
+Claimed for the explicitly accepted and oracle-proven scanner path:
+
+- Pure-Python execution from B4C3 scanner samples to decoded RGB8.
+- No Wine, FlexColor DLL, or scanner hardware required at runtime.
+- Zero-tolerance matching for the listed native fixtures and stage oracles.
+- Fail-closed behavior for unsupported settings and geometries rather than
+  approximate demosaicing.
+
+Not claimed:
+
+- Universal support for every FFF variant, scanner model, crop, orientation,
+  gain, film setting, or allocation-dependent native branch.
+- Creation of new physical scans without scanner hardware.
+- That an arbitrary unsupported negative can be labeled exact because it
+  happens to look plausible.
+
+## 12. Attribution
+
+The project is directed and curated by Rohan Pandula. A large portion of the
+research, implementation, testing, experiments, and prose was produced with
+LLM assistance. The repository preserves the evidence needed to inspect and
+reproduce those conclusions. The human-effort estimate describes approximate
+equivalent engineering effort; it is not a claim about literal hours spent by
+one person.
+
+## 13. Final gate results
+
+- All seven admitted native-TIFF comparisons in the table above report zero
+  differing RGB8 components and maximum delta zero; the pointer-dependent
+  80×48 case is rejected.
+- The raw-stage harness reports 0/960 repair, 0/4,032 descriptor rebuild,
+  0/2,880 post-correction/serializer, and 0/2,880 raw-color-correction
+  differences. The bilinear negative control remains 2,809/2,880 different.
+- The recovered gamma tail matches all 16,384 inputs and 0/2,880 fixture
+  components.
+- `py_compile`, the 70-pass test suite, and `git diff --check` pass.
+- OpenCode with exactly `openrouter/z-ai/glm-5.3-flash` returned
+  `NO_ACTIONABLE_FINDINGS` on the final acceptance boundary.
+- The live oracle DLL was restored and verifies as SHA-256
+  `f6f226553c7c42c9614dc712b2641eab0a38050bbc666054830a92f4e5aa3c17`.

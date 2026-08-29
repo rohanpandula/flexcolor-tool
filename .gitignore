@@ -2,4 +2,13 @@ __pycache__/
 *.pyc
 .DS_Store
 *.tif
+research/*.dll
 test_out_threef/
+
+# GSD runtime
+.gsd/
+.gsd-worktrees/
+.gsd-backups/
+.gsd-id
+.mcp.json
+.bg-shell/

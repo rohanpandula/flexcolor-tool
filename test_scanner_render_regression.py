@@ -1,0 +1,165 @@
+import base64
+import hashlib
+import lzma
+
+import numpy as np
+from PIL import Image
+import pytest
+
+from flexcolor import scanner_render
+from flexcolor.cli import main
+from flexcolor.scanner_fff import UnsupportedFFF
+from flexcolor.scanner_fff import read_scanner_fff
+from flexcolor.scanner_noise import reduce_aligned
+from flexcolor.scanner_preprocess import correct_pixel_plane
+from flexcolor.scanner_render import validate_supported
+from flexcolor.scanner_selector import replay_selector
+from test_scanner_fff import build_synthetic_fff
+
+
+# B4C3 from flexcolor-chart.fff, compressed from 19,712 bytes. Source FFF:
+# 924d7a83bc7302cfe4238d7f95e7e8d92768477ca746578618299e017ca25524.
+# Native TIFF: 3e398dfe3d8c8cc879ee8a9616ca816b61a51a7e20a3eaacfe6e42735a9b2ded.
+# Its decoded RGB8 oracle is da6e2a7e544e80bc8fadb3d5de512b95724be4f779bdc742e759e282eb510789.
+_CHART_MOSAIC_XZ = b"""
+/Td6WFoAAATm1rRGAgAhARwAAAAQz1jM4Ez/AShdAABuCoh5F2rkbMUTn6BYc7/MOiGUeRcnnZvyRLmA/tiG0C+HNJmtzCYB/ysV
+sr4yyEhxW2iTXdHszgJg/35bfRez9XVakxB+euM6Rr6W7n9sQknFh7eczd3QD2mpRp0dgwwONDpsvJwkKxd7zP4FukT670lG/nir
+zzj4xNqRwdVFP0WFUNLqfFWcWFsDZgmIRerQrzq+23yQd9QbvmU9Qn0iXHHd4Nz/UhEiA/TZiy+3uewuNDQWBLcfLQjIdpID0/v2
+qHE4vnJREeSaFW6u2rQAnv8BX7eFuncRBnfEI1iBFGUrulu/eGCJ/poyElytnUFA8pUvxgWe4swy5qJURUZKDN1ngOOujVs6PRUM
+GieOFaGOSpwMYLaKKScdlUMRg4HoA6uCCtsoAFL6+KZcQJoIAAHEAoCaAQBDYSo3scRn+wIAAAAABFla
+"""
+
+
+# Frozen instruction-oracle hashes for deterministic full-range descriptor
+# planes, replayed from pristine FlexColor.dll
+# f6f226553c7c42c9614dc712b2641eab0a38050bbc666054830a92f4e5aa3c17.
+# The frozen interpreter artifact was
+# 46a8c1fd7e81104c5988a03bd0e42a6a39bc4f41066ff74abae05b41fbb99a20.
+# The last two cases exercise the selector's special-direction path.
+_SELECTOR_HASHES = {
+    "zero": "b9a1fac9ac0620a9aa45df51bde6a8b5e834e52a0eb56f6af2c39f3819b5e05f",
+    "full": "02844be9599c31a35d5e46db726c93c25ed2ec608f3c92f228508542347d692f",
+    "checker": "586b5b265d1b99f046907b99c8d8189714c448878e67b0a91b59658422398244",
+    "vertical": "851f50466226745c3ba2eccbb8215f9617fcf120ff20474953ff059fa48abd69",
+    "hash-a": "8670d63adcfb1a4f8a13464dfcbe8addeb1322da51014d968305a1b0924ce43e",
+    "hash-b": "802ee782e083000e84c1697837a443e373f3fa077bbbb715e6cc8ef03ff33072",
+}
+
+
+def test_non_green_uniform_zero_uses_native_unordered_acceptance():
+    descriptor = [[1024] * 7 for _ in range(7)]
+    descriptor[3][3] = 0
+
+    # At (3, 3), phase0=0 selects native phase 3.
+    correct_pixel_plane(descriptor, phase0=0)
+
+    assert descriptor[3][3] == 1024
+
+
+@pytest.mark.parametrize("case", _SELECTOR_HASHES)
+def test_selector_matches_frozen_instruction_oracle(case):
+    y, x = np.indices((56, 72), dtype=np.uint32)
+    if case == "zero":
+        descriptor = np.zeros((56, 72), dtype=np.uint16)
+    elif case == "full":
+        descriptor = np.full((56, 72), 65535, dtype=np.uint16)
+    elif case == "checker":
+        descriptor = np.where((x + y) & 1, 65535, 0).astype(np.uint16)
+    elif case == "vertical":
+        descriptor = np.where(x & 1, 65535, 1).astype(np.uint16)
+    elif case == "hash-a":
+        descriptor = (
+            (x * 40503 + y * 27611 + x * y * 7919) & 0xFFFF
+        ).astype(np.uint16)
+    else:
+        descriptor = (
+            (x * 1103 ^ y * 62119 ^ (x + 17) * (y + 31) * 31337) & 0xFFFF
+        ).astype(np.uint16)
+
+    source = np.zeros((56, 512), dtype=np.uint16)
+    source[:, :72] = descriptor
+    _, residual = scanner_render.replay_prefilters(source)
+    source_float = source.astype(np.float32)
+    horizontal, vertical = scanner_render.replay_e790(source_float)
+    compact = scanner_render.replay_f118(horizontal, vertical)
+    f0, directions = replay_selector(
+        source, residual, source_float, horizontal, vertical, compact,
+    )
+    actual = hashlib.sha256(f0.tobytes() + directions.tobytes()).hexdigest()
+    assert actual == _SELECTOR_HASHES[case]
+
+
+def test_multitile_chart_matches_w136_native_oracle(tmp_path):
+    source = tmp_path / "chart.fff"
+    output = tmp_path / "actual.tif"
+    mosaic = np.frombuffer(
+        lzma.decompress(base64.b64decode(_CHART_MOSAIC_XZ)), dtype="<u2",
+    ).reshape(88, 112)
+    build_synthetic_fff(
+        source, width=112, height=88, margins=(4, 4, 4, 4), mosaic=mosaic,
+    )
+
+    fff = read_scanner_fff(source, load_ifd0_pixels=False)
+    geometry = validate_supported(fff)
+    descriptor = scanner_render.rebuild_native_descriptor(fff.mosaic_u16, geometry)
+    filtered = reduce_aligned(descriptor)
+    assert hashlib.sha256(filtered.astype("<u2", copy=False).tobytes()).hexdigest() == (
+        "d2554d0ae4bc88e9e5101adbbddd73577f9d04c645041fa3bb287efeaf82798f"
+    )
+
+    assert main(["fff", str(source), "-o", str(output)]) == 0
+    pixels = np.asarray(Image.open(output).convert("RGB"))
+    assert hashlib.sha256(pixels.tobytes()).hexdigest() == (
+        "da6e2a7e544e80bc8fadb3d5de512b95724be4f779bdc742e759e282eb510789"
+    )
+
+
+def test_exact_renderer_rejects_unproven_configuration(tmp_path):
+    source = tmp_path / "supported.fff"
+    build_synthetic_fff(
+        source, width=48, height=32, margins=(4, 4, 4, 4),
+    )
+    fff = read_scanner_fff(source, load_ifd0_pixels=False)
+    acquisition = fff.acquisition
+
+    for field, value in (
+        ("gains", (1.01, 1.0, 1.0)),
+        ("orientation", 1),
+    ):
+        fff.acquisition = {**acquisition, field: value}
+        with pytest.raises(UnsupportedFFF, match=field):
+            validate_supported(fff)
+
+    fff.acquisition = acquisition
+    fff.settings["ImageCorrection"]["Gamma"] = 2.0
+    with pytest.raises(UnsupportedFFF, match="C519 ImageCorrection"):
+        validate_supported(fff)
+
+
+def test_exact_renderer_rejects_unproven_active_size(tmp_path):
+    source = tmp_path / "unproven-size.fff"
+    build_synthetic_fff(
+        source, width=50, height=32, margins=(4, 4, 4, 4),
+    )
+    with pytest.raises(UnsupportedFFF, match="proven active B4C3 size"):
+        validate_supported(read_scanner_fff(source, load_ifd0_pixels=False))
+
+
+@pytest.mark.parametrize(
+    "stage",
+    (scanner_render.replay_directional_fill, scanner_render.replay_diagonal_chroma),
+)
+def test_malformed_direction_mask_uses_library_error(stage):
+    plane = np.zeros((56, 512), dtype=np.float32)
+    directions = np.zeros((56, 512), dtype=np.uint16)
+    with pytest.raises(UnsupportedFFF, match="malformed CGradient direction mask"):
+        stage(plane, plane, directions)
+
+
+def test_f470_rejects_malformed_direction_count():
+    plane = np.zeros((56, 512), dtype=np.float32)
+    directions = np.zeros((56, 512), dtype=np.uint16)
+    with pytest.raises(UnsupportedFFF, match="malformed CGradient direction mask"):
+        scanner_render.replay_f470(
+            plane, plane, plane, plane, plane, plane, directions,
+        )

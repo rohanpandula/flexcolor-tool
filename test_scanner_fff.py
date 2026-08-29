@@ -39,7 +39,9 @@ def make_14bit_value(code14):
     return (code14 & 0x3FFF) << 2
 
 
-def build_synthetic_fff(path, width=20, height=12):
+def build_synthetic_fff(
+    path, width=20, height=12, margins=(1, 2, 3, 4), mosaic=None, current_ix=1,
+):
     """Build a synthetic scanner FFF file matching the confirmed layout.
 
     Creates a small image with known pixel values so tests can verify
@@ -56,13 +58,20 @@ def build_synthetic_fff(path, width=20, height=12):
             pixels_u14[y, x, 2] = min((x + y) * 2, 16383)  # B
     pixels_u16 = (pixels_u14 << 2).astype(">u2")  # big-endian
     ifd0_strip = pixels_u16.tobytes()
+    mosaic_u16 = (
+        np.arange(width * height, dtype=np.uint16).reshape(height, width)
+        if mosaic is None else np.asarray(mosaic, dtype=np.uint16)
+    )
+    if mosaic_u16.shape != (height, width):
+        raise ValueError(f"mosaic shape {mosaic_u16.shape} != {(height, width)}")
+    b4c3_record = mosaic_u16.astype(">u2").tobytes()
 
     # IFD 1: reduced RGB8 preview (half size)
     pw, ph = width // 2, height // 2
     preview_rgb8 = np.zeros((ph, pw, 3), dtype=np.uint8)
     for y in range(ph):
         for x in range(pw):
-            preview_rgb8[y, x] = [x * 10, y * 10, 128]
+            preview_rgb8[y, x] = [x * 10 & 0xFF, y * 10 & 0xFF, 128]
     ifd1_strip = preview_rgb8.tobytes()
 
     # IFD 2: reduced RGB16 preview (half size, scanner domain)
@@ -105,19 +114,22 @@ def build_synthetic_fff(path, width=20, height=12):
                 },
             },
         ],
-        "CurrentIx": 1,
+        "CurrentIx": current_ix,
     }
     xml_bytes = plistlib.dumps(settings, fmt=plistlib.FMT_XML)
     c519_payload = struct.pack(">I", len(xml_bytes)) + xml_bytes
     c519_allocation = c519_payload + b"\x00" * (400000 - len(c519_payload))
 
-    # B4C7: version/acquisition context (67 bytes total)
-    b4c7_payload = bytearray(63)
+    # B4C7: version/acquisition context and raw-plane geometry
+    b4c7_payload = bytearray(278)
     struct.pack_into(">H", b4c7_payload, 23, 6300)  # ppi
     struct.pack_into(">H", b4c7_payload, 25, 1)     # frame/holder
     b4c7_payload[28:49] = b"English v. 4.8.9 (PC)\x00"
     b4c7_payload[50:60] = b"FX04096013\x00"
-    b4c7_record = struct.pack(">I", 63) + bytes(b4c7_payload)
+    struct.pack_into(">6I", b4c7_payload, 74, width, height, *margins)
+    struct.pack_into(">3f", b4c7_payload, 150, 1.0, 1.0, 1.0)
+    struct.pack_into(">H", b4c7_payload, 276, 0)
+    b4c7_record = struct.pack(">I", len(b4c7_payload)) + bytes(b4c7_payload)
 
     # C51A: processed thumbnail (3ch, 4x3)
     thumb_w, thumb_h = 4, 3
@@ -153,6 +165,7 @@ def build_synthetic_fff(path, width=20, height=12):
         (0x0115, 3, 1, struct.pack(">H", 3)),            # SamplesPerPixel
         (0x0116, 4, 1, struct.pack(">I", height)),       # RowsPerStrip
         (0x0117, 4, 1, struct.pack(">I", len(ifd0_strip))),  # StripByteCounts
+        (0xB4C3, 3, width * height, None),                # private sample plane
         (0xB4C5, 1, len(b4c5_record), None),             # legacy settings (ext)
         (0xB4C7, 1, len(b4c7_record), None),             # acquisition context (ext)
         (0xC519, 1, len(c519_allocation), None),          # XML settings (ext)
@@ -181,6 +194,8 @@ def build_synthetic_fff(path, width=20, height=12):
                 ext_val = None  # placeholder
                 ifd0_entry_data.append((tag, typ, cnt, None))
                 continue
+            elif tag == 0xB4C3:
+                ext_val = b4c3_record
             elif tag == 0xB4C5:
                 ext_val = b4c5_record
             elif tag == 0xB4C7:
@@ -344,8 +359,14 @@ def build_synthetic_fff(path, width=20, height=12):
         "width": width, "height": height,
         "pw": pw, "ph": ph,
         "pixels_u14": pixels_u14,
+        "mosaic_u16": mosaic_u16,
         "preview_rgb8": preview_rgb8,
         "preview_rgb16": (preview_rgb16.astype("<u2") >> 2),
+        "ifd0_strip_offset": ifd0_strip_offset,
+        "ifd1_strip_offset": ifd1_strip_offset,
+        "ifd1_strip_size": len(ifd1_strip),
+        "ifd2_strip_offset": ifd2_strip_offset,
+        "ifd2_strip_size": len(ifd2_strip),
     }
 
 
@@ -435,6 +456,15 @@ class TestScannerFFF(unittest.TestCase):
         expected_u14 = self.expected["pixels_u14"]
         np.testing.assert_array_equal(fff.pixels_u14, expected_u14)
 
+    def test_b4c3_mosaic(self):
+        """B4C3 stays full 16-bit and B4C7 margins select the active plane."""
+        fff = read_scanner_fff(self.fff_path)
+        np.testing.assert_array_equal(fff.mosaic_u16, self.expected["mosaic_u16"])
+        np.testing.assert_array_equal(
+            fff.active_mosaic_u16, self.expected["mosaic_u16"][2:-4, 1:-3])
+        np.testing.assert_array_equal(
+            fff.active_pixels_u14, self.expected["pixels_u14"][2:-4, 1:-3])
+
     def test_three_ifds(self):
         """File should have three IFDs."""
         fff = read_scanner_fff(self.fff_path)
@@ -454,6 +484,17 @@ class TestScannerFFF(unittest.TestCase):
         self.assertIsNotNone(fff.preview_rgb16)
         expected_shape = (self.expected["ph"], self.expected["pw"], 3)
         self.assertEqual(fff.preview_rgb16.shape, expected_shape)
+
+    def test_truncated_previews_raise_unsupported_fff(self):
+        """Malformed optional preview strips should not leak numpy errors."""
+        for ifd in (1, 2):
+            with self.subTest(ifd=ifd):
+                path = Path(self.tmpdir) / f"truncated-ifd{ifd}.fff"
+                expected = build_synthetic_fff(path, width=20, height=12)
+                end = expected[f"ifd{ifd}_strip_offset"] + expected[f"ifd{ifd}_strip_size"] - 1
+                path.write_bytes(path.read_bytes()[:end])
+                with self.assertRaisesRegex(UnsupportedFFF, f"IFD {ifd} strip"):
+                    read_scanner_fff(path)
 
     def test_c519_settings_parsed(self):
         """C519 should yield the selected ImageSettings record."""
@@ -478,6 +519,8 @@ class TestScannerFFF(unittest.TestCase):
         self.assertIsNotNone(fff.acquisition)
         self.assertEqual(fff.acquisition["ppi"], 6300)
         self.assertEqual(fff.acquisition["software"], "English v. 4.8.9 (PC)")
+        self.assertEqual(fff.acquisition["raw_width"], self.expected["width"])
+        self.assertEqual(fff.acquisition["orientation"], 0)
 
     def test_c51a_thumbnail(self):
         """C51A should yield a processed thumbnail."""
@@ -522,19 +565,13 @@ class TestScannerFFF(unittest.TestCase):
 
     def test_reject_non_14bit(self):
         """Reader should reject data with non-zero low bits when validate=True."""
-        # Build a file with bad low bits
         bad_path = os.path.join(self.tmpdir, "bad.fff")
         expected = build_synthetic_fff(bad_path, width=4, height=2)
-        # Corrupt the strip: set low bits
-        data = bytearray(open(bad_path, "rb").read())
-        # Find the strip (it's after the IFD0 extra, but easier: just
-        # flip a low bit in the pixel data region)
-        # The strip starts at a known offset; let's just corrupt one pixel
-        # by setting bit 0 of the first pixel byte pair
-        # Actually, easier approach: build a minimal bad file
-        # Skip this test if too complex — just verify validation logic exists
-        # by checking that a good file passes (already tested above)
-        pass
+        data = bytearray(Path(bad_path).read_bytes())
+        data[expected["ifd0_strip_offset"] + 1] |= 1
+        Path(bad_path).write_bytes(data)
+        with self.assertRaisesRegex(UnsupportedFFF, "non-zero low bits"):
+            read_scanner_fff(bad_path)
 
     def test_reject_little_endian(self):
         """Reader should reject little-endian TIFF."""
