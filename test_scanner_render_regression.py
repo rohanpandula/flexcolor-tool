@@ -13,7 +13,7 @@ from flexcolor.scanner_fff import read_scanner_fff
 from flexcolor.scanner_noise import reduce_aligned
 from flexcolor.scanner_preprocess import correct_pixel_plane
 from flexcolor.scanner_render import validate_supported
-from flexcolor.scanner_selector import replay_selector
+from flexcolor.scanner_selector import _score_planes, replay_selector
 from test_scanner_fff import build_synthetic_fff
 
 
@@ -43,6 +43,15 @@ _SELECTOR_HASHES = {
     "vertical": "851f50466226745c3ba2eccbb8215f9617fcf120ff20474953ff059fa48abd69",
     "hash-a": "8670d63adcfb1a4f8a13464dfcbe8addeb1322da51014d968305a1b0924ce43e",
     "hash-b": "802ee782e083000e84c1697837a443e373f3fa077bbbb715e6cc8ef03ff33072",
+}
+
+_SCORE_PLANE_HASHES = {
+    "zero": "b527dab94f6bf43c3ccbea0f804d18604204064047f4efa0f7b6d859c2d706eb",
+    "full": "d57667f6aa7d4f0bacc953af2503555936c3e5fa5b35a2d9847872a0f8164b46",
+    "checker": "5f731966490d4a22c0510d8504d990f2fe12e64a132dca075be0ed8e6e7af6f5",
+    "vertical": "4ea625b8939db910e3a909ebf9f0d0349aaec828602f85a9818f8a700dc582e7",
+    "hash-a": "304bf6d86428920739edf5f5f6b7e8ac8490e00901a57be593844634bde7acaa",
+    "hash-b": "ef54e9347b87b05989a05f8e4b71f74847fade318401e94af1cb613ac5fceab3",
 }
 
 
@@ -79,6 +88,9 @@ def test_selector_matches_frozen_instruction_oracle(case):
     source = np.zeros((56, 512), dtype=np.uint16)
     source[:, :72] = descriptor
     _, residual = scanner_render.replay_prefilters(source)
+    scores_a, scores_b = _score_planes(source, residual, 72)
+    score_hash = hashlib.sha256(scores_a.tobytes() + scores_b.tobytes()).hexdigest()
+    assert score_hash == _SCORE_PLANE_HASHES[case]
     source_float = source.astype(np.float32)
     horizontal, vertical = scanner_render.replay_e790(source_float)
     compact = scanner_render.replay_f118(horizontal, vertical)

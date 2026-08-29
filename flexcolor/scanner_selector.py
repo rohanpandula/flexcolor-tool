@@ -153,15 +153,109 @@ def _raw_score(raw, y, x, pairs):
 def _score_planes(source, residual, width):
     height = source.shape[0]
     work_width = (width + 7) // 8 * 8
-    raw = (source >> 3).astype(np.int32)
     scores_a = np.zeros((8, height, STRIDE), np.int16)
     scores_b = np.zeros_like(scores_a)
-    for y in range(4, height - 4):
-        for x in range(4, work_width):
-            scores_a[:, y, x] = _residual_scores(residual, y, x)
-            family = _RAW_PAIRS if (x - y) % 2 == 0 else _SIMPLE_RAW_PAIRS
-            for direction in range(8):
-                scores_b[direction, y, x] = _raw_score(raw, y, x, family[direction])
+    if height <= 8 or work_width <= 4:
+        return scores_a, scores_b
+
+    residual_window = np.lib.stride_tricks.sliding_window_view(
+        residual, (5, 5),
+    )[2:height - 6, 2:work_width - 2].astype(np.int32) >> 2
+    raw_window = np.lib.stride_tricks.sliding_window_view(
+        (source >> 3).astype(np.int32), (5, 5),
+    )[2:height - 6, 2:work_width - 2]
+    limit = np.int32(32767)
+
+    def cap(value):
+        return np.minimum(value, limit)
+
+    def sample(dy, dx):
+        return residual_window[..., dy + 2, dx + 2]
+
+    def difference(first, second):
+        return np.abs(sample(*first) - sample(*second))
+
+    def chain(points):
+        return cap(sum(
+            difference(points[index], points[index + 1])
+            for index in range(len(points) - 1)
+        ))
+
+    n0 = chain(((-2, 0), (-1, 0), (0, 0), (1, 0)))
+    nl = chain(((-2, -1), (-1, -1), (0, -1), (1, -1)))
+    nr = chain(((-2, 1), (-1, 1), (0, 1), (1, 1)))
+    north = cap(n0 + (cap(nl + nr) >> 1))
+
+    s0 = chain(((-1, 0), (0, 0), (1, 0), (2, 0)))
+    sl = chain(((-1, -1), (0, -1), (1, -1), (2, -1)))
+    sr = chain(((-1, 1), (0, 1), (1, 1), (2, 1)))
+    south = cap(s0 + (cap(sl + sr) >> 1))
+
+    e0 = chain(((0, -1), (0, 0), (0, 1), (0, 2)))
+    eu = chain(((-1, -1), (-1, 0), (-1, 1), (-1, 2)))
+    ed = chain(((1, -1), (1, 0), (1, 1), (1, 2)))
+    east = cap(e0 + (cap(ed + eu) >> 1))
+
+    w0 = chain(((0, -2), (0, -1), (0, 0), (0, 1)))
+    wu = chain(((-1, -2), (-1, -1), (-1, 0), (-1, 1)))
+    wd = chain(((1, -2), (1, -1), (1, 0), (1, 1)))
+    west = cap(w0 + (cap(wd + wu) >> 1))
+
+    ne = cap(sum((
+        difference((1, -1), (0, 0)), difference((-1, 1), (0, 0)),
+        difference((-1, 1), (-2, 2)), difference((-1, 0), (-2, 1)) >> 1,
+        difference((-1, 0), (0, -1)), difference((-1, 2), (0, 1)) >> 1,
+        difference((1, 0), (0, 1)),
+    )))
+    se = cap(sum((
+        difference((1, 1), (0, 0)), difference((-1, -1), (0, 0)),
+        difference((1, 1), (2, 2)), difference((-1, 0), (0, 1)),
+        difference((1, 0), (0, -1)), difference((1, 2), (0, 1)) >> 1,
+        difference((1, 0), (2, 1)) >> 1,
+    )))
+    southwest = cap(sum((
+        difference((1, -1), (0, 0)), difference((-1, 1), (0, 0)),
+        difference((1, -1), (2, -2)), difference((-1, 0), (0, -1)),
+        difference((1, 0), (0, 1)), difference((1, -2), (0, -1)) >> 1,
+        difference((1, 0), (2, -1)) >> 1,
+    )))
+    nw = cap(sum((
+        difference((1, 1), (0, 0)), difference((-1, -1), (0, 0)),
+        difference((-1, -1), (-2, -2)), difference((-1, 0), (-2, -1)) >> 1,
+        difference((-1, 0), (0, 1)), difference((-1, -2), (0, -1)) >> 1,
+        difference((1, 0), (0, -1)),
+    )))
+    scores_a[:, 4:height - 4, 4:work_width] = np.stack(
+        (north, east, south, west, ne, se, southwest, nw),
+    ).astype(np.int16)
+
+    def raw_score(pairs):
+        full = np.zeros(raw_window.shape[:2], np.int32)
+        half = np.zeros_like(full)
+        for first, second, weight in pairs:
+            value = np.abs(
+                raw_window[..., first // 5, first % 5]
+                - raw_window[..., second // 5, second % 5]
+            )
+            if weight == 2:
+                full += value
+            else:
+                half += value
+        return cap(cap(full) + (cap(half) >> 1))
+
+    raw_scores = [raw_score(pairs) for pairs in _RAW_PAIRS]
+    scores_b[:4, 4:height - 4, 4:work_width] = np.stack(
+        raw_scores[:4],
+    ).astype(np.int16)
+    even = (
+        (np.arange(4, work_width)[None, :]
+         - np.arange(4, height - 4)[:, None]) & 1
+    ) == 0
+    for direction in range(4, 8):
+        simple = raw_score(_SIMPLE_RAW_PAIRS[direction])
+        scores_b[direction, 4:height - 4, 4:work_width] = np.where(
+            even, raw_scores[direction], simple,
+        ).astype(np.int16)
     return scores_a, scores_b
 
 
