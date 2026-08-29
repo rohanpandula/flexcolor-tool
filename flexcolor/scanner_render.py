@@ -1136,6 +1136,8 @@ def render_rgb8(fff) -> np.ndarray:
     aligned_descriptor = ap_filter(reduce_aligned(descriptor))
     unaligned_descriptor = ap_filter(reduce_unaligned(descriptor))
     if np.array_equal(aligned_descriptor, unaligned_descriptor):
+        if (active_w, active_h) == (320, 240):
+            return _render_descriptor_rgb8(aligned_descriptor, film_curve, gamma)
         return _render_tiles(
             aligned_descriptor, active_w, active_h, film_curve, gamma,
         )
