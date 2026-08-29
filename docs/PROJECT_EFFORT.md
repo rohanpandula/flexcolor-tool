@@ -740,6 +740,11 @@ workspace:
 | 42×26 unaligned-filter fixture | 0/3,276 | 0 |
 | 104×80 tiled chart | 0/24,960 | 0 |
 | 104×80 full-range random mosaic | 0/24,960 | 0 |
+| 320×240 edge-clamped RGB gradient (80 tiles) | 0/230,400 | 0 |
+
+The 320×240 endpoint admits the observed 352-wide descriptor cell only. Its
+two noise branches converge after AP filtering; a direct native replay of the
+352-wide unaligned primitive remains pending, so this is not a width formula.
 
 The raw-stage harness separately reports:
 
@@ -749,7 +754,7 @@ The raw-stage harness separately reports:
 - `CRawColorCorrection` replay versus native: 0/2,880.
 - Bilinear negative control versus native: 2,809/2,880 differences.
 
-The full Python suite reports 73 passed and 11 skipped.
+The full Python suite reports 74 passed and 11 skipped.
 The accepted input contract remains deliberately narrow and fail-closed.
 
 ### External adversarial review

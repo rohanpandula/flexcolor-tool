@@ -114,6 +114,40 @@ def test_multitile_chart_matches_w136_native_oracle(tmp_path):
     )
 
 
+def test_full320_reconstructed_mosaic_matches_native_oracle(tmp_path):
+    # B4C3 reconstructed from flexcolor-valid-320x240.fff:
+    # 03789794a52c6c18601ff498893f7fbe3b5eab5fa99b760228ee74427921ac2a.
+    # The decoded RGB8 oracle was captured from that native-valid source.
+    source = tmp_path / "full320.fff"
+    output = tmp_path / "actual.tif"
+    active_h, active_w, border = 240, 320, 4
+    y, x = np.indices((active_h + 2 * border, active_w + 2 * border), dtype=np.uint32)
+    sx = np.clip(x, border, border + active_w - 1) - border
+    sy = np.clip(y, border, border + active_h - 1) - border
+    red = sx * 16383 // (active_w - 1)
+    green = sy * 16383 // (active_h - 1)
+    blue = (sx * (active_h - 1) + sy * (active_w - 1)) * 16383 // (
+        2 * (active_w - 1) * (active_h - 1)
+    )
+    mosaic = np.where(
+        (y & 1) == 0,
+        np.where((x & 1) == 0, red, green),
+        np.where((x & 1) == 0, green, blue),
+    ).astype(np.uint16) << 2
+    assert hashlib.sha256(mosaic.astype(">u2", copy=False).tobytes()).hexdigest() == (
+        "03789794a52c6c18601ff498893f7fbe3b5eab5fa99b760228ee74427921ac2a"
+    )
+    build_synthetic_fff(
+        source, width=328, height=248, margins=(4, 4, 4, 4), mosaic=mosaic,
+    )
+
+    assert main(["fff", str(source), "-o", str(output)]) == 0
+    pixels = np.asarray(Image.open(output).convert("RGB"))
+    assert hashlib.sha256(pixels.tobytes()).hexdigest() == (
+        "0f99b4eda2f66d67a67e068f7c7b253cc59cc31535cdf3ace7026d870e817ae1"
+    )
+
+
 def test_exact_renderer_rejects_unproven_configuration(tmp_path):
     source = tmp_path / "supported.fff"
     build_synthetic_fff(

@@ -136,7 +136,7 @@ point the tools at your own FlexColor install.
   (0/2,880 each), a high-entropy mosaic (0/2,880), an adversarial hot-pixel
   threshold sweep (0/2,880), a 42×26 unaligned-filter case (0/3,276), a
   104×80 tiled chart (0/24,960), and a full-range random 104×80 mosaic
-  (0/24,960).
+  (0/24,960), plus a 320×240 80-tile scanner gradient (0/230,400).
   FlexColor chooses between two exact noise-filter branches using a temporary
   buffer's address. Both branches match native instruction oracles
   independently (0/407,680 words over 38 adversarial planes), but they can
@@ -147,7 +147,7 @@ point the tools at your own FlexColor install.
   runtime dependency. Zeroing IFD0 RGB and preview data leaves the reference
   unchanged: B4C3 supplies the pixels, B4C7 supplies geometry, and the selected
   C519 `ImageCorrection` record controls the exact correction and serializer-tail
-  LUTs. The exact path admits only five oracle-proven active sizes, the native
+  LUTs. The exact path admits only six oracle-proven active sizes, the native
   fixtures' X5/949 FilmCurve values 2 or 4 combined with Gamma 2.0 or 2.2, and
   four-pixel margins; size admission does not bypass the pointer-convergence
   check. Arbitrary negatives or C519 settings remain unsupported. Unproven sizes,

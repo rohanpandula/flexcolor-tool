@@ -9,9 +9,9 @@ to FlexColor 4.8.9. Wine and FlexColor are reference-oracle tools only and must
 never become runtime dependencies.
 
 The current implementation is a narrow exact baseline, not universal support.
-It matches nine C519-aware synthetic native TIFFs at zero difference, but it
-admits only five tiny active geometries and two captured values per C519 LUT
-family. A known pointer-dependent
+It matches nine small C519-aware synthetic native TIFFs and one 320×240 native
+cell at zero difference, but it admits only six active geometries and two
+captured values per C519 LUT family. A known pointer-dependent
 80x48 input is correctly rejected.
 
 ## Proven C519 semantic endpoint

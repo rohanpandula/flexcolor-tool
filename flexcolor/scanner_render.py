@@ -27,8 +27,9 @@ PROVEN_ACTIVE_SIZES = {
     (80, 48),
     (96, 80),
     (104, 80),
+    (320, 240),
 }
-_EXACT_ALIGNED_NOISE_WIDTHS = frozenset((72, 112, 128, 136))
+_EXACT_ALIGNED_NOISE_WIDTHS = frozenset((72, 112, 128, 136, 352))
 
 _SUPPORTED_CORRECTION = {
     "Convert": False,
@@ -1048,11 +1049,17 @@ def render_rgb8(fff) -> np.ndarray:
             film_curve, gamma,
         )
 
+    aligned_descriptor = ap_filter(reduce_aligned(descriptor))
+    unaligned_descriptor = ap_filter(reduce_unaligned(descriptor))
+    if np.array_equal(aligned_descriptor, unaligned_descriptor):
+        return _render_tiles(
+            aligned_descriptor, active_w, active_h, film_curve, gamma,
+        )
     aligned = _render_tiles(
-        ap_filter(reduce_aligned(descriptor)), active_w, active_h, film_curve, gamma,
+        aligned_descriptor, active_w, active_h, film_curve, gamma,
     )
     unaligned = _render_tiles(
-        ap_filter(reduce_unaligned(descriptor)), active_w, active_h, film_curve, gamma,
+        unaligned_descriptor, active_w, active_h, film_curve, gamma,
     )
     if not np.array_equal(aligned, unaligned):
         fail("native noise branches produce pointer-dependent RGB8 output")
