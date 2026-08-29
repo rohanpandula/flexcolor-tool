@@ -9,22 +9,34 @@ to FlexColor 4.8.9. Wine and FlexColor are reference-oracle tools only and must
 never become runtime dependencies.
 
 The current implementation is a narrow exact baseline, not universal support.
-It matches seven synthetic native TIFFs at zero difference, but it admits only
-five tiny active geometries and two C519 records. A known pointer-dependent
+It matches nine C519-aware synthetic native TIFFs at zero difference, but it
+admits only five tiny active geometries and two captured values per C519 LUT
+family. A known pointer-dependent
 80x48 input is correctly rejected.
 
-## First question: prove the semantic endpoint
+## Proven C519 semantic endpoint
 
-Before broadening formats or settings, determine whether the current native
-save path actually applies the visible FlexColor negative look. The Python
-exact path currently validates C519 fields but does not consume their values,
-and native FilmCurve 2/Gamma 2.2 and FilmCurve 4/Gamma 2.0 fixtures produced
-the same TIFF.
+Native differential captures prove that the selected C519 record affects the
+current save path. `FilmCurve` selects the exact 65,536-entry LUT consumed by
+raw color correction between demosaic and serializer entry. `Gamma` separately
+selects the exact three-channel, 16,384-entry serializer-tail LUT. The tail is:
 
-Run extreme differential native experiments for curves, endpoints, color
-correction, saturation, histogram/exposure, and film selection. If the native
-output remains unchanged, recover the correct processed-save endpoint before
-claiming "random negative to FlexColor color science." Do not use
+```text
+corrected RGB16 >> 2 -> channel Gamma LUT -> >> 6 -> RGB8
+```
+
+Isolated changes establish the attribution: changing only `FilmCurve` changes
+the post-correction buffer but not the tail LUT, while changing only `Gamma`
+leaves the post-correction buffer unchanged and changes the tail LUT. The
+FilmCurve 2/Gamma 2.2 and FilmCurve 4/Gamma 2.0 native outputs differ in
+622/2,880 decoded RGB8 components. The Python exact path now consumes the
+captured LUT family selected independently by each value. The two cross-pairs,
+FilmCurve 4/Gamma 2.2 and FilmCurve 2/Gamma 2.0, also match at 0/2,880.
+
+This proof is deliberately narrow. It covers only the four cross-product
+combinations of FilmCurve 2/4 and Gamma 2.0/2.2; it does not establish arbitrary
+C519 fields, film recipes, or LUT generation. Continue differential experiments
+for the remaining settings, and fail closed outside the admitted values. Do not use
 `flexcolor.render.apply_profile` as an exact bridge: that legacy path documents
 representative/approximate LUT behavior.
 

@@ -1,0 +1,41 @@
+# C519 settings boundary
+
+The scanner-FFF render path has three distinct inputs:
+
+- B4C3 supplies the raw scanner pixels.
+- B4C7 supplies active geometry.
+- The selected C519 `ImageSetting -> ImageCorrection` record controls the
+  setting-specific color-correction and serializer-tail lookup tables.
+
+Zeroing IFD0 RGB and preview payloads does not change the native output. That
+proves those payloads are not render inputs; it does not prove that B4C3 alone
+determines the rendered color.
+
+For the captured original and selected settings, let S1 be the RGB16 buffer
+immediately after demosaic and S2 the buffer after `CRawColorCorrection`. The
+existing Python float32 correction algebra produces a rounded, clamped index
+`I` for each component. The captured setting-specific 65,536-entry LUT `C`
+then gives:
+
+```text
+S2[c] = C[I[c]]
+```
+
+This matches 0/2,880 components for both settings. The original captured `C`
+is byte-for-byte equal to the currently bundled X5/949 LUT; the selected
+setting uses a different LUT. The serializer-entry buffer equals S2, and each
+channel's captured 16,384-entry tail LUT `G[c]` produces RGB8 as:
+
+```text
+RGB8[c] = G[c][S2[c] >> 2] >> 6
+```
+
+That also matches 0/2,880 components for both settings. The 16,384-entry tail
+LUTs are downstream of color correction and cannot substitute for `C`.
+
+These captures establish the stage boundary, not universal settings support.
+The exact CLI admits the four oracle-proven X5/949 combinations formed by
+FilmCurve 2/4 and Gamma 2.0/2.2; both cross-pairs also match 0/2,880 components.
+Generating either LUT family from arbitrary C519 `ImageCorrection` values
+remains unresolved, so arbitrary negatives or settings must continue to fail
+closed.

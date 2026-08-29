@@ -16,7 +16,7 @@ WP = "/var/folders/yz/mbmwcy7d7_g48ygg02__vdtw0000gp/T/opencode/fcre/wineprefix"
 WP_REAL = os.path.realpath(WP)
 DRIVE = f"{WP}/drive_c"
 FLEXCOLOR = f"{DRIVE}/FlexColor"
-OUTPUT = f"{DRIVE}/users/rohan/Pictures/Scratchpad/ox_oracle.tif"
+OUTPUT = f"{DRIVE}/ox_oracle.tif"
 RGB_CHAIN = f"{DRIVE}/rgb-chain.bin"
 HOTPIX_CHAIN = f"{DRIVE}/hotpix-chain.bin"
 FILTER_CHAIN = f"{DRIVE}/filter-chain.bin"
@@ -114,7 +114,7 @@ def open_session():
 
 
 def send_scan3f(session):
-    destination = "C:\\users\\rohan\\Pictures\\Scratchpad\\"
+    destination = "C:\\"
     payload = struct.pack(">III", 300, 300, 0)
     payload += be_string("oxjob") + be_string(SOURCE) + be_string(destination) + be_string("tif")
     event = header(1, 1, 0x0B, 19 + len(payload), 1, 19) + payload
@@ -212,6 +212,7 @@ def main():
         selected = complete[0] if len(complete) == 1 else chains[0] if len(chains) == 1 else None
         if selected is not None:
             shutil.copyfile(selected, RGB_CHAIN)
+        worker_started = os.path.exists(MARKERS["w"])
         size = os.path.getsize(OUTPUT) if os.path.exists(OUTPUT) else 0
         stages = "".join(name for name, path in MARKERS.items() if os.path.exists(path))
         print(f"elapsed={time.time()-started:.0f}s rc={app.poll()} listener={listener} poked={poked} worker={worker_started} attempts={attempts} stages={stages} output_seen={output_seen} output={size}")

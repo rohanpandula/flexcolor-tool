@@ -195,6 +195,11 @@ CFILESPEC_CTOR = 0x70274C70
 SAVE_FROM_3F = 0x7024F440
 CONTEXT_FACTORY = 0x70395A30
 SCHEDULE_CONTEXT = 0x7024F360
+RAW_IMAGE_CTOR = 0x7033B8A0
+RAW_IMAGE_OPEN = 0x7033E700
+RAW_IMAGE_PARSE_SETTINGS = 0x7033C620
+RAW_IMAGE_CURRENT_SETTING = 0x7033E9C0
+CLONE_IMAGE_SETTING = 0x702ECAC0
 IAT_CREATE_FILE_W = 0x706B329C
 IAT_CLOSE_HANDLE = 0x706B328C
 IAT_WRITE_FILE = 0x706B339C
@@ -221,6 +226,8 @@ SOURCE_ROW_MODES = ("--dry-native-live-f440-source-row", "--native-live-f440-sou
 OUTER_FINAL_HOOK = 0x70339C01
 OUTER_FINAL_HOOK_BYTES = bytes.fromhex("8b8c2478050000")
 RGB_PAIR_MODES = ("--dry-native-live-f440-rgb-pair", "--native-live-f440-rgb-pair")
+RGB_CHAIN_FIRST_ONLY = os.environ.get("FC_RGB_CHAIN_FIRST_ONLY") == "1"
+C519_RENDER_SETTINGS = os.environ.get("FC_C519_RENDER_SETTINGS") == "1"
 RGB_LUT_HOOK = 0x702F3F96
 RGB_LUT_HOOK_BYTES = bytes.fromhex("ff1510396b70")
 RGB_LUT_MODES = ("--dry-native-live-f440-rgb-luts", "--native-live-f440-rgb-luts")
@@ -333,7 +340,7 @@ CORRECTION_CALL_PATH = AP_CALL_PATH
 CORRECTION_POST_DUMP = CAVE + 0xB00
 SOURCE_PATH = os.environ.get("FC_SOURCE_PATH", "C:\\users\\rohan\\Pictures\\Scratchpad\\small4.fff")
 SOURCE_BYTES = SOURCE_PATH.encode() + b"\0"
-DESTINATION_BYTES = b"C:\\users\\rohan\\Pictures\\Scratchpad\\ox_oracle.tif\0"
+DESTINATION_BYTES = b"C:\\ox_oracle.tif\0"
 FILTER_CAPTURE_WIDTH = int(os.environ.get("FC_FILTER_WIDTH", "72"))
 FILTER_CAPTURE_HEIGHT = int(os.environ.get("FC_FILTER_HEIGHT", "56"))
 FILTER_CAPTURE_BYTES = 2 * FILTER_CAPTURE_WIDTH * FILTER_CAPTURE_HEIGHT
@@ -375,7 +382,37 @@ def build_scan_hook(native_f440=False, live_manager=False, native_dispatch=False
         touch_fixups.append(len(code) - 4)
 
     def call_native_f440(manager_load):
-        emit(b"\x6A\x01\x6A\x00\x6A\x00\x6A\x00")
+        if C519_RENDER_SETTINGS:
+            emit(b"\x68\x30\x05\x00\x00")
+            call(ALLOCATE)
+            emit(b"\x83\xC4\x04\x85\xC0")
+            jump_done()
+            emit(b"\x89\xC3")
+            emit(b"\x81\xEC\x24\x04\x00\x00\x89\xE0")
+            emit(b"\xB9" + struct.pack("<I", SOURCE))
+            emit(b"\x6A\x00\x6A\x00")
+            call(CFILESPEC_CTOR)
+            emit(b"\x53")
+            call(RAW_IMAGE_CTOR)
+            emit(b"\x89\xC3\x89\xD9")
+            call(RAW_IMAGE_OPEN)
+            emit(b"\x84\xC0")
+            jump_done()
+            emit(b"\x89\xDE")
+            call(RAW_IMAGE_PARSE_SETTINGS)
+            emit(b"\x6A\x70")
+            call(ALLOCATE)
+            emit(b"\x83\xC4\x04\x85\xC0")
+            jump_done()
+            emit(b"\x89\xC5\x89\xD9")
+            call(RAW_IMAGE_CURRENT_SETTING)
+            emit(b"\x85\xC0")
+            jump_done()
+            emit(b"\x55\x89\xC7")
+            call(CLONE_IMAGE_SETTING)
+            emit(b"\x89\xC5")
+        emit(b"\x6A\x01\x6A\x00\x6A\x00")
+        emit(b"\x55" if C519_RENDER_SETTINGS else b"\x6A\x00")
         for path in (DESTINATION, SOURCE):
             emit(b"\x81\xEC\x24\x04\x00\x00\x89\xE0")
             emit(b"\xB9" + struct.pack("<I", path))
@@ -384,6 +421,8 @@ def build_scan_hook(native_f440=False, live_manager=False, native_dispatch=False
         emit(b"\x31\xD2")
         emit(manager_load)
         call(SAVE_FROM_3F)
+        if C519_RENDER_SETTINGS:
+            emit(b"\x89\xD9\x8B\x03\x8B\x10\x6A\x01\xFF\xD2")
 
     emit(SCAN_BYTES)
     emit(b"\x9C\x60")
@@ -2485,13 +2524,14 @@ def main():
         image[offset(DEMOSAIC_CALL):offset(DEMOSAIC_CALL) + 5] = (
             b"\xE8" + rel32(DEMOSAIC_CALL, MOSAIC_DUMP)
         )
-        image[offset(OUTER_FINAL_HOOK):offset(OUTER_FINAL_HOOK) + len(OUTER_FINAL_HOOK_BYTES)] = (
-            b"\xE9" + rel32(OUTER_FINAL_HOOK, SOURCE_ROW_DUMP)
-            + b"\x90" * (len(OUTER_FINAL_HOOK_BYTES) - 5)
-        )
-        image[offset(PIPELINE_RGB16_HOOK):offset(PIPELINE_RGB16_HOOK) + len(PIPELINE_RGB16_BYTES)] = (
-            b"\xE9" + rel32(PIPELINE_RGB16_HOOK, RGB_CHAIN_FINISH)
-        )
+        if not RGB_CHAIN_FIRST_ONLY:
+            image[offset(OUTER_FINAL_HOOK):offset(OUTER_FINAL_HOOK) + len(OUTER_FINAL_HOOK_BYTES)] = (
+                b"\xE9" + rel32(OUTER_FINAL_HOOK, SOURCE_ROW_DUMP)
+                + b"\x90" * (len(OUTER_FINAL_HOOK_BYTES) - 5)
+            )
+            image[offset(PIPELINE_RGB16_HOOK):offset(PIPELINE_RGB16_HOOK) + len(PIPELINE_RGB16_BYTES)] = (
+                b"\xE9" + rel32(PIPELINE_RGB16_HOOK, RGB_CHAIN_FINISH)
+            )
     if trace_rgb_luts:
         image[offset(RGB_LUT_HOOK):offset(RGB_LUT_HOOK) + len(RGB_LUT_HOOK_BYTES)] = (
             b"\xE9" + rel32(RGB_LUT_HOOK, RGB_LUT_DUMP) + b"\x90"

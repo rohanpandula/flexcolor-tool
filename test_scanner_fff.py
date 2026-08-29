@@ -41,6 +41,7 @@ def make_14bit_value(code14):
 
 def build_synthetic_fff(
     path, width=20, height=12, margins=(1, 2, 3, 4), mosaic=None, current_ix=1,
+    curve_gamma=None,
 ):
     """Build a synthetic scanner FFF file matching the confirmed layout.
 
@@ -116,6 +117,9 @@ def build_synthetic_fff(
         ],
         "CurrentIx": current_ix,
     }
+    if curve_gamma is not None:
+        correction = settings["ImageSettings"][current_ix]["ImageCorrection"]
+        correction["FilmCurve"], correction["Gamma"] = curve_gamma
     xml_bytes = plistlib.dumps(settings, fmt=plistlib.FMT_XML)
     c519_payload = struct.pack(">I", len(xml_bytes)) + xml_bytes
     c519_allocation = c519_payload + b"\x00" * (400000 - len(c519_payload))

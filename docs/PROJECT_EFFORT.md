@@ -702,6 +702,28 @@ scanner RGB16 word >> 2
 `verify_native_tail.py` matches all 16,384 LUT inputs and the complete base
 image at zero RGB8 differences.
 
+### C519 setting attribution
+
+The selected C519 values are render inputs, not validation-only metadata.
+Linked native captures isolate two independently selected LUT families:
+
+- `FilmCurve` selects the 65,536-entry correction LUT used after demosaic.
+  Given the rounded and clamped correction index `I`, the native stage is
+  `corrected[c] = film_curve_lut[I[c]]`.
+- `Gamma` selects three channel-specific 16,384-entry tail LUTs. The exact
+  serializer result is
+  `RGB8[c] = gamma_lut[c][corrected[c] >> 2] >> 6`.
+
+Changing only `FilmCurve` changes the post-correction buffer while leaving the
+tail LUT unchanged. Changing only `Gamma` leaves that buffer unchanged while
+switching the tail LUT. Accordingly, the native FilmCurve 4/Gamma 2.0 and
+FilmCurve 2/Gamma 2.2 images differ in 622/2,880 decoded RGB8 components.
+
+The Python renderer now decodes and independently selects the exact captured
+LUTs for all four combinations of FilmCurve 2/4 and Gamma 2.0/2.2. It does not
+yet generate LUTs for arbitrary C519 values, so other values remain unsupported
+and fail closed.
+
 ### Current native-oracle comparisons
 
 The following zero-tolerance comparisons have been observed in the current
@@ -709,12 +731,13 @@ workspace:
 
 | Active size / corpus | Differing RGB8 components | Maximum delta |
 | --- | ---: | ---: |
-| 40×24 base gradient | 0/2,880 | 0 |
+| 40×24 base, FilmCurve 4 / Gamma 2.0 | 0/2,880 | 0 |
+| 40×24 base, FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
+| 40×24 base, FilmCurve 4 / Gamma 2.2 | 0/2,880 | 0 |
+| 40×24 base, FilmCurve 2 / Gamma 2.0 | 0/2,880 | 0 |
 | 40×24 high-entropy mosaic | 0/2,880 | 0 |
 | 40×24 hot-pixel threshold sweep | 0/2,880 | 0 |
 | 42×26 unaligned-filter fixture | 0/3,276 | 0 |
-| 80×48 forced-unaligned native oracle | 0/11,520 | 0 |
-| 96×80 tiled chart | 0/23,040 | 0 |
 | 104×80 tiled chart | 0/24,960 | 0 |
 | 104×80 full-range random mosaic | 0/24,960 | 0 |
 
@@ -726,7 +749,7 @@ The raw-stage harness separately reports:
 - `CRawColorCorrection` replay versus native: 0/2,880.
 - Bilinear negative control versus native: 2,809/2,880 differences.
 
-The full Python suite reports 70 passed, 11 skipped, and two passing subtests.
+The full Python suite reports 73 passed and 11 skipped.
 The accepted input contract remains deliberately narrow and fail-closed.
 
 ### External adversarial review
@@ -742,8 +765,8 @@ The current implementation was reviewed with OpenCode using exactly
 
 The direction guard, invalid-crop behavior, regression hashes, IFD0-zeroing
 proof, DLL ignore rule, and alignment-dispatch boundary were addressed.
-A final focused OpenCode review using the same exact model returned
-`NO_ACTIONABLE_FINDINGS` for the fail-closed pointer-convergence boundary.
+A final focused OpenCode review was attempted but interrupted before returning
+a result. No final clean peer-review verdict is claimed.
 
 ## 7. Corrections and retractions ledger
 
@@ -765,6 +788,7 @@ These corrections are part of the result, not embarrassing footnotes:
 | FCRP Scan3f would run SaveFrom3f | It is control-plane acknowledgement only; local tasks produce TIFFs. |
 | Clean W74 output proved the x44 split | Adversarial planes proved native SIMD continues through x47; split is x48. |
 | Wine "out of memory" or a generated file proved CLI correctness | Only decoded RGB8 zero-difference comparison is accepted as proof. |
+| A final OpenCode/GLM review returned `NO_ACTIONABLE_FINDINGS` | The follow-up was interrupted before a result; no final clean verdict is claimed. |
 
 ## 8. Code and artifact map
 
@@ -892,8 +916,8 @@ pixel-correction port.
 - Current exact-render tests include frozen RGB hashes, IFD0 independence,
   malformed direction masks/counts, randomized correction checks, threshold
   fixtures, multiple geometries, and tile stitching.
-- The present working tree reports 70 passed, 11 skipped, and two passing
-  subtests, plus the separate raw-stage and native-TIFF comparisons listed
+- The present working tree reports 73 passed and 11 skipped, plus the separate
+  raw-stage and native-TIFF comparisons listed
   above.
 
 ## 11. What is and is not claimed
@@ -925,7 +949,7 @@ one person.
 
 ## 13. Final gate results
 
-- All seven admitted native-TIFF comparisons in the table above report zero
+- All nine admitted native-TIFF comparisons in the table above report zero
   differing RGB8 components and maximum delta zero; the pointer-dependent
   80×48 case is rejected.
 - The raw-stage harness reports 0/960 repair, 0/4,032 descriptor rebuild,
@@ -933,8 +957,8 @@ one person.
   differences. The bilinear negative control remains 2,809/2,880 different.
 - The recovered gamma tail matches all 16,384 inputs and 0/2,880 fixture
   components.
-- `py_compile`, the 70-pass test suite, and `git diff --check` pass.
-- OpenCode with exactly `openrouter/z-ai/glm-5.3-flash` returned
-  `NO_ACTIONABLE_FINDINGS` on the final acceptance boundary.
+- `py_compile`, the 73-pass test suite, and `git diff --check` pass.
+- Final AI peer-review acceptance remains pending; the follow-up OpenCode/GLM
+  run was interrupted before returning a verdict.
 - The live oracle DLL was restored and verifies as SHA-256
   `f6f226553c7c42c9614dc712b2641eab0a38050bbc666054830a92f4e5aa3c17`.

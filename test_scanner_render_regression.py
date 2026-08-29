@@ -19,8 +19,8 @@ from test_scanner_fff import build_synthetic_fff
 
 # B4C3 from flexcolor-chart.fff, compressed from 19,712 bytes. Source FFF:
 # 924d7a83bc7302cfe4238d7f95e7e8d92768477ca746578618299e017ca25524.
-# Native TIFF: 3e398dfe3d8c8cc879ee8a9616ca816b61a51a7e20a3eaacfe6e42735a9b2ded.
-# Its decoded RGB8 oracle is da6e2a7e544e80bc8fadb3d5de512b95724be4f779bdc742e759e282eb510789.
+# C519-aware native TIFF: 05bd7ec78cf3e078c9a3af07bed8db75e0063aeab48d928b28d14aa843e7522c.
+# Its decoded RGB8 oracle is ca011d0e0c7e3e3b71657ca502c286d14f1cafa7243b7b4ac6e7a4eabd3dc0fc.
 _CHART_MOSAIC_XZ = b"""
 /Td6WFoAAATm1rRGAgAhARwAAAAQz1jM4Ez/AShdAABuCoh5F2rkbMUTn6BYc7/MOiGUeRcnnZvyRLmA/tiG0C+HNJmtzCYB/ysV
 sr4yyEhxW2iTXdHszgJg/35bfRez9XVakxB+euM6Rr6W7n9sQknFh7eczd3QD2mpRp0dgwwONDpsvJwkKxd7zP4FukT670lG/nir
@@ -110,7 +110,7 @@ def test_multitile_chart_matches_w136_native_oracle(tmp_path):
     assert main(["fff", str(source), "-o", str(output)]) == 0
     pixels = np.asarray(Image.open(output).convert("RGB"))
     assert hashlib.sha256(pixels.tobytes()).hexdigest() == (
-        "da6e2a7e544e80bc8fadb3d5de512b95724be4f779bdc742e759e282eb510789"
+        "ca011d0e0c7e3e3b71657ca502c286d14f1cafa7243b7b4ac6e7a4eabd3dc0fc"
     )
 
 
@@ -131,7 +131,7 @@ def test_exact_renderer_rejects_unproven_configuration(tmp_path):
             validate_supported(fff)
 
     fff.acquisition = acquisition
-    fff.settings["ImageCorrection"]["Gamma"] = 2.0
+    fff.settings["ImageCorrection"]["Gamma"] = 2.1
     with pytest.raises(UnsupportedFFF, match="C519 ImageCorrection"):
         validate_supported(fff)
 
