@@ -31,6 +31,7 @@ PROCESS_LOG = "/tmp/fc_b128.log"
 BOM_LOG = f"{DRIVE}/users/rohan/AppData/Roaming/FlexColor/FCLogs/fcbomblog.txt"
 POKE = f"{DRIVE}/b129_poke_readiness.exe"
 ENVIRONMENT = dict(os.environ, WINEPREFIX=WP)
+EXPECTED_STRIP_COUNT = os.environ.get("FC_EXPECT_STRIP_COUNT")
 
 
 def large_alloc_logs():
@@ -50,6 +51,17 @@ def bounds_logs():
             os.path.join(DRIVE, name)
             for name in os.listdir(DRIVE)
             if len(name) == 9 and name[0] in "LMNO" and all(char in "0123456789ABCDEF" for char in name[1:])
+        )
+    except OSError:
+        return []
+
+
+def strip_count_logs():
+    try:
+        return sorted(
+            os.path.join(DRIVE, name)
+            for name in os.listdir(DRIVE)
+            if len(name) == 9 and name[0] == "S" and all(char in "0123456789ABCDEF" for char in name[1:])
         )
     except OSError:
         return []
@@ -133,7 +145,7 @@ def output_complete():
 def main():
     timeout = int(os.environ.get("FC_RUN_TIMEOUT", "90"))
     kill_all()
-    for path in (OUTPUT, RGB_CHAIN, HOTPIX_CHAIN, FILTER_CHAIN, RAW_CORRECTION_STATE, *GRADIENT_STATES, GRADIENT_7E60, *LINKED_CHAINS, *MARKERS.values(), SERVER_LOG, PROCESS_LOG, BOM_LOG, *large_alloc_logs(), *bounds_logs(), *rgb_chain_logs()):
+    for path in (OUTPUT, RGB_CHAIN, HOTPIX_CHAIN, FILTER_CHAIN, RAW_CORRECTION_STATE, *GRADIENT_STATES, GRADIENT_7E60, *LINKED_CHAINS, *MARKERS.values(), SERVER_LOG, PROCESS_LOG, BOM_LOG, *large_alloc_logs(), *bounds_logs(), *strip_count_logs(), *rgb_chain_logs()):
         try:
             os.remove(path)
         except OSError:
@@ -204,6 +216,8 @@ def main():
                 output_seen = True
                 if output_complete():
                     break
+            if EXPECTED_STRIP_COUNT and strip_count_logs():
+                break
             if sent_at is not None and not os.path.exists(MARKERS["e"]) and time.time() - sent_at > 12:
                 break
             time.sleep(1)
@@ -218,6 +232,7 @@ def main():
         print(f"elapsed={time.time()-started:.0f}s rc={app.poll()} listener={listener} poked={poked} worker={worker_started} attempts={attempts} stages={stages} output_seen={output_seen} output={size}")
         print("large_allocs=", [os.path.basename(path) for path in large_alloc_logs()])
         print("bounds=", [os.path.basename(path) for path in bounds_logs()])
+        print("strip_counts=", [os.path.basename(path) for path in strip_count_logs()])
         print("rgb_chains=", [(os.path.basename(path), os.path.getsize(path)) for path in chains])
         print("raw_correction_state=", os.path.getsize(RAW_CORRECTION_STATE) if os.path.exists(RAW_CORRECTION_STATE) else 0)
         print("gradient_states=", [os.path.getsize(path) if os.path.exists(path) else 0 for path in GRADIENT_STATES])
@@ -245,6 +260,11 @@ def main():
             os.killpg(app.pid, signal.SIGKILL)
         log.close()
         kill_all()
+    if EXPECTED_STRIP_COUNT:
+        counts = [os.path.basename(path) for path in strip_count_logs()]
+        if counts != [f"S{EXPECTED_STRIP_COUNT.upper()}"]:
+            raise SystemExit(f"unexpected strip-count markers: {counts}")
+        return
     if not output_complete():
         raise SystemExit("FlexColor did not produce a complete TIFF")
 
