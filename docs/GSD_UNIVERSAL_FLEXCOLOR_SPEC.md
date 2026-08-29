@@ -10,8 +10,8 @@ never become runtime dependencies.
 
 The current implementation is a narrow exact baseline, not universal support.
 It matches small C519-aware synthetic native TIFFs and one 320×240 native
-cell at zero difference, but it admits only six active geometries, two
-captured FilmCurve values, and four captured Gamma values. A known pointer-dependent
+cell at zero difference, but it admits only six active geometries and a small
+captured FilmCurve/Gamma tuple set. A known pointer-dependent
 80x48 input is correctly rejected.
 
 ## Proven C519 semantic endpoint
@@ -40,11 +40,11 @@ and match at 0/2,880 with FilmCurve 2.
 
 This proof is deliberately narrow. It covers the four cross-product combinations
 of FilmCurve 2/4 and Gamma 2.0/2.2, plus FilmCurve 2/Gamma 2.1 and 2/0.0
-(including an omitted Gamma) only; it does not establish the FilmCurve 4/Gamma
-2.1 or 0.0 cross-pairs, arbitrary C519 fields, film recipes, or LUT generation.
-An omitted FilmCurve maps natively to curve 0 but remains rejected until its
-separate correction LUT is captured. Continue differential experiments for the
-remaining settings, and fail closed outside the admitted values. Do not use
+(including an omitted Gamma), and FilmCurve 0/Gamma 2.2 (including an omitted
+FilmCurve). The Curve-0 correction capture is byte-identical to Curve 4; it
+does not establish the FilmCurve 4/Gamma 2.1 or 0.0 cross-pairs, arbitrary C519
+fields, film recipes, or LUT generation. Continue differential experiments for
+the remaining settings, and fail closed outside the admitted values. Do not use
 `flexcolor.render.apply_profile` as an exact bridge: that legacy path documents
 representative/approximate LUT behavior.
 

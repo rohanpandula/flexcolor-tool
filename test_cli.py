@@ -58,6 +58,7 @@ def test_exact_render_rejects_unsupported_geometry(tmp_path):
 
 @pytest.mark.parametrize("current_ix, curve_gamma, expected_sha256", (
     (0, None, "9f57c1e95128a914af24dd24dbec5b86ef66a7a19ca73d4348a170a1720a543c"),
+    (0, (0, 2.2), "9a5c49678ba8a8cfc0c91d5f981bc5a243c824ec9e940665029df6b5b30a5a88"),
     (1, None, "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c"),
     (0, (4, 2.2), "9a5c49678ba8a8cfc0c91d5f981bc5a243c824ec9e940665029df6b5b30a5a88"),
     (0, (2, 2.0), "42ee70e83aa034f4b09293c97b9bf5684585e51d7167816af39b1a4e5f463c09"),
@@ -101,6 +102,26 @@ def test_exact_render_missing_gamma_uses_native_zero_table(tmp_path):
     pixels = np.asarray(Image.open(output).convert("RGB"))
     assert hashlib.sha256(pixels.tobytes()).hexdigest() == (
         "d4acd5375401550741c1f54aa6804b1fad25e4ab1b21d04f2b3646e625724ef4"
+    )
+
+
+def test_exact_render_missing_film_curve_uses_native_zero_table(tmp_path):
+    source = tmp_path / "missing-film-curve.fff"
+    output = tmp_path / "actual.tif"
+    mosaic = _oracle(_ORACLE_MOSAIC_XZ, "<u2", (32, 48))
+    build_synthetic_fff(
+        source, width=48, height=32, margins=(4, 4, 4, 4), mosaic=mosaic,
+        current_ix=0, curve_gamma=(0, 2.2),
+    )
+    data = source.read_bytes()
+    settings = read_c519(data)
+    del settings["ImageSettings"][settings["CurrentIx"]]["ImageCorrection"]["FilmCurve"]
+    source.write_bytes(replace_c519(data, settings))
+
+    assert main(["fff", str(source), "-o", str(output)]) == 0
+    pixels = np.asarray(Image.open(output).convert("RGB"))
+    assert hashlib.sha256(pixels.tobytes()).hexdigest() == (
+        "9a5c49678ba8a8cfc0c91d5f981bc5a243c824ec9e940665029df6b5b30a5a88"
     )
 
 

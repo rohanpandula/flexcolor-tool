@@ -181,7 +181,7 @@ def test_exact_renderer_rejects_unproven_configuration(tmp_path):
     with pytest.raises(UnsupportedFFF, match="C519 ImageCorrection"):
         validate_supported(fff)
 
-    fff.settings["ImageCorrection"].update({"FilmCurve": 0, "Gamma": 2.2})
+    fff.settings["ImageCorrection"].update({"FilmCurve": 0, "Gamma": 2.1})
     with pytest.raises(UnsupportedFFF, match="C519 ImageCorrection"):
         validate_supported(fff)
 

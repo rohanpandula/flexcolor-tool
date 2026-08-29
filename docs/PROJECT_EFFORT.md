@@ -721,8 +721,10 @@ FilmCurve 2/Gamma 2.2 images differ in 622/2,880 decoded RGB8 components.
 
 The Python renderer now decodes and independently selects the exact captured
 LUTs for all four combinations of FilmCurve 2/4 and Gamma 2.0/2.2, plus the
-separately captured FilmCurve 2/Gamma 2.1 and 2/0.0 tuples. An omitted Gamma
-is proven equivalent to 0.0 only with FilmCurve 2. It does not yet generate
+separately captured FilmCurve 2/Gamma 2.1 and 2/0.0 tuples. FilmCurve 0/Gamma
+2.2 (including omitted FilmCurve) is separately proven and shares Curve 4's
+correction table byte-for-byte. An omitted Gamma is proven equivalent to 0.0
+only with FilmCurve 2. It does not yet generate
 LUTs for arbitrary C519 values, so other values remain unsupported and fail closed.
 
 ### Current native-oracle comparisons
@@ -738,6 +740,7 @@ workspace:
 | 40×24 base, FilmCurve 2 / Gamma 2.0 | 0/2,880 | 0 |
 | 40×24 base, FilmCurve 2 / Gamma 2.1 | 0/2,880 | 0 |
 | 40×24 base, FilmCurve 2 / Gamma 0.0 or omitted | 0/2,880 | 0 |
+| 40×24 base, FilmCurve 0 / Gamma 2.2 or omitted | 0/2,880 | 0 |
 | 40×24 high-entropy mosaic | 0/2,880 | 0 |
 | 40×24 hot-pixel threshold sweep | 0/2,880 | 0 |
 | 42×26 unaligned-filter fixture | 0/3,276 | 0 |

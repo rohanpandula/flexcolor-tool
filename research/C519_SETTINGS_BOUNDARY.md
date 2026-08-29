@@ -48,9 +48,14 @@ tail table as explicit Gamma 0.0 at FilmCurve 2. Its full table hash is
 `ea3b3341939865b74a3b25ca0f1cb20b937809fa0179eb3bc03ecd99e8814a0f`;
 both source spellings match 0/2,880. The table is non-monotone, so it is stored
 as an exact raw capture rather than treated as a generated gamma curve. This
-does not establish Gamma 0.0 with FilmCurve 4. Separately, an omitted FilmCurve
-is exactly equivalent to FilmCurve 0 on the same source but differs from curves
-2 and 4; its correction LUT has not been captured, so that cell remains rejected.
+does not establish Gamma 0.0 with FilmCurve 4. Separately, an explicit
+FilmCurve 0 / Gamma 2.2 raw-correction capture has the 65,536-word LUT at state
+offset `0x6f0` with SHA-256
+`7fcc155dd18bac34dc0ccaa1298282e568cfa14c1aec1f9dd9624bcafe42f8b4`.
+It is byte-for-byte the existing FilmCurve-4 correction table, and the pure
+Python CLI matches both explicit and omitted FilmCurve native TIFFs at 0/2,880.
+This admits only Curve 0 / Gamma 2.2 (including omitted FilmCurve), not other
+Curve-0 Gamma values.
 
 An omitted root `CurrentIx` selects record 0, exactly as the parser's existing
 fallback does. The C519-only native differential and pure-Python CLI both match
