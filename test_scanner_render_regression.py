@@ -169,6 +169,14 @@ def test_exact_renderer_rejects_unproven_configuration(tmp_path):
     with pytest.raises(UnsupportedFFF, match="C519 ImageCorrection"):
         validate_supported(fff)
 
+    fff.settings["ImageCorrection"].update({"FilmCurve": 0, "Gamma": 2.2})
+    with pytest.raises(UnsupportedFFF, match="C519 ImageCorrection"):
+        validate_supported(fff)
+
+    fff.settings["ImageCorrection"].update({"FilmCurve": 2, "Gamma": True})
+    with pytest.raises(UnsupportedFFF, match="C519 ImageCorrection"):
+        validate_supported(fff)
+
 
 def test_exact_renderer_rejects_unproven_active_size(tmp_path):
     source = tmp_path / "unproven-size.fff"

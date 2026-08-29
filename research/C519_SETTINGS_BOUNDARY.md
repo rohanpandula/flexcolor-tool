@@ -42,3 +42,12 @@ and matches 0/2,880 at FilmCurve 2. It does not establish FilmCurve 4/Gamma 2.1
 or a general LUT generator. Generating either LUT family from arbitrary C519
 `ImageCorrection` values remains unresolved, so arbitrary negatives or settings
 must continue to fail closed.
+
+A one-field Gamma omission has the same native RGB8 output and complete captured
+tail table as explicit Gamma 0.0 at FilmCurve 2. Its full table hash is
+`ea3b3341939865b74a3b25ca0f1cb20b937809fa0179eb3bc03ecd99e8814a0f`;
+both source spellings match 0/2,880. The table is non-monotone, so it is stored
+as an exact raw capture rather than treated as a generated gamma curve. This
+does not establish Gamma 0.0 with FilmCurve 4. Separately, an omitted FilmCurve
+is exactly equivalent to FilmCurve 0 on the same source but differs from curves
+2 and 4; its correction LUT has not been captured, so that cell remains rejected.

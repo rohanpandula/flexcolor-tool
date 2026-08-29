@@ -9,9 +9,9 @@ to FlexColor 4.8.9. Wine and FlexColor are reference-oracle tools only and must
 never become runtime dependencies.
 
 The current implementation is a narrow exact baseline, not universal support.
-It matches nine small C519-aware synthetic native TIFFs and one 320×240 native
-cell at zero difference, but it admits only six active geometries and two
-captured values per C519 LUT family. A known pointer-dependent
+It matches small C519-aware synthetic native TIFFs and one 320×240 native
+cell at zero difference, but it admits only six active geometries, two
+captured FilmCurve values, and four captured Gamma values. A known pointer-dependent
 80x48 input is correctly rejected.
 
 ## Proven C519 semantic endpoint
@@ -33,13 +33,18 @@ FilmCurve 2/Gamma 2.2 and FilmCurve 4/Gamma 2.0 native outputs differ in
 captured LUT family selected independently by each value. The two cross-pairs,
 FilmCurve 4/Gamma 2.2 and FilmCurve 2/Gamma 2.0, also match at 0/2,880.
 A controlled selected-setting Gamma 2.1 capture has its own exact tail-LUT
-hash and also matches at 0/2,880 with FilmCurve 2.
+hash and also matches at 0/2,880 with FilmCurve 2. A controlled Gamma omission
+and explicit Gamma 0.0 control produce the same full captured tail table
+(`ea3b3341939865b74a3b25ca0f1cb20b937809fa0179eb3bc03ecd99e8814a0f`)
+and match at 0/2,880 with FilmCurve 2.
 
 This proof is deliberately narrow. It covers the four cross-product combinations
-of FilmCurve 2/4 and Gamma 2.0/2.2, plus FilmCurve 2/Gamma 2.1 only; it does not
-establish the FilmCurve 4/Gamma 2.1 cross-pair, arbitrary C519 fields, film
-recipes, or LUT generation. Continue differential experiments for the remaining
-settings, and fail closed outside the admitted values. Do not use
+of FilmCurve 2/4 and Gamma 2.0/2.2, plus FilmCurve 2/Gamma 2.1 and 2/0.0
+(including an omitted Gamma) only; it does not establish the FilmCurve 4/Gamma
+2.1 or 0.0 cross-pairs, arbitrary C519 fields, film recipes, or LUT generation.
+An omitted FilmCurve maps natively to curve 0 but remains rejected until its
+separate correction LUT is captured. Continue differential experiments for the
+remaining settings, and fail closed outside the admitted values. Do not use
 `flexcolor.render.apply_profile` as an exact bridge: that legacy path documents
 representative/approximate LUT behavior.
 

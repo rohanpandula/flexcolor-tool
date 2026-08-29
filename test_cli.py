@@ -7,6 +7,7 @@ from PIL import Image
 import pytest
 
 from flexcolor.cli import main
+from research.build_c519_variants import read_c519, replace_c519
 from test_scanner_fff import build_synthetic_fff
 
 
@@ -60,6 +61,7 @@ def test_exact_render_rejects_unsupported_geometry(tmp_path):
     (1, None, "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c"),
     (0, (4, 2.2), "9a5c49678ba8a8cfc0c91d5f981bc5a243c824ec9e940665029df6b5b30a5a88"),
     (0, (2, 2.0), "42ee70e83aa034f4b09293c97b9bf5684585e51d7167816af39b1a4e5f463c09"),
+    (1, (2, 0.0), "d4acd5375401550741c1f54aa6804b1fad25e4ab1b21d04f2b3646e625724ef4"),
     (1, (2, 2.1), "d38e38dc4a6405c34ba4b914f599ab8b623c10e948e92c44e6ad4b57feaae46b"),
 ))
 def test_exact_render_matches_native_oracle(
@@ -80,6 +82,26 @@ def test_exact_render_matches_native_oracle(
     assert main(["fff", str(source), "-o", str(output)]) == 0
     pixels = np.asarray(Image.open(output).convert("RGB"))
     assert hashlib.sha256(pixels.tobytes()).hexdigest() == expected_sha256
+
+
+def test_exact_render_missing_gamma_uses_native_zero_table(tmp_path):
+    source = tmp_path / "missing-gamma.fff"
+    output = tmp_path / "actual.tif"
+    mosaic = _oracle(_ORACLE_MOSAIC_XZ, "<u2", (32, 48))
+    build_synthetic_fff(
+        source, width=48, height=32, margins=(4, 4, 4, 4), mosaic=mosaic,
+        current_ix=1, curve_gamma=(2, 0.0),
+    )
+    data = source.read_bytes()
+    settings = read_c519(data)
+    del settings["ImageSettings"][settings["CurrentIx"]]["ImageCorrection"]["Gamma"]
+    source.write_bytes(replace_c519(data, settings))
+
+    assert main(["fff", str(source), "-o", str(output)]) == 0
+    pixels = np.asarray(Image.open(output).convert("RGB"))
+    assert hashlib.sha256(pixels.tobytes()).hexdigest() == (
+        "d4acd5375401550741c1f54aa6804b1fad25e4ab1b21d04f2b3646e625724ef4"
+    )
 
 
 def test_exact_render_skips_ifd0_rgb_arrays(tmp_path, monkeypatch):

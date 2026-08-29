@@ -721,8 +721,9 @@ FilmCurve 2/Gamma 2.2 images differ in 622/2,880 decoded RGB8 components.
 
 The Python renderer now decodes and independently selects the exact captured
 LUTs for all four combinations of FilmCurve 2/4 and Gamma 2.0/2.2, plus the
-separately captured FilmCurve 2/Gamma 2.1 tuple. It does not yet generate LUTs
-for arbitrary C519 values, so other values remain unsupported and fail closed.
+separately captured FilmCurve 2/Gamma 2.1 and 2/0.0 tuples. An omitted Gamma
+is proven equivalent to 0.0 only with FilmCurve 2. It does not yet generate
+LUTs for arbitrary C519 values, so other values remain unsupported and fail closed.
 
 ### Current native-oracle comparisons
 
@@ -736,16 +737,19 @@ workspace:
 | 40×24 base, FilmCurve 4 / Gamma 2.2 | 0/2,880 | 0 |
 | 40×24 base, FilmCurve 2 / Gamma 2.0 | 0/2,880 | 0 |
 | 40×24 base, FilmCurve 2 / Gamma 2.1 | 0/2,880 | 0 |
+| 40×24 base, FilmCurve 2 / Gamma 0.0 or omitted | 0/2,880 | 0 |
 | 40×24 high-entropy mosaic | 0/2,880 | 0 |
 | 40×24 hot-pixel threshold sweep | 0/2,880 | 0 |
 | 42×26 unaligned-filter fixture | 0/3,276 | 0 |
 | 104×80 tiled chart | 0/24,960 | 0 |
 | 104×80 full-range random mosaic | 0/24,960 | 0 |
-| 320×240 edge-clamped RGB gradient (80 tiles) | 0/230,400 | 0 |
+| 320×240 edge-clamped RGB gradient (one descriptor pass) | 0/230,400 | 0 |
 
-The 320×240 endpoint admits the observed 352-wide descriptor cell only. Its
-two noise branches converge after AP filtering; a direct native replay of the
-352-wide unaligned primitive remains pending, so this is not a width formula.
+The 320×240 endpoint admits the observed 352-wide descriptor cell only. After
+the two noise branches converge after AP filtering, the recovered pipeline runs
+once over its complete 352×272 descriptor; all other admitted sizes retain the
+existing tiled route. A direct native replay of the 352-wide unaligned primitive
+remains pending, so this is not a width formula.
 
 The raw-stage harness separately reports:
 
@@ -755,7 +759,7 @@ The raw-stage harness separately reports:
 - `CRawColorCorrection` replay versus native: 0/2,880.
 - Bilinear negative control versus native: 2,809/2,880 differences.
 
-The full Python suite reports 75 passed and 11 skipped.
+The full Python suite reports 77 passed and 11 skipped.
 The accepted input contract remains deliberately narrow and fail-closed.
 
 ### External adversarial review
