@@ -29,14 +29,12 @@ PROVEN_ACTIVE_SIZES = {
     (104, 80),
     (320, 240),
     (640, 480),
+    (1024, 1024),
 }
 _EXACT_ALIGNED_NOISE_WIDTHS = frozenset((72, 112, 128, 136, 352))
 
 _SUPPORTED_CORRECTION = {
-    "Convert": False,
-    "FilmType": 1,
     "InputProfile": "Flextight X5 & 949",
-    "Mode": 1,
     "RGBProfile": "sRGB Color Space Profile.icm",
 }
 _SUPPORTED_CURVE_GAMMA = {
@@ -562,19 +560,61 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
             fail(f"exact renderer requires B4C7 {key}={expected!r}")
     correction = (fff.settings or {}).get("ImageCorrection")
     if isinstance(correction, dict):
-        correction = {key: value for key, value in correction.items() if key != "EmbedProfile"}
+        correction = dict(correction)
+        convert = correction.pop("Convert", None)
+        embed_profile = correction.pop("EmbedProfile", None)
+        film_type = correction.pop("FilmType", None)
+        mode = correction.pop("Mode", None)
         curve_gamma = (correction.pop("FilmCurve", 0), correction.pop("Gamma", 0.0))
     else:
+        convert = None
+        embed_profile = None
+        film_type = None
+        mode = None
         curve_gamma = None
+    output_controls = (convert, embed_profile, mode)
     if (
         correction != _SUPPORTED_CORRECTION
+        or type(convert) is not bool
+        or type(embed_profile) is not bool
+        or type(film_type) is not int
+        or film_type not in (1, 2)
+        or type(mode) is not int
+        or mode not in (0, 1)
+        or output_controls not in {
+            (False, True, 1),
+            (True, True, 1),
+            (False, False, 1),
+            (False, True, 0),
+        }
         or curve_gamma not in _SUPPORTED_CURVE_GAMMA
         or type(curve_gamma[0]) is not int
         or type(curve_gamma[1]) is not float
     ):
         fail("exact renderer does not support the selected C519 ImageCorrection")
-    if (active_w, active_h) == (640, 480) and curve_gamma != (2, 2.2):
-        fail("exact 640x480 renderer requires FilmCurve=2 and Gamma=2.2")
+    baseline_controls = output_controls == (False, True, 1)
+    if not baseline_controls and not (
+        (active_w, active_h) == (40, 24)
+        and curve_gamma == (2, 2.2)
+        and film_type == 1
+    ):
+        fail("exact output-control differential requires the proven 40x24 C519 cell")
+    film_type_2 = (
+        (active_w, active_h) == (40, 24)
+        and curve_gamma == (2, 2.2)
+        and baseline_controls
+    )
+    if film_type == 2 and not film_type_2:
+        fail("exact FilmType 2 renderer requires the proven 40x24 C519 cell")
+    full_source_setting = (
+        film_type == 1
+        and curve_gamma == (2, 2.2)
+        and baseline_controls
+    )
+    if (active_w, active_h) == (640, 480) and not full_source_setting:
+        fail("exact 640x480 renderer requires the proven full-source C519 cell")
+    if (active_w, active_h) == (1024, 1024) and not full_source_setting:
+        fail("exact 1024x1024 renderer requires the proven full-source C519 cell")
     return geometry
 
 
@@ -1052,18 +1092,19 @@ def replay_f470(
     """Replay 0x7056F470 and its two following 0x705721D0 clamps."""
     one, zero = np.float32(1), np.float32(0)
     height = y_plane.shape[0]
-    core = np.s_[10:height - 10, 8:width]
+    core_end = min(width, STRIDE - 1)
+    core = np.s_[10:height - 10, 8:core_end]
     y = y_plane[core]
     chroma0 = chroma0_plane[core]
     chroma1 = chroma1_plane[core]
 
     def candidate(dy: int, dx: int) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-        y_minus = filtered_y[10 - dy:height - 10 - dy, 8 - dx:width - dx]
-        y_plus = filtered_y[10 + dy:height - 10 + dy, 8 + dx:width + dx]
-        c0_minus = filtered0[10 - dy:height - 10 - dy, 8 - dx:width - dx]
-        c0_plus = filtered0[10 + dy:height - 10 + dy, 8 + dx:width + dx]
-        c1_minus = filtered1[10 - dy:height - 10 - dy, 8 - dx:width - dx]
-        c1_plus = filtered1[10 + dy:height - 10 + dy, 8 + dx:width + dx]
+        y_minus = filtered_y[10 - dy:height - 10 - dy, 8 - dx:core_end - dx]
+        y_plus = filtered_y[10 + dy:height - 10 + dy, 8 + dx:core_end + dx]
+        c0_minus = filtered0[10 - dy:height - 10 - dy, 8 - dx:core_end - dx]
+        c0_plus = filtered0[10 + dy:height - 10 + dy, 8 + dx:core_end + dx]
+        c1_minus = filtered1[10 - dy:height - 10 - dy, 8 - dx:core_end - dx]
+        c1_plus = filtered1[10 + dy:height - 10 + dy, 8 + dx:core_end + dx]
         pivot = fadd(y, one)
         gradient_minus = fadd(
             fadd(fadd(fabsdiff(chroma0, c0_minus), fabsdiff(pivot, y_minus)),
@@ -1219,6 +1260,29 @@ RGB_LUT_SHA256 = {
     2.1: "7c54f64cf2f5759fa7e9e1d19d81fd84d65c143ad69b38368fb9ed9007cfff29",
     2.2: "9f590679da58edf6fcfc2c7b130c181ac6001e275ebdf370292f3a992f5da743",
 }
+FILMTYPE_2_GAMMA_2_2_RGB_LUT_SHA256 = (
+    "92d443c1030d298f672d4fc07b87ded000e1921d5e7c243723addc2893d10c15"
+)
+_FILMTYPE_2_GAMMA_2_2_RGB_LUTS_B85 = (
+    b"{Wp48S^xk9=GL@E0stWa8~^|S5YJf5;J^O`v0VTF08$MAmFb6wr>ja0DfhQ~9%>sq8r2T6kp>Pu>)JOc>ytNQk+4*)+A-N(U5>RBWH@;9Al1qy"
+    b"roL`3mn~^P<jdo$Q6B!yShJ_FVFu|OgmCJ(n#sr|1MF&Iz9S`QP<Q?b+FXC9H2)uZD+=}-<tLqAVVi}Cmw({J&|H*2&l0+(06URLpim-n&{vTa"
+    b"$LR>O-aMssQ?Mjvqhd`kkefAqH4a@}4HN(@3=P)wE$2sgEAH*<6s+2P7!p*kx><KcnK-mqw_*2GKY<4%t{6kXi=|+s;}qg|!*j-jrJUUJ<ouhO"
+    b"OOwi%r>ghk-`zsgbVERM{`}()ei1=YTLs@1@OH)3F@sUxG@Gs?L~3<d1vyq`k_G_`qHCyZn!|kpmZK=w61?erQ_ti<Zk{A2Ama|iK&nOu?fdr6"
+    b"K`VGiQpBF-sHMuQ<jy*9Za7?ENwIN4Wq7hSSw``EU5)wQUjiV_UphsD7lcR$8}Tq<&X2dE>r1i^U-C$;0A%aMhGU^k3hfVX(#^fR>e+6UPggiR"
+    b"o4yasPJR-%SUldFJ$Hz@!T=v}4QVd32H;+y2jPZ`DLL*+2u%ttsW9mxeDV5U@|F5=aM%BEFyDA(d+T#+cT!uIo&e*EZ0Ww0EWyvpN^<E}_R3&{"
+    b"+@|y9Z;zFklx-!u*XN>+5g9V9g7PYnA*5Xxz7g!3JH-mmKNOL731eus#q{F@mMKK+HUa$1qW>u;h~41+3O5J{0w3df#7~YaE@tzOjr!!m7bh`="
+    b"sLX^V*R*~wtodh)NRw<s*3}+$oyxH|ekIWw;N*dJpK+*%P1R)ISHbhU%Ndz1RL;<&!==A%T3T@=Px6a4vOC94mljH|o<jctRUo&H;1lMcxh4E5"
+    b"Pm;AlGeg^p_L%Qwaaw475>EMrcC4ouYCMsZ6z%SKx_;Ft!}0%|{|&-dLC4~zK}O!h-t}qHCCj#avHx8!Z|z*#__;{5d!~S^lw2_&-X}iCTOk_W"
+    b"-;zU%+w`)(^AX&e){<B6wg{+G@643Zp%=jfnw9SH&J*#2Bop%0eifvlS{|ua0=O3+9J!-ER<lDa;H95-o)5h=LXtq3>;*~KNa;hyVYN!`sF0Co"
+    b"XW6$onHpnBst8iK!fmB(*xSbNN}?7gZf2q==V>0^A!SluYEycr>JB4~9IJY(B`{5rg3Nv`?J=^)4heKyO)fc4i|n}pYDwI0$$NLOHYaQABbuYK"
+    b"FC9lCJu{bPw|kLJ*r*edtpr7rse*@@lwgLY^<_AgF=dUxA$!269@(}25!b+mDl_yt%TvE;CW}kL28N@@693Yxu`2b{S=lk?`#d_~)6}u?G9h3g"
+    b"tfE4qLNMAhIltG$%wIFnATnH&zeli<bq$BlJ+6y$9_S6!Dh4J_8RB6f0E^8Uy4S$+Do9pmU1nqc1MYAMln8Y^4L}i<)Hn^MDrhtNfp8KxNJewi"
+    b"hyoA`dR2?u#|wmyJj`ty%5!dMx3D`GYoovSmmh0kp6mFxZ7UN`$mwxyap^}trV-aY4oby8BIJx#n<*+FZ+*kUDd8k$6ZUPUy6|64Bqz#@gDFzM"
+    b"uWRc9ov~uxQCW4=io^bHWJuYsNLR#Yc0@er0k~TKc7wr2Qln_Nf;9<g7RXi(5%qo6w{^&WM`CM7ZW&`knl-+%U-%)M)4u>4X{v;!@t|DqHo7Q1"
+    b"KB4tk*TM`IO!D(H%!SGuA;peOC4&q#IbkL|8EOBv((o}kjxmsUeo#L67;4xD&G)v%e|&9;%vQB|TsNdJp(zJ36~$PYf?WoO%b-)zhh4Z5NP7kU"
+    b"Z}4AN<h!-%<#gdW$Y~$PTEmN~)oj8vu{gJ*-CTviUAlWkW+ye}yfXe)2C>KqS-$|4sQD8Sfb<qgc@J>asa?8jV&R=upir$!C2OZv000004!Q=Y"
+    b"+H~$j00GSlfPe!4-WIYxvBYQl0ssI200dcD"
+)
 
 
 def _hf(value: str) -> float:
@@ -1462,8 +1526,19 @@ def correct_rgb16(rgb16: np.ndarray, film_curve: int = 4) -> np.ndarray:
 
 
 @cache
-def c519_rgb_luts(gamma: float = 2.0) -> np.ndarray:
+def c519_rgb_luts(gamma: float = 2.0, film_type: int = 1) -> np.ndarray:
     """Return the selected exact native three-channel serializer LUTs."""
+    if film_type == 2:
+        if gamma != 2.2:
+            raise ValueError(f"unsupported FilmType 2 Gamma: {gamma}")
+        lut = decode_rgb_luts(
+            _FILMTYPE_2_GAMMA_2_2_RGB_LUTS_B85,
+            FILMTYPE_2_GAMMA_2_2_RGB_LUT_SHA256,
+        )
+        lut.flags.writeable = False
+        return lut
+    if film_type != 1:
+        raise ValueError(f"unsupported FilmType: {film_type}")
     if gamma == 0.0:
         lut = decode_raw_rgb_luts(_GAMMA_0_RGB_LUTS_B85, RGB_LUT_SHA256[gamma])
         lut.flags.writeable = False
@@ -1480,10 +1555,13 @@ def c519_rgb_luts(gamma: float = 2.0) -> np.ndarray:
     return lut
 
 
-def rgb8_tail(corrected_rgb16: np.ndarray, gamma: float = 2.0) -> np.ndarray:
+def rgb8_tail(
+    corrected_rgb16: np.ndarray, gamma: float = 2.0, film_type: int = 1,
+) -> np.ndarray:
     """Apply the proven native RGB16-to-RGB8 serializer tail."""
     source = np.asarray(corrected_rgb16, dtype=np.uint16)
-    return (c519_rgb_luts(gamma)[np.arange(3), source >> 2] >> 6).astype(np.uint8)
+    encoded = c519_rgb_luts(gamma, film_type)[np.arange(3), source >> 2]
+    return (encoded >> 6).astype(np.uint8)
 
 
 def finish_rgb8(
@@ -1492,15 +1570,16 @@ def finish_rgb8(
     packed_directions: np.ndarray,
     film_curve: int = 4,
     gamma: float = 2.0,
+    film_type: int = 1,
 ) -> np.ndarray:
     """Finish demosaic, correction, and RGB8 encoding after the selector."""
     return rgb8_tail(correct_rgb16(finish_demosaic(
         descriptor, f0, packed_directions,
-    ), film_curve), gamma)
+    ), film_curve), gamma, film_type)
 
 
 def _render_descriptor_rgb8(
-    descriptor: np.ndarray, film_curve: int, gamma: float,
+    descriptor: np.ndarray, film_curve: int, gamma: float, film_type: int = 1,
 ) -> np.ndarray:
     height, width = descriptor.shape
     source = np.zeros((height, STRIDE), dtype=np.uint16)
@@ -1512,7 +1591,7 @@ def _render_descriptor_rgb8(
     f0, directions = replay_selector(
         source, residual, source_float, horizontal, vertical, compact, width,
     )
-    return finish_rgb8(descriptor, f0, directions, film_curve, gamma)
+    return finish_rgb8(descriptor, f0, directions, film_curve, gamma, film_type)
 
 
 def _tile_starts(length: int, size: int) -> list[int]:
@@ -1524,14 +1603,15 @@ def _tile_starts(length: int, size: int) -> list[int]:
 
 def _render_tiles(
     descriptor: np.ndarray, active_w: int, active_h: int,
-    film_curve: int, gamma: float,
+    film_curve: int, gamma: float, film_type: int = 1,
 ) -> np.ndarray:
     output = np.empty((active_h, active_w, 3), dtype=np.uint8)
     for y in _tile_starts(active_h, ACTIVE_HEIGHT):
         for x in _tile_starts(active_w, ACTIVE_WIDTH):
             output[y:y + ACTIVE_HEIGHT, x:x + ACTIVE_WIDTH] = (
                 _render_descriptor_rgb8(
-                    descriptor[y:y + HEIGHT, x:x + WIDTH], film_curve, gamma,
+                    descriptor[y:y + HEIGHT, x:x + WIDTH],
+                    film_curve, gamma, film_type,
                 )
             )
     return output
@@ -1542,10 +1622,16 @@ def render_rgb8(fff) -> np.ndarray:
     full_w, full_h, left, top, right, bottom = validate_supported(fff)
     correction = fff.settings["ImageCorrection"]
     film_curve, gamma = correction.get("FilmCurve", 0), correction.get("Gamma", 0.0)
+    film_type = correction["FilmType"]
     active_w, active_h = full_w - left - right, full_h - top - bottom
     width = active_w + 32
     full640 = (active_w, active_h) == (640, 480)
-    if not full640 and not width & 7 and width not in _EXACT_ALIGNED_NOISE_WIDTHS:
+    full1024 = (active_w, active_h) == (1024, 1024)
+    if (
+        not (full640 or full1024)
+        and not width & 7
+        and width not in _EXACT_ALIGNED_NOISE_WIDTHS
+    ):
         fail(f"aligned native noise branch is not exact for descriptor width {width}")
     descriptor = rebuild_native_descriptor(
         fff.mosaic_u16,
@@ -1558,28 +1644,40 @@ def render_rgb8(fff) -> np.ndarray:
         output = np.empty((active_h, active_w, 3), dtype=np.uint8)
         for x in (0, 320):
             output[:, x:x + 320] = _render_descriptor_rgb8(
-                descriptor[:, x:x + 352], film_curve, gamma,
+                descriptor[:, x:x + 352], film_curve, gamma, film_type,
+            )
+        return output
+    if full1024:
+        # Native's overlapping vertical windows agree exactly, so retain the
+        # complete vertical halo and split only at its fixed 512-wide state.
+        descriptor = ap_filter(descriptor)
+        output = np.empty((active_h, active_w, 3), dtype=np.uint8)
+        for x, tile_w in ((0, 512), (480, 512), (960, 96)):
+            output[:, x:x + tile_w - 32] = _render_descriptor_rgb8(
+                descriptor[:, x:x + tile_w], film_curve, gamma, film_type,
             )
         return output
     if width & 7:
         return _render_tiles(
             ap_filter(reduce_unaligned(descriptor)), active_w, active_h,
-            film_curve, gamma,
+            film_curve, gamma, film_type,
         )
 
     aligned_descriptor = ap_filter(reduce_aligned(descriptor))
     unaligned_descriptor = ap_filter(reduce_unaligned(descriptor))
     if np.array_equal(aligned_descriptor, unaligned_descriptor):
         if (active_w, active_h) == (320, 240):
-            return _render_descriptor_rgb8(aligned_descriptor, film_curve, gamma)
+            return _render_descriptor_rgb8(
+                aligned_descriptor, film_curve, gamma, film_type,
+            )
         return _render_tiles(
-            aligned_descriptor, active_w, active_h, film_curve, gamma,
+            aligned_descriptor, active_w, active_h, film_curve, gamma, film_type,
         )
     aligned = _render_tiles(
-        aligned_descriptor, active_w, active_h, film_curve, gamma,
+        aligned_descriptor, active_w, active_h, film_curve, gamma, film_type,
     )
     unaligned = _render_tiles(
-        unaligned_descriptor, active_w, active_h, film_curve, gamma,
+        unaligned_descriptor, active_w, active_h, film_curve, gamma, film_type,
     )
     if not np.array_equal(aligned, unaligned):
         fail("native noise branches produce pointer-dependent RGB8 output")

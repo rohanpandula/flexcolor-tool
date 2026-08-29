@@ -153,6 +153,7 @@ def _raw_score(raw, y, x, pairs):
 def _score_planes(source, residual, width):
     height = source.shape[0]
     work_width = (width + 7) // 8 * 8
+    score_end = min(work_width, STRIDE - 2)
     scores_a = np.zeros((8, height, STRIDE), np.int16)
     scores_b = np.zeros_like(scores_a)
     if height <= 8 or work_width <= 4:
@@ -160,10 +161,10 @@ def _score_planes(source, residual, width):
 
     residual_window = np.lib.stride_tricks.sliding_window_view(
         residual, (5, 5),
-    )[2:height - 6, 2:work_width - 2].astype(np.int32) >> 2
+    )[2:height - 6, 2:score_end - 2].astype(np.int32) >> 2
     raw_window = np.lib.stride_tricks.sliding_window_view(
         (source >> 3).astype(np.int32), (5, 5),
-    )[2:height - 6, 2:work_width - 2]
+    )[2:height - 6, 2:score_end - 2]
     limit = np.int32(32767)
 
     def cap(value):
@@ -225,7 +226,7 @@ def _score_planes(source, residual, width):
         difference((-1, 0), (0, 1)), difference((-1, -2), (0, -1)) >> 1,
         difference((1, 0), (0, -1)),
     )))
-    scores_a[:, 4:height - 4, 4:work_width] = np.stack(
+    scores_a[:, 4:height - 4, 4:score_end] = np.stack(
         (north, east, south, west, ne, se, southwest, nw),
     ).astype(np.int16)
 
@@ -244,16 +245,16 @@ def _score_planes(source, residual, width):
         return cap(cap(full) + (cap(half) >> 1))
 
     raw_scores = [raw_score(pairs) for pairs in _RAW_PAIRS]
-    scores_b[:4, 4:height - 4, 4:work_width] = np.stack(
+    scores_b[:4, 4:height - 4, 4:score_end] = np.stack(
         raw_scores[:4],
     ).astype(np.int16)
     even = (
-        (np.arange(4, work_width)[None, :]
+        (np.arange(4, score_end)[None, :]
          - np.arange(4, height - 4)[:, None]) & 1
     ) == 0
     for direction in range(4, 8):
         simple = raw_score(_SIMPLE_RAW_PAIRS[direction])
-        scores_b[direction, 4:height - 4, 4:work_width] = np.where(
+        scores_b[direction, 4:height - 4, 4:score_end] = np.where(
             even, raw_scores[direction], simple,
         ).astype(np.int16)
     return scores_a, scores_b

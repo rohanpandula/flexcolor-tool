@@ -61,3 +61,51 @@ An omitted root `CurrentIx` selects record 0, exactly as the parser's existing
 fallback does. The C519-only native differential and pure-Python CLI both match
 the record-0 native RGB8 reference at 0/2,880; this is a spelling/default proof,
 not a claim that `CurrentIx` is semantically inert.
+
+The full-source forced-manager oracle must pass the selected C519 setting to
+`SaveFrom3f`. Omitting that handoff renders the manager's default Curve-4 path
+and is not a reference for the selected record. With record 1 (FilmCurve 2,
+Gamma 2.2) passed for the 1024×1024 color chart, native emits RGB16 values that
+equal the captured channel tail-LUT words shifted left by two. Quantizing those
+samples to RGB8 matches the Python renderer at 0/3,145,728 components.
+
+`Convert` and `EmbedProfile` are inert at this recovered rendering boundary.
+Correct-handoff, same-mode C519-only differentials used the selected-record
+control (`Convert=False`, `EmbedProfile=True`; source SHA-256
+`5b1845dacb9694c4a0906c1a01e92d33da6c2f617493d2a8a3514db9c4a0b426`),
+`Convert=True` (source SHA-256
+`e4c1df60c8a8987a3fe8f45b55bed17f6ac80cc00a85a491ad311410f2f07466`),
+and `EmbedProfile=False` (source SHA-256
+`1c878d0ff5990ad7058a2ed3c17d66111b142ad863fc6837fc7b1f81c2596c74`).
+All three native TIFFs are byte-for-byte identical, SHA-256
+`b58cf80657d8e8dc65a3b57c4aae45eca40b8ff39d57499990c370a96bcf395e`.
+The 40×24 FilmCurve-2/Gamma-2.2 cell therefore admits the baseline plus either
+one-field boolean differential and rejects non-boolean spellings. Untested
+cross-combinations and other cells remain rejected. The 640×480 and 1024×1024
+cells remain restricted to their separately proven `Convert=False`,
+`EmbedProfile=True` configuration. This does not establish that other C519
+fields are inert.
+
+`Mode=0` changes the native container from 16-bit to 8-bit but not decoded
+RGB8: the Mode-0 TIFF (SHA-256
+`e6ad1f12a7dba954c0fd6a9d4460df88746bc03abf0092aac4d18f1db39330c1`)
+matches the same-mode Mode-1 control at 0/2,880 components. The same 40×24 cell
+admits the one-field Mode-0 differential; cross-combinations, other cells and
+values, and full-source Mode 0 remain rejected. `FilmType` is pixel-effective:
+changing only 1 to 2 produces TIFF
+SHA-256
+`acdc5ed88af240e8df94f789320085cbc599d82d487ba40269078dc7178260a4`
+and differs from the FilmType-1 control in 879/2,880 components with maximum
+delta 111. Its semantic raw-correction state is nevertheless identical to the
+FilmType-1 control: correction block SHA-256
+`c702abb314045d470d0cf11b25a410fdb298f27c8d247aebec517db522d8e605`,
+FilmCurve-2 LUT SHA-256
+`3a240ab6ed68539119cf1712028d21efa7ce81070faef5eb1dda935ff5734b2d`,
+and grid SHA-256
+`e56ae9990ada0b0153b62584e2cc65e6e81cd7bd76bbad612a08afb25b6971e9`.
+The difference is its captured grayscale serializer table: all three channels
+are identical and the complete table SHA-256 is
+`92d443c1030d298f672d4fc07b87ded000e1921d5e7c243723addc2893d10c15`.
+Applying that table after the existing FilmCurve-2 correction matches native
+at 0/2,880. The CLI therefore admits only the proven 40×24 FilmType-2,
+FilmCurve-2, Gamma-2.2 cell; other FilmType-2 cells remain rejected.

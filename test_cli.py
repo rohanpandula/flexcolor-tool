@@ -85,6 +85,26 @@ def test_exact_render_matches_native_oracle(
     assert hashlib.sha256(pixels.tobytes()).hexdigest() == expected_sha256
 
 
+def test_exact_render_matches_native_film_type_2_tail(tmp_path):
+    source = tmp_path / "film-type-2.fff"
+    output = tmp_path / "actual.tif"
+    build_synthetic_fff(
+        source, width=48, height=32, margins=(4, 4, 4, 4),
+        mosaic=_oracle(_ORACLE_MOSAIC_XZ, "<u2", (32, 48)),
+        current_ix=1, curve_gamma=(2, 2.2),
+    )
+    data = source.read_bytes()
+    settings = read_c519(data)
+    settings["ImageSettings"][settings["CurrentIx"]]["ImageCorrection"]["FilmType"] = 2
+    source.write_bytes(replace_c519(data, settings))
+
+    assert main(["fff", str(source), "-o", str(output)]) == 0
+    pixels = np.asarray(Image.open(output).convert("RGB"))
+    assert hashlib.sha256(pixels.tobytes()).hexdigest() == (
+        "a083bdc989e085e330288386ee44923b8730ccb46e024c685e726a5869fdbdcd"
+    )
+
+
 def test_exact_render_missing_gamma_uses_native_zero_table(tmp_path):
     source = tmp_path / "missing-gamma.fff"
     output = tmp_path / "actual.tif"

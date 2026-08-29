@@ -198,6 +198,48 @@ def test_full640_reconstructed_mosaic_matches_native_oracle(tmp_path):
     )
 
 
+def test_full1024_color_chart_matches_native_oracle(tmp_path):
+    # Native source 343873d404bda0bb1c0706975198fa1758eeb4106bc08b05d326cfbbc3ec92ed;
+    # C519-aware RGB16 TIFF 115c70559699735336c595a9658b558d0286303ddc76bbcf38b507a41b17cb1e.
+    source = tmp_path / "full1024.fff"
+    output = tmp_path / "actual.tif"
+    active_h = active_w = 1024
+    border = 4
+    y, x = np.indices((active_h + 2 * border, active_w + 2 * border), dtype=np.int64)
+    sx = np.clip(x - border, 0, active_w - 1)
+    sy = np.clip(y - border, 0, active_h - 1)
+    levels = np.array((0, 16384, 32768, 49148, 65532), dtype=np.uint16)
+    patch = (sy // 8) * (active_w // 8) + sx // 8
+    red = levels[patch % 5]
+    green = levels[(patch // 5) % 5]
+    blue = levels[(patch // 25) % 5]
+    mosaic = np.where(
+        (y & 1) == 0,
+        np.where((x & 1) == 0, red, green),
+        np.where((x & 1) == 0, green, blue),
+    ).astype(np.uint16)
+    assert hashlib.sha256(mosaic.astype(">u2", copy=False).tobytes()).hexdigest() == (
+        "512dcf5e3dc4a902f7e50debd8fbc56d342f51ebed17de980b7d896be9a4afb1"
+    )
+    build_synthetic_fff(
+        source, width=1032, height=1032, margins=(4, 4, 4, 4), mosaic=mosaic,
+        current_ix=1, curve_gamma=(2, 2.2),
+    )
+    unsupported = read_scanner_fff(source, load_ifd0_pixels=False)
+    unsupported.settings["ImageCorrection"]["Gamma"] = 2.0
+    with pytest.raises(UnsupportedFFF, match="exact 1024x1024 renderer"):
+        validate_supported(unsupported)
+    unsupported.settings["ImageCorrection"].update({"Gamma": 2.2, "Convert": True})
+    with pytest.raises(UnsupportedFFF, match="exact 1024x1024 renderer"):
+        validate_supported(unsupported)
+
+    assert main(["fff", str(source), "-o", str(output)]) == 0
+    pixels = np.asarray(Image.open(output).convert("RGB"))
+    assert hashlib.sha256(pixels.tobytes()).hexdigest() == (
+        "68c2161ca55a23ac1fac27490a1e20929073ec251b2ed1b0a7d383c58d1abe27"
+    )
+
+
 def test_exact_renderer_rejects_unproven_configuration(tmp_path):
     source = tmp_path / "supported.fff"
     build_synthetic_fff(
@@ -215,6 +257,40 @@ def test_exact_renderer_rejects_unproven_configuration(tmp_path):
             validate_supported(fff)
 
     fff.acquisition = acquisition
+    fff.settings["ImageCorrection"]["EmbedProfile"] = False
+    validate_supported(fff)
+    fff.settings["ImageCorrection"]["EmbedProfile"] = "false"
+    with pytest.raises(UnsupportedFFF, match="C519 ImageCorrection"):
+        validate_supported(fff)
+    fff.settings["ImageCorrection"]["EmbedProfile"] = True
+    fff.settings["ImageCorrection"]["Convert"] = True
+    validate_supported(fff)
+    fff.settings["ImageCorrection"]["Convert"] = "true"
+    with pytest.raises(UnsupportedFFF, match="C519 ImageCorrection"):
+        validate_supported(fff)
+    fff.settings["ImageCorrection"]["Convert"] = False
+    fff.settings["ImageCorrection"]["Mode"] = 0
+    validate_supported(fff)
+    fff.settings["ImageCorrection"]["Mode"] = 2
+    with pytest.raises(UnsupportedFFF, match="C519 ImageCorrection"):
+        validate_supported(fff)
+    fff.settings["ImageCorrection"].update({
+        "Convert": True, "EmbedProfile": False, "Mode": 0,
+    })
+    with pytest.raises(UnsupportedFFF, match="C519 ImageCorrection"):
+        validate_supported(fff)
+    fff.settings["ImageCorrection"].update({
+        "Convert": False, "EmbedProfile": True, "Mode": 1,
+    })
+    fff.settings["ImageCorrection"].update({
+        "Convert": True, "FilmCurve": 4, "Gamma": 2.0,
+    })
+    with pytest.raises(UnsupportedFFF, match="output-control differential"):
+        validate_supported(fff)
+    fff.settings["ImageCorrection"].update({
+        "Convert": False, "FilmCurve": 2, "Gamma": 2.2,
+    })
+
     fff.settings["ImageCorrection"].update({"FilmCurve": 4, "Gamma": 2.1})
     with pytest.raises(UnsupportedFFF, match="C519 ImageCorrection"):
         validate_supported(fff)

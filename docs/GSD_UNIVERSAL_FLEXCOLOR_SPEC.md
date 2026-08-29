@@ -10,9 +10,10 @@ never become runtime dependencies.
 
 The current implementation is a narrow exact baseline, not universal support.
 It matches small C519-aware synthetic native TIFFs, one 320×240 native cell,
-and one genuine 640×480 full-source cell at zero difference, but it admits
-only seven active geometries and a small captured FilmCurve/Gamma tuple set.
-The 640×480 geometry is restricted to its proven FilmCurve 2/Gamma 2.2 pair.
+one genuine 640×480 full-source cell, and one synthetic 1024×1024 full-source
+chart at zero difference, but it admits only eight active geometries and a
+small captured FilmCurve/Gamma tuple set. The two full-source geometries are
+restricted to their proven FilmCurve 2/Gamma 2.2 pair.
 A known pointer-dependent 80x48 input is correctly rejected.
 
 ## Proven C519 semantic endpoint

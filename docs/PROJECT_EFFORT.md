@@ -741,6 +741,9 @@ workspace:
 | 40×24 base, FilmCurve 2 / Gamma 2.1 | 0/2,880 | 0 |
 | 40×24 base, FilmCurve 2 / Gamma 0.0 or omitted | 0/2,880 | 0 |
 | 40×24 base, FilmCurve 0 / Gamma 2.2 or omitted | 0/2,880 | 0 |
+| 40×24 FilmType 2 / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
+| 40×24 Mode 0 versus Mode 1 decoded RGB8 | 0/2,880 | 0 |
+| 40×24 Convert and EmbedProfile boolean differentials | 0/2,880 | 0 |
 | 40×24 high-entropy mosaic | 0/2,880 | 0 |
 | 40×24 hot-pixel threshold sweep | 0/2,880 | 0 |
 | 42×26 unaligned-filter fixture | 0/3,276 | 0 |
@@ -748,6 +751,7 @@ workspace:
 | 104×80 full-range random mosaic | 0/24,960 | 0 |
 | 320×240 edge-clamped RGB gradient (one descriptor pass) | 0/230,400 | 0 |
 | 640×480 full-source phase chart, FilmCurve 2 / Gamma 2.2 | 0/921,600 | 0 |
+| 1024×1024 full-source color chart, FilmCurve 2 / Gamma 2.2 | 0/3,145,728 | 0 |
 
 The 320×240 endpoint admits the observed 352-wide descriptor cell only. After
 the two noise branches converge after AP filtering, the recovered pipeline runs
@@ -777,6 +781,27 @@ separate 672-wide aligned noise-filter routine: its captured output still
 differs from the current Python noise primitive, so other 672-wide paths and
 all other 640×480 C519 pairs remain rejected.
 
+The 1024×1024 endpoint comes from a native-valid 1032×1032 B4C3 source,
+SHA-256
+`343873d404bda0bb1c0706975198fa1758eeb4106bc08b05d326cfbbc3ec92ed`.
+With the selected C519 record passed to the native save path, FlexColor emits
+a 16-bit TIFF whose SHA-256 is
+`115c70559699735336c595a9658b558d0286303ddc76bbcf38b507a41b17cb1e`.
+Every native sample is exactly the captured Gamma 2.2 tail-LUT word shifted
+left by two; its decoded RGB8 SHA-256 is
+`68c2161ca55a23ac1fac27490a1e20929073ec251b2ed1b0a7d383c58d1abe27`.
+All 12 overlaps among the native three-horizontal-by-five-vertical CGradient
+windows agree exactly. The Python renderer therefore retains the complete
+vertical halo and uses three horizontal passes, reducing runtime while
+`flexcolor compare` remains at 0/3,145,728 differences. Other 1024×1024 C519
+pairs remain rejected.
+
+This is a synthetic geometry/path proof, not a genuine scanner-family sample.
+Two attempted arbitrary-content 1024×1024 stress sources (fully random and a
+smooth full-range phase pattern) made FlexColor fail before its render worker
+started, so they produced no native oracle and add no exactness evidence. A
+second native-valid or genuine source remains required to broaden that corpus.
+
 The raw-stage harness separately reports:
 
 - Exact repair versus native pre-stage: 0/960.
@@ -785,7 +810,7 @@ The raw-stage harness separately reports:
 - `CRawColorCorrection` replay versus native: 0/2,880.
 - Bilinear negative control versus native: 2,809/2,880 differences.
 
-The full Python suite reports 81 passed, 11 skipped, and 2 subtests passed.
+The full Python suite reports 83 passed, 11 skipped, and 2 subtests passed.
 The accepted input contract remains deliberately narrow and fail-closed.
 
 ### External adversarial review
@@ -952,7 +977,7 @@ pixel-correction port.
 - Current exact-render tests include frozen RGB hashes, IFD0 independence,
   malformed direction masks/counts, randomized correction checks, threshold
   fixtures, multiple geometries, and tile stitching.
-- The present working tree reports 81 passed, 11 skipped, and 2 subtests passed,
+- The present working tree reports 83 passed, 11 skipped, and 2 subtests passed,
   plus the separate
   raw-stage and native-TIFF comparisons listed
   above.

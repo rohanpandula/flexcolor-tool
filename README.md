@@ -139,7 +139,8 @@ point the tools at your own FlexColor install.
   threshold sweep (0/2,880), a 42×26 unaligned-filter case (0/3,276), a
   104×80 tiled chart (0/24,960), and a full-range random 104×80 mosaic
   (0/24,960), a 320×240 scanner gradient (0/230,400), and a genuine
-  full-source 640×480 cell (0/921,600).
+  full-source 640×480 cell (0/921,600), and a 1024×1024 color chart
+  (0/3,145,728).
   FlexColor chooses between two exact noise-filter branches using a temporary
   buffer's address. Both branches match native instruction oracles
   independently (0/407,680 words over 38 adversarial planes), but they can
@@ -150,12 +151,18 @@ point the tools at your own FlexColor install.
   runtime dependency. Zeroing IFD0 RGB and preview data leaves the reference
   unchanged: B4C3 supplies the pixels, B4C7 supplies geometry, and the selected
   C519 `ImageCorrection` record controls the exact correction and serializer-tail
-  LUTs. The exact path admits only seven oracle-proven active sizes, the native
+  LUTs. The exact path admits only eight oracle-proven active sizes, the native
   fixtures' X5/949 FilmCurve/Gamma tuples 0/2.2, 2/0.0, 2/2.0, 2/2.1, 2/2.2,
   4/2.0, and 4/2.2, and four-pixel margins; omitted Gamma and FilmCurve fields
   are admitted only as the captured FilmCurve 2/Gamma 0 and FilmCurve 0/Gamma 2.2
-  cases. The 640×480 cell is narrower still: only FilmCurve 2/Gamma 2.2 is
-  admitted, using the captured full-source AP/CGradient route. Arbitrary
+  cases. On the 40×24 FilmCurve 2/Gamma 2.2 cell, the baseline output controls
+  and three one-field differentials (`Convert=True`, `EmbedProfile=False`, or
+  `Mode=0`) have zero decoded-RGB8 effect; their cross-combinations and use on
+  other cells remain rejected. One 40×24 FilmType 2 / FilmCurve 2 / Gamma 2.2
+  cell is exact through its captured grayscale tail table. The
+  640×480 and 1024×1024 cells are narrower still: only FilmType 1, FilmCurve
+  2/Gamma 2.2 is admitted, using their captured full-source AP/CGradient
+  routes. Arbitrary
   negatives or C519 settings remain unsupported. Unproven sizes,
   gains, orientations, or render settings are rejected instead of using an
   approximate demosaic. A
