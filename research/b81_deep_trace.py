@@ -58,10 +58,17 @@ while time.time()-t0<240:
     time.sleep(3)
 print("server up:",up)
 if not up: dbg("quit",2); app.kill(); kill_all(); sys.exit(1)
-time.sleep(3)
-
 before=set(glob.glob(SCRATCH+"/*")) if os.path.isdir(SCRATCH) else set()
-s=socket.create_connection(("127.0.0.1",PORT),timeout=8); s.settimeout(6)
+s = None
+for _ in range(10):
+    try:
+        s = socket.create_connection(("127.0.0.1", PORT), timeout=1)
+        break
+    except OSError:
+        time.sleep(0.2)
+if s is None:
+    raise SystemExit("listener disappeared before connection")
+s.settimeout(6)
 
 s.sendall(ndk(1,hdr(1,0,0x0B,6,1,1)))
 print("logon stop:",wait_stop())
