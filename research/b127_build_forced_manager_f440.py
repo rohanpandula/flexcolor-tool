@@ -949,7 +949,7 @@ def _patch_near(code, fixups, target):
         struct.pack_into("<i", code, fixup, target - (fixup + 4))
 
 
-def build_ap_call_dump(base, before_magic, after_magic):
+def build_ap_call_dump(base, before_magic, after_magic, metadata_only=False):
     """Append the configured CB80 input and output from one invocation."""
     code = bytearray()
 
@@ -958,13 +958,14 @@ def build_ap_call_dump(base, before_magic, after_magic):
         skip = [_near_jcc(code, 0x84)]
         code.extend(b"\x8B\x2E\x85\xED")
         skip.append(_near_jcc(code, 0x84))
-        for offset, value in (
-            (0x08, AP_CAPTURE_WIDTH),
-            (0x0C, AP_CAPTURE_HEIGHT),
-            (0x18, 2 * AP_CAPTURE_WIDTH),
-        ):
-            code.extend(b"\x81\x7D" + bytes((offset,)) + struct.pack("<I", value))
-            skip.append(_near_jcc(code, 0x85))
+        if not metadata_only:
+            for offset, value in (
+                (0x08, AP_CAPTURE_WIDTH),
+                (0x0C, AP_CAPTURE_HEIGHT),
+                (0x18, 2 * AP_CAPTURE_WIDTH),
+            ):
+                code.extend(b"\x81\x7D" + bytes((offset,)) + struct.pack("<I", value))
+                skip.append(_near_jcc(code, 0x85))
         code.extend(b"\x6A\x00\x68\x80\x00\x00\x00\x6A\x04\x6A\x00\x6A\x00\x6A\x04")
         code.extend(b"\x68" + struct.pack("<I", AP_CALL_PATH))
         code.extend(b"\xFF\x15" + struct.pack("<I", IAT_CREATE_FILE_W))
@@ -976,8 +977,9 @@ def build_ap_call_dump(base, before_magic, after_magic):
         for source, size in ((b"\x52", 8), (b"\x55", 0x30)):
             code.extend(b"\x6A\x00\x57\x68" + struct.pack("<I", size) + source + b"\x53")
             code.extend(b"\xFF\x15" + struct.pack("<I", IAT_WRITE_FILE))
-        code.extend(b"\x8B\x55\x04\x6A\x00\x57\x68" + struct.pack("<I", AP_CAPTURE_BYTES) + b"\x52\x53")
-        code.extend(b"\xFF\x15" + struct.pack("<I", IAT_WRITE_FILE))
+        if not metadata_only:
+            code.extend(b"\x8B\x55\x04\x6A\x00\x57\x68" + struct.pack("<I", AP_CAPTURE_BYTES) + b"\x52\x53")
+            code.extend(b"\xFF\x15" + struct.pack("<I", IAT_WRITE_FILE))
         code.extend(b"\x53\xFF\x15" + struct.pack("<I", IAT_CLOSE_HANDLE) + b"\x83\xC4\x0C")
         _patch_near(code, skip, len(code))
         code.extend(b"\x61\x9D")
@@ -1336,24 +1338,26 @@ def build_rgb_chain_finish():
 def build_raw_correction_dump():
     """Capture the exact CRawColorCorrection state used for this fixture."""
     code = bytearray(RAW_CORRECTION_HOOK_BYTES + b"\x9C\x60")
-    skip = []
+    reject = []
     code += b"\x8B\x74\x24\x1C\x81\x3E\x30\xD8\x71\x70"
-    skip.append(_near_jcc(code, 0x85))
+    reject.append(_near_jcc(code, 0x85))
     code += b"\x8B\x6E\x40\x85\xED"
-    skip.append(_near_jcc(code, 0x84))
+    reject.append(_near_jcc(code, 0x84))
+    code += b"\x89\xE0\x81\xEC\x20\x02\x00\x00\x83\xE4\xF0"
+    code += b"\x89\x84\x24\x14\x02\x00\x00\x0F\xAE\x04\x24"
 
     code += b"\x6A\x00\x68\x80\x00\x00\x00\x6A\x02\x6A\x00\x6A\x00"
     code += b"\x68\x00\x00\x00\x40\x68" + struct.pack("<I", RAW_CORRECTION_DUMP_PATH)
     code += b"\xFF\x15" + struct.pack("<I", IAT_CREATE_FILE_W)
     code += b"\x83\xF8\xFF"
-    skip.append(_near_jcc(code, 0x84))
+    failure = _near_jcc(code, 0x84)
     code += b"\x89\xC3\x83\xEC\x04\x89\xE7"
 
     def write_register(source, size):
         code.extend(b"\x6A\x00\x57\x68" + struct.pack("<I", size) + source + b"\x53")
         code.extend(b"\xFF\x15" + struct.pack("<I", IAT_WRITE_FILE))
 
-    code += b"\x8D\x54\x24\x04"
+    code += b"\x8B\x94\x24\x18\x02\x00\x00"
     write_register(b"\x52", 0x40)
     write_register(b"\x56", 0x560)
     write_register(b"\x55", 0x150)
@@ -1373,8 +1377,11 @@ def build_raw_correction_dump():
     _patch_near(code, grid_skip, len(code))
     code += b"\x53\xFF\x15" + struct.pack("<I", IAT_CLOSE_HANDLE) + b"\x83\xC4\x04"
 
+    cleanup = len(code)
+    _patch_near(code, [failure], cleanup)
+    code += b"\x0F\xAE\x0C\x24\x8B\xA4\x24\x14\x02\x00\x00"
     done = len(code)
-    _patch_near(code, skip, done)
+    _patch_near(code, reject, done)
     code += b"\x61\x9D"
     code += b"\xE9" + rel32(
         RAW_CORRECTION_DUMP + len(code),
@@ -1431,6 +1438,34 @@ def build_gradient_state_dump(base, path, hook, original):
     _patch_near(code, [failure], len(code))
     code += b"\x0F\xAE\x0C\x24\x8B\xA4\x24\x14\x02\x00\x00\x61\x9D"
     _patch_near(code, reject, len(code))
+    code += original
+    code += b"\xE9" + rel32(base + len(code), hook + len(original))
+    return bytes(code)
+
+
+def build_gradient_metadata_dump(base, path, hook, original, magic):
+    """Append registers, MXCSR, and the CGradient object header for every call."""
+    code = bytearray(b"\x81\x3E\x74\xA7\x71\x70")
+    reject = _near_jcc(code, 0x85)
+    code += b"\x9C\x60\x89\xE0\x81\xEC\x80\x03\x00\x00\x83\xE4\xF0"
+    code += b"\x89\x84\x24\x7C\x03\x00\x00\x0F\xAE\x04\x24"
+    code += b"\x8D\xAC\x24\x00\x02\x00\x00"
+    code += b"\xC7\x45\x00" + magic
+    code += b"\x8B\xB4\x24\x7C\x03\x00\x00\x8D\x7D\x04\xB9\x09\x00\x00\x00\xF3\xA5"
+    code += b"\x8B\x44\x24\x18\x89\x45\x28"
+    code += b"\x8B\x75\x08\x8D\x7D\x2C\xB9\x4B\x00\x00\x00\xF3\xA5"
+    code += b"\x6A\x00\x68\x80\x00\x00\x00\x6A\x04\x6A\x00\x6A\x00\x6A\x04"
+    code += b"\x68" + struct.pack("<I", path)
+    code += b"\xFF\x15" + struct.pack("<I", IAT_CREATE_FILE_W)
+    code += b"\x83\xF8\xFF"
+    failure = _near_jcc(code, 0x84)
+    code += b"\x89\xC3\x83\xEC\x04\x89\xE7"
+    code += b"\x6A\x00\x57\x68\x58\x01\x00\x00\x55\x53"
+    code += b"\xFF\x15" + struct.pack("<I", IAT_WRITE_FILE)
+    code += b"\x83\xC4\x04\x53\xFF\x15" + struct.pack("<I", IAT_CLOSE_HANDLE)
+    _patch_near(code, [failure], len(code))
+    code += b"\x0F\xAE\x0C\x24\x8B\xA4\x24\x7C\x03\x00\x00\x61\x9D"
+    _patch_near(code, [reject], len(code))
     code += original
     code += b"\xE9" + rel32(base + len(code), hook + len(original))
     return bytes(code)
@@ -2032,8 +2067,18 @@ def main():
     trace_strip_count = mode in STRIP_COUNT_MODES
     full_source = mode in FULL_SOURCE_MODES or mode in FULL_SOURCE_DUMP_MODES
     full_source_trace = os.environ.get("FC_FULL_SOURCE_TRACE", "") if full_source else ""
-    if full_source_trace not in ("", "filter", "ap"):
-        raise SystemExit("FC_FULL_SOURCE_TRACE accepts filter or ap")
+    if full_source_trace not in (
+        "", "filter", "ap", "ap-meta", "gradient-meta", "raw-correction",
+    ):
+        raise SystemExit(
+            "FC_FULL_SOURCE_TRACE accepts filter, ap, ap-meta, gradient-meta, "
+            "or raw-correction"
+        )
+    if full_source and not C519_RENDER_SETTINGS:
+        raise SystemExit(
+            "full-source modes require FC_C519_RENDER_SETTINGS=1 so the "
+            "selected C519 record reaches SaveFrom3f"
+        )
     native_strip = mode in NATIVE_STRIP_MODES or full_source
     dump_pipeline = mode in ("--dry-native-live-f440-dump", "--native-live-f440-dump") or mode in FULL_SOURCE_DUMP_MODES
     if dump_pipeline and full_source_trace:
@@ -2042,10 +2087,11 @@ def main():
     trace_source_row = mode in SOURCE_ROW_MODES
     trace_rgb_pair = mode in RGB_PAIR_MODES
     trace_rgb_luts = mode in RGB_LUT_MODES
-    trace_raw_correction = mode in RAW_CORRECTION_MODES
-    trace_gradient_state = mode in GRADIENT_STATE_MODES
+    trace_raw_correction = mode in RAW_CORRECTION_MODES or full_source_trace == "raw-correction"
+    gradient_metadata_only = full_source_trace == "gradient-meta"
+    trace_gradient_state = mode in GRADIENT_STATE_MODES or gradient_metadata_only
     trace_gradient_7e60 = mode in GRADIENT_7E60_MODES
-    trace_ap_call = mode in AP_CALL_MODES or full_source_trace == "ap"
+    trace_ap_call = mode in AP_CALL_MODES or full_source_trace in ("ap", "ap-meta")
     trace_defect_call = mode in DEFECT_CALL_MODES
     trace_hotpix_call = mode in HOTPIX_CALL_MODES
     trace_filter_call = mode in FILTER_CALL_MODES or full_source_trace == "filter"
@@ -2182,17 +2228,25 @@ def main():
     rgb_chain_finish = build_rgb_chain_finish()
     rgb_lut_dump = build_rgb_lut_dump()
     raw_correction_dump = build_raw_correction_dump()
-    gradient_slot0_dump = build_gradient_state_dump(
+    gradient_builder = build_gradient_metadata_dump if gradient_metadata_only else build_gradient_state_dump
+    gradient_slot0_dump = gradient_builder(
         GRADIENT_SLOT0_DUMP, GRADIENT_SLOT0_PATH,
         GRADIENT_SLOT0_HOOK, GRADIENT_SLOT0_HOOK_BYTES,
+        *( (b"GS0M",) if gradient_metadata_only else () ),
     )
-    gradient_slot1_dump = build_gradient_state_dump(
+    gradient_slot1_dump = gradient_builder(
         GRADIENT_SLOT1_DUMP, GRADIENT_SLOT1_PATH,
         GRADIENT_SLOT1_HOOK, GRADIENT_SLOT1_HOOK_BYTES,
+        *( (b"GS1M",) if gradient_metadata_only else () ),
     )
     gradient_7e60_dump = build_gradient_7e60_dump()
-    ap_call_dump = build_ap_call_dump(AP_CALL_DUMP, b"APRE", b"APPO")
-    ap_alt_dump = build_ap_call_dump(AP_ALT_DUMP, b"AMRE", b"AMPO")
+    ap_metadata_only = full_source_trace == "ap-meta"
+    ap_call_dump = build_ap_call_dump(
+        AP_CALL_DUMP, b"APRE", b"APPO", ap_metadata_only,
+    )
+    ap_alt_dump = build_ap_call_dump(
+        AP_ALT_DUMP, b"AMRE", b"AMPO", ap_metadata_only,
+    )
     defect_call_dump = build_defect_call_dump()
     hotpix_call_dump = build_hotpix_call_dump()
     filter_call_dump = build_filter_call_dump()

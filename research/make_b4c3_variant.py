@@ -17,6 +17,21 @@ def ifd0_entries(data):
     }
 
 
+def ifd_chain_entries(data):
+    """Return every top-level IFD in the TIFF next-IFD chain."""
+    offset = struct.unpack_from(">I", data, 4)[0]
+    result = []
+    while offset:
+        count = struct.unpack_from(">H", data, offset)[0]
+        result.append({
+            struct.unpack_from(">H", data, offset + 2 + index * 12)[0]:
+                offset + 2 + index * 12
+            for index in range(count)
+        })
+        offset = struct.unpack_from(">I", data, offset + 2 + count * 12)[0]
+    return result
+
+
 def entry(data, offset):
     return struct.unpack_from(">HHII", data, offset)
 
@@ -43,19 +58,40 @@ def main():
                         help="zero only B4C3 to test native source selection")
     parser.add_argument("--zero-proxy", action="store_true",
                         help="zero only the IFD0 RGB strip to test native source selection")
+    parser.add_argument("--zero-all-proxies", action="store_true",
+                        help="zero every RGB strip in the top-level IFD chain")
+    parser.add_argument("--zero-proxy-ifd", type=int, action="append", default=[],
+                        help="zero one indexed RGB strip in the top-level IFD chain")
+    parser.add_argument("--invert-proxy-ifd", type=int, action="append", default=[],
+                        help="invert one indexed RGB strip in the top-level IFD chain")
+    parser.add_argument("--swap-proxy-rg-ifd", type=int, action="append", default=[],
+                        help="swap red and green in one indexed RGB8 strip")
     parser.add_argument("--mutate-existing", action="store_true",
-                        help="preserve an existing fixture and apply only the zeroing options")
+                        help="preserve an existing fixture and apply only proxy mutations")
     args = parser.parse_args()
     if args.source.resolve() == args.output.resolve():
         raise SystemExit("output must be a separate file")
     if not 0 <= args.border <= 7:
         raise SystemExit("border must be between 0 and 7 (the B4C7 field is 3 bits)")
+    indexed_proxy_mutation = (
+        args.zero_all_proxies or args.zero_proxy_ifd
+        or args.invert_proxy_ifd or args.swap_proxy_rg_ifd
+    )
+    if indexed_proxy_mutation and not args.mutate_existing:
+        raise SystemExit("indexed proxy mutations require --mutate-existing")
 
     data = bytearray(args.source.read_bytes())
     tags = ifd0_entries(data)
     if args.mutate_existing:
-        if not (args.zero_mosaic or args.zero_proxy):
-            raise SystemExit("--mutate-existing needs --zero-mosaic and/or --zero-proxy")
+        if not (
+            args.zero_mosaic or args.zero_proxy or args.zero_all_proxies
+            or args.zero_proxy_ifd or args.invert_proxy_ifd or args.swap_proxy_rg_ifd
+        ):
+            raise SystemExit(
+                "--mutate-existing needs --zero-mosaic, --zero-proxy, "
+                "--zero-all-proxies, --zero-proxy-ifd, --invert-proxy-ifd, "
+                "or --swap-proxy-rg-ifd"
+            )
         if args.zero_mosaic:
             if 0xB4C3 not in tags:
                 raise SystemExit("source has no B4C3 tag")
@@ -69,9 +105,96 @@ def main():
             _, _, _, offset = entry(data, tags[0x0111])
             _, _, _, count = entry(data, tags[0x0117])
             data[offset:offset + count] = bytes(count)
+        if args.zero_all_proxies or args.zero_proxy_ifd:
+            ifds = ifd_chain_entries(data)
+            selected = range(len(ifds)) if args.zero_all_proxies else args.zero_proxy_ifd
+            for ifd_index in selected:
+                if ifd_index < 0:
+                    raise SystemExit("top-level IFD indices must be non-negative")
+                try:
+                    ifd_tags = ifds[ifd_index]
+                except IndexError:
+                    raise SystemExit(f"no top-level IFD {ifd_index}") from None
+                if not all(tag in ifd_tags for tag in (0x0111, 0x0117)):
+                    if args.zero_all_proxies:
+                        continue
+                    raise SystemExit(f"top-level IFD {ifd_index} has no strip")
+                _, offset_type, offset_count, strip_offset = entry(
+                    data, ifd_tags[0x0111],
+                )
+                _, count_type, count_count, strip_bytes = entry(
+                    data, ifd_tags[0x0117],
+                )
+                if (offset_type, offset_count, count_type, count_count) != (4, 1, 4, 1):
+                    raise SystemExit("only single LONG strips can be zeroed")
+                data[strip_offset:strip_offset + strip_bytes] = bytes(strip_bytes)
+        if args.invert_proxy_ifd:
+            ifds = ifd_chain_entries(data)
+            for ifd_index in args.invert_proxy_ifd:
+                if not 0 <= ifd_index < len(ifds):
+                    raise SystemExit(f"no top-level IFD {ifd_index}")
+                ifd_tags = ifds[ifd_index]
+                if not all(tag in ifd_tags for tag in (0x0111, 0x0117)):
+                    raise SystemExit(f"top-level IFD {ifd_index} has no strip")
+                _, offset_type, offset_count, strip_offset = entry(
+                    data, ifd_tags[0x0111],
+                )
+                _, count_type, count_count, strip_bytes = entry(
+                    data, ifd_tags[0x0117],
+                )
+                if (offset_type, offset_count, count_type, count_count) != (4, 1, 4, 1):
+                    raise SystemExit("only single LONG strips can be inverted")
+                strip = data[strip_offset:strip_offset + strip_bytes]
+                data[strip_offset:strip_offset + strip_bytes] = bytes(
+                    value ^ 0xFF for value in strip
+                )
+        if args.swap_proxy_rg_ifd:
+            ifds = ifd_chain_entries(data)
+            for ifd_index in args.swap_proxy_rg_ifd:
+                if not 0 <= ifd_index < len(ifds):
+                    raise SystemExit(f"no top-level IFD {ifd_index}")
+                ifd_tags = ifds[ifd_index]
+                required = (0x0102, 0x0103, 0x0106, 0x0111, 0x0115, 0x0117)
+                if not all(tag in ifd_tags for tag in required):
+                    raise SystemExit(f"top-level IFD {ifd_index} is not an RGB strip")
+                _, bits_type, bits_count, bits_offset = entry(
+                    data, ifd_tags[0x0102],
+                )
+                if bits_type != 3 or bits_count != 3:
+                    raise SystemExit("proxy is not three-channel RGB8")
+                bits = struct.unpack_from(">3H", data, bits_offset)
+
+                def short_value(tag):
+                    _, value_type, value_count, value = entry(data, ifd_tags[tag])
+                    if value_type != 3 or value_count != 1:
+                        raise SystemExit("proxy has unsupported TIFF metadata")
+                    return value >> 16
+
+                planar = short_value(0x011C) if 0x011C in ifd_tags else 1
+                if (
+                    bits != (8, 8, 8)
+                    or short_value(0x0103) != 1
+                    or short_value(0x0106) != 2
+                    or short_value(0x0115) != 3
+                    or planar != 1
+                ):
+                    raise SystemExit("proxy is not uncompressed chunky RGB8")
+                _, offset_type, offset_count, strip_offset = entry(
+                    data, ifd_tags[0x0111],
+                )
+                _, count_type, count_count, strip_bytes = entry(
+                    data, ifd_tags[0x0117],
+                )
+                if (offset_type, offset_count, count_type, count_count) != (4, 1, 4, 1):
+                    raise SystemExit("only single LONG strips can be channel-swapped")
+                if strip_bytes % 3:
+                    raise SystemExit("RGB8 strip byte count is not divisible by three")
+                strip = data[strip_offset:strip_offset + strip_bytes]
+                strip[0::3], strip[1::3] = strip[1::3], strip[0::3]
+                data[strip_offset:strip_offset + strip_bytes] = strip
         args.output.write_bytes(data)
         assert len(args.output.read_bytes()) == len(data)
-        print(f"wrote {args.output}: preserved fixture with selected planes zeroed")
+        print(f"wrote {args.output}: preserved fixture with selected proxy mutations")
         return
     required = (0x0100, 0x0101, 0x0111, 0x0116, 0x0117, 0xB4C5)
     if not all(tag in tags for tag in required):
