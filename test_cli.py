@@ -60,6 +60,7 @@ def test_exact_render_rejects_unsupported_geometry(tmp_path):
     (1, None, "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c"),
     (0, (4, 2.2), "9a5c49678ba8a8cfc0c91d5f981bc5a243c824ec9e940665029df6b5b30a5a88"),
     (0, (2, 2.0), "42ee70e83aa034f4b09293c97b9bf5684585e51d7167816af39b1a4e5f463c09"),
+    (1, (2, 2.1), "d38e38dc4a6405c34ba4b914f599ab8b623c10e948e92c44e6ad4b57feaae46b"),
 ))
 def test_exact_render_matches_native_oracle(
     tmp_path, current_ix, curve_gamma, expected_sha256,

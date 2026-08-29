@@ -720,9 +720,9 @@ switching the tail LUT. Accordingly, the native FilmCurve 4/Gamma 2.0 and
 FilmCurve 2/Gamma 2.2 images differ in 622/2,880 decoded RGB8 components.
 
 The Python renderer now decodes and independently selects the exact captured
-LUTs for all four combinations of FilmCurve 2/4 and Gamma 2.0/2.2. It does not
-yet generate LUTs for arbitrary C519 values, so other values remain unsupported
-and fail closed.
+LUTs for all four combinations of FilmCurve 2/4 and Gamma 2.0/2.2, plus the
+separately captured FilmCurve 2/Gamma 2.1 tuple. It does not yet generate LUTs
+for arbitrary C519 values, so other values remain unsupported and fail closed.
 
 ### Current native-oracle comparisons
 
@@ -735,6 +735,7 @@ workspace:
 | 40×24 base, FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
 | 40×24 base, FilmCurve 4 / Gamma 2.2 | 0/2,880 | 0 |
 | 40×24 base, FilmCurve 2 / Gamma 2.0 | 0/2,880 | 0 |
+| 40×24 base, FilmCurve 2 / Gamma 2.1 | 0/2,880 | 0 |
 | 40×24 high-entropy mosaic | 0/2,880 | 0 |
 | 40×24 hot-pixel threshold sweep | 0/2,880 | 0 |
 | 42×26 unaligned-filter fixture | 0/3,276 | 0 |
@@ -754,7 +755,7 @@ The raw-stage harness separately reports:
 - `CRawColorCorrection` replay versus native: 0/2,880.
 - Bilinear negative control versus native: 2,809/2,880 differences.
 
-The full Python suite reports 74 passed and 11 skipped.
+The full Python suite reports 75 passed and 11 skipped.
 The accepted input contract remains deliberately narrow and fail-closed.
 
 ### External adversarial review

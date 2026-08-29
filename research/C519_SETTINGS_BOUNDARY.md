@@ -36,6 +36,9 @@ LUTs are downstream of color correction and cannot substitute for `C`.
 These captures establish the stage boundary, not universal settings support.
 The exact CLI admits the four oracle-proven X5/949 combinations formed by
 FilmCurve 2/4 and Gamma 2.0/2.2; both cross-pairs also match 0/2,880 components.
-Generating either LUT family from arbitrary C519 `ImageCorrection` values
-remains unresolved, so arbitrary negatives or settings must continue to fail
-closed.
+A controlled C519-only Gamma 2.1 variant captures a distinct exact tail LUT
+(`7c54f64cf2f5759fa7e9e1d19d81fd84d65c143ad69b38368fb9ed9007cfff29`)
+and matches 0/2,880 at FilmCurve 2. It does not establish FilmCurve 4/Gamma 2.1
+or a general LUT generator. Generating either LUT family from arbitrary C519
+`ImageCorrection` values remains unresolved, so arbitrary negatives or settings
+must continue to fail closed.

@@ -132,8 +132,8 @@ point the tools at your own FlexColor install.
   `CGradientInterpolateSSE2` passes, `CRawColorCorrection`, and serializer tail
   now run locally in Python.
   `flexcolor compare` reports zero differences against FlexColor 4.8.9 for a
-  40×24 gradient under all four admitted FilmCurve/Gamma combinations
-  (0/2,880 each), a high-entropy mosaic (0/2,880), an adversarial hot-pixel
+  40×24 gradient under the four FilmCurve 2/4 × Gamma 2.0/2.2 combinations
+  plus FilmCurve 2/Gamma 2.1 (0/2,880 each), a high-entropy mosaic (0/2,880), an adversarial hot-pixel
   threshold sweep (0/2,880), a 42×26 unaligned-filter case (0/3,276), a
   104×80 tiled chart (0/24,960), and a full-range random 104×80 mosaic
   (0/24,960), plus a 320×240 80-tile scanner gradient (0/230,400).
@@ -148,8 +148,8 @@ point the tools at your own FlexColor install.
   unchanged: B4C3 supplies the pixels, B4C7 supplies geometry, and the selected
   C519 `ImageCorrection` record controls the exact correction and serializer-tail
   LUTs. The exact path admits only six oracle-proven active sizes, the native
-  fixtures' X5/949 FilmCurve values 2 or 4 combined with Gamma 2.0 or 2.2, and
-  four-pixel margins; size admission does not bypass the pointer-convergence
+  fixtures' X5/949 FilmCurve/Gamma tuples 2/2.0, 2/2.1, 2/2.2, 4/2.0, and
+  4/2.2, and four-pixel margins; size admission does not bypass the pointer-convergence
   check. Arbitrary negatives or C519 settings remain unsupported. Unproven sizes,
   gains, orientations, or render settings are rejected instead of using an
   approximate demosaic. A
