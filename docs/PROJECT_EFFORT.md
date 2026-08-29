@@ -747,12 +747,35 @@ workspace:
 | 104×80 tiled chart | 0/24,960 | 0 |
 | 104×80 full-range random mosaic | 0/24,960 | 0 |
 | 320×240 edge-clamped RGB gradient (one descriptor pass) | 0/230,400 | 0 |
+| 640×480 full-source phase chart, FilmCurve 2 / Gamma 2.2 | 0/921,600 | 0 |
 
 The 320×240 endpoint admits the observed 352-wide descriptor cell only. After
 the two noise branches converge after AP filtering, the recovered pipeline runs
 once over its complete 352×272 descriptor; all other admitted sizes retain the
 existing tiled route. A direct native replay of the 352-wide unaligned primitive
 remains pending, so this is not a width formula.
+
+The 640×480 endpoint comes from a native-valid 648×488 B4C3 source, SHA-256
+`33139932c2521f54e704e227e3fd7e3d89379114aa1162fea905049555e8de59`.
+The reference TIFF is
+`f2599517cb52bb5cd8c01af30014ff28dc8f9acac88ce0c5c00c52b0e1e7a157`;
+its decoded RGB8 is
+`abbc39097fbf600a0f041d5a49513f68a8e077c2d7e2707a55f79bdae14fb39f`.
+The repaired reference harness preserves native TIFF strip sizing while making
+the two formerly fixed RGB staging allocations source-sized. Native processes
+two 672×292 descriptors whose active spans are rows 0–259 and 220–479. Their
+40-row overlap supplies the required halos. Both captured AP calls match the
+Python AP replay at 0/196,224 words, and the surviving native demosaic strip
+matches final rows 220–479 at 0/499,200 RGB8 components.
+
+For this cell, the captured CGradient input is the AP output directly. The
+production renderer therefore AP-filters the complete descriptor and uses two
+352-wide Python CGradient passes with identical 16-pixel halos. The conservative
+40×24 tiler first matched at 0/921,600 in about 95 seconds; the two-pass form
+retains the same zero comparison in about 35 seconds. This does not claim the
+separate 672-wide aligned noise-filter routine: its captured output still
+differs from the current Python noise primitive, so other 672-wide paths and
+all other 640×480 C519 pairs remain rejected.
 
 The raw-stage harness separately reports:
 
@@ -762,7 +785,7 @@ The raw-stage harness separately reports:
 - `CRawColorCorrection` replay versus native: 0/2,880.
 - Bilinear negative control versus native: 2,809/2,880 differences.
 
-The full Python suite reports 78 passed and 11 skipped.
+The full Python suite reports 81 passed, 11 skipped, and 2 subtests passed.
 The accepted input contract remains deliberately narrow and fail-closed.
 
 ### External adversarial review
@@ -929,7 +952,8 @@ pixel-correction port.
 - Current exact-render tests include frozen RGB hashes, IFD0 independence,
   malformed direction masks/counts, randomized correction checks, threshold
   fixtures, multiple geometries, and tile stitching.
-- The present working tree reports 73 passed and 11 skipped, plus the separate
+- The present working tree reports 81 passed, 11 skipped, and 2 subtests passed,
+  plus the separate
   raw-stage and native-TIFF comparisons listed
   above.
 
@@ -962,7 +986,7 @@ one person.
 
 ## 13. Final gate results
 
-- All nine admitted native-TIFF comparisons in the table above report zero
+- All admitted native-TIFF comparisons in the table above report zero
   differing RGB8 components and maximum delta zero; the pointer-dependent
   80×48 case is rejected.
 - The raw-stage harness reports 0/960 repair, 0/4,032 descriptor rebuild,
@@ -970,8 +994,6 @@ one person.
   differences. The bilinear negative control remains 2,809/2,880 different.
 - The recovered gamma tail matches all 16,384 inputs and 0/2,880 fixture
   components.
-- `py_compile`, the 73-pass test suite, and `git diff --check` pass.
-- Final AI peer-review acceptance remains pending; the follow-up OpenCode/GLM
-  run was interrupted before returning a verdict.
+- `py_compile`, the 81-pass test suite, and `git diff --check` pass.
 - The live oracle DLL was restored and verifies as SHA-256
   `f6f226553c7c42c9614dc712b2641eab0a38050bbc666054830a92f4e5aa3c17`.

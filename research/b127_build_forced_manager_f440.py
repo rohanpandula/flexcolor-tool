@@ -37,9 +37,16 @@ SOURCE_INDEX = 0x70397AA5
 TRACE_SOURCE_CALL = 0x70398A0A
 TRACE_CONVERT_CALL = 0x70398A5A
 SOURCE_VALIDATE_BRANCH = 0x70398A0F
+PIXEL_BUFFER_SIZE = 0x70398A18
+PIXEL_BUFFER_SIZE_BYTES = bytes.fromhex("68b01e0400")
 STRIP_SIZE_CALL = 0x7033E249
 STRIP_ALLOC_CALL = 0x7033E25B
 PIXEL_ALLOC_CALL = 0x7033EF32
+DIMENSION_CAP_BRANCH = 0x7033E310
+DIMENSION_CAP_BRANCH_BYTES = bytes.fromhex("0f86b9000000")
+DIMENSION_CAP_CONTINUE = 0x7033E3CF
+CACHE_BUFFER_SIZE = 0x7033E6D9
+CACHE_BUFFER_SIZE_BYTES = bytes.fromhex("68b41e0400")
 WIDTH_WRITE = 0x7033E2C8
 HEIGHT_READ = 0x7033E2D0
 OPERATOR_NEW = 0x704A47FA
@@ -96,6 +103,8 @@ TRACE_SOURCE_MARKER = CAVE + 0x4C0
 TRACE_CONVERT_MARKER = CAVE + 0x4D0
 STRIP_SIZE_STUB = CAVE + 0x4E0
 STRIP_COUNT_STUB = CAVE + 0x500
+FULL_SOURCE_STAGING_STUB = CAVE + 0x1520
+FULL_SOURCE_CACHE_STUB = CAVE + 0x1550
 STRIP_COUNT_PATH = CAVE + 0x620
 STRIP_COUNT_HEX_TABLE = CAVE + 0x640
 STRIP_ALLOC_PROBE = CAVE + 0x600
@@ -185,7 +194,7 @@ ROW_PROVIDER_OBJECT_DUMP = CAVE + 0x1360
 ROW_PROVIDER_OBJECT_DUMP_PATH = CAVE + 0x13F0
 ROW_CALLER_DUMP = CAVE + 0x1440
 ROW_CALLER_DUMP_PATH = CAVE + 0x14D0
-CAVE_SIZE = 0x1520
+CAVE_SIZE = 0x1580
 LINE_TARGET_DUMP = ROW_CALLER_DUMP
 LINE_TARGET_DUMP_PATH = ROW_CALLER_DUMP_PATH
 
@@ -223,6 +232,9 @@ LINE_TARGET_HOOK = 0x702E0E10
 LINE_TARGET_HOOK_BYTES = bytes.fromhex("568bf18b4604")
 LINE_TARGET_MODES = ("--dry-native-live-f440-line-target", "--native-live-f440-line-target")
 STRIP_COUNT_MODES = ("--dry-native-live-f440-strip-count", "--native-live-f440-strip-count")
+NATIVE_STRIP_MODES = ("--dry-native-live-f440-native-strip", "--native-live-f440-native-strip")
+FULL_SOURCE_MODES = ("--dry-native-live-f440-full-source", "--native-live-f440-full-source")
+FULL_SOURCE_DUMP_MODES = ("--dry-native-live-f440-full-source-dump", "--native-live-f440-full-source-dump")
 SOURCE_ROW_HOOK = 0x702DA211
 SOURCE_ROW_HOOK_BYTES = bytes.fromhex("57e8699c0100")
 SOURCE_ROW_MODES = ("--dry-native-live-f440-source-row", "--native-live-f440-source-row")
@@ -596,6 +608,24 @@ def build_strip_count_stub(touch_routine):
     code += b"\x68" + struct.pack("<I", STRIP_COUNT_PATH)
     code += b"\xE8" + rel32(STRIP_COUNT_STUB + len(code), touch_routine)
     code += b"\x61\x9D\xC7\x45\x08\x00\x00\x00\x00\xC3"
+    return bytes(code)
+
+
+def build_full_source_staging_stub():
+    """Push raw width × height × RGB8 while preserving the replaced instruction's context."""
+    code = bytearray(b"\x9c\x60\x8b\x8b\x7c\x04\x00\x00")
+    code += b"\x0f\xaf\x8b\x80\x04\x00\x00\x8d\x0c\x49\x89\x4c\x24\xfc"
+    code += b"\x61\x9d\xff\x74\x24\xd8"
+    code += b"\xe9" + rel32(FULL_SOURCE_STAGING_STUB + len(code), PIXEL_BUFFER_SIZE + 5)
+    return bytes(code)
+
+
+def build_full_source_cache_stub():
+    """Push the cache header plus raw width × height × RGB8 without changing context."""
+    code = bytearray(b"\x9c\x60\x8b\x8e\x7c\x04\x00\x00")
+    code += b"\x0f\xaf\x8e\x80\x04\x00\x00\x8d\x0c\x49\x83\xc1\x04\x89\x4c\x24\xfc"
+    code += b"\x61\x9d\xff\x74\x24\xd8"
+    code += b"\xe9" + rel32(FULL_SOURCE_CACHE_STUB + len(code), CACHE_BUFFER_SIZE + 5)
     return bytes(code)
 
 
@@ -1981,7 +2011,7 @@ def main():
         shutil.copyfile(PRISTINE, LIVE)
         print("restored prehook DLL")
         return
-    if mode not in ("--dry", "--dry-probe", "--dry-dimensions", "--dry-global-alloc", "--dry-converter", "--dry-native-wake", "--dry-probe-save", "--dry-native-f440", "--dry-native-f440-save", "--dry-native-live-f440", "--dry-native-live-f440-dump", "--dry-native-live-f440-save", "--dry-native-live-f440-count", "--dry-native-live-f440-gates", "--dry-native-live-f440-emitter", "--dry-native-live-f440-task-gates", "--dry-native-live-f440-format", "--dry-native-live-f440-prepare", "--dry-native-live-f440-render-ready", "--deploy", "--trace-task-run", "--native-wake", "--probe-save", "--native-f440", "--native-f440-save", "--native-live-f440", "--native-live-f440-dump", "--native-live-f440-save", "--native-live-f440-count", "--native-live-f440-gates", "--native-live-f440-emitter", "--native-live-f440-task-gates", "--native-live-f440-format", "--native-live-f440-prepare", "--native-live-f440-render-ready", "--probe-alloc", "--clamp-dimensions", "--probe-global-alloc", "--clamp-converter", "--dry-native-live-f440-bounds", "--native-live-f440-bounds", *LINE_TARGET_MODES, *STRIP_COUNT_MODES, *SOURCE_ROW_MODES, *RGB_PAIR_MODES, *RGB_LUT_MODES, *RAW_CORRECTION_MODES, *GRADIENT_STATE_MODES, *GRADIENT_7E60_MODES, *AP_CALL_MODES, *DEFECT_CALL_MODES, *HOTPIX_CALL_MODES, *FILTER_CALL_MODES, *CORRECTION_CALL_MODES):
+    if mode not in ("--dry", "--dry-probe", "--dry-dimensions", "--dry-global-alloc", "--dry-converter", "--dry-native-wake", "--dry-probe-save", "--dry-native-f440", "--dry-native-f440-save", "--dry-native-live-f440", "--dry-native-live-f440-dump", "--dry-native-live-f440-save", "--dry-native-live-f440-count", "--dry-native-live-f440-gates", "--dry-native-live-f440-emitter", "--dry-native-live-f440-task-gates", "--dry-native-live-f440-format", "--dry-native-live-f440-prepare", "--dry-native-live-f440-render-ready", "--deploy", "--trace-task-run", "--native-wake", "--probe-save", "--native-f440", "--native-f440-save", "--native-live-f440", "--native-live-f440-dump", "--native-live-f440-save", "--native-live-f440-count", "--native-live-f440-gates", "--native-live-f440-emitter", "--native-live-f440-task-gates", "--native-live-f440-format", "--native-live-f440-prepare", "--native-live-f440-render-ready", "--probe-alloc", "--clamp-dimensions", "--probe-global-alloc", "--clamp-converter", "--dry-native-live-f440-bounds", "--native-live-f440-bounds", *LINE_TARGET_MODES, *STRIP_COUNT_MODES, *NATIVE_STRIP_MODES, *FULL_SOURCE_MODES, *FULL_SOURCE_DUMP_MODES, *SOURCE_ROW_MODES, *RGB_PAIR_MODES, *RGB_LUT_MODES, *RAW_CORRECTION_MODES, *GRADIENT_STATE_MODES, *GRADIENT_7E60_MODES, *AP_CALL_MODES, *DEFECT_CALL_MODES, *HOTPIX_CALL_MODES, *FILTER_CALL_MODES, *CORRECTION_CALL_MODES):
         raise SystemExit("usage: b127_build_forced_manager_f440.py [--dry|...|--dry-native-live-f440-line-target|--native-live-f440-line-target|--dry-native-live-f440-source-row|--native-live-f440-source-row|--dry-native-live-f440-rgb-luts|--native-live-f440-rgb-luts|--restore]")
     probe_alloc = mode in ("--dry-probe", "--probe-alloc")
     clamp_dimensions = mode in ("--dry-dimensions", "--clamp-dimensions")
@@ -2000,7 +2030,14 @@ def main():
     trace_render_ready = mode in ("--dry-native-live-f440-render-ready", "--native-live-f440-render-ready")
     trace_bounds = mode in ("--dry-native-live-f440-bounds", "--native-live-f440-bounds")
     trace_strip_count = mode in STRIP_COUNT_MODES
-    dump_pipeline = mode in ("--dry-native-live-f440-dump", "--native-live-f440-dump")
+    full_source = mode in FULL_SOURCE_MODES or mode in FULL_SOURCE_DUMP_MODES
+    full_source_trace = os.environ.get("FC_FULL_SOURCE_TRACE", "") if full_source else ""
+    if full_source_trace not in ("", "filter", "ap"):
+        raise SystemExit("FC_FULL_SOURCE_TRACE accepts filter or ap")
+    native_strip = mode in NATIVE_STRIP_MODES or full_source
+    dump_pipeline = mode in ("--dry-native-live-f440-dump", "--native-live-f440-dump") or mode in FULL_SOURCE_DUMP_MODES
+    if dump_pipeline and full_source_trace:
+        raise SystemExit("FC_FULL_SOURCE_TRACE cannot be combined with the pipeline dump")
     trace_line_target = mode in LINE_TARGET_MODES
     trace_source_row = mode in SOURCE_ROW_MODES
     trace_rgb_pair = mode in RGB_PAIR_MODES
@@ -2008,13 +2045,15 @@ def main():
     trace_raw_correction = mode in RAW_CORRECTION_MODES
     trace_gradient_state = mode in GRADIENT_STATE_MODES
     trace_gradient_7e60 = mode in GRADIENT_7E60_MODES
-    trace_ap_call = mode in AP_CALL_MODES
+    trace_ap_call = mode in AP_CALL_MODES or full_source_trace == "ap"
     trace_defect_call = mode in DEFECT_CALL_MODES
     trace_hotpix_call = mode in HOTPIX_CALL_MODES
-    trace_filter_call = mode in FILTER_CALL_MODES
+    trace_filter_call = mode in FILTER_CALL_MODES or full_source_trace == "filter"
     trace_correction_call = mode in CORRECTION_CALL_MODES
     native_f440 = native_wake or mode in ("--dry-native-f440", "--native-f440", "--dry-native-f440-save", "--native-f440-save")
     native_live_f440 = trace_bounds or trace_strip_count or dump_pipeline or trace_line_target or trace_source_row or trace_rgb_pair or trace_rgb_luts or trace_raw_correction or trace_gradient_state or trace_gradient_7e60 or trace_ap_call or trace_defect_call or trace_hotpix_call or trace_filter_call or trace_correction_call or mode in ("--dry-native-live-f440", "--native-live-f440", "--dry-native-live-f440-save", "--native-live-f440-save", "--dry-native-live-f440-count", "--native-live-f440-count", "--dry-native-live-f440-gates", "--native-live-f440-gates", "--dry-native-live-f440-emitter", "--native-live-f440-emitter", "--dry-native-live-f440-task-gates", "--native-live-f440-task-gates", "--dry-native-live-f440-format", "--native-live-f440-format", "--dry-native-live-f440-prepare", "--native-live-f440-prepare", "--native-live-f440-render-ready", "--native-live-f440-render-ready")
+    if native_strip:
+        native_live_f440 = True
     native_pipeline = native_wake or native_live_f440
 
     image = bytearray(open(PRISTINE, "rb").read())
@@ -2038,6 +2077,7 @@ def main():
     assert image[offset(TRACE_SOURCE_CALL):offset(TRACE_SOURCE_CALL) + 5] == b"\xE8" + rel32(TRACE_SOURCE_CALL, 0x7033E700)
     assert image[offset(TRACE_CONVERT_CALL):offset(TRACE_CONVERT_CALL) + 5] == b"\xE8" + rel32(TRACE_CONVERT_CALL, 0x703950B0)
     assert image[offset(SOURCE_VALIDATE_BRANCH):offset(SOURCE_VALIDATE_BRANCH) + 4] == bytes.fromhex("84c07455")
+    assert image[offset(PIXEL_BUFFER_SIZE):offset(PIXEL_BUFFER_SIZE) + 5] == PIXEL_BUFFER_SIZE_BYTES
     assert image[offset(STRIP_SIZE_CALL):offset(STRIP_SIZE_CALL) + 5] == b"\xE8" + rel32(STRIP_SIZE_CALL, 0x702E41A0)
     assert image[offset(STRIP_ALLOC_CALL):offset(STRIP_ALLOC_CALL) + 6] == (
         b"\x50\xE8" + rel32(STRIP_ALLOC_CALL + 1, 0x704A47FA)
@@ -2051,6 +2091,8 @@ def main():
     assert image[offset(CONVERT_CALL):offset(CONVERT_CALL) + 7] == (
         b"\x55\x52\xE8" + rel32(CONVERT_CALL + 2, 0x703950B0)
     )
+    assert image[offset(DIMENSION_CAP_BRANCH):offset(DIMENSION_CAP_BRANCH) + 6] == DIMENSION_CAP_BRANCH_BYTES
+    assert image[offset(CACHE_BUFFER_SIZE):offset(CACHE_BUFFER_SIZE) + 5] == CACHE_BUFFER_SIZE_BYTES
     assert image[offset(TASK_RUN):offset(TASK_RUN) + len(TASK_RUN_BYTES)] == TASK_RUN_BYTES
     assert image[offset(SERVER_WAKE):offset(SERVER_WAKE) + len(SERVER_WAKE_BYTES)] == SERVER_WAKE_BYTES
     assert image[offset(SAVE_PAYLOAD_SETTER):offset(SAVE_PAYLOAD_SETTER) + len(SAVE_PAYLOAD_SETTER_BYTES)] == SAVE_PAYLOAD_SETTER_BYTES
@@ -2112,6 +2154,8 @@ def main():
     trace_convert = build_trace_convert_stub(TRACE_CONVERT, 0x703950B0, TRACE_CONVERT_MARKER, touch_routine)
     strip_size_stub = build_strip_size_stub()
     strip_count_stub = build_strip_count_stub(touch_routine)
+    full_source_staging_stub = build_full_source_staging_stub()
+    full_source_cache_stub = build_full_source_cache_stub()
     pipeline_dump = build_pipeline_dump()
     converter_dump = build_converter_dump()
     mosaic_dump = build_mosaic_dump()
@@ -2200,6 +2244,8 @@ def main():
     assert len(render_ready_trace) <= RENDER_READY_PASS_MARKER - RENDER_READY_TRACE
     assert len(strip_size_stub) <= BOUNDS_TRACE - STRIP_SIZE_STUB
     assert len(strip_count_stub) <= STRIP_ALLOC_PROBE - STRIP_COUNT_STUB
+    assert len(full_source_staging_stub) <= FULL_SOURCE_CACHE_STUB - FULL_SOURCE_STAGING_STUB
+    assert len(full_source_cache_stub) <= CAVE + CAVE_SIZE - FULL_SOURCE_CACHE_STUB
     assert len(pipeline_dump) <= PIPELINE_DUMP_PATH - PIPELINE_DUMP
     assert len(converter_dump) <= CONVERTER_DUMP_PATH - CONVERTER_DUMP
     assert len(mosaic_dump) <= MOSAIC_DUMP_PATH - MOSAIC_DUMP
@@ -2248,6 +2294,9 @@ def main():
         value = "C:\\S00000000\0".encode("utf-16le")
         cave[STRIP_COUNT_PATH - CAVE:STRIP_COUNT_PATH - CAVE + len(value)] = value
         cave[STRIP_COUNT_HEX_TABLE - CAVE:STRIP_COUNT_HEX_TABLE - CAVE + 16] = b"0123456789ABCDEF"
+    if full_source:
+        cave[FULL_SOURCE_STAGING_STUB - CAVE:FULL_SOURCE_STAGING_STUB - CAVE + len(full_source_staging_stub)] = full_source_staging_stub
+        cave[FULL_SOURCE_CACHE_STUB - CAVE:FULL_SOURCE_CACHE_STUB - CAVE + len(full_source_cache_stub)] = full_source_cache_stub
     cave[GRAPH_RUN_CAVE - CAVE:GRAPH_RUN_CAVE - CAVE + len(graph_run_stub)] = graph_run_stub
     if trace_task_run:
         cave[TASK_RUN_TRACE - CAVE:TASK_RUN_TRACE - CAVE + len(task_run_trace)] = task_run_trace
@@ -2503,8 +2552,19 @@ def main():
         assert image[offset(SOURCE_INDEX):offset(SOURCE_INDEX) + 3] == bytes.fromhex("0fbfff")
     image[offset(TRACE_SOURCE_CALL):offset(TRACE_SOURCE_CALL) + 5] = b"\xE8" + rel32(TRACE_SOURCE_CALL, TRACE_SOURCE)
     image[offset(TRACE_CONVERT_CALL):offset(TRACE_CONVERT_CALL) + 5] = b"\xE8" + rel32(TRACE_CONVERT_CALL, TRACE_CONVERT)
-    strip_size_target = STRIP_COUNT_STUB if trace_strip_count else STRIP_SIZE_STUB
-    image[offset(STRIP_SIZE_CALL):offset(STRIP_SIZE_CALL) + 5] = b"\xE8" + rel32(STRIP_SIZE_CALL, strip_size_target)
+    if not native_strip:
+        strip_size_target = STRIP_COUNT_STUB if trace_strip_count else STRIP_SIZE_STUB
+        image[offset(STRIP_SIZE_CALL):offset(STRIP_SIZE_CALL) + 5] = b"\xE8" + rel32(STRIP_SIZE_CALL, strip_size_target)
+    if full_source:
+        image[offset(PIXEL_BUFFER_SIZE):offset(PIXEL_BUFFER_SIZE) + 5] = (
+            b"\xE9" + rel32(PIXEL_BUFFER_SIZE, FULL_SOURCE_STAGING_STUB)
+        )
+        image[offset(DIMENSION_CAP_BRANCH):offset(DIMENSION_CAP_BRANCH) + 6] = (
+            b"\xE9" + rel32(DIMENSION_CAP_BRANCH, DIMENSION_CAP_CONTINUE) + b"\x90"
+        )
+        image[offset(CACHE_BUFFER_SIZE):offset(CACHE_BUFFER_SIZE) + 5] = (
+            b"\xE9" + rel32(CACHE_BUFFER_SIZE, FULL_SOURCE_CACHE_STUB)
+        )
     if dump_pipeline:
         image[offset(PIPELINE_LUT_CALL):offset(PIPELINE_LUT_CALL) + 5] = (
             b"\xE8" + rel32(PIPELINE_LUT_CALL, PIPELINE_DUMP)
@@ -2717,6 +2777,10 @@ def main():
     with open(OUTPUT, "wb") as output:
         output.write(image)
     print(f"wrote {OUTPUT}; scan={len(scan_hook):#x}; worker={len(worker):#x}")
+    if mode in ("--native-live-f440-native-strip", "--native-live-f440-full-source", "--native-live-f440-full-source-dump"):
+        shutil.copyfile(OUTPUT, LIVE)
+        print(f"deployed forced-manager Scan3f hook ({mode})")
+        return
     if mode == "--native-live-f440-bounds" or mode in ("--deploy", "--trace-task-run", "--native-wake", "--probe-save", "--native-f440", "--native-f440-save", "--native-live-f440", "--native-live-f440-dump", "--native-live-f440-save", "--native-live-f440-count", "--native-live-f440-count", "--native-live-f440-gates", "--native-live-f440-gates", "--native-live-f440-emitter", "--native-live-f440-emitter", "--native-live-f440-task-gates", "--native-live-f440-task-gates", "--native-live-f440-format", "--native-live-f440-format", "--native-live-f440-prepare", "--native-live-f440-prepare", "--native-live-f440-render-ready", "--native-live-f440-render-ready", "--native-live-f440-line-target", "--native-live-f440-line-target", "--native-live-f440-source-row", "--native-live-f440-source-row", "--native-live-f440-rgb-pair", "--native-live-f440-rgb-luts", "--native-live-f440-raw-correction", "--native-live-f440-gradient-state", "--native-live-f440-gradient-7e60", "--native-live-f440-ap-call", "--native-live-f440-defect-call", "--native-live-f440-hotpix-call", "--native-live-f440-filter-call", "--native-live-f440-correction-call", "--probe-alloc", "--clamp-dimensions", "--probe-global-alloc", "--clamp-converter", "--native-live-f440-strip-count"):
         shutil.copyfile(OUTPUT, LIVE)
         print(f"deployed forced-manager Scan3f hook ({mode})")

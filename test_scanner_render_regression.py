@@ -160,6 +160,44 @@ def test_full320_reconstructed_mosaic_matches_native_oracle(tmp_path):
     )
 
 
+def test_full640_reconstructed_mosaic_matches_native_oracle(tmp_path):
+    # Native source 33139932c2521f54e704e227e3fd7e3d89379114aa1162fea905049555e8de59;
+    # native TIFF f2599517cb52bb5cd8c01af30014ff28dc8f9acac88ce0c5c00c52b0e1e7a157.
+    source = tmp_path / "full640.fff"
+    output = tmp_path / "actual.tif"
+    active_h, active_w, border = 480, 640, 4
+    y, x = np.indices((active_h + 2 * border, active_w + 2 * border), dtype=np.int64)
+    sx = np.clip(x - border, 0, active_w - 1)
+    sy = np.clip(y - border, 0, active_h - 1)
+    levels = np.array((0, 16384, 32768, 49148, 65532), dtype=np.uint16)
+    band = sy // 8
+    phase0 = levels[(sx // 8) % 5]
+    green = levels[(sx // 40 + band) % 5]
+    phase3 = levels[((sx + 40 * band) // 200 + 3 * band) % 5]
+    mosaic = np.where(
+        (y & 1) == 0,
+        np.where((x & 1) == 0, phase0, green),
+        np.where((x & 1) == 0, green, phase3),
+    ).astype(np.uint16)
+    assert hashlib.sha256(mosaic.astype(">u2", copy=False).tobytes()).hexdigest() == (
+        "c1fe90b29c36e2f4b7eae6b2c28ae7832114ae8d176c128449c81d6140975797"
+    )
+    build_synthetic_fff(
+        source, width=648, height=488, margins=(4, 4, 4, 4), mosaic=mosaic,
+        current_ix=1, curve_gamma=(2, 2.2),
+    )
+    unsupported = read_scanner_fff(source, load_ifd0_pixels=False)
+    unsupported.settings["ImageCorrection"]["Gamma"] = 2.0
+    with pytest.raises(UnsupportedFFF, match="exact 640x480 renderer"):
+        validate_supported(unsupported)
+
+    assert main(["fff", str(source), "-o", str(output)]) == 0
+    pixels = np.asarray(Image.open(output).convert("RGB"))
+    assert hashlib.sha256(pixels.tobytes()).hexdigest() == (
+        "abbc39097fbf600a0f041d5a49513f68a8e077c2d7e2707a55f79bdae14fb39f"
+    )
+
+
 def test_exact_renderer_rejects_unproven_configuration(tmp_path):
     source = tmp_path / "supported.fff"
     build_synthetic_fff(

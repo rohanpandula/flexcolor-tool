@@ -9,10 +9,11 @@ to FlexColor 4.8.9. Wine and FlexColor are reference-oracle tools only and must
 never become runtime dependencies.
 
 The current implementation is a narrow exact baseline, not universal support.
-It matches small C519-aware synthetic native TIFFs and one 320×240 native
-cell at zero difference, but it admits only six active geometries and a small
-captured FilmCurve/Gamma tuple set. A known pointer-dependent
-80x48 input is correctly rejected.
+It matches small C519-aware synthetic native TIFFs, one 320×240 native cell,
+and one genuine 640×480 full-source cell at zero difference, but it admits
+only seven active geometries and a small captured FilmCurve/Gamma tuple set.
+The 640×480 geometry is restricted to its proven FilmCurve 2/Gamma 2.2 pair.
+A known pointer-dependent 80x48 input is correctly rejected.
 
 ## Proven C519 semantic endpoint
 

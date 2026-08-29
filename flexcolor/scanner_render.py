@@ -28,6 +28,7 @@ PROVEN_ACTIVE_SIZES = {
     (96, 80),
     (104, 80),
     (320, 240),
+    (640, 480),
 }
 _EXACT_ALIGNED_NOISE_WIDTHS = frozenset((72, 112, 128, 136, 352))
 
@@ -572,6 +573,8 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         or type(curve_gamma[1]) is not float
     ):
         fail("exact renderer does not support the selected C519 ImageCorrection")
+    if (active_w, active_h) == (640, 480) and curve_gamma != (2, 2.2):
+        fail("exact 640x480 renderer requires FilmCurve=2 and Gamma=2.2")
     return geometry
 
 
@@ -1541,12 +1544,23 @@ def render_rgb8(fff) -> np.ndarray:
     film_curve, gamma = correction.get("FilmCurve", 0), correction.get("Gamma", 0.0)
     active_w, active_h = full_w - left - right, full_h - top - bottom
     width = active_w + 32
-    if not width & 7 and width not in _EXACT_ALIGNED_NOISE_WIDTHS:
+    full640 = (active_w, active_h) == (640, 480)
+    if not full640 and not width & 7 and width not in _EXACT_ALIGNED_NOISE_WIDTHS:
         fail(f"aligned native noise branch is not exact for descriptor width {width}")
     descriptor = rebuild_native_descriptor(
         fff.mosaic_u16,
         (full_w, full_h, left, top, right, bottom),
     )
+    if full640:
+        # The genuine full-source cell feeds AP output directly to CGradient.
+        # Two proven W352 passes retain the same 16-pixel descriptor halos.
+        descriptor = ap_filter(descriptor)
+        output = np.empty((active_h, active_w, 3), dtype=np.uint8)
+        for x in (0, 320):
+            output[:, x:x + 320] = _render_descriptor_rgb8(
+                descriptor[:, x:x + 352], film_curve, gamma,
+            )
+        return output
     if width & 7:
         return _render_tiles(
             ap_filter(reduce_unaligned(descriptor)), active_w, active_h,
