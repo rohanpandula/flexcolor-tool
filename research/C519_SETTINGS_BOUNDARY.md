@@ -109,3 +109,29 @@ are identical and the complete table SHA-256 is
 Applying that table after the existing FilmCurve-2 correction matches native
 at 0/2,880. The CLI therefore admits only the proven 40×24 FilmType-2,
 FilmCurve-2, Gamma-2.2 cell; other FilmType-2 cells remain rejected.
+
+`Gradations` is pixel-effective. A controlled variant copied only the shipped
+Kodak Portra 160 NC `Gradations` payload into the selected FilmType-1,
+FilmCurve-2, Gamma-2.2 record. The baseline source SHA-256 is
+`5b1845dacb9694c4a0906c1a01e92d33da6c2f617493d2a8a3514db9c4a0b426`,
+the variant source SHA-256 is
+`77524a7f96fc2adad151a58057599613575a65c6c84a2a4bc41d934147fc3387`,
+and their bytes outside C519 have SHA-256
+`63cdd8746c8f687de7d2a22d374e4e83ca9257ab0b94dade2350f4b8b9b3b258`.
+The baseline native TIFF and decoded RGB8 hashes are
+`b58cf80657d8e8dc65a3b57c4aae45eca40b8ff39d57499990c370a96bcf395e`
+and `200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c`;
+the Portra hashes are
+`c85a26dc1c1d4642365e50768afc2f4453444a1a91331aa82568c970a1f229cd`
+and `43f90b4987a1ba99d1615799f31040fd2f375bad92079834b0751c89a9718665`.
+They differ in 618/2,880 RGB8 components with maximum delta 26.
+
+The correction and demosaic stages are unchanged. Native instead selects a
+different three-channel serializer-tail table with SHA-256
+`54989d3be2676138031b31e53b1096823e71dd2250d3415487929fee27af2b7e`;
+applying only that captured table to the existing corrected RGB16 buffer
+matches native at 0/2,880. This proves only the exact 40×24 Portra payload
+with FilmType 1, FilmCurve 2, Gamma 2.2, baseline output controls, and absent
+`ApplyCurves` (the native default). Other Gradations payloads, settings
+combinations, geometries, and explicit `ApplyCurves` values remain unproven
+and fail closed.

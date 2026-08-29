@@ -742,6 +742,7 @@ workspace:
 | 40×24 base, FilmCurve 2 / Gamma 0.0 or omitted | 0/2,880 | 0 |
 | 40×24 base, FilmCurve 0 / Gamma 2.2 or omitted | 0/2,880 | 0 |
 | 40×24 FilmType 2 / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
+| 40×24 Portra 160 NC Gradations / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
 | 40×24 Mode 0 versus Mode 1 decoded RGB8 | 0/2,880 | 0 |
 | 40×24 Convert and EmbedProfile boolean differentials | 0/2,880 | 0 |
 | 40×24 high-entropy mosaic | 0/2,880 | 0 |
@@ -781,6 +782,14 @@ separate 672-wide aligned noise-filter routine: its captured output still
 differs from the current Python noise primitive, so other 672-wide paths and
 all other 640×480 C519 pairs remain rejected.
 
+The shipped Kodak Portra 160 NC `Gradations` payload is independently
+pixel-effective on the 40×24 FilmType 1 / FilmCurve 2 / Gamma 2.2 cell. It
+changes 618/2,880 native RGB8 components (maximum delta 26) by selecting a
+different channel tail table, while the correction and demosaic stages remain
+unchanged. Replaying only the captured table matches native at 0/2,880. The
+CLI admits that exact payload only with baseline output controls and absent
+`ApplyCurves`; other curve payloads, combinations, and geometries fail closed.
+
 The 1024×1024 endpoint comes from a native-valid 1032×1032 B4C3 source,
 SHA-256
 `343873d404bda0bb1c0706975198fa1758eeb4106bc08b05d326cfbbc3ec92ed`.
@@ -810,7 +819,7 @@ The raw-stage harness separately reports:
 - `CRawColorCorrection` replay versus native: 0/2,880.
 - Bilinear negative control versus native: 2,809/2,880 differences.
 
-The full Python suite reports 83 passed, 11 skipped, and 2 subtests passed.
+The full Python suite reports 84 passed, 11 skipped, and 2 subtests passed.
 The accepted input contract remains deliberately narrow and fail-closed.
 
 ### External adversarial review
@@ -977,7 +986,7 @@ pixel-correction port.
 - Current exact-render tests include frozen RGB hashes, IFD0 independence,
   malformed direction masks/counts, randomized correction checks, threshold
   fixtures, multiple geometries, and tile stitching.
-- The present working tree reports 83 passed, 11 skipped, and 2 subtests passed,
+- The present working tree reports 84 passed, 11 skipped, and 2 subtests passed,
   plus the separate
   raw-stage and native-TIFF comparisons listed
   above.
@@ -1019,6 +1028,6 @@ one person.
   differences. The bilinear negative control remains 2,809/2,880 different.
 - The recovered gamma tail matches all 16,384 inputs and 0/2,880 fixture
   components.
-- `py_compile`, the 81-pass test suite, and `git diff --check` pass.
+- `py_compile`, the 84-pass test suite, and `git diff --check` pass.
 - The live oracle DLL was restored and verifies as SHA-256
   `f6f226553c7c42c9614dc712b2641eab0a38050bbc666054830a92f4e5aa3c17`.

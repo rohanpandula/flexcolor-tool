@@ -105,6 +105,49 @@ def test_exact_render_matches_native_film_type_2_tail(tmp_path):
     )
 
 
+def test_exact_render_matches_native_portra_gradations_tail(tmp_path):
+    source = tmp_path / "portra-gradations.fff"
+    output = tmp_path / "actual.tif"
+    build_synthetic_fff(
+        source, width=48, height=32, margins=(4, 4, 4, 4),
+        mosaic=_oracle(_ORACLE_MOSAIC_XZ, "<u2", (32, 48)),
+        current_ix=1, curve_gamma=(2, 2.2),
+    )
+    data = source.read_bytes()
+    settings = read_c519(data)
+    correction = settings["ImageSettings"][settings["CurrentIx"]]["ImageCorrection"]
+    correction["Gradations"] = [
+        {"Points": [
+            {"X": 0, "Y": 0, "DY": 1},
+            {"X": 100, "Y": 45, "DY": 1},
+            {"X": 197, "Y": 190, "DY": 1},
+            {"X": 255, "Y": 255, "DY": 1},
+        ]},
+        *({"Points": [
+            {"X": 0, "Y": 0, "DY": 1},
+            {"X": 255, "Y": 255, "DY": 1},
+        ]} for _ in range(6)),
+    ]
+    source.write_bytes(replace_c519(data, settings))
+
+    assert main(["fff", str(source), "-o", str(output)]) == 0
+    pixels = np.asarray(Image.open(output).convert("RGB"))
+    assert hashlib.sha256(pixels.tobytes()).hexdigest() == (
+        "43f90b4987a1ba99d1615799f31040fd2f375bad92079834b0751c89a9718665"
+    )
+
+    correction["Gradations"][0]["Points"][1]["Y"] = 46
+    source.write_bytes(replace_c519(data, settings))
+    with pytest.raises(SystemExit, match="unsupported exact scanner render"):
+        main(["fff", str(source), "-o", str(output)])
+
+    correction["Gradations"][0]["Points"][1]["Y"] = 45
+    correction["Convert"] = True
+    source.write_bytes(replace_c519(data, settings))
+    with pytest.raises(SystemExit, match="unsupported exact scanner render"):
+        main(["fff", str(source), "-o", str(output)])
+
+
 def test_exact_render_missing_gamma_uses_native_zero_table(tmp_path):
     source = tmp_path / "missing-gamma.fff"
     output = tmp_path / "actual.tif"
