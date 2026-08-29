@@ -593,12 +593,6 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
     ):
         fail("exact renderer does not support the selected C519 ImageCorrection")
     baseline_controls = output_controls == (False, True, 1)
-    if not baseline_controls and not (
-        (active_w, active_h) == (40, 24)
-        and curve_gamma == (2, 2.2)
-        and film_type == 1
-    ):
-        fail("exact output-control differential requires the proven 40x24 C519 cell")
     film_type_2 = (
         (active_w, active_h) == (40, 24)
         and curve_gamma == (2, 2.2)
@@ -615,6 +609,12 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         fail("exact 640x480 renderer requires the proven full-source C519 cell")
     if (active_w, active_h) == (1024, 1024) and not full_source_setting:
         fail("exact 1024x1024 renderer requires the proven full-source C519 cell")
+    if not baseline_controls and not (
+        (active_w, active_h) == (40, 24)
+        and curve_gamma == (2, 2.2)
+        and film_type == 1
+    ):
+        fail("exact output-control differential requires the proven 40x24 C519 cell")
     return geometry
 
 
