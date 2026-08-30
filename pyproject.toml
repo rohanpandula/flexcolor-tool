@@ -9,7 +9,7 @@ description = "Pure-Python tools for Hasselblad FlexColor profiles and scanner F
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
-dependencies = ["numpy", "Pillow", "tifffile"]
+dependencies = ["numpy", "Pillow", "tifffile", "rawpy", "opencv-python-headless"]
 
 [project.scripts]
 flexcolor = "flexcolor.cli:main"

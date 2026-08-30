@@ -1,0 +1,402 @@
+"""Input adapters that emit explicit calibrated-linear-RGB contracts."""
+
+from __future__ import annotations
+
+import itertools
+import math
+from pathlib import Path
+from typing import Sequence
+
+import numpy as np
+
+from .inversion import LinearRGB
+
+
+_AXES = ("r", "g", "b")
+_AXIS_ORDERS = frozenset("".join(order) for order in itertools.permutations(_AXES))
+
+
+def _layout_from_pattern(pattern, color_desc):
+    pattern = np.asarray(pattern)
+    if pattern.shape != (2, 2):
+        raise ValueError(f"unsupported CFA shape {pattern.shape}; expected 2x2 Bayer")
+    description = bytes(color_desc).decode("ascii", errors="strict").lower()
+    positions = {axis: [] for axis in _AXES}
+    codes = {axis: set() for axis in _AXES}
+    for row, col in itertools.product(range(2), repeat=2):
+        code = int(pattern[row, col])
+        if code >= len(description) or description[code] not in _AXES:
+            raise ValueError(f"unsupported CFA color code {code}")
+        axis = description[code]
+        positions[axis].append((row, col))
+        codes[axis].add(code)
+    if {axis: len(value) for axis, value in positions.items()} != {
+        "r": 1, "g": 2, "b": 1,
+    }:
+        raise ValueError("only Bayer R=1/G=2/B=1 mosaics are supported")
+    offsets = {}
+    for axis in _AXES:
+        sites = np.asarray(positions[axis], dtype=np.float64)
+        offsets[axis] = (
+            float((0.5 - sites[:, 1].mean()) / 2),
+            float((0.5 - sites[:, 0].mean()) / 2),
+        )
+    return {
+        "pattern": pattern.astype(int).tolist(),
+        "positions": {axis: tuple(value) for axis, value in positions.items()},
+        "codes": {axis: tuple(sorted(value)) for axis, value in codes.items()},
+        "offsets": offsets,
+    }
+
+
+def _crop_geometry(raw):
+    sizes = raw.sizes
+    if bool(sizes.crop_width) != bool(sizes.crop_height):
+        raise ValueError("incomplete active crop in RAW metadata")
+    if sizes.crop_width and sizes.crop_height:
+        top, left = int(sizes.crop_top_margin), int(sizes.crop_left_margin)
+        height, width = int(sizes.crop_height), int(sizes.crop_width)
+    else:
+        top, left = int(sizes.top_margin), int(sizes.left_margin)
+        height, width = int(sizes.height), int(sizes.width)
+    height -= height % 2
+    width -= width % 2
+    visible_top = top - int(sizes.top_margin)
+    visible_left = left - int(sizes.left_margin)
+    raw_height, raw_width = raw.raw_image.shape
+    if (
+        min(top, left, visible_top, visible_left) < 0
+        or min(height, width) < 2
+        or top + height > raw_height
+        or left + width > raw_width
+        or visible_top + height > int(sizes.height)
+        or visible_left + width > int(sizes.width)
+    ):
+        raise ValueError("invalid active crop in RAW metadata")
+    return {
+        "top": top, "left": left, "height": height, "width": width,
+        "visible_top": visible_top, "visible_left": visible_left,
+    }
+
+
+def _raw_layout(raw, crop):
+    if raw.raw_pattern is None or np.asarray(raw.raw_pattern).shape != (2, 2):
+        raise ValueError("only standard 2x2 Bayer RAW files are supported")
+    colors = raw.raw_colors[
+        crop["top"]:crop["top"] + crop["height"],
+        crop["left"]:crop["left"] + crop["width"],
+    ]
+    return _layout_from_pattern(colors[:2, :2], raw.color_desc)
+
+
+def _raw_levels(raw):
+    black = tuple(map(float, raw.black_level_per_channel))
+    camera_white = raw.camera_white_level_per_channel
+    white = (
+        tuple(map(float, camera_white))
+        if camera_white is not None
+        else (float(raw.white_level),) * len(black)
+    )
+    if len(black) < 4 or len(white) < 4:
+        raise ValueError("RAW does not expose four Bayer black/white levels")
+    return black, white
+
+
+def _linear_postprocess_kwargs(rawpy_module, white_level, black_level=0):
+    """The regression-locked no-WB/no-matrix/no-gamma RawPy contract."""
+    return {
+        "demosaic_algorithm": rawpy_module.DemosaicAlgorithm.AHD,
+        "output_color": rawpy_module.ColorSpace.raw,
+        "user_wb": [1, 1, 1, 1],
+        "use_camera_wb": False,
+        "use_auto_wb": False,
+        "user_flip": 0,
+        # LibRaw applies user_sat after black subtraction.
+        "user_sat": int(white_level - black_level),
+        "gamma": (1, 1),
+        "no_auto_bright": True,
+        "output_bps": 16,
+    }
+
+
+def _normalized_cells(raw, crop, layout):
+    image = raw.raw_image[
+        crop["top"]:crop["top"] + crop["height"],
+        crop["left"]:crop["left"] + crop["width"],
+    ].astype(np.float32)
+    cells = image.reshape(
+        crop["height"] // 2, 2, crop["width"] // 2, 2,
+    ).transpose(0, 2, 1, 3)
+    black, white = _raw_levels(raw)
+    normalized = np.empty_like(cells, dtype=np.float32)
+    for row, col in itertools.product(range(2), repeat=2):
+        code = int(layout["pattern"][row][col])
+        span = white[code] - black[code]
+        if span <= 0:
+            raise ValueError(f"invalid black/white levels for CFA code {code}")
+        normalized[..., row, col] = np.clip(
+            (cells[..., row, col] - black[code]) / span, 0.0, 1.0
+        )
+    return normalized
+
+
+def _raw_summary(path):
+    try:
+        import rawpy
+    except ImportError as error:
+        raise ImportError("Sony/DNG input needs rawpy") from error
+    with rawpy.imread(str(path)) as raw:
+        crop = _crop_geometry(raw)
+        layout = _raw_layout(raw, crop)
+        cells = _normalized_cells(raw, crop, layout)
+        medians = {}
+        maxima = {}
+        clipped = {}
+        black, white = _raw_levels(raw)
+        raw_crop = raw.raw_image[
+            crop["top"]:crop["top"] + crop["height"],
+            crop["left"]:crop["left"] + crop["width"],
+        ]
+        color_crop = raw.raw_colors[
+            crop["top"]:crop["top"] + crop["height"],
+            crop["left"]:crop["left"] + crop["width"],
+        ]
+        for axis in _AXES:
+            planes = [cells[..., row, col] for row, col in layout["positions"][axis]]
+            sample = np.mean(planes, axis=0, dtype=np.float32).reshape(-1)[::64]
+            medians[axis] = float(np.median(sample))
+            maxima[axis] = float(max(float(plane.max()) for plane in planes))
+            clipped[axis] = sum(
+                int(np.count_nonzero(raw_crop[color_crop == code] >= white[code]))
+                for code in layout["codes"][axis]
+            )
+        ranked = sorted(medians.values(), reverse=True)
+        ratio = ranked[0] / max(ranked[1], 1e-12) if ranked[0] > 0 else 0.0
+        return {
+            "path": str(Path(path)),
+            "raw_shape": tuple(raw.raw_image.shape),
+            "crop": crop,
+            "pattern": layout["pattern"],
+            "color_desc": bytes(raw.color_desc),
+            "black": black,
+            "white": white,
+            "positions": layout["positions"],
+            "offsets": layout["offsets"],
+            "median_response": medians,
+            "max_response": maxima,
+            "clipped": clipped,
+            "dominant_axis": max(_AXES, key=medians.get),
+            "dominance_ratio": float(ratio),
+        }
+
+
+def _assign_axis_summaries(summaries, axis_order="auto", min_dominance_ratio=1.1):
+    if axis_order == "auto":
+        if any(summary["dominance_ratio"] < min_dominance_ratio for summary in summaries):
+            raise ValueError("ambiguous automatic RGB-light assignment")
+        assigned = {summary["dominant_axis"]: summary for summary in summaries}
+        if set(assigned) != set(_AXES):
+            raise ValueError("RGB-light inputs do not have unique dominant axes")
+        return assigned
+    if axis_order not in _AXIS_ORDERS:
+        raise ValueError(f"axis order must be auto or one of {sorted(_AXIS_ORDERS)}")
+    return dict(zip(axis_order, summaries))
+
+
+def _assign_rgb_lights(paths, axis_order, min_dominance_ratio):
+    resolved = tuple(Path(path).expanduser().resolve() for path in paths)
+    if len(resolved) != 3 or len(set(resolved)) != 3:
+        raise ValueError("RGB-light input requires three distinct RAW paths")
+    summaries = tuple(_raw_summary(path) for path in resolved)
+    first = summaries[0]
+    for summary in summaries[1:]:
+        for key in ("raw_shape", "crop", "pattern", "color_desc", "black", "white"):
+            if summary[key] != first[key]:
+                raise ValueError(f"RGB-light RAW capture mismatch in {key}")
+    return _assign_axis_summaries(summaries, axis_order, min_dominance_ratio), summaries
+
+
+def _decode_rgb_light(path, axis):
+    try:
+        import rawpy
+    except ImportError as error:
+        raise ImportError("Sony/DNG input needs rawpy") from error
+    with rawpy.imread(str(path)) as raw:
+        crop = _crop_geometry(raw)
+        layout = _raw_layout(raw, crop)
+        cells = _normalized_cells(raw, crop, layout)
+        direct = np.mean(
+            [cells[..., row, col] for row, col in layout["positions"][axis]],
+            axis=0,
+            dtype=np.float32,
+        )
+        black, white = _raw_levels(raw)
+        used_codes = {code for codes in layout["codes"].values() for code in codes}
+        used_levels = {(black[code], white[code]) for code in used_codes}
+        if len(used_levels) != 1:
+            raise ValueError("demosaic adapter requires equal Bayer black/white levels")
+        black_level, white_level = used_levels.pop()
+        demosaiced = raw.postprocess(
+            **_linear_postprocess_kwargs(rawpy, white_level, black_level)
+        ).astype(np.float32) / 65535.0
+        top, left = crop["visible_top"], crop["visible_left"]
+        height, width = crop["height"], crop["width"]
+        if top + height > demosaiced.shape[0] or left + width > demosaiced.shape[1]:
+            raise ValueError("postprocessed RAW does not contain its active crop")
+        active = demosaiced[top:top + height, left:left + width]
+        gray = active.mean(axis=2, dtype=np.float32).reshape(
+            height // 2, 2, width // 2, 2,
+        ).mean(axis=(1, 3), dtype=np.float32)
+        return direct, gray, layout["offsets"][axis]
+
+
+def _registration_feature(plane, max_edge=1200):
+    try:
+        import cv2
+    except ImportError as error:
+        raise ImportError("RGB-light registration needs opencv-python") from error
+    scale = min(1.0, max_edge / max(plane.shape))
+    small = cv2.resize(plane, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
+    lo, hi = np.percentile(small, (1, 99))
+    small = np.clip((small - lo) / max(float(hi - lo), 1e-6), 0.0, 1.0)
+    gx = cv2.Sobel(small, cv2.CV_32F, 1, 0, ksize=3)
+    gy = cv2.Sobel(small, cv2.CV_32F, 0, 1, ksize=3)
+    return cv2.magnitude(gx, gy), scale
+
+
+def _estimate_shift(reference, moving):
+    import cv2
+
+    ref, scale = _registration_feature(reference)
+    mov, moving_scale = _registration_feature(moving)
+    if ref.shape != mov.shape or abs(scale - moving_scale) > 1e-9:
+        raise ValueError("registration proxies do not share geometry")
+    window = cv2.createHanningWindow((ref.shape[1], ref.shape[0]), cv2.CV_32F)
+    (dx, dy), response = cv2.phaseCorrelate(ref, mov, window)
+    return (dx / scale, dy / scale), float(response)
+
+
+def _align(plane, shift):
+    import cv2
+
+    dx, dy = shift
+    matrix = np.asarray(((1, 0, -dx), (0, 1, -dy)), dtype=np.float32)
+    return cv2.warpAffine(
+        plane, matrix, (plane.shape[1], plane.shape[0]),
+        flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT,
+    )
+
+
+def load_rgb_light_stack(
+    paths: Sequence[str | Path],
+    *,
+    axis_order: str = "auto",
+    method: str = "demosaic",
+    min_dominance_ratio: float = 1.1,
+    min_registration_response: float = 0.2,
+) -> LinearRGB:
+    """Decode, identify, register, and stack three narrowband Bayer RAWs."""
+    if method not in ("demosaic", "cfa"):
+        raise ValueError("RGB-light method must be demosaic or cfa")
+    assigned, summaries = _assign_rgb_lights(
+        paths, axis_order, min_dominance_ratio,
+    )
+    direct, gray, offsets = {}, {}, {}
+    for axis in _AXES:
+        direct[axis], gray[axis], offsets[axis] = _decode_rgb_light(
+            assigned[axis]["path"], axis,
+        )
+    shifts = {"r": (0.0, 0.0)}
+    responses = {"r": 1.0}
+    for axis in ("g", "b"):
+        shifts[axis], responses[axis] = _estimate_shift(gray["r"], gray[axis])
+        if (
+            not all(math.isfinite(value) for value in (*shifts[axis], responses[axis]))
+            or responses[axis] < min_registration_response
+        ):
+            raise ValueError(f"unreliable {axis.upper()} registration")
+    if method == "demosaic":
+        planes = [_align(gray[axis], shifts[axis]) for axis in _AXES]
+    else:
+        direct_shifts = {
+            axis: (shifts[axis][0] + offsets[axis][0], shifts[axis][1] + offsets[axis][1])
+            for axis in _AXES
+        }
+        planes = [_align(direct[axis], direct_shifts[axis]) for axis in _AXES]
+    margin_x = math.ceil(max(abs(value[0]) for value in shifts.values())) + 2
+    margin_y = math.ceil(max(abs(value[1]) for value in shifts.values())) + 2
+    if margin_x * 2 >= planes[0].shape[1] or margin_y * 2 >= planes[0].shape[0]:
+        raise ValueError("registration leaves no common image")
+    pixels = np.stack(
+        [plane[margin_y:-margin_y, margin_x:-margin_x] for plane in planes],
+        axis=2,
+    ).astype(np.float32, copy=False)
+    return LinearRGB(
+        pixels,
+        space="camera-isolated",
+        metadata={
+            "adapter": "sony-rgb-lights",
+            "method": method,
+            "axis_assignment": {axis: assigned[axis]["path"] for axis in _AXES},
+            "dominance_ratio": {
+                axis: assigned[axis]["dominance_ratio"] for axis in _AXES
+            },
+            "registration_shift": shifts,
+            "registration_response": responses,
+            "source_summaries": summaries,
+            "icc_profile": None,
+        },
+    )
+
+
+def load_raw_linear(path: str | Path) -> LinearRGB:
+    """Decode one Bayer ARW/DNG to linear camera-native RGB without a look."""
+    try:
+        import rawpy
+    except ImportError as error:
+        raise ImportError("Sony/DNG input needs rawpy") from error
+    path = Path(path)
+    with rawpy.imread(str(path)) as raw:
+        crop = _crop_geometry(raw)
+        black, white = _raw_levels(raw)
+        layout = _raw_layout(raw, crop)
+        used_codes = {code for codes in layout["codes"].values() for code in codes}
+        used_levels = {(black[code], white[code]) for code in used_codes}
+        if len(used_levels) != 1:
+            raise ValueError("raw adapter requires equal Bayer black/white levels")
+        black_level, white_level = used_levels.pop()
+        pixels = raw.postprocess(
+            **_linear_postprocess_kwargs(rawpy, white_level, black_level)
+        ).astype(np.float32) / 65535.0
+        top, left = crop["visible_top"], crop["visible_left"]
+        pixels = pixels[
+            top:top + crop["height"], left:left + crop["width"],
+        ]
+    return LinearRGB(
+        pixels,
+        space="camera-native",
+        metadata={"adapter": "rawpy-linear", "path": str(path), "icc_profile": None},
+    )
+
+
+def load_linear_tiff(path: str | Path) -> LinearRGB:
+    """Load an explicitly linear RGB TIFF (including linear TIFF-form DNG)."""
+    try:
+        import tifffile
+    except ImportError as error:
+        raise ImportError("linear TIFF input needs tifffile") from error
+    path = Path(path)
+    pixels = tifffile.imread(path)
+    if pixels.ndim != 3 or pixels.shape[2] != 3:
+        raise ValueError(f"linear TIFF must be HxWx3 RGB, got {pixels.shape}")
+    if pixels.dtype == np.uint16:
+        linear = pixels.astype(np.float32) / 65535.0
+    elif pixels.dtype.kind == "f":
+        linear = pixels.astype(np.float32, copy=False)
+    else:
+        raise ValueError("linear TIFF must contain 16-bit or float RGB samples")
+    return LinearRGB(
+        linear,
+        space="linear-rgb",
+        metadata={"adapter": "linear-tiff", "path": str(path), "icc_profile": None},
+    )

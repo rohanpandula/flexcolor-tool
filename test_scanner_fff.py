@@ -447,6 +447,19 @@ class TestScannerFFF(unittest.TestCase):
         self.assertEqual(fff.width, self.expected["width"])
         self.assertEqual(fff.height, self.expected["height"])
 
+    def test_reader_does_not_require_path_read_bytes(self):
+        """Large scanner files are mapped instead of copied into Python bytes."""
+        original = Path.read_bytes
+        try:
+            Path.read_bytes = lambda _self: (_ for _ in ()).throw(
+                AssertionError("Path.read_bytes must not be used")
+            )
+            fff = read_scanner_fff(self.fff_path, load_ifd0_pixels=False)
+        finally:
+            Path.read_bytes = original
+        self.assertEqual((fff.width, fff.height), (20, 12))
+        self.assertIsNone(fff.data)
+
     def test_14bit_validation(self):
         """All pixel values should have zero low bits."""
         fff = read_scanner_fff(self.fff_path)

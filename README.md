@@ -14,8 +14,43 @@ python -m flexcolor lut      LUTTable39MPC.xml
 python -m flexcolor icc      Flextight_X5_949.icc --trc redTRC
 python -m flexcolor apply    Kodak_Portra_160_NC.xml in.tif -o out.tif
 python -m flexcolor fff      scan.fff --bits 8 -o scan.tif
+python -m flexcolor invert   linear-negative.tif -o positive.tif --base-rect X Y W H
 python -m flexcolor compare  cli.tif flexcolor-reference.tif
 ```
+
+## Diavert / Inversa
+
+The exact scanner path and the camera path are separate input adapters feeding
+one calibrated-linear-RGB inversion and FlexColor color engine:
+
+- Scanner FFF: B4C3 mosaics use the recovered raw pipeline; admitted direct
+  RGB16 files stream through the same exact LUT tail. Native FlexColor
+  comparisons remain zero-tolerance.
+- Camera or white-light input: Sony ARW/DNG, linear RGB TIFF, and three
+  narrowband RGB-light RAW captures are decoded without white balance, a
+  camera color matrix, gamma, or a falsely attached working-space ICC profile.
+
+For three flashlight captures, file order does not identify color: the adapter
+measures the camera-native response and assigns the red-, green-, and blue-light
+frames before registration. The explicit flag documents the intent:
+
+```
+python -m flexcolor invert red.arw green.arw blue.arw --rgb-lights \
+  --base-rect X Y WIDTH HEIGHT -o positive.tif
+```
+
+`--film-base R G B` accepts a separately measured clear-film base.
+`--base-rect` instead measures a clear-film patch in the aligned input and is
+the preferred in-frame calibration. If neither is supplied, the CLI uses a
+99.9th-percentile estimate; that fallback is useful for inspection, but it is
+not a substitute for a real clear-film measurement and camera output is not
+claimed to be native-bit-exact.
+
+Direct RGB16 scanner support is currently one proven cell only: 1859x1400,
+2000 PPI, frame holder 59, scanner `FX04096013`, FlexColor 4.8.9, and its exact
+captured C519 settings with `ApplyUSM=false`. The normal `ApplyUSM=true` source
+and every other direct-RGB cell remain rejected until their native processing
+is recovered exactly.
 
 ## Why this is interesting
 

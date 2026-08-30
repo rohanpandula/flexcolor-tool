@@ -1,10 +1,12 @@
 import base64
 import hashlib
 import lzma
+from types import SimpleNamespace
 
 import numpy as np
 from PIL import Image
 import pytest
+import tifffile
 
 from flexcolor.cli import main
 from flexcolor.scanner_render import c519_lightness_lut, c519_rgb_luts, rgb8_tail
@@ -48,6 +50,90 @@ def test_compare_is_exact(tmp_path):
     changed[1, 2, 0] += 1
     Image.fromarray(changed, "RGB").save(actual)
     assert main(["compare", str(actual), str(reference)]) == 1
+
+
+def test_invert_linear_tiff_uses_shared_tail_without_false_color_tag(
+    tmp_path, capsys,
+):
+    source = tmp_path / "linear-negative.tif"
+    output = tmp_path / "inverted.tif"
+    values = np.array(
+        [[[0, 16384, 65535], [8192, 32768, 49152]]], dtype=np.uint16,
+    )
+    tifffile.imwrite(source, values, photometric="rgb", metadata=None)
+
+    assert main([
+        "invert", str(source), "-o", str(output),
+        "--film-base", "1", "1", "1",
+    ]) == 0
+
+    rgb14 = np.rint(values.astype(np.float32) / 65535.0 * 16383).astype(np.uint16)
+    tables = c519_rgb_luts(2.0, 1)
+    expected = (tables[np.arange(3), rgb14] >> 6).astype(np.uint8)
+    with Image.open(output) as image:
+        np.testing.assert_array_equal(np.asarray(image), expected)
+        assert image.info.get("icc_profile") is None
+        assert 34675 not in image.tag_v2  # ICC profile
+        assert 40961 not in image.tag_v2  # EXIF ColorSpace
+    assert "input space: linear-rgb" in capsys.readouterr().out
+
+
+def _direct_cli_stub():
+    return SimpleNamespace(
+        has_b4c3_tag=False,
+        width=1859,
+        height=1400,
+        summary=lambda: {
+            "path": "direct.fff",
+            "width": 1859,
+            "height": 1400,
+            "pixel_range": (0, 65532),
+            "n_ifds": 1,
+            "acquisition_ppi": 2000,
+            "software": "English v. 4.8.9 (PC)",
+            "has_settings": False,
+            "has_thumbnail": False,
+            "has_legacy_settings": False,
+            "has_mosaic": False,
+        },
+    )
+
+
+def test_fff_cli_dispatches_non_mosaic_to_direct_adapter(tmp_path, monkeypatch):
+    from flexcolor import scanner_direct, scanner_fff
+
+    source = _direct_cli_stub()
+    called = []
+    monkeypatch.setattr(
+        scanner_fff, "read_scanner_fff",
+        lambda path, load_ifd0_pixels: source,
+    )
+    monkeypatch.setattr(
+        scanner_direct, "write_rgb8",
+        lambda fff, destination: called.append((fff, destination)),
+    )
+    output = tmp_path / "direct.tif"
+
+    assert main(["fff", "direct.fff", "-o", str(output)]) == 0
+    assert called == [(source, str(output))]
+
+
+def test_fff_cli_preserves_direct_adapter_fail_closed(monkeypatch):
+    from flexcolor import scanner_direct, scanner_fff
+
+    monkeypatch.setattr(
+        scanner_fff, "read_scanner_fff",
+        lambda path, load_ifd0_pixels: _direct_cli_stub(),
+    )
+
+    def reject(fff, destination):
+        raise scanner_fff.UnsupportedFFF(
+            "unsupported direct-RGB C519 settings; exact ApplyUSM=true is not recovered"
+        )
+
+    monkeypatch.setattr(scanner_direct, "write_rgb8", reject)
+    with pytest.raises(SystemExit, match="ApplyUSM=true"):
+        main(["fff", "direct.fff", "-o", "unused.tif"])
 
 
 def test_exact_render_rejects_unsupported_geometry(tmp_path):

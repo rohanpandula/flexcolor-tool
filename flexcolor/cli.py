@@ -32,6 +32,32 @@ def main(argv=None):
     p_render.add_argument("-o", "--out", required=True)
     p_render.add_argument("--lut", help="optional LUTTable*.xml for sensor chain")
 
+    p_invert = sub.add_parser("invert",
+        help="invert calibrated linear RGB, Sony RAW, or an RGB-light RAW triplet")
+    p_invert.add_argument("inputs", nargs="+",
+                          help="one linear TIFF/ARW/DNG, or three RGB-light RAWs")
+    p_invert.add_argument("-o", "--out", required=True)
+    p_invert.add_argument("--rgb-lights", action="store_true",
+                          help="treat three RAWs as sequential red/green/blue illumination")
+    p_invert.add_argument("--axis-order", default="auto",
+                          choices=("auto", "rgb", "rbg", "grb", "gbr", "brg", "bgr"))
+    p_invert.add_argument("--raw-method", default="demosaic",
+                          choices=("demosaic", "cfa"),
+                          help="RGB-light mono extraction (default: demosaic)")
+    p_invert.add_argument("--film-base", nargs=3, type=float,
+                          metavar=("R", "G", "B"),
+                          help="measured clear-film linear RGB")
+    p_invert.add_argument("--base-rect", nargs=4, type=int,
+                          metavar=("X", "Y", "WIDTH", "HEIGHT"),
+                          help="clear-film patch in adapter output coordinates")
+    p_invert.add_argument("--base-percentile", type=float, default=99.9,
+                          help="whole-frame fallback film-base percentile")
+    p_invert.add_argument("--gamma", type=float, default=2.0,
+                          choices=(2.0, 2.1, 2.2),
+                          help="captured FlexColor serializer family")
+    p_invert.add_argument("--rotate", type=int, default=0,
+                          choices=(0, 90, 180, 270))
+
     p_icc = sub.add_parser("icc", help="summary of a shipped ICC profile")
     p_icc.add_argument("icc")
     p_icc.add_argument("--trc", metavar="TAG", default=None,
@@ -134,6 +160,49 @@ def main(argv=None):
         out = render.apply_profile(arr, args.profile, lut_path=args.lut)
         Image.fromarray((np.clip(out, 0, 1) * 255).astype(np.uint8)).save(args.out)
         print(f"wrote {args.out}")
+
+    elif args.cmd == "invert":
+        from .input_adapters import (
+            load_linear_tiff, load_raw_linear, load_rgb_light_stack,
+        )
+        from .inversion import render_linear_rgb8
+        from .scanner_render import c519_rgb_luts
+        from PIL import Image
+        import numpy as np
+
+        if len(args.inputs) == 3:
+            source = load_rgb_light_stack(
+                args.inputs, axis_order=args.axis_order, method=args.raw_method,
+            )
+        elif len(args.inputs) == 1 and not args.rgb_lights:
+            path = Path(args.inputs[0])
+            if path.suffix.lower() in (".tif", ".tiff"):
+                source = load_linear_tiff(path)
+            elif path.suffix.lower() in (".arw", ".dng", ".3fr", ".raw"):
+                source = load_raw_linear(path)
+            else:
+                sys.exit("invert accepts a linear TIFF, ARW/DNG/RAW, or three RGB-light RAWs")
+        else:
+            sys.exit("RGB-light inversion requires exactly three distinct RAW files")
+        try:
+            pixels, film_base = render_linear_rgb8(
+                source,
+                c519_rgb_luts(args.gamma, 1),
+                film_base=args.film_base,
+                film_base_rect=(tuple(args.base_rect) if args.base_rect else None),
+                film_base_percentile=args.base_percentile,
+            )
+        except ValueError as error:
+            sys.exit(f"cannot invert input: {error}")
+        if args.rotate:
+            pixels = np.rot90(pixels, args.rotate // 90)
+        Image.fromarray(pixels, "RGB").save(args.out)
+        print(f"wrote {args.out} ({pixels.shape[1]}x{pixels.shape[0]}, FlexColor RGB8)")
+        print("input space:", source.space)
+        print("film base:", [round(float(value), 7) for value in film_base])
+        assignment = source.metadata.get("axis_assignment")
+        if assignment:
+            print("RGB lights:", assignment)
 
     elif args.cmd == "icc":
         from . import icc as iccmod
@@ -239,13 +308,22 @@ def main(argv=None):
 
         if args.out:
             if args.bits == 8:
-                from . import scanner_render
-                from PIL import Image
-                try:
-                    pixels = scanner_render.render_rgb8(fff)
-                except scanner_fff.UnsupportedFFF as e:
-                    sys.exit(f"unsupported exact scanner render: {e}")
-                Image.fromarray(pixels, "RGB").save(args.out)
+                if fff.has_b4c3_tag:
+                    from . import scanner_render
+                    from PIL import Image
+                    try:
+                        pixels = scanner_render.render_rgb8(fff)
+                    except scanner_fff.UnsupportedFFF as e:
+                        sys.exit(f"unsupported exact scanner render: {e}")
+                    Image.fromarray(pixels, "RGB").save(args.out)
+                    height, width = pixels.shape[:2]
+                else:
+                    from . import scanner_direct
+                    try:
+                        scanner_direct.write_rgb8(fff, args.out)
+                    except scanner_fff.UnsupportedFFF as e:
+                        sys.exit(f"unsupported exact scanner render: {e}")
+                    width, height = fff.width, fff.height
                 label = "exact FlexColor RGB8"
             else:
                 # This is an explicit source export, not a rendered image.
@@ -258,7 +336,7 @@ def main(argv=None):
                 pixels = fff.active_pixels_u14.astype(np.uint16)
                 tifffile.imwrite(args.out, pixels, photometric="rgb")
                 label = "16-bit raw IFD0 source"
-            height, width = pixels.shape[:2]
+                height, width = pixels.shape[:2]
             print(f"wrote {args.out} ({width}x{height}, {label})")
 
     elif args.cmd == "compare":

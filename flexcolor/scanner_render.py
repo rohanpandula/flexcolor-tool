@@ -12,6 +12,7 @@ import struct
 import numpy as np
 
 from .scanner_fff import UnsupportedFFF
+from .inversion import map_rgb14_luts
 from .scanner_noise import reduce_aligned, reduce_unaligned
 from .scanner_preprocess import correct_pixel_plane
 from .scanner_selector import replay_selector
@@ -2186,10 +2187,13 @@ def rgb8_tail(
         or lightness
     ):
         raise ValueError("unsupported combined Contrast/Brightness controls")
-    encoded = c519_rgb_luts(
-        gamma, film_type, portra_gradations, histogram_exposure,
-        contrast, brightness,
-    )[np.arange(3), source >> 2]
+    encoded = map_rgb14_luts(
+        source >> 2,
+        c519_rgb_luts(
+            gamma, film_type, portra_gradations, histogram_exposure,
+            contrast, brightness,
+        ),
+    )
     if saturation not in (0, 15):
         raise ValueError(f"unsupported Saturation: {saturation}")
     if color_corr is not None and tuple(color_corr) != _COLOR_CORR_RED_100:

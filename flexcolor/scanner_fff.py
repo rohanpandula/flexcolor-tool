@@ -25,6 +25,7 @@ names, and the ``CurrentIx`` selector. This is exactly the set of parameters
 the engine pipeline consumes.
 """
 import plistlib
+import mmap
 import struct
 from pathlib import Path
 
@@ -243,10 +244,22 @@ class ScannerFFF:
 
     def __init__(self, path, validate_14bit=True, load_ifd0_pixels=True):
         self.path = Path(path)
-        self.data = self.path.read_bytes()
         self._validate_14bit = validate_14bit
         self._load_ifd0_pixels = load_ifd0_pixels
-        self._parse()
+        try:
+            with self.path.open("rb") as source:
+                self._file_size = self.path.stat().st_size
+                if not self._file_size:
+                    raise UnsupportedFFF("empty file")
+                mapped = mmap.mmap(source.fileno(), 0, access=mmap.ACCESS_READ)
+                try:
+                    self.data = mapped
+                    self._parse()
+                finally:
+                    self.data = None
+                    mapped.close()
+        except OSError as error:
+            raise UnsupportedFFF(f"cannot read FFF: {error}") from error
 
     def _parse(self):
         data = self.data
@@ -296,6 +309,8 @@ class ScannerFFF:
         photometric = _get_numeric(tags, T_PHOTOMETRIC, order, data)
         samples = _get_numeric(tags, T_SAMPLESPERPIXEL, order, data)
         bits = _get_numeric(tags, T_BITSPERSAMPLE, order, data)
+        rows_per_strip = _get_numeric(tags, T_ROWSPERSTRIP, order, data)
+        planar = _get_numeric(tags, T_PLANARCONFIG, order, data)
         strips = _get_strip_info(tags, order, data)
 
         if compression is not None and compression != 1:
@@ -304,15 +319,23 @@ class ScannerFFF:
             raise UnsupportedFFF("IFD 0 photometric %d (expected 2/RGB)" % photometric)
         if samples is not None and samples != 3:
             raise UnsupportedFFF("IFD 0 samples %d (expected 3)" % samples)
+        if planar is not None and planar != 1:
+            raise UnsupportedFFF("IFD 0 planar configuration %d (expected chunky)" % planar)
+        bits_per_sample = tuple(bits) if isinstance(bits, list) else (bits,) * 3
         if bits is not None:
-            bits = bits if isinstance(bits, int) else (bits[0] if bits else 16)
-            if bits != 16:
-                raise UnsupportedFFF("IFD 0 bits %d (expected 16)" % bits)
+            if bits_per_sample != (16, 16, 16):
+                raise UnsupportedFFF(
+                    "IFD 0 bits %r (expected 16/16/16)" % (bits_per_sample,)
+                )
 
         self.width = int(width) if width else 0
         self.height = int(height) if height else 0
         self.compression = compression
         self.photometric = photometric
+        self.ifd0_bits_per_sample = bits_per_sample
+        self.ifd0_samples_per_pixel = samples
+        self.ifd0_rows_per_strip = rows_per_strip
+        self.ifd0_planar_config = planar
 
         if not strips:
             raise UnsupportedFFF("IFD 0 has no strip data")
@@ -320,6 +343,8 @@ class ScannerFFF:
             raise UnsupportedFFF("IFD 0 has %d strips (expected 1)" % len(strips))
 
         strip_off, strip_count = strips[0]
+        self.ifd0_strip_offset = int(strip_off)
+        self.ifd0_strip_byte_count = int(strip_count)
         expected_bytes = self.width * self.height * 6  # 3 channels × 2 bytes
         if strip_count != expected_bytes:
             raise UnsupportedFFF("IFD 0 strip byte count %d != expected %d"
@@ -327,24 +352,25 @@ class ScannerFFF:
         if strip_off + strip_count > len(data):
             raise UnsupportedFFF("IFD 0 strip extends past end of file")
 
-        # Validate through a zero-copy view so B4C3-only rendering need not retain
-        # three full-size RGB arrays.
-        import numpy as np
-        stored = np.frombuffer(
-            data, dtype=">u2", count=strip_count // 2, offset=strip_off,
-        )
-        if (self._validate_14bit and stored.size
-                and int(np.bitwise_or.reduce(stored)) & 0x0003):
-            count_bad = int(np.count_nonzero(stored & 0x0003))
-            raise UnsupportedFFF(
-                "IFD 0: %d pixels have non-zero low bits (not 14-bit left-aligned)"
-                % count_bad)
-
         self.pixels_u16 = None
         self.pixels_u16_native = None
         self.pixels_u14 = None
         if not self._load_ifd0_pixels:
             return
+
+        import numpy as np
+        stored = np.frombuffer(
+            data, dtype=">u2", count=strip_count // 2, offset=strip_off,
+        )
+        count_bad = 0
+        if (self._validate_14bit and stored.size
+                and int(np.bitwise_or.reduce(stored)) & 0x0003):
+            count_bad = int(np.count_nonzero(stored & 0x0003))
+        if count_bad:
+            del stored
+            raise UnsupportedFFF(
+                "IFD 0: %d pixels have non-zero low bits (not 14-bit left-aligned)"
+                % count_bad)
 
         # Read the raster: big-endian uint16, chunky RGB
         self.pixels_u16 = stored.reshape(
@@ -354,6 +380,7 @@ class ScannerFFF:
 
         # Native 14-bit codes
         self.pixels_u14 = (self.pixels_u16_native >> 2).astype(np.uint16)
+        del stored
 
     def _parse_preview_rgb8(self, tags, order):
         """Parse IFD 1 — processed RGB8 preview."""
@@ -407,6 +434,7 @@ class ScannerFFF:
 
     def _parse_private_tags(self, tags, order):
         data = self.data
+        self.has_b4c3_tag = T_B4C3 in tags
         # C519 — XML settings/history
         self.settings = None
         self.all_settings = None
@@ -557,11 +585,24 @@ class ScannerFFF:
             "has_thumbnail": self.thumbnail is not None,
             "has_legacy_settings": self.legacy_settings is not None,
             "has_mosaic": self.mosaic_u16 is not None,
+            "has_b4c3_tag": self.has_b4c3_tag,
             "active_mosaic_size": (
                 (self.active_mosaic_u16.shape[1], self.active_mosaic_u16.shape[0])
                 if self.active_mosaic_u16 is not None else None
             ),
         }
+
+    def mapped_ifd0_u16(self):
+        """Return a read-only, big-endian view of the single IFD0 RGB strip."""
+        import numpy as np
+
+        return np.memmap(
+            self.path,
+            mode="r",
+            dtype=">u2",
+            offset=self.ifd0_strip_offset,
+            shape=(self.height, self.width, 3),
+        )
 
 
 def read_scanner_fff(path, validate_14bit=True, load_ifd0_pixels=True):
