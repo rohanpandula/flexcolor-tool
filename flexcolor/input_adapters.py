@@ -1,4 +1,4 @@
-"""Input adapters that emit explicit calibrated-linear-RGB contracts."""
+"""Input adapters that emit explicit linear-RGB signal-space contracts."""
 
 from __future__ import annotations
 
@@ -379,8 +379,16 @@ def load_raw_linear(path: str | Path) -> LinearRGB:
     )
 
 
-def load_linear_tiff(path: str | Path) -> LinearRGB:
-    """Load an explicitly linear RGB TIFF (including linear TIFF-form DNG)."""
+def load_linear_tiff(
+    path: str | Path,
+    *,
+    space: str = "linear-rgb",
+) -> LinearRGB:
+    """Load a linear TIFF/DNG in a caller-declared transmission or X5 space."""
+    if space not in ("linear-rgb", "scanner-x5-rgb14"):
+        raise ValueError(
+            "linear TIFF input space must be linear-rgb or scanner-x5-rgb14"
+        )
     try:
         import tifffile
     except ImportError as error:
@@ -390,13 +398,30 @@ def load_linear_tiff(path: str | Path) -> LinearRGB:
     if pixels.ndim != 3 or pixels.shape[2] != 3:
         raise ValueError(f"linear TIFF must be HxWx3 RGB, got {pixels.shape}")
     if pixels.dtype == np.uint16:
-        linear = pixels.astype(np.float32) / 65535.0
+        if space == "scanner-x5-rgb14":
+            if pixels.size and int(pixels.max()) > 16383:
+                raise ValueError(
+                    "corrected X5 uint16 TIFF must store RGB14 codes in [0, 16383]"
+                )
+            linear = pixels.astype(np.float32) / 16383.0
+        else:
+            linear = pixels.astype(np.float32) / 65535.0
     elif pixels.dtype.kind == "f":
         linear = pixels.astype(np.float32, copy=False)
     else:
         raise ValueError("linear TIFF must contain 16-bit or float RGB samples")
     return LinearRGB(
         linear,
-        space="linear-rgb",
-        metadata={"adapter": "linear-tiff", "path": str(path), "icc_profile": None},
+        space=space,
+        metadata={
+            "adapter": "linear-tiff",
+            "path": str(path),
+            "declared_space": space,
+            "sample_encoding": (
+                "uint16-rgb14-code"
+                if space == "scanner-x5-rgb14" and pixels.dtype == np.uint16
+                else "normalized-linear"
+            ),
+            "icc_profile": None,
+        },
     )

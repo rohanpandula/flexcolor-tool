@@ -6,7 +6,10 @@ from PIL import Image
 import pytest
 
 from flexcolor.scanner_direct import (
+    _apply_usm_rgb14_rows,
     direct_rgb_luts,
+    direct_usm_tone_lut,
+    render_blocks,
     validate_supported,
     write_rgb8,
 )
@@ -24,6 +27,9 @@ _GENUINE_SOURCE_SHA256 = (
 )
 _USM_OFF_NATIVE_RGB8_SHA256 = (
     "a5645768e5bb4cebb463ac363f5cfbe571d6af675f1e14ccb6cc8aef3cf2eda3"
+)
+_USM_ON_NATIVE_RGB8_SHA256 = (
+    "78eb01ea24a7d439d4013a40172d23e88278707e29db253813fbeac6b98e07fc"
 )
 
 
@@ -48,12 +54,23 @@ def test_direct_rgb_lut_capture_has_durable_native_hash():
     )
 
 
+def test_direct_usm_tone_lut_has_durable_native_hash():
+    table = direct_usm_tone_lut()
+    assert table.shape == (16384,)
+    assert table.dtype == np.dtype("int32")
+    assert not table.flags.writeable
+    assert hashlib.sha256(table.astype("<i4", copy=False).tobytes()).hexdigest() == (
+        "54ce96e113f1483bbf53a4df544034f5bb57aa68a1eb5d6654df9ed57c5f6e9e"
+    )
+
+
 def test_genuine_direct_rgb_usm_off_matches_native_zero_tolerance(
     genuine_usm_off, tmp_path,
 ):
     fff = read_scanner_fff(genuine_usm_off, load_ifd0_pixels=False)
     output = tmp_path / "actual.tif"
 
+    assert validate_supported(fff) is False
     write_rgb8(fff, output)
 
     pixels = np.asarray(Image.open(output).convert("RGB"))
@@ -63,11 +80,79 @@ def test_genuine_direct_rgb_usm_off_matches_native_zero_tolerance(
     )
 
 
-def test_direct_adapter_rejects_apply_usm_true():
+def test_genuine_direct_rgb_usm_on_matches_native_zero_tolerance(tmp_path):
     if not _GENUINE_SOURCE.is_file():
         pytest.skip("genuine Superia direct-RGB corpus is not installed")
     fff = read_scanner_fff(_GENUINE_SOURCE, load_ifd0_pixels=False)
-    with pytest.raises(UnsupportedFFF, match="ApplyUSM=true"):
+    output = tmp_path / "actual.tif"
+
+    assert validate_supported(fff) is True
+    write_rgb8(fff, output)
+
+    pixels = np.asarray(Image.open(output).convert("RGB"))
+    assert pixels.shape == (1400, 1859, 3)
+    assert hashlib.sha256(pixels.tobytes()).hexdigest() == (
+        _USM_ON_NATIVE_RGB8_SHA256
+    )
+
+
+def test_direct_usm_stream_is_invariant_to_row_block_boundaries():
+    if not _GENUINE_SOURCE.is_file():
+        pytest.skip("genuine Superia direct-RGB corpus is not installed")
+    fff = read_scanner_fff(_GENUINE_SOURCE, load_ifd0_pixels=False)
+
+    for rows_per_block in (1, 17, 64, 257, 1400):
+        digest = hashlib.sha256()
+        row_count = 0
+        for block in render_blocks(fff, rows_per_block=rows_per_block):
+            digest.update(block.tobytes())
+            row_count += len(block)
+        assert row_count == 1400
+        assert digest.hexdigest() == _USM_ON_NATIVE_RGB8_SHA256
+
+
+def test_direct_usm_replicates_all_image_edges_exactly():
+    rgb14 = np.array([
+        [[100, 500, 900], [2000, 1000, 3000], [6000, 5000, 4000],
+         [16000, 15000, 14000]],
+        [[1200, 2500, 3200], [8000, 7000, 6000], [900, 1400, 1900],
+         [12000, 4000, 8000]],
+        [[300, 700, 1100], [4500, 9000, 13500], [15000, 10000, 5000],
+         [16383, 12000, 2000]],
+    ], dtype=np.uint16)
+    expected = np.array([
+        [[0, 0, 0], [0, 0, 160], [4130, 3130, 2130],
+         [16383, 16289, 15289]],
+        [[473, 1773, 2473], [14040, 13040, 12040], [0, 0, 0],
+         [7720, 0, 3720]],
+        [[0, 0, 0], [8245, 12745, 16383], [16383, 14224, 9224],
+         [16383, 15009, 5009]],
+    ], dtype=np.uint16)
+
+    actual = _apply_usm_rgb14_rows(
+        rgb14,
+        halo_start=0,
+        output_start=0,
+        output_rows=3,
+        image_height=3,
+    )
+
+    np.testing.assert_array_equal(actual, expected)
+
+
+@pytest.mark.parametrize(("field", "value"), [
+    ("USMAmount", 251),
+    ("USMRadius", 11),
+    ("USMDarkLimit", 11),
+    ("USMNoiseLimit", 1),
+    ("USMColFactor", [100, 99, 100]),
+])
+def test_direct_adapter_rejects_altered_usm_parameters(field, value):
+    if not _GENUINE_SOURCE.is_file():
+        pytest.skip("genuine Superia direct-RGB corpus is not installed")
+    fff = read_scanner_fff(_GENUINE_SOURCE, load_ifd0_pixels=False)
+    fff.settings["ImageCorrection"][field] = value
+    with pytest.raises(UnsupportedFFF, match="exact captured ApplyUSM"):
         validate_supported(fff)
 
 

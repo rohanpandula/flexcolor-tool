@@ -33,7 +33,7 @@ def main(argv=None):
     p_render.add_argument("--lut", help="optional LUTTable*.xml for sensor chain")
 
     p_invert = sub.add_parser("invert",
-        help="invert calibrated linear RGB, Sony RAW, or an RGB-light RAW triplet")
+        help="invert linear transmission, Sony RAW, or an RGB-light RAW triplet")
     p_invert.add_argument("inputs", nargs="+",
                           help="one linear TIFF/ARW/DNG, or three RGB-light RAWs")
     p_invert.add_argument("-o", "--out", required=True)
@@ -44,6 +44,11 @@ def main(argv=None):
     p_invert.add_argument("--raw-method", default="demosaic",
                           choices=("demosaic", "cfa"),
                           help="RGB-light mono extraction (default: demosaic)")
+    p_invert.add_argument("--input-space",
+                          choices=("linear-rgb", "scanner-x5-rgb14"),
+                          help="declared TIFF/DNG space; scanner-x5-rgb14 bypasses calibration")
+    p_invert.add_argument("--x5-calibration", metavar="FILE",
+                          help="versioned camera-density to corrected-X5 JSON model")
     p_invert.add_argument("--film-base", nargs=3, type=float,
                           metavar=("R", "G", "B"),
                           help="measured clear-film linear RGB")
@@ -165,41 +170,69 @@ def main(argv=None):
         from .input_adapters import (
             load_linear_tiff, load_raw_linear, load_rgb_light_stack,
         )
-        from .inversion import render_linear_rgb8
+        from .inversion import load_x5_calibration, render_linear_rgb8
         from .scanner_render import c519_rgb_luts
         from PIL import Image
         import numpy as np
 
         if len(args.inputs) == 3:
+            if args.input_space is not None:
+                sys.exit("--input-space applies only to a linear TIFF/DNG")
             source = load_rgb_light_stack(
                 args.inputs, axis_order=args.axis_order, method=args.raw_method,
             )
         elif len(args.inputs) == 1 and not args.rgb_lights:
             path = Path(args.inputs[0])
-            if path.suffix.lower() in (".tif", ".tiff"):
-                source = load_linear_tiff(path)
+            if path.suffix.lower() in (".tif", ".tiff") or (
+                path.suffix.lower() == ".dng" and args.input_space is not None
+            ):
+                source = load_linear_tiff(
+                    path, space=(args.input_space or "linear-rgb"),
+                )
             elif path.suffix.lower() in (".arw", ".dng", ".3fr", ".raw"):
+                if args.input_space is not None:
+                    sys.exit("--input-space applies only to a linear TIFF/DNG")
                 source = load_raw_linear(path)
             else:
                 sys.exit("invert accepts a linear TIFF, ARW/DNG/RAW, or three RGB-light RAWs")
         else:
             sys.exit("RGB-light inversion requires exactly three distinct RAW files")
         try:
+            calibration = (
+                load_x5_calibration(args.x5_calibration)
+                if args.x5_calibration else None
+            )
             pixels, film_base = render_linear_rgb8(
                 source,
                 c519_rgb_luts(args.gamma, 1),
                 film_base=args.film_base,
                 film_base_rect=(tuple(args.base_rect) if args.base_rect else None),
                 film_base_percentile=args.base_percentile,
+                x5_calibration=calibration,
             )
         except ValueError as error:
             sys.exit(f"cannot invert input: {error}")
         if args.rotate:
             pixels = np.rot90(pixels, args.rotate // 90)
         Image.fromarray(pixels, "RGB").save(args.out)
-        print(f"wrote {args.out} ({pixels.shape[1]}x{pixels.shape[0]}, FlexColor RGB8)")
+        output_kind = (
+            "uncalibrated FlexColor-tail preview RGB8"
+            if source.space != "scanner-x5-rgb14" and calibration is None
+            else "FlexColor-tail RGB8"
+        )
+        print(f"wrote {args.out} ({pixels.shape[1]}x{pixels.shape[0]}, {output_kind})")
         print("input space:", source.space)
-        print("film base:", [round(float(value), 7) for value in film_base])
+        if film_base is not None:
+            print("film base:", [round(float(value), 7) for value in film_base])
+        if source.space == "scanner-x5-rgb14":
+            print("X5 boundary: already-corrected input")
+        elif calibration is not None:
+            print(
+                f"X5 calibration: {args.x5_calibration} "
+                f"(schema version {calibration.version})"
+            )
+        else:
+            print("uncalibrated preview: no camera-to-X5 transform")
         assignment = source.metadata.get("axis_assignment")
         if assignment:
             print("RGB lights:", assignment)

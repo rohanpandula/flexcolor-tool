@@ -1,5 +1,6 @@
 import base64
 import hashlib
+import json
 import lzma
 from types import SimpleNamespace
 
@@ -75,7 +76,86 @@ def test_invert_linear_tiff_uses_shared_tail_without_false_color_tag(
         assert image.info.get("icc_profile") is None
         assert 34675 not in image.tag_v2  # ICC profile
         assert 40961 not in image.tag_v2  # EXIF ColorSpace
-    assert "input space: linear-rgb" in capsys.readouterr().out
+    stdout = capsys.readouterr().out
+    assert "input space: linear-rgb" in stdout
+    assert "uncalibrated preview: no camera-to-X5 transform" in stdout
+
+
+def test_invert_uses_versioned_x5_density_calibration(tmp_path, capsys):
+    source = tmp_path / "linear-negative.tif"
+    calibration = tmp_path / "camera-to-x5.json"
+    output = tmp_path / "inverted.tif"
+    values = np.array(
+        [[[65535, 65535, 65535], [32768, 16384, 8192]]], dtype=np.uint16,
+    )
+    tifffile.imwrite(source, values, photometric="rgb", metadata=None)
+    calibration.write_text(json.dumps({
+        "schema": "flexcolor-camera-to-x5-density",
+        "version": 1,
+        "density_matrix": [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
+        "x5_clear_base_rgb14": [12000, 8000, 4000],
+    }), encoding="utf-8")
+
+    assert main([
+        "invert", str(source), "-o", str(output),
+        "--film-base", "1", "1", "1",
+        "--x5-calibration", str(calibration),
+    ]) == 0
+
+    transmission = values.astype(np.float32) / 65535.0
+    base = np.asarray([12000, 8000, 4000], dtype=np.float64)
+    rgb14 = np.rint(transmission * base).astype(np.uint16)
+    tables = c519_rgb_luts(2.0, 1)
+    expected = (tables[np.arange(3), rgb14] >> 6).astype(np.uint8)
+    with Image.open(output) as image:
+        np.testing.assert_array_equal(np.asarray(image), expected)
+    stdout = capsys.readouterr().out
+    assert f"X5 calibration: {calibration} (schema version 1)" in stdout
+    assert "uncalibrated preview" not in stdout
+
+
+def test_invert_declared_corrected_x5_tiff_bypasses_base(tmp_path, capsys):
+    source = tmp_path / "corrected-x5.tif"
+    output = tmp_path / "inverted.tif"
+    values = np.array(
+        [[[0, 8192, 16383], [16383, 4096, 2048]]], dtype=np.uint16,
+    )
+    tifffile.imwrite(source, values, photometric="rgb", metadata=None)
+
+    assert main([
+        "invert", str(source), "-o", str(output),
+        "--input-space", "scanner-x5-rgb14",
+    ]) == 0
+
+    tables = c519_rgb_luts(2.0, 1)
+    expected = (tables[np.arange(3), values] >> 6).astype(np.uint8)
+    with Image.open(output) as image:
+        np.testing.assert_array_equal(np.asarray(image), expected)
+    stdout = capsys.readouterr().out
+    assert "input space: scanner-x5-rgb14" in stdout
+    assert "X5 boundary: already-corrected input" in stdout
+    assert "film base:" not in stdout
+
+
+def test_invert_declared_linear_dng_uses_tiff_adapter(tmp_path, capsys):
+    source = tmp_path / "linear-negative.dng"
+    output = tmp_path / "inverted.tif"
+    values = np.array([[[65535, 32768, 16384]]], dtype=np.uint16)
+    tifffile.imwrite(source, values, photometric="rgb", metadata=None)
+
+    assert main([
+        "invert", str(source), "-o", str(output),
+        "--input-space", "linear-rgb",
+        "--film-base", "1", "1", "1",
+    ]) == 0
+
+    tables = c519_rgb_luts(2.0, 1)
+    rgb14 = np.rint(values.astype(np.float32) / 65535.0 * 16383).astype(np.uint16)
+    expected = (tables[np.arange(3), rgb14] >> 6).astype(np.uint8)
+    with Image.open(output) as image:
+        np.testing.assert_array_equal(np.asarray(image), expected)
+    stdout = capsys.readouterr().out
+    assert "uncalibrated FlexColor-tail preview RGB8" in stdout
 
 
 def _direct_cli_stub():

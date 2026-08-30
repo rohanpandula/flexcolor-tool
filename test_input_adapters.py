@@ -74,6 +74,33 @@ def test_linear_tiff_adapter_preserves_rgb_order_and_linear_values(tmp_path):
     np.testing.assert_allclose(loaded.pixels, values / 65535.0, rtol=0, atol=1e-7)
 
 
+def test_linear_tiff_adapter_can_declare_corrected_x5_space(tmp_path):
+    ramp = np.arange(16384, dtype=np.uint16)
+    values = np.repeat(ramp[None, :, None], 3, axis=2)
+    path = tmp_path / "corrected-x5.tif"
+    tifffile.imwrite(path, values, photometric="rgb", metadata=None)
+
+    loaded = load_linear_tiff(path, space="scanner-x5-rgb14")
+
+    assert loaded.space == "scanner-x5-rgb14"
+    assert loaded.metadata["declared_space"] == "scanner-x5-rgb14"
+    assert loaded.metadata["sample_encoding"] == "uint16-rgb14-code"
+    np.testing.assert_array_equal(
+        np.rint(loaded.pixels * 16383).astype(np.uint16), values,
+    )
+
+
+def test_corrected_x5_uint16_tiff_rejects_values_above_rgb14(tmp_path):
+    path = tmp_path / "not-rgb14.tif"
+    tifffile.imwrite(
+        path, np.array([[[0, 16384, 0]]], dtype=np.uint16),
+        photometric="rgb", metadata=None,
+    )
+
+    with pytest.raises(ValueError, match="RGB14 codes"):
+        load_linear_tiff(path, space="scanner-x5-rgb14")
+
+
 def test_linear_tiff_adapter_rejects_ambiguous_rgb8(tmp_path):
     path = tmp_path / "not-proven-linear.tif"
     tifffile.imwrite(path, np.zeros((2, 2, 3), np.uint8), photometric="rgb")

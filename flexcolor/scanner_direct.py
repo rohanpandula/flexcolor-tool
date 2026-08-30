@@ -17,12 +17,21 @@ from .inversion import map_rgb14_luts
 from .scanner_fff import UnsupportedFFF
 
 
-_DIRECT_CORRECTION_SHA256 = (
+_DIRECT_USM_OFF_CORRECTION_SHA256 = (
     "18b5dbe4cfd873929f1fe0771946a94a0a107c51c5d2900a1a26e754c124e7b1"
+)
+_DIRECT_USM_ON_CORRECTION_SHA256 = (
+    "dc1863861caa11eb52b416e74b398e4b4c601f88838742a00b4d5198a34ed925"
 )
 _DIRECT_LUT_SHA256 = (
     "24bc416c50a954398bc41db178ea8f61e67e38a8e2d39d97857098eb44a71599"
 )
+_DIRECT_USM_TONE_SHA256 = (
+    "54ce96e113f1483bbf53a4df544034f5bb57aa68a1eb5d6654df9ed57c5f6e9e"
+)
+_USM_WING = 3678
+_USM_CENTER = 10000
+_USM_WEIGHT_SUM = 17356
 _DIRECT_RGB_LUTS_B85 = (
     b"{Wp48S^xk9=GL@E0stWa8~^|S5YJf5;eY=>JY4{PkL&y$|M&mYfeN2=bA<XZ5vFL(R0`E(>MV=P;+2<v)PK86@i{2CTHc&<5{^0J"
     b"n&{*8*k6syfR;DeeHp7OZ%6!G)fQ;Zt09^h4n|cky`w4Fs#6^2bqGoKMJ0P@%15xU4w?u=(M<L#h{j)7BIOvRgwyo3DIXeHq=@1a"
@@ -250,8 +259,119 @@ def direct_rgb_luts() -> np.ndarray:
     return tables
 
 
-def validate_supported(fff) -> None:
-    """Reject every direct-RGB cell except the zero-difference admitted one."""
+@cache
+def direct_usm_tone_lut() -> np.ndarray:
+    """Return the exact reversed USM tone table for the admitted native cell."""
+    amount = 250
+    pivot = 640.0
+    q = np.float32(1638400.0 / (amount + 100))
+    scale = np.float32((amount + 100) / 16384.0)
+    left_a = np.float32((3.0 * pivot - q) / (pivot * pivot))
+    left_b = np.float32(3.0 - (6.0 * pivot - 2.0 * q) / pivot)
+    span = 16383.0 - pivot
+    right_a = np.float32(
+        ((16383.0 - q) - 3.0 * span) / (span * span)
+    )
+
+    x = np.arange(16384, dtype=np.float64)
+    raw = np.where(
+        x < pivot,
+        left_a * x * x + left_b * x,
+        q + 3.0 * (x - pivot) + right_a * (x - pivot) * (x - pivot),
+    )
+    table = np.where(
+        (raw > 0.0) & (raw < 16384.0),
+        np.trunc(raw * scale - 100.0),
+        amount,
+    ).astype(np.int32)[::-1]
+    payload = table.astype("<i4", copy=False).tobytes()
+    if hashlib.sha256(payload).hexdigest() != _DIRECT_USM_TONE_SHA256:
+        raise ValueError("direct USM tone LUT failed SHA-256 validation")
+    table.flags.writeable = False
+    return table
+
+
+def _horizontal_blur(luma: np.ndarray) -> np.ndarray:
+    """Apply native's floor-divided horizontal blur with replicated edges."""
+    height, width = luma.shape
+    blurred = np.empty((height, width), dtype=np.int32)
+    if width == 1:
+        blurred[:] = luma
+        return blurred
+    blurred[:, 1:-1] = (
+        _USM_WING * luma[:, :-2]
+        + _USM_CENTER * luma[:, 1:-1]
+        + _USM_WING * luma[:, 2:]
+    ) // _USM_WEIGHT_SUM
+    blurred[:, 0] = (
+        (_USM_WING + _USM_CENTER) * luma[:, 0]
+        + _USM_WING * luma[:, 1]
+    ) // _USM_WEIGHT_SUM
+    blurred[:, -1] = (
+        _USM_WING * luma[:, -2]
+        + (_USM_WING + _USM_CENTER) * luma[:, -1]
+    ) // _USM_WEIGHT_SUM
+    return blurred
+
+
+def _apply_usm_rgb14_rows(
+    rgb14_halo: np.ndarray,
+    *,
+    halo_start: int,
+    output_start: int,
+    output_rows: int,
+    image_height: int,
+) -> np.ndarray:
+    """Sharpen output rows from a mapped RGB14 block and one-row halo."""
+    rgb14 = np.asarray(rgb14_halo, dtype=np.int32)
+    if rgb14.ndim != 3 or rgb14.shape[2] != 3:
+        raise ValueError(f"RGB14 halo shape must be HxWx3, got {rgb14.shape}")
+    if output_rows <= 0 or image_height <= 0:
+        raise ValueError("output_rows and image_height must be positive")
+    output_stop = output_start + output_rows
+    required_start = max(0, output_start - 1)
+    required_stop = min(image_height, output_stop + 1)
+    if (
+        output_start < 0
+        or output_stop > image_height
+        or halo_start < 0
+        or halo_start + len(rgb14) > image_height
+        or halo_start > required_start
+        or halo_start + len(rgb14) < required_stop
+    ):
+        raise ValueError("RGB14 block does not contain the required USM halo")
+
+    luma = (
+        298 * rgb14[..., 0]
+        + 587 * rgb14[..., 1]
+        + 114 * rgb14[..., 2]
+    ) // 1000
+    horizontal = _horizontal_blur(luma)
+    rows = np.arange(output_start, output_stop, dtype=np.intp)
+    center_ix = rows - halo_start
+    previous_ix = np.maximum(rows - 1, 0) - halo_start
+    next_ix = np.minimum(rows + 1, image_height - 1) - halo_start
+    vertical = (
+        _USM_WING * horizontal[previous_ix]
+        + _USM_CENTER * horizontal[center_ix]
+        + _USM_WING * horizontal[next_ix]
+    ) // _USM_WEIGHT_SUM
+    center_luma = luma[center_ix]
+    high_pass = center_luma - vertical
+    numerator = high_pass * direct_usm_tone_lut()[center_luma]
+    delta = np.where(
+        numerator >= 0,
+        numerator // 100,
+        -((-numerator) // 100),
+    )
+    corrected = np.clip(
+        rgb14[center_ix] + delta[..., None], 0, 16383,
+    )
+    return corrected.astype(np.uint16)
+
+
+def validate_supported(fff) -> bool:
+    """Validate the admitted direct-RGB cell and return its ApplyUSM mode."""
     if getattr(fff, "has_b4c3_tag", False):
         raise UnsupportedFFF("B4C3-tagged files belong to the mosaic adapter")
     facts = (
@@ -280,32 +400,55 @@ def validate_supported(fff) -> None:
     ):
         raise UnsupportedFFF("unsupported direct-RGB acquisition cell")
     correction = (fff.settings or {}).get("ImageCorrection")
-    if (
-        not isinstance(correction, dict)
-        or correction_fingerprint(correction) != _DIRECT_CORRECTION_SHA256
-    ):
+    if not isinstance(correction, dict):
         raise UnsupportedFFF(
-            "unsupported direct-RGB C519 settings; exact ApplyUSM=true is not recovered"
+            "unsupported direct-RGB C519 settings; only exact captured "
+            "ApplyUSM=true/false cells are admitted"
         )
+    fingerprint = correction_fingerprint(correction)
+    if fingerprint == _DIRECT_USM_OFF_CORRECTION_SHA256:
+        return False
+    if fingerprint == _DIRECT_USM_ON_CORRECTION_SHA256:
+        return True
+    raise UnsupportedFFF(
+        "unsupported direct-RGB C519 settings; only exact captured "
+        "ApplyUSM=true/false cells are admitted"
+    )
 
 
 def render_blocks(fff, rows_per_block: int = 64):
     """Yield exact RGB8 row blocks while validating scanner low bits."""
     if rows_per_block <= 0:
         raise ValueError("rows_per_block must be positive")
-    validate_supported(fff)
+    apply_usm = validate_supported(fff)
     source = fff.mapped_ifd0_u16()
     tables = direct_rgb_luts()
     try:
         for y in range(0, fff.height, rows_per_block):
-            stored = np.asarray(source[y:y + rows_per_block])
-            bad = int(np.count_nonzero(stored & 3))
+            output_stop = min(y + rows_per_block, fff.height)
+            halo_start = max(0, y - 1) if apply_usm else y
+            halo_stop = (
+                min(fff.height, output_stop + 1) if apply_usm else output_stop
+            )
+            stored = np.asarray(source[halo_start:halo_stop])
+            center_start = y - halo_start
+            center_stop = center_start + output_stop - y
+            bad = int(np.count_nonzero(stored[center_start:center_stop] & 3))
             if bad:
                 raise UnsupportedFFF(
                     f"IFD 0: {bad} components have non-zero low bits"
                 )
             rgb14 = (stored >> 2).astype(np.uint16)
-            yield (map_rgb14_luts(rgb14, tables) >> 6).astype(np.uint8)
+            mapped = map_rgb14_luts(rgb14, tables)
+            if apply_usm:
+                mapped = _apply_usm_rgb14_rows(
+                    mapped,
+                    halo_start=halo_start,
+                    output_start=y,
+                    output_rows=output_stop - y,
+                    image_height=fff.height,
+                )
+            yield (mapped >> 6).astype(np.uint8)
     finally:
         del source
 
@@ -341,4 +484,3 @@ def write_rgb8(fff, destination, rows_per_block: int = 64) -> None:
     except Exception:
         temporary.unlink(missing_ok=True)
         raise
-

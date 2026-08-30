@@ -7,6 +7,35 @@ The scanner-FFF render path has three distinct inputs:
 - The selected C519 `ImageSetting -> ImageCorrection` record controls the
   setting-specific color-correction and serializer-tail lookup tables.
 
+Genuine direct-RGB scanner FFFs take a separate path. The first admitted file
+is the 1859x1400, 2000 PPI Superia base frame from scanner `FX04096013`, source
+SHA-256 `8963af3399320524acf9e49db330b3d652d8f3c96babbb6e51699b0217a6922d`.
+Its IFD0 RGB16 words enter a captured three-channel 16,384-entry table directly;
+that table has SHA-256
+`24bc416c50a954398bc41db178ea8f61e67e38a8e2d39d97857098eb44a71599`.
+With only `ApplyUSM` changed to false, this mapping matches native at
+0/7,807,800 RGB8 components.
+
+The original `ApplyUSM=true` cell is exact too. FlexColor computes luma and a
+separable blur in the 14-bit post-table domain:
+
+```text
+Y = (298*R + 587*G + 114*B) // 1000
+kernel = [3678, 10000, 3678], sum = 17356
+H = Y - vertical_floor(horizontal_floor(Y))
+delta = trunc_toward_zero(H * reversed_tone_lut[Y] / 100)
+RGB' = clamp14(RGB + delta)
+```
+
+Both axes replicate the image edge and floor after their own pass. The exact
+16,384-entry signed tone table has SHA-256
+`54ce96e113f1483bbf53a4df544034f5bb57aa68a1eb5d6654df9ed57c5f6e9e`.
+`USMDarkLimit=10` supplies its 640-code pivot; `USMNoiseLimit=0` leaves the
+gate fully open. The pure-Python streamed replay matches the unchanged native
+TIFF at 0/7,807,800 components, maximum delta zero; its decoded RGB8 SHA-256 is
+`78eb01ea24a7d439d4013a40172d23e88278707e29db253813fbeac6b98e07fc`.
+Different USM fields, dimensions, and acquisition cells remain rejected.
+
 Zeroing IFD0 RGB and preview payloads does not change the native output. That
 proves those payloads are not render inputs; it does not prove that B4C3 alone
 determines the rendered color.
