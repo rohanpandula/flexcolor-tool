@@ -94,6 +94,14 @@ and 64- and 257-row Python streams have identical hashes. The 64-row render
 takes about 2.8 seconds on the development M4 and peaks at about 624 MiB RSS,
 including file-backed source pages.
 
+The holder-60 F04 8000-PPI cell is independently exact at 7725x11867. Source
+SHA-256 is
+`2fe66e3835802b58db8b635aec294c6f82a216a601ccb08046b1c5c15badaede`;
+decoded native/Python RGB8 SHA-256 is
+`743ddb98b353af3b6d1fd046a17881ced685db279f5a248f259de7a992f3d2c4`.
+The comparison reports 0/275,017,725 differing components, maximum delta zero,
+and 64- and 257-row Python streams have identical hashes.
+
 Zeroing IFD0 RGB and preview payloads does not change the native output. That
 proves those payloads are not render inputs; it does not prove that B4C3 alone
 determines the rendered color.
