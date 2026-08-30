@@ -34,7 +34,23 @@ Both axes replicate the image edge and floor after their own pass. The exact
 gate fully open. The pure-Python streamed replay matches the unchanged native
 TIFF at 0/7,807,800 components, maximum delta zero; its decoded RGB8 SHA-256 is
 `78eb01ea24a7d439d4013a40172d23e88278707e29db253813fbeac6b98e07fc`.
-Different USM fields, dimensions, and acquisition cells remain rejected.
+Unlisted USM fields, dimensions, and acquisition cells remain rejected.
+
+The same fixed LUT and streamed USM replay also matches the genuine F06
+2000-PPI frame (1961x2963, holder 59), source SHA-256
+`17bd0ee2f46ae3c36a3df93d13b4ccb7d7bad9cbf6d9fe06094d7021f63a09e3`.
+Its corrected native output is 16-bit RGB14 stored left-aligned; comparing the
+decoded RGB8 high bytes gives 0/17,431,329 differing components, maximum delta
+zero, and decoded SHA-256
+`54d339ca7ef0f57a560d7f8c73da55d83a78a162ebf3ee8fd9808f6e1e0c0b6a`.
+
+This larger cell exposed an oracle ownership rule. `SaveFrom3F` retains the
+parsed source/settings owner after returning. Destroying it immediately made
+the forced oracle silently emit the generic gamma-2.2 scalar tail instead; that
+invalid 8-bit output was exactly classifiable but did not consume C519 or USM.
+The forced oracle now keeps the owner alive for the isolated process lifetime,
+and direct full-size runs can require 16-bit output so the fallback fails
+closed.
 
 Zeroing IFD0 RGB and preview payloads does not change the native output. That
 proves those payloads are not render inputs; it does not prove that B4C3 alone

@@ -31,6 +31,16 @@ _USM_OFF_NATIVE_RGB8_SHA256 = (
 _USM_ON_NATIVE_RGB8_SHA256 = (
     "78eb01ea24a7d439d4013a40172d23e88278707e29db253813fbeac6b98e07fc"
 )
+_F06_SOURCE = Path(
+    "/Users/rohan/Downloads/20200606-01-01-Superia800/"
+    "20200606-01-01-06-Superia800-F06-2000PPI.fff"
+)
+_F06_SOURCE_SHA256 = (
+    "17bd0ee2f46ae3c36a3df93d13b4ccb7d7bad9cbf6d9fe06094d7021f63a09e3"
+)
+_F06_NATIVE_RGB8_SHA256 = (
+    "54d339ca7ef0f57a560d7f8c73da55d83a78a162ebf3ee8fd9808f6e1e0c0b6a"
+)
 
 
 @pytest.fixture
@@ -96,6 +106,33 @@ def test_genuine_direct_rgb_usm_on_matches_native_zero_tolerance(tmp_path):
     )
 
 
+def test_full_size_f06_direct_rgb_matches_native_zero_tolerance(tmp_path):
+    if not _F06_SOURCE.is_file():
+        pytest.skip("genuine Superia direct-RGB corpus is not installed")
+    assert hashlib.sha256(_F06_SOURCE.read_bytes()).hexdigest() == _F06_SOURCE_SHA256
+    fff = read_scanner_fff(_F06_SOURCE, load_ifd0_pixels=False)
+    output = tmp_path / "actual.tif"
+
+    assert validate_supported(fff) is True
+    write_rgb8(fff, output)
+
+    pixels = np.asarray(Image.open(output).convert("RGB"))
+    assert pixels.shape == (2963, 1961, 3)
+    assert hashlib.sha256(pixels.tobytes()).hexdigest() == (
+        _F06_NATIVE_RGB8_SHA256
+    )
+
+
+def test_full_size_f06_rejects_unproven_usm_off_cross_pair():
+    if not _F06_SOURCE.is_file():
+        pytest.skip("genuine Superia direct-RGB corpus is not installed")
+    fff = read_scanner_fff(_F06_SOURCE, load_ifd0_pixels=False)
+    fff.settings["ImageCorrection"]["ApplyUSM"] = False
+
+    with pytest.raises(UnsupportedFFF, match="geometry/holder/C519 cell"):
+        validate_supported(fff)
+
+
 def test_direct_usm_stream_is_invariant_to_row_block_boundaries():
     if not _GENUINE_SOURCE.is_file():
         pytest.skip("genuine Superia direct-RGB corpus is not installed")
@@ -152,7 +189,7 @@ def test_direct_adapter_rejects_altered_usm_parameters(field, value):
         pytest.skip("genuine Superia direct-RGB corpus is not installed")
     fff = read_scanner_fff(_GENUINE_SOURCE, load_ifd0_pixels=False)
     fff.settings["ImageCorrection"][field] = value
-    with pytest.raises(UnsupportedFFF, match="exact captured ApplyUSM"):
+    with pytest.raises(UnsupportedFFF, match="geometry/holder/C519 cell"):
         validate_supported(fff)
 
 

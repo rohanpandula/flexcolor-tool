@@ -29,6 +29,11 @@ _DIRECT_LUT_SHA256 = (
 _DIRECT_USM_TONE_SHA256 = (
     "54ce96e113f1483bbf53a4df544034f5bb57aa68a1eb5d6654df9ed57c5f6e9e"
 )
+_DIRECT_CELLS = {
+    (1859, 1400, 59, _DIRECT_USM_OFF_CORRECTION_SHA256): False,
+    (1859, 1400, 59, _DIRECT_USM_ON_CORRECTION_SHA256): True,
+    (1961, 2963, 59, _DIRECT_USM_ON_CORRECTION_SHA256): True,
+}
 _USM_WING = 3678
 _USM_CENTER = 10000
 _USM_WEIGHT_SUM = 17356
@@ -386,15 +391,10 @@ def validate_supported(fff) -> bool:
     )
     if not all(facts):
         raise UnsupportedFFF("unsupported direct-RGB TIFF layout")
-    if (fff.width, fff.height) != (1859, 1400):
-        raise UnsupportedFFF(
-            f"unsupported exact direct-RGB dimensions {fff.width}x{fff.height}"
-        )
     acquisition = fff.acquisition or {}
     if (
         acquisition.get("payload_length") != 63
         or acquisition.get("ppi") != 2000
-        or acquisition.get("frame_holder") != 59
         or acquisition.get("fx_id") != "FX04096013"
         or acquisition.get("software") != "English v. 4.8.9 (PC)"
     ):
@@ -406,13 +406,16 @@ def validate_supported(fff) -> bool:
             "ApplyUSM=true/false cells are admitted"
         )
     fingerprint = correction_fingerprint(correction)
-    if fingerprint == _DIRECT_USM_OFF_CORRECTION_SHA256:
-        return False
-    if fingerprint == _DIRECT_USM_ON_CORRECTION_SHA256:
-        return True
+    cell = (
+        fff.width,
+        fff.height,
+        acquisition.get("frame_holder"),
+        fingerprint,
+    )
+    if cell in _DIRECT_CELLS:
+        return _DIRECT_CELLS[cell]
     raise UnsupportedFFF(
-        "unsupported direct-RGB C519 settings; only exact captured "
-        "ApplyUSM=true/false cells are admitted"
+        "unsupported exact direct-RGB geometry/holder/C519 cell"
     )
 
 
