@@ -105,7 +105,12 @@ def build(source: Path, profiles: Path, output: Path) -> dict:
     color[0] = 100
     variant("color-correction", {"ColorCorr": color})
     variant("saturation", {"Saturation": base_ic["Saturation"]})
+    variant("apply-sliders", {"ApplySliders": True})
     variant("lightness", {"Lightness": 15})
+    variant("lightness-with-apply-sliders", {
+        "ApplySliders": True,
+        "Lightness": 15,
+    })
     variant("histogram-exposure", {
         key: portra["ImageCorrection"][key] for key in ("Shadow", "Gray", "Highlight")
     })

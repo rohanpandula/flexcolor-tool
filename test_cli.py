@@ -245,6 +245,45 @@ def test_exact_render_matches_native_lightness_15_cell(tmp_path):
         main(["fff", str(source), "-o", str(output)])
 
 
+def test_exact_render_matches_native_apply_sliders_true_cells(tmp_path):
+    source = tmp_path / "apply-sliders.fff"
+    output = tmp_path / "actual.tif"
+    build_synthetic_fff(
+        source, width=48, height=32, margins=(4, 4, 4, 4),
+        mosaic=_oracle(_ORACLE_MOSAIC_XZ, "<u2", (32, 48)),
+        current_ix=1, curve_gamma=(2, 2.2),
+    )
+    data = source.read_bytes()
+    settings = read_c519(data)
+    correction = settings["ImageSettings"][settings["CurrentIx"]]["ImageCorrection"]
+    correction["ApplySliders"] = True
+    source.write_bytes(replace_c519(data, settings))
+
+    assert main(["fff", str(source), "-o", str(output)]) == 0
+    pixels = np.asarray(Image.open(output).convert("RGB"))
+    assert hashlib.sha256(pixels.tobytes()).hexdigest() == (
+        "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c"
+    )
+
+    correction["Lightness"] = 15
+    source.write_bytes(replace_c519(data, settings))
+    assert main(["fff", str(source), "-o", str(output)]) == 0
+    pixels = np.asarray(Image.open(output).convert("RGB"))
+    assert hashlib.sha256(pixels.tobytes()).hexdigest() == (
+        "0ea40513f5c38ff5022bd5e85eb45db24f43dc85883fa2417cb729d003fb3735"
+    )
+
+    correction["ApplySliders"] = False
+    source.write_bytes(replace_c519(data, settings))
+    with pytest.raises(SystemExit, match="unsupported exact scanner render"):
+        main(["fff", str(source), "-o", str(output)])
+
+    correction.update({"ApplySliders": True, "Saturation": 15})
+    source.write_bytes(replace_c519(data, settings))
+    with pytest.raises(SystemExit, match="unsupported exact scanner render"):
+        main(["fff", str(source), "-o", str(output)])
+
+
 def test_exact_render_matches_native_color_corr_red_100_cell(tmp_path):
     source = tmp_path / "color-corr-red-100.fff"
     output = tmp_path / "actual.tif"

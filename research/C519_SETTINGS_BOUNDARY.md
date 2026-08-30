@@ -323,6 +323,20 @@ The table-free Python replay matches all 2,880 post-stage words, and
 native TIFF strip is also exactly the captured post-stage RGB14 buffer
 shifted left two bits at 0/2,880; its raw-strip SHA-256 is
 `9a1d5729aec4ab47b9c2883e0601c0fe06444126d406490e8259df31be5f5377`.
-The CLI admits only this one-field payload on the baseline 40×24 FilmType-1,
-FilmCurve-2, Gamma-2.2 cell. Other values, explicit slider-policy variants,
-geometries, and control combinations fail closed.
+The CLI admits this payload on the baseline 40×24 FilmType-1, FilmCurve-2,
+Gamma-2.2 cell with either the missing `ApplySliders` key or explicit true.
+Other values, explicit false, geometries, and control combinations fail closed.
+
+The controlled explicit-true fixture has source SHA-256
+`0a4bf9415dd3b962a84ca2a7676a810032d5cbb69fa42122959e6b5bf977fa8e`.
+Its native TIFF is byte-identical to the missing-key baseline, SHA-256
+`b58cf80657d8e8dc65a3b57c4aae45eca40b8ff39d57499990c370a96bcf395e`,
+and compares at 0/2,880 decoded components. The paired
+`ApplySliders=true, Lightness=15` fixture has source SHA-256
+`856d49d0233ca19b9db634cbc8625afa254def23eb26aafe2211a1901347fb76`.
+Its native TIFF is byte-identical to the field-only Lightness TIFF, SHA-256
+`55958696aaa5f3103d0f0f6e04d20d59533801b79d2e3a4a2947152624709957`.
+The paired 13,440-byte state capture has SHA-256
+`0730f4089bee0da476a43e022a46fb885238f2b7c7beb07851cc9e502ea129b4`;
+after excluding three run-specific pointer words, its settings, policy values,
+pre-stage rows, and post-stage rows are identical to the missing-key capture.

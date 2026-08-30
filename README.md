@@ -172,8 +172,10 @@ point the tools at your own FlexColor install.
   through its captured channel tail table at 0/2,880. Other histogram values,
   partial payloads, and curve payloads remain rejected. `Lightness=15` is
   independently exact on the same baseline cell through the recovered native
-  16,384-entry point-curve generator and row transform at 0/2,880; other
-  Lightness values and control combinations remain rejected. The
+  16,384-entry point-curve generator and row transform at 0/2,880. Explicit
+  `ApplySliders=true` is native-identical to its missing-key default both alone
+  and paired with that Lightness cell; false and other combinations remain
+  rejected. The
   640×480 and 1024×1024 cells are narrower still: only FilmType 1, FilmCurve
   2/Gamma 2.2 is admitted, using their captured full-source AP/CGradient
   routes. Arbitrary

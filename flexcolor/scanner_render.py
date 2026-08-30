@@ -603,6 +603,8 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         correction = dict(correction)
         convert = correction.pop("Convert", None)
         embed_profile = correction.pop("EmbedProfile", None)
+        has_apply_sliders = "ApplySliders" in correction
+        apply_sliders = correction.pop("ApplySliders", None)
         has_endpoints = "EndPoints" in correction
         endpoints = correction.pop("EndPoints", None)
         has_saturation = "Saturation" in correction
@@ -626,6 +628,8 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
     else:
         convert = None
         embed_profile = None
+        has_apply_sliders = False
+        apply_sliders = None
         has_endpoints = False
         endpoints = None
         has_saturation = False
@@ -652,6 +656,10 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         or film_type not in (1, 2)
         or type(mode) is not int
         or mode not in (0, 1)
+        or (
+            has_apply_sliders
+            and (type(apply_sliders) is not bool or apply_sliders is not True)
+        )
         or output_controls not in {
             (False, True, 1),
             (True, True, 1),
@@ -727,6 +735,18 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         and film_type == 1
     ):
         fail("exact output-control differential requires the proven 40x24 C519 cell")
+    if has_apply_sliders and not (
+        (active_w, active_h) == (40, 24)
+        and curve_gamma == (2, 2.2)
+        and film_type == 1
+        and baseline_controls
+        and not has_gradations
+        and not has_endpoints
+        and not has_saturation
+        and not has_color_corr
+        and not has_histogram
+    ):
+        fail("exact ApplySliders policy requires the proven 40x24 C519 cell")
     if gradations_signature == _PORTRA_160_NC_GRADATIONS and not (
         (active_w, active_h) == (40, 24)
         and curve_gamma == (2, 2.2)
