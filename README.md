@@ -41,10 +41,10 @@ python -m flexcolor invert red.arw green.arw blue.arw --rgb-lights \
 
 `--film-base R G B` accepts a separately measured clear-film base.
 `--base-rect` instead measures a clear-film patch in the aligned input and is
-the preferred in-frame calibration. If neither is supplied, the CLI uses a
-99.9th-percentile estimate; that fallback is useful for inspection, but it is
-not a substitute for a real clear-film measurement and camera output is not
-claimed to be native-bit-exact.
+the preferred in-frame calibration; the two options are mutually exclusive.
+Without an X5 calibration, omitting both uses a 99.9th-percentile estimate for
+an explicitly uncalibrated preview. Calibrated runs require one of the measured
+base options and never use that whole-frame heuristic.
 
 Camera transmission is not already in the Flextight X5 corrected-RGB
 coordinate system. `--x5-calibration camera-to-x5.json` supplies a versioned,
@@ -211,15 +211,23 @@ point the tools at your own FlexColor install.
   cell is exact through its captured grayscale tail table. The shipped Kodak
   Portra 160 NC `Gradations` payload is also exact on the baseline 40×24
   FilmType 1 / FilmCurve 2 / Gamma 2.2 cell through its captured channel tail
-  table. `EndPoints=[25, 25]` is proven byte-identical to the field-absent
+  table. On that exact payload, explicit `ApplyCurves=false` suppresses the
+  curve and matches the native baseline at 0/2,880. `EndPoints=[25, 25]` is
+  proven byte-identical to the field-absent
   native result on that baseline cell. `Saturation=15` is exact on the same
   baseline cell through its recovered post-LUT 14-bit transform and matches
   native at 0/2,880 components. The controlled
   `ColorCorr=[100, 0, ..., 0]` vector is exact through that same recovered
-  transform at 0/2,880; other vectors and cross-combinations remain rejected.
+  transform at 0/2,880; paired `ApplyCC=false` suppresses it and is also exact
+  against baseline at 0/2,880. Other vectors and cross-combinations remain
+  rejected.
   One exact Portra-derived `Shadow`/`Gray`/`Highlight` payload is also admitted
-  through its captured channel tail table at 0/2,880. Other histogram values,
-  partial payloads, and curve payloads remain rejected. `Lightness=15` is
+  through its captured channel tail table at 0/2,880. On that exact payload,
+  `ApplyHistogram=false` selects the native default Gamma-2.0 tail table and
+  matches at 0/2,880 with the captured payload at stored Gamma 2.1 or 2.2, and
+  without the payload at stored Gamma 2.2. Other histogram values, partial
+  payloads, and explicit toggle combinations remain rejected.
+  `Lightness=15` is
   independently exact on the same baseline cell through the recovered native
   16,384-entry point-curve generator and row transform at 0/2,880. Explicit
   `ApplySliders=true` is native-identical to its missing-key default both alone

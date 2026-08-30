@@ -49,14 +49,15 @@ def main(argv=None):
                           help="declared TIFF/DNG space; scanner-x5-rgb14 bypasses calibration")
     p_invert.add_argument("--x5-calibration", metavar="FILE",
                           help="versioned camera-density to corrected-X5 JSON model")
-    p_invert.add_argument("--film-base", nargs=3, type=float,
-                          metavar=("R", "G", "B"),
-                          help="measured clear-film linear RGB")
-    p_invert.add_argument("--base-rect", nargs=4, type=int,
-                          metavar=("X", "Y", "WIDTH", "HEIGHT"),
-                          help="clear-film patch in adapter output coordinates")
+    p_base = p_invert.add_mutually_exclusive_group()
+    p_base.add_argument("--film-base", nargs=3, type=float,
+                        metavar=("R", "G", "B"),
+                        help="measured clear-film linear RGB")
+    p_base.add_argument("--base-rect", nargs=4, type=int,
+                        metavar=("X", "Y", "WIDTH", "HEIGHT"),
+                        help="clear-film patch in adapter output coordinates")
     p_invert.add_argument("--base-percentile", type=float, default=99.9,
-                          help="whole-frame fallback film-base percentile")
+                          help="uncalibrated-preview whole-frame film-base percentile")
     p_invert.add_argument("--gamma", type=float, default=2.0,
                           choices=(2.0, 2.1, 2.2),
                           help="captured FlexColor serializer family")
@@ -175,6 +176,13 @@ def main(argv=None):
         from PIL import Image
         import numpy as np
 
+        if (
+            args.x5_calibration
+            and args.input_space != "scanner-x5-rgb14"
+            and args.film_base is None
+            and args.base_rect is None
+        ):
+            sys.exit("--x5-calibration requires --film-base or --base-rect")
         if len(args.inputs) == 3:
             if args.input_space is not None:
                 sys.exit("--input-space applies only to a linear TIFF/DNG")

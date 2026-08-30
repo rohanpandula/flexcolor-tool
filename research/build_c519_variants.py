@@ -95,7 +95,12 @@ def build(source: Path, profiles: Path, output: Path) -> dict:
         changed["ImageSettings"][current]["ImageCorrection"].update(deepcopy(changes))
         variants[name] = (changed, changes)
 
-    variant("curve", {"Gradations": portra["ImageCorrection"]["Gradations"]})
+    gradations = portra["ImageCorrection"]["Gradations"]
+    variant("curve", {"Gradations": gradations})
+    variant("curve-disabled", {
+        "Gradations": gradations,
+        "ApplyCurves": False,
+    })
     variant("endpoint", {"EndPoints": [25, 25]})
     if len(settings) > 1:
         variant("gamma", {"Gamma": alternate_ic["Gamma"]})
@@ -104,6 +109,10 @@ def build(source: Path, profiles: Path, output: Path) -> dict:
         raise ValueError("selected C519 ColorCorr is not a 36-value vector")
     color[0] = 100
     variant("color-correction", {"ColorCorr": color})
+    variant("color-correction-disabled", {
+        "ColorCorr": color,
+        "ApplyCC": False,
+    })
     variant("saturation", {"Saturation": base_ic["Saturation"]})
     variant("apply-sliders", {"ApplySliders": True})
     variant("lightness", {"Lightness": 15})
@@ -115,9 +124,20 @@ def build(source: Path, profiles: Path, output: Path) -> dict:
     variant("contrast-20", {"Contrast": 20})
     variant("brightness-10", {"Brightness": 10})
     variant("brightness-20", {"Brightness": 20})
-    variant("histogram-exposure", {
+    histogram = {
         key: portra["ImageCorrection"][key] for key in ("Shadow", "Gray", "Highlight")
+    }
+    variant("histogram-exposure", histogram)
+    variant("histogram-exposure-disabled", {
+        **histogram,
+        "ApplyHistogram": False,
     })
+    variant("histogram-exposure-disabled-gamma-2.1", {
+        **histogram,
+        "ApplyHistogram": False,
+        "Gamma": 2.1,
+    })
+    variant("apply-histogram-false", {"ApplyHistogram": False})
     if len(settings) > 1:
         variant("film-curve", {"FilmCurve": alternate_ic["FilmCurve"]})
 

@@ -222,6 +222,17 @@ def render_linear_rgb8(
         encoded = map_rgb14_luts(rgb14, luts)
         return (encoded >> 6).astype(np.uint8), None
 
+    if film_base is not None and film_base_rect is not None:
+        raise ValueError(
+            "film-base values and film-base rectangle are mutually exclusive"
+        )
+    if (
+        x5_calibration is not None
+        and film_base is None
+        and film_base_rect is None
+    ):
+        raise ValueError("X5 calibration requires an explicit measured film base")
+
     base = (
         np.asarray(film_base, dtype=np.float32)
         if film_base is not None

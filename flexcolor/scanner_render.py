@@ -612,6 +612,12 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         embed_profile = correction.pop("EmbedProfile", None)
         has_apply_sliders = "ApplySliders" in correction
         apply_sliders = correction.pop("ApplySliders", None)
+        has_apply_curves = "ApplyCurves" in correction
+        apply_curves = correction.pop("ApplyCurves", None)
+        has_apply_histogram = "ApplyHistogram" in correction
+        apply_histogram = correction.pop("ApplyHistogram", None)
+        has_apply_cc = "ApplyCC" in correction
+        apply_cc = correction.pop("ApplyCC", None)
         has_contrast = "Contrast" in correction
         contrast = correction.pop("Contrast", 0)
         has_brightness = "Brightness" in correction
@@ -641,6 +647,12 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         embed_profile = None
         has_apply_sliders = False
         apply_sliders = None
+        has_apply_curves = False
+        apply_curves = None
+        has_apply_histogram = False
+        apply_histogram = None
+        has_apply_cc = False
+        apply_cc = None
         has_contrast = False
         contrast = 0
         has_brightness = False
@@ -674,6 +686,18 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         or (
             has_apply_sliders
             and (type(apply_sliders) is not bool or apply_sliders is not True)
+        )
+        or (
+            has_apply_curves
+            and (type(apply_curves) is not bool or apply_curves is not False)
+        )
+        or (
+            has_apply_histogram
+            and (type(apply_histogram) is not bool or apply_histogram is not False)
+        )
+        or (
+            has_apply_cc
+            and (type(apply_cc) is not bool or apply_cc is not False)
         )
         or (has_contrast and (type(contrast) is not int or contrast not in (10, 20)))
         or (
@@ -789,6 +813,19 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         and baseline_controls
     ):
         fail("exact Portra Gradations renderer requires the proven 40x24 C519 cell")
+    if has_apply_curves and not (
+        has_gradations
+        and (active_w, active_h) == (40, 24)
+        and curve_gamma == (2, 2.2)
+        and film_type == 1
+        and baseline_controls
+        and not has_endpoints
+        and not has_saturation
+        and not has_color_corr
+        and not has_histogram
+        and not has_lightness
+    ):
+        fail("exact ApplyCurves=False policy requires the proven Gradations cell")
     if has_endpoints and not (
         (active_w, active_h) == (40, 24)
         and curve_gamma == (2, 2.2)
@@ -821,9 +858,25 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         and not has_lightness
     ):
         fail("exact ColorCorr differential requires the proven 40x24 C519 cell")
+    if has_apply_cc and not (
+        has_color_corr
+        and (active_w, active_h) == (40, 24)
+        and curve_gamma == (2, 2.2)
+        and film_type == 1
+        and baseline_controls
+        and not has_gradations
+        and not has_endpoints
+        and not has_saturation
+        and not has_histogram
+        and not has_lightness
+    ):
+        fail("exact ApplyCC=False policy requires the proven ColorCorr cell")
     if has_histogram and not (
         (active_w, active_h) == (40, 24)
-        and curve_gamma == (2, 2.2)
+        and (
+            curve_gamma == (2, 2.2)
+            or (has_apply_histogram and curve_gamma == (2, 2.1))
+        )
         and film_type == 1
         and baseline_controls
         and not has_gradations
@@ -833,6 +886,22 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         and not has_lightness
     ):
         fail("exact histogram differential requires the proven 40x24 C519 cell")
+    if has_apply_histogram and not (
+        (active_w, active_h) == (40, 24)
+        and (has_histogram, curve_gamma) in {
+            (False, (2, 2.2)),
+            (True, (2, 2.1)),
+            (True, (2, 2.2)),
+        }
+        and film_type == 1
+        and baseline_controls
+        and not has_gradations
+        and not has_endpoints
+        and not has_saturation
+        and not has_color_corr
+        and not has_lightness
+    ):
+        fail("exact ApplyHistogram=False policy requires the proven histogram cell")
     if has_lightness and not (
         (active_w, active_h) == (40, 24)
         and curve_gamma == (2, 2.2)
@@ -2308,19 +2377,24 @@ def render_rgb8(fff) -> np.ndarray:
     full_w, full_h, left, top, right, bottom = validate_supported(fff)
     correction = fff.settings["ImageCorrection"]
     film_curve, gamma = correction.get("FilmCurve", 0), correction.get("Gamma", 0.0)
+    if correction.get("ApplyHistogram") is False:
+        gamma = 2.0
     film_type = correction["FilmType"]
     saturation = correction.get("Saturation", 0)
-    color_corr = correction.get("ColorCorr")
+    color_corr = (
+        None if correction.get("ApplyCC") is False else correction.get("ColorCorr")
+    )
     lightness = correction.get("Lightness", 0)
     contrast = correction.get("Contrast", 0)
     brightness = correction.get("Brightness", 0)
     portra_gradations = (
-        _gradations_signature(correction.get("Gradations"))
+        correction.get("ApplyCurves") is not False
+        and _gradations_signature(correction.get("Gradations"))
         == _PORTRA_160_NC_GRADATIONS
     )
     histogram_exposure = all(
         key in correction for key in ("Shadow", "Gray", "Highlight")
-    )
+    ) and correction.get("ApplyHistogram") is not False
     active_w, active_h = full_w - left - right, full_h - top - bottom
     width = active_w + 32
     full640 = (active_w, active_h) == (640, 480)

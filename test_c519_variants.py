@@ -44,8 +44,16 @@ def test_variants_change_only_c519_and_select_requested_values(tmp_path: Path) -
         "selected-setting": {"CurrentIx": alternate_index},
         "gamma": {"Gamma": source_plist["ImageSettings"][alternate_index]["ImageCorrection"]["Gamma"]},
         "curve": {"Gradations": portra_ic["Gradations"]},
+        "curve-disabled": {
+            "Gradations": portra_ic["Gradations"],
+            "ApplyCurves": False,
+        },
         "endpoint": {"EndPoints": [25, 25]},
         "color-correction": {"ColorCorr": [100] + [0] * 35},
+        "color-correction-disabled": {
+            "ColorCorr": [100] + [0] * 35,
+            "ApplyCC": False,
+        },
         "saturation": {"Saturation": base["ImageCorrection"]["Saturation"]},
         "apply-sliders": {"ApplySliders": True},
         "lightness": {"Lightness": 15},
@@ -60,6 +68,22 @@ def test_variants_change_only_c519_and_select_requested_values(tmp_path: Path) -
         "histogram-exposure": {
             key: portra_ic[key] for key in ("Shadow", "Gray", "Highlight")
         },
+        "histogram-exposure-disabled": {
+            **{
+                key: portra_ic[key]
+                for key in ("Shadow", "Gray", "Highlight")
+            },
+            "ApplyHistogram": False,
+        },
+        "histogram-exposure-disabled-gamma-2.1": {
+            **{
+                key: portra_ic[key]
+                for key in ("Shadow", "Gray", "Highlight")
+            },
+            "ApplyHistogram": False,
+            "Gamma": 2.1,
+        },
+        "apply-histogram-false": {"ApplyHistogram": False},
         "film-curve": {"FilmCurve": source_plist["ImageSettings"][alternate_index]["ImageCorrection"]["FilmCurve"]},
     }
     offset, size = c519_allocation(source.read_bytes())
@@ -69,7 +93,7 @@ def test_variants_change_only_c519_and_select_requested_values(tmp_path: Path) -
     ).settings_plist
     baseline_ic = baseline["ImageSettings"][selected_index]["ImageCorrection"]
     assert baseline == source_plist
-    assert len(manifest["variants"]) == 16
+    assert len(manifest["variants"]) == 21
     for record in manifest["variants"]:
         data = Path(record["path"]).read_bytes()
         assert data[:offset] + data[offset + size:] == outside

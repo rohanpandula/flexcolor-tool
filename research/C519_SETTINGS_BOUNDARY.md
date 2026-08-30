@@ -264,11 +264,15 @@ The correction and demosaic stages are unchanged. Native instead selects a
 different three-channel serializer-tail table with SHA-256
 `54989d3be2676138031b31e53b1096823e71dd2250d3415487929fee27af2b7e`;
 applying only that captured table to the existing corrected RGB16 buffer
-matches native at 0/2,880. This proves only the exact 40×24 Portra payload
-with FilmType 1, FilmCurve 2, Gamma 2.2, baseline output controls, and absent
-`ApplyCurves` (the native default). Other Gradations payloads, settings
-combinations, geometries, and explicit `ApplyCurves` values remain unproven
-and fail closed.
+matches native at 0/2,880. This proves the exact 40×24 Portra payload with
+FilmType 1, FilmCurve 2, Gamma 2.2, baseline output controls, and absent
+`ApplyCurves` (the native default). A paired variant changes only the selected
+record by adding `ApplyCurves=false`; its source SHA-256 is
+`2f82918b93eb0f739d889533fd95a977fff53f3d4fa8eebfef6f76e72665fa33`.
+Native then returns the baseline TIFF and decoded RGB8 hashes above. The
+pure-Python renderer suppresses the stored Gradations payload and compares at
+0/2,880. Other Gradations payloads, settings combinations, geometries, and
+explicit `ApplyCurves` values fail closed.
 
 `EndPoints=[25, 25]` is pixel-inert on the same baseline 40×24 FilmType-1,
 FilmCurve-2, Gamma-2.2 cell. The controlled variant source SHA-256 is
@@ -364,8 +368,13 @@ Its 2,880 post-stage words, the native TIFF shifted right by two, and the
 integer replay are identical; their canonical uint16 SHA-256 is
 `2c860e289cda0b00e0e7d4110b20c706b9e283c650fe7465e096798d18482a18`.
 The pure-Python CLI comparison is therefore 0/2,880. It admits only this exact
-one-field vector on the same baseline cell; other vectors and combinations,
-including simultaneous `Saturation`, fail closed.
+one-field vector on the same baseline cell. A paired variant adds only
+`ApplyCC=false`; its source SHA-256 is
+`17ea4bbc6ccafc78cd5759120821374b566b4a103ae3f9e5cf194fab018c92b2`.
+Native returns the baseline TIFF and RGB8 hashes, and the pure-Python renderer
+suppresses the stored vector at 0/2,880. Other vectors and combinations,
+including simultaneous `Saturation` or other explicit `ApplyCC` values, fail
+closed.
 
 The controlled histogram differential adds exactly these three four-word
 fields to the selected baseline record:
@@ -405,6 +414,30 @@ controlled histogram cell takes the no-op path.
 The CLI therefore admits only this exact three-field payload on the baseline
 40×24 FilmType-1, FilmCurve-2, Gamma-2.2 cell. Partial payloads, changed values,
 other cells, and cross-combinations fail closed.
+
+A paired variant adds only `ApplyHistogram=false`; its source SHA-256 is
+`a2fd62596e6aabc38124155713e1145cd96cbcc88beb86b96cb072522c497ea2`.
+It does not produce either the baseline or active-histogram output. Native TIFF
+SHA-256 is
+`0f27bab5b642b5ee4d4c59a27f7194aa34615c37d502ccb66b7b5101dbc3cd51`
+and decoded RGB8 SHA-256 is
+`42ee70e83aa034f4b09293c97b9bf5684585e51d7167816af39b1a4e5f463c09`.
+The complete captured 3×16,384 table has SHA-256
+`ef4730daa2c9354b5651d94e30a58e849925d14a86d98a44996f0b83d1c67532`,
+byte-identical to the already proven Gamma-2.0 serializer table. Applying it
+to the unchanged baseline serializer-entry buffer reproduces all 2,880 native
+RGB8 components exactly. Two follow-up differentials prove that this is the
+false-switch default rather than an accidental Gamma-2.2 match. Retaining the
+payload while changing only stored Gamma to 2.1 gives source SHA-256
+`403f34a402eae71a41faf7e982fc5f37c6effd15c648e9186754130096997219`;
+removing the three histogram fields while retaining stored Gamma 2.2 gives
+source SHA-256
+`a0a771595a129a02c4be06251b0cd44bd79ecdd38a61155be32037b87b6c4b43`.
+Both produce the identical native TIFF and decoded RGB8 hashes above, and both
+pure-Python comparisons are 0/2,880. The CLI admits exactly these three proven
+false-switch cells and treats their stored Gamma as native's captured Gamma-2.0
+default. Other cross-pairs, explicit toggle values, and cells remain
+fail-closed.
 
 The controlled `Lightness=15` differential changes only that one field in the
 selected baseline record. Its source SHA-256 is

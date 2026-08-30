@@ -139,6 +139,35 @@ def test_invert_uses_versioned_x5_density_calibration(tmp_path, capsys):
     assert "uncalibrated preview" not in stdout
 
 
+def test_invert_x5_calibration_rejects_whole_frame_base_fallback(tmp_path):
+    source = tmp_path / "linear-negative.tif"
+    output = tmp_path / "inverted.tif"
+    tifffile.imwrite(
+        source, np.full((1, 1, 3), 32768, dtype=np.uint16),
+        photometric="rgb", metadata=None,
+    )
+
+    with pytest.raises(SystemExit, match="requires --film-base or --base-rect"):
+        main([
+            "invert", str(source), "-o", str(output),
+            "--x5-calibration", str(tmp_path / "unused.json"),
+        ])
+    assert not output.exists()
+
+
+def test_invert_rejects_conflicting_film_base_sources(tmp_path, capsys):
+    with pytest.raises(SystemExit) as error:
+        main([
+            "invert", str(tmp_path / "unused.tif"),
+            "-o", str(tmp_path / "unused-output.tif"),
+            "--film-base", "1", "1", "1",
+            "--base-rect", "0", "0", "1", "1",
+        ])
+
+    assert error.value.code == 2
+    assert "not allowed with argument --film-base" in capsys.readouterr().err
+
+
 def test_invert_declared_corrected_x5_tiff_bypasses_base(tmp_path, capsys):
     source = tmp_path / "corrected-x5.tif"
     output = tmp_path / "inverted.tif"
@@ -328,6 +357,20 @@ def test_exact_render_matches_native_portra_gradations_tail(tmp_path):
         "43f90b4987a1ba99d1615799f31040fd2f375bad92079834b0751c89a9718665"
     )
 
+    correction["ApplyCurves"] = False
+    source.write_bytes(replace_c519(data, settings))
+    assert main(["fff", str(source), "-o", str(output)]) == 0
+    pixels = np.asarray(Image.open(output).convert("RGB"))
+    assert hashlib.sha256(pixels.tobytes()).hexdigest() == (
+        "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c"
+    )
+
+    correction["ApplyCurves"] = True
+    source.write_bytes(replace_c519(data, settings))
+    with pytest.raises(SystemExit, match="unsupported exact scanner render"):
+        main(["fff", str(source), "-o", str(output)])
+
+    correction["ApplyCurves"] = False
     correction["Gradations"][0]["Points"][1]["Y"] = 46
     source.write_bytes(replace_c519(data, settings))
     with pytest.raises(SystemExit, match="unsupported exact scanner render"):
@@ -570,6 +613,20 @@ def test_exact_render_matches_native_color_corr_red_100_cell(tmp_path):
         "5d14e23a609e64c65fda70d694be53ffa5f3403c5ad120d30cb312cc31d5e619"
     )
 
+    correction["ApplyCC"] = False
+    source.write_bytes(replace_c519(data, settings))
+    assert main(["fff", str(source), "-o", str(output)]) == 0
+    pixels = np.asarray(Image.open(output).convert("RGB"))
+    assert hashlib.sha256(pixels.tobytes()).hexdigest() == (
+        "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c"
+    )
+
+    correction["ApplyCC"] = True
+    source.write_bytes(replace_c519(data, settings))
+    with pytest.raises(SystemExit, match="unsupported exact scanner render"):
+        main(["fff", str(source), "-o", str(output)])
+
+    correction["ApplyCC"] = False
     correction["ColorCorr"][0] = 99
     source.write_bytes(replace_c519(data, settings))
     with pytest.raises(SystemExit, match="unsupported exact scanner render"):
@@ -606,6 +663,45 @@ def test_exact_render_matches_native_histogram_exposure_cell(tmp_path):
         "f152e9020af645483777821c1e8f812deceeaec43af5cea173cd7bac1a44f49c"
     )
 
+    correction["ApplyHistogram"] = False
+    source.write_bytes(replace_c519(data, settings))
+    assert main(["fff", str(source), "-o", str(output)]) == 0
+    pixels = np.asarray(Image.open(output).convert("RGB"))
+    assert hashlib.sha256(pixels.tobytes()).hexdigest() == (
+        "42ee70e83aa034f4b09293c97b9bf5684585e51d7167816af39b1a4e5f463c09"
+    )
+
+    correction["Gamma"] = 2.1
+    source.write_bytes(replace_c519(data, settings))
+    assert main(["fff", str(source), "-o", str(output)]) == 0
+    pixels = np.asarray(Image.open(output).convert("RGB"))
+    assert hashlib.sha256(pixels.tobytes()).hexdigest() == (
+        "42ee70e83aa034f4b09293c97b9bf5684585e51d7167816af39b1a4e5f463c09"
+    )
+
+    correction["Gamma"] = 2.2
+    points = tuple(correction.pop(key) for key in ("Shadow", "Gray", "Highlight"))
+    source.write_bytes(replace_c519(data, settings))
+    assert main(["fff", str(source), "-o", str(output)]) == 0
+    pixels = np.asarray(Image.open(output).convert("RGB"))
+    assert hashlib.sha256(pixels.tobytes()).hexdigest() == (
+        "42ee70e83aa034f4b09293c97b9bf5684585e51d7167816af39b1a4e5f463c09"
+    )
+
+    correction["Gamma"] = 2.1
+    source.write_bytes(replace_c519(data, settings))
+    with pytest.raises(SystemExit, match="unsupported exact scanner render"):
+        main(["fff", str(source), "-o", str(output)])
+
+    correction["Gamma"] = 2.2
+    for key, value in zip(("Shadow", "Gray", "Highlight"), points):
+        correction[key] = value
+    correction["ApplyHistogram"] = True
+    source.write_bytes(replace_c519(data, settings))
+    with pytest.raises(SystemExit, match="unsupported exact scanner render"):
+        main(["fff", str(source), "-o", str(output)])
+
+    correction["ApplyHistogram"] = False
     correction["Gray"][0] = 127
     source.write_bytes(replace_c519(data, settings))
     with pytest.raises(SystemExit, match="unsupported exact scanner render"):

@@ -130,6 +130,36 @@ def test_identity_density_calibration_is_monotone_through_dense_black():
     np.testing.assert_array_equal(rgb14[0, -1], (0, 0, 0))
 
 
+def test_x5_calibration_requires_an_explicit_measured_film_base():
+    source = LinearRGB(
+        np.ones((1, 1, 3), dtype=np.float32),
+        space="camera-native",
+        metadata={"adapter": "test"},
+    )
+    ramp = np.arange(16384, dtype=np.uint16)
+
+    with pytest.raises(ValueError, match="explicit measured film base"):
+        render_linear_rgb8(
+            source, np.stack((ramp, ramp, ramp)),
+            x5_calibration=_identity_x5_calibration(),
+        )
+
+
+def test_film_base_values_and_rectangle_are_mutually_exclusive():
+    source = LinearRGB(
+        np.ones((1, 1, 3), dtype=np.float32),
+        space="linear-rgb",
+        metadata={"adapter": "test"},
+    )
+    ramp = np.arange(16384, dtype=np.uint16)
+
+    with pytest.raises(ValueError, match="mutually exclusive"):
+        render_linear_rgb8(
+            source, np.stack((ramp, ramp, ramp)),
+            film_base=(1, 1, 1), film_base_rect=(0, 0, 1, 1),
+        )
+
+
 def test_already_corrected_x5_input_bypasses_film_base_normalization():
     rgb14 = np.array([[[12000, 8000, 4000], [16383, 0, 8192]]], dtype=np.uint16)
     source = LinearRGB(
