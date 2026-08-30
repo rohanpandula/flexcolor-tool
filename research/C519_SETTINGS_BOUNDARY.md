@@ -124,6 +124,23 @@ The remaining prepared holder-60 8000-PPI cells also match exactly:
 Each comparison has maximum delta zero, and each Python stream is identical at
 64- and 257-row block sizes.
 
+The final seven admissions complete all 21 genuine files in the available
+Superia direct-RGB corpus:
+
+| Cell | Geometry | Source SHA-256 | Decoded RGB8 SHA-256 | Differences |
+| --- | --- | --- | --- | --- |
+| F01-F02-F03 strip 2000 | 1865x8905 | `e9b2be8ca9ad91f1e40f45d97ab38095713a7dcc431c88a7ae2a8f1a0871254e` | `ae00f92bbe05ddb46afc3162f651d405f853d26bb106aea921e7553f7cf98619` | 0/49,823,475 |
+| F01 2000 | 1951x2927 | `ca09c6d299f1b974b47424a2bc7a8f41d15c7c644c969c6b085281c26f3d44a8` | `4fb294d0aea8c4b8ac628c146ad7fbb534c5442472903b02de7f6cf6ca6516b4` | 0/17,131,731 |
+| F02 2000 | 1911x2950 | `844dbe950dc87f9fb698c76d244bd6fc39b90fa3c9b8fcb041dfcdd7a558e0f5` | `d5a2daa89a6d51a8e8c1fc7d1c43e88b209e80283ee08fb32447308acf07d1dd` | 0/16,912,350 |
+| F03 2000 | 1945x3007 | `b68e0156fb8f76d4ad171ef8f02e4d040b8d7d69b2aedef247bc15af4df64ae2` | `66645347bd0596988c8d74ad77de4f40e45d26ce1bd469a083042f03a0ab0c03` | 0/17,545,845 |
+| F05 2000 | 1905x3000 | `173dd4421359902686406b91939935b30d2b64bdc4b3733114d9c9396b451b6e` | `59f185b84b7c730399d1e3f90c720334081d724cf8325f6ea6a8b8fd92dd84b6` | 0/17,145,000 |
+| F03 4000 | 3876x6014 | `e8d0d71865d1319642d72784542381a48b6baa4cffa38a912b3d4bef0bc76252` | `b27915c28a01b69bb8ca3f26296e88245263dd52f599d8cb3c1562b387c2a40d` | 0/69,930,792 |
+| F03 8000 | 7805x11974 | `82a528ef7b60123bc812def1ed55d6c25fcd9fb8cb9536870f702172996c1633` | `b4b17c8a45bcb84f1d805169c713d5b874dee476cbd8114ec2311e2063f82be0` | 0/280,371,210 |
+
+Every comparison has maximum delta zero. The settings gate remains fail-closed:
+these admissions do not generalize to another scanner ID, C519 fingerprint,
+geometry, holder, or acquisition layout without independent native evidence.
+
 Zeroing IFD0 RGB and preview payloads does not change the native output. That
 proves those payloads are not render inputs; it does not prove that B4C3 alone
 determines the rendered color.

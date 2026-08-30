@@ -165,6 +165,78 @@ _EXACT_8000PPI_CELLS = (
         "0688b922f6d37a26c8af8a804b7496bbcae17d35a6ea6e271d6314d6cce7f3c2",
     ),
 )
+_FINAL_EXACT_CORPUS_CELLS = (
+    (
+        "F01-F02-F03-strip-2000",
+        Path(
+            "/Users/rohan/Downloads/20200606-01-01-Superia800/"
+            "20200606-01-01-05-Superia800-F01-F02-F03-2000PPI.fff"
+        ),
+        "e9b2be8ca9ad91f1e40f45d97ab38095713a7dcc431c88a7ae2a8f1a0871254e",
+        8905,
+        "ae00f92bbe05ddb46afc3162f651d405f853d26bb106aea921e7553f7cf98619",
+    ),
+    (
+        "F01-2000",
+        Path(
+            "/Users/rohan/Downloads/20200606-01-01-Superia800/"
+            "20200606-01-01-06-Superia800-F01-2000PPI.fff"
+        ),
+        "ca09c6d299f1b974b47424a2bc7a8f41d15c7c644c969c6b085281c26f3d44a8",
+        2927,
+        "4fb294d0aea8c4b8ac628c146ad7fbb534c5442472903b02de7f6cf6ca6516b4",
+    ),
+    (
+        "F02-2000",
+        Path(
+            "/Users/rohan/Downloads/20200606-01-01-Superia800/"
+            "20200606-01-01-06-Superia800-F02-2000PPI.fff"
+        ),
+        "844dbe950dc87f9fb698c76d244bd6fc39b90fa3c9b8fcb041dfcdd7a558e0f5",
+        2950,
+        "d5a2daa89a6d51a8e8c1fc7d1c43e88b209e80283ee08fb32447308acf07d1dd",
+    ),
+    (
+        "F03-2000",
+        Path(
+            "/Users/rohan/Downloads/20200606-01-01-Superia800/"
+            "20200606-01-01-06-Superia800-F03-2000PPI.fff"
+        ),
+        "b68e0156fb8f76d4ad171ef8f02e4d040b8d7d69b2aedef247bc15af4df64ae2",
+        3007,
+        "66645347bd0596988c8d74ad77de4f40e45d26ce1bd469a083042f03a0ab0c03",
+    ),
+    (
+        "F05-2000",
+        Path(
+            "/Users/rohan/Downloads/20200606-01-01-Superia800/"
+            "20200606-01-01-06-Superia800-F05-2000PPI.fff"
+        ),
+        "173dd4421359902686406b91939935b30d2b64bdc4b3733114d9c9396b451b6e",
+        3000,
+        "59f185b84b7c730399d1e3f90c720334081d724cf8325f6ea6a8b8fd92dd84b6",
+    ),
+    (
+        "F03-4000",
+        Path(
+            "/Users/rohan/Downloads/20200606-01-01-Superia800/"
+            "20200606-01-01-06-Superia800-F03-4000PPI.fff"
+        ),
+        "e8d0d71865d1319642d72784542381a48b6baa4cffa38a912b3d4bef0bc76252",
+        6014,
+        "b27915c28a01b69bb8ca3f26296e88245263dd52f599d8cb3c1562b387c2a40d",
+    ),
+    (
+        "F03-8000",
+        Path(
+            "/Users/rohan/Downloads/20200606-01-01-Superia800/"
+            "20200606-01-01-06-Superia800-F03-8000PPI.fff"
+        ),
+        "82a528ef7b60123bc812def1ed55d6c25fcd9fb8cb9536870f702172996c1633",
+        11974,
+        "b4b17c8a45bcb84f1d805169c713d5b874dee476cbd8114ec2311e2063f82be0",
+    ),
+)
 
 
 @pytest.fixture
@@ -416,6 +488,34 @@ def test_f04_8000ppi_stream_matches_native_zero_tolerance():
 )
 def test_additional_8000ppi_stream_matches_native_zero_tolerance(
     _frame, path, source_sha256, height, native_rgb8_sha256,
+):
+    if not path.is_file():
+        pytest.skip("genuine Superia direct-RGB corpus is not installed")
+    source_hash = hashlib.sha256()
+    with path.open("rb") as source:
+        for chunk in iter(lambda: source.read(1024 * 1024), b""):
+            source_hash.update(chunk)
+    assert source_hash.hexdigest() == source_sha256
+    fff = read_scanner_fff(path, load_ifd0_pixels=False)
+
+    assert validate_supported(fff) is True
+    decoded_hash = hashlib.sha256()
+    rows = 0
+    for block in render_blocks(fff, rows_per_block=64):
+        decoded_hash.update(block.tobytes())
+        rows += len(block)
+
+    assert rows == height
+    assert decoded_hash.hexdigest() == native_rgb8_sha256
+
+
+@pytest.mark.parametrize(
+    ("_cell", "path", "source_sha256", "height", "native_rgb8_sha256"),
+    _FINAL_EXACT_CORPUS_CELLS,
+    ids=[cell[0] for cell in _FINAL_EXACT_CORPUS_CELLS],
+)
+def test_final_corpus_cells_match_native_zero_tolerance(
+    _cell, path, source_sha256, height, native_rgb8_sha256,
 ):
     if not path.is_file():
         pytest.skip("genuine Superia direct-RGB corpus is not installed")

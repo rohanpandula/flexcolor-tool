@@ -54,18 +54,17 @@ preview and does not claim color accuracy. A linear TIFF/DNG that already
 contains corrected X5 RGB14 codes can declare that boundary explicitly with
 `--input-space scanner-x5-rgb14`; film-base normalization is then bypassed.
 
-Direct RGB16 scanner support currently admits fourteen genuine cells from scanner
-`FX04096013`: the 1859x1400 base frame and 1871x8919 three-frame strip at
-2000 PPI (holder 59); F06 at 2000, 4000, and 8000 PPI (holder 59); F04 at
-2000, 4000, and 8000 PPI; and F01, F02, and F05 at 4000 and 8000 PPI
-(holder 60). The base frame's original
+Direct RGB16 scanner support admits all 21 genuine files in the available
+Superia corpus from scanner `FX04096013`: the base frame, both three-frame
+strips, and the individual F01-F06 frames at their available 2000, 4000, and
+8000 PPI resolutions. The base frame's original
 `ApplyUSM=true` file and its controlled `ApplyUSM=false` differential both
-match native output at zero tolerance; F06 and F04 are admitted only with their
-original `ApplyUSM=true` record after zero-difference decoded-RGB8 native
-comparisons. Every other direct-RGB geometry or settings combination remains
-rejected until it has its own native evidence. `flexcolor compare` streams
-contiguous RGB TIFFs, so full-resolution zero-tolerance checks do not allocate
-both images in memory.
+match native output at zero tolerance; every corpus file is admitted only with
+its original `ApplyUSM=true` record after its own zero-difference decoded-RGB8
+native comparison. Every other direct-RGB scanner, geometry, or settings
+combination remains rejected until it has native evidence. `flexcolor compare`
+streams contiguous RGB TIFFs, so full-resolution zero-tolerance checks do not
+allocate both images in memory.
 
 ## Why this is interesting
 
