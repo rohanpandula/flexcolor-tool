@@ -232,3 +232,42 @@ integer replay are identical; their canonical uint16 SHA-256 is
 The pure-Python CLI comparison is therefore 0/2,880. It admits only this exact
 one-field vector on the same baseline cell; other vectors and combinations,
 including simultaneous `Saturation`, fail closed.
+
+The controlled histogram differential adds exactly these three four-word
+fields to the selected baseline record:
+
+```text
+Shadow    = [256, 256, 3328, 6784]
+Gray      = [128, 131, 142, 130]
+Highlight = [15040, 11456, 14144, 15040]
+```
+
+Its source SHA-256 is
+`4f4754e9fca0721e5b2b6a6f1d2d4dca72e9c816668aa81611f4b9dca1a0580e`;
+its bytes outside C519 retain SHA-256
+`63cdd8746c8f687de7d2a22d374e4e83ca9257ab0b94dade2350f4b8b9b3b258`.
+With the selected C519 record passed to `SaveFrom3f`, native produces TIFF
+SHA-256
+`a20bcb60fce6ff28a24088a8584384eeb1ae03f1d68f7caaca4ac7498113eaec`
+and decoded RGB8 SHA-256
+`f152e9020af645483777821c1e8f812deceeaec43af5cea173cd7bac1a44f49c`.
+It differs from the selected baseline in 610/2,880 components with maximum
+delta 81.
+
+The complete S1/S2/S3 capture is byte-identical to baseline, SHA-256
+`798cad33305b74924ae20017d0e5a836e28b5672ba64fbe6c2f5e2217ffbaa59`.
+Only the three-channel serializer table changes; its 98,304 captured bytes
+have SHA-256
+`0f5664218795c6215447f07554e77375431b5a09c4dd814fc16e395a4c669ee6`.
+Applying that table to the unchanged serializer-entry buffer reproduces the
+native RGB8 at 0/2,880, and the pure-Python CLI comparison is also 0/2,880.
+Static analysis places the `Gray` single-point setup at `0x702D4840`, the
+shadow/highlight curve update at `0x70268080`, and final per-channel table
+assembly at `0x702D4A20`; a general exact table generator remains unresolved.
+The later row call at `0x702F4364 -> 0x702D4720` is instead the separate
+`Lightness` slider stage. It requires positive signed `cfg+0x96C` and
+`ApplySliders` at `cfg+0x1218`; `Lightness` remains zero here, so this
+controlled histogram cell takes the no-op path.
+The CLI therefore admits only this exact three-field payload on the baseline
+40×24 FilmType-1, FilmCurve-2, Gamma-2.2 cell. Partial payloads, changed values,
+other cells, and cross-combinations fail closed.

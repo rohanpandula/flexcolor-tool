@@ -45,6 +45,11 @@ _PORTRA_160_NC_GRADATIONS = (
     ((0, 0, 1), (100, 45, 1), (197, 190, 1), (255, 255, 1)),
     *(_LINEAR_GRADATION,) * 6,
 )
+_PORTRA_160_NC_HISTOGRAM = (
+    (256, 256, 3328, 6784),
+    (128, 131, 142, 130),
+    (15040, 11456, 14144, 15040),
+)
 _COLOR_CORR_RED_100 = (100,) + (0,) * 35
 
 
@@ -601,6 +606,13 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         film_type = correction.pop("FilmType", None)
         has_gradations = "Gradations" in correction
         gradations = correction.pop("Gradations", None)
+        histogram_present = tuple(
+            key in correction for key in ("Shadow", "Gray", "Highlight")
+        )
+        histogram = tuple(
+            correction.pop(key, None) for key in ("Shadow", "Gray", "Highlight")
+        )
+        has_histogram = any(histogram_present)
         mode = correction.pop("Mode", None)
         curve_gamma = (correction.pop("FilmCurve", 0), correction.pop("Gamma", 0.0))
     else:
@@ -615,6 +627,9 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         film_type = None
         has_gradations = False
         gradations = None
+        histogram_present = (False, False, False)
+        histogram = (None, None, None)
+        has_histogram = False
         mode = None
         curve_gamma = None
     gradations_signature = _gradations_signature(gradations)
@@ -658,6 +673,17 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         or (
             has_gradations
             and gradations_signature != _PORTRA_160_NC_GRADATIONS
+        )
+        or (
+            has_histogram
+            and (
+                histogram_present != (True, True, True)
+                or any(type(points) is not list for points in histogram)
+                or any(len(points) != 4 for points in histogram)
+                or any(type(value) is not int for points in histogram for value in points)
+                or tuple(tuple(points) for points in histogram)
+                != _PORTRA_160_NC_HISTOGRAM
+            )
         )
         or curve_gamma not in _SUPPORTED_CURVE_GAMMA
         or type(curve_gamma[0]) is not int
@@ -710,6 +736,7 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         and not has_gradations
         and not has_endpoints
         and not has_color_corr
+        and not has_histogram
     ):
         fail("exact Saturation differential requires the proven 40x24 C519 cell")
     if has_color_corr and not (
@@ -720,8 +747,20 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         and not has_gradations
         and not has_endpoints
         and not has_saturation
+        and not has_histogram
     ):
         fail("exact ColorCorr differential requires the proven 40x24 C519 cell")
+    if has_histogram and not (
+        (active_w, active_h) == (40, 24)
+        and curve_gamma == (2, 2.2)
+        and film_type == 1
+        and baseline_controls
+        and not has_gradations
+        and not has_endpoints
+        and not has_saturation
+        and not has_color_corr
+    ):
+        fail("exact histogram differential requires the proven 40x24 C519 cell")
     return geometry
 
 
@@ -1495,6 +1534,71 @@ _PORTRA_GRADATIONS_GAMMA_2_2_RGB_LUTS_B85 = (
 )
 
 
+HISTOGRAM_EXPOSURE_GAMMA_2_2_RGB_LUT_SHA256 = (
+    "0f5664218795c6215447f07554e77375431b5a09c4dd814fc16e395a4c669ee6"
+)
+_HISTOGRAM_EXPOSURE_GAMMA_2_2_RGB_LUTS_B85 = (
+    b"{Wp48S^xk9=GL@E0stWa761SMbT8$j;J^P9^<4k}Z~g!OqqqM@K1daEIbl(_k|^e*h5P1!F!ErwK_Rl~NeDI$zGbdr*vznsFCbLkt%PiwyBZMk5="
+    b">slH98A$ZnA`lTE<NyvBbnyp<FPm!^-<Bw=<~0<{&V$uutI>-d@J8Q+dc^rpl?h*rf%>s5;Z<#rQ2!vxEUTA)FicxeI!Ud|L|<L!!z-k0mdqg1|F"
+    b"H{<jZ1S5;~vBbR1dHB*<xG)k4)+q=?S)8FQ4mKj;%7s@vDKq?p;tKPY$N5ZT*=VVgo9bChW?$X5!>(!~c?83w&pHeHfX-b7ImV5vK$?@r?;13|kO"
+    b"oczMt+5x~L7FZ5Au6pcAhP~p?v`M)R+1Q4kom$d7esA(G^M#PRKlf{YFeobDUQI}ngF0J5Dr43EF1^C1oJ2I<h?du3Y&|KOU|CAOwE|ilen0Iih^"
+    b"6c4NtiU|0?GNuQ%I{rQZ&*8|b(`;4u-c6h9C}26i4Q=^iEa)SQ&>u=bT52usgV*vZG5eQEiP^Q&R0C5sjR(!Zvy**cNu=u&=HR#4#d`@yU;P1Kbw"
+    b"&;CpRzawjE)g&7h_;Q3K88NU9NyXR#-yZvq{)Doj86_0IB59IK!?kKN0?>ruACUqw?7b7&7zuk2?$KpC$|}+G2tN$ifM0UK1OBvn?krbc_rN1=Cd"
+    b"3pI1AAGq-@2hDYrYU8&f{E%!nO+V$BbjugAt(B$lC;tY42O~az%mx!4i8_FL@Z#pAzOFigvsE%PuUuXt`|ogZVy#DP^o<tqYn6$}YO#F`6o@Sug2"
+    b"T?X!7voH6<Y^?r}7!8h?ocA<ol&31l}cmpHMjnJTBt5UriVAmVD_WeX*IU8(0m}olBaA}Ae7Co(3`m42ecX(D7(1b*N_PGiD6Kg-dlnS)*WYrCuc"
+    b"isOmB6HOeXy>JlSS}28y~J(`J)khS5U(tpLr;$TVo81)ruRdtNI$^t)PYpU^Ce#%gkdBgTVa7eHSK4}JeugtK&VNI;(G0Ftv<FqP;Ta`ch$sdvnv"
+    b"PB+Mqtb_Pi($NyQnvJ!Xm>Q$1)xjN%QFKESxIrs8E5H$WmNK?`baPbZ8^!aS)P7aKQtpQnoPqqKLcvxkThfHNrvWwxhRHy1+fTl%Uj#U~hQ1%$)-"
+    b"Uwge4qpdURI>CUTYXP4^VFIL&%pe3D$!hC(8r}WoB=q9{!iK`X#i#DDBxEgH@zX5odV%+jv3+K#%~Z~zM{d&$;iOxBEa#CA712u?12D)Uvak)Nr)"
+    b"qaimCq&4wr`E<qMAii8_#stoO!I{AeTF=Q?);|RB%o6k6Q|fcBar|<#?4ILpZcf1G);O=$(#e#~O6<wz*5sb^frO<O=JdB1s?4@r~0lBaX!uS}y<"
+    b"a_q8>S(tS}|hyBI?D2vtsv+u-mwit%J>QF~25m~?Sj$<MPoB%hS7r5DTS6BU2C#R54>f6$+^VFVrJMo2{Mr<wyze@iWsii!u%pg6@x7O^8g0Q1S2"
+    b"pN$}ORDaM8U!P=j9KpIW$ncR-|8j1+<fo^VYYf{A<%r`LCr!DeUW`xV4qdU*EhU0TsE2IbBXGMXx;1d#HBOMYehovMgJafYW=g?ZDH=5ffpEQ=n$"
+    b"Kb)+r!RG6W9_TR;>sq+bA(v#Zqh^lRS#UuJ_-2p3;U;tM!i`{EG0o`Lc}qw$`~uAI$KadhPg%}69GqB1_KhxY&hQRX%xv&*CBDSs^egudX0i+d}d"
+    b"Kz{_&yq-0RLv`1gc>Tpoj9=c@o8NNkHai9JfgH_g;RK1Aj`EAc8<5N?ucu>KxTU;_S!Nc$DIsonAU%&Vqh$@M-m2-i(*gm_D_SELozs(Js}~3<yV"
+    b"vUlvsfZ-w*g7w+;0`%2Mmo`G*GE1xW5d-G%B+f^4R`z{fUf%`o9Wqg}d267a<7EJddfRAe?W!L-oWn%l9N%1%S1T#Gee3HVGJNHBR$(6n<$lxl5A"
+    b"rxQ6?PB;=>jWXL&P0!}ys`=pJzlWx!==8rG`6T1}NH*BKpN4eYb{7fW)g3zka>^joB+kKRBRK@E-`@^+PM|E(H45Men(|4Ph2oVA)Ki|U3A<e^&N"
+    b"H6`oXi&P4bBz<kXPFwazZfO--^H=o3c{JRgAXY`h863qGotUt7e1KQ%3DAUxZC=@(^*K^4@5Cgf3EGS64b&era8L$n!}on`~%W_H!R}(icUl34fk"
+    b"u`4>H<xPt&lwT0~hW@M~Pg+^o`0Q<`NXcrG6jMuLSSijAt6oV%jg`-7G0nU{9^CACgk6(iyb&Ca*LIQXRE*YfXru-HQ;f|Z=<V^)-=l>8)TcKOgG"
+    b"M|LI)+UQu+H_zR<IU3IlrKZ-VeTOSmY0-(x5(-tbeh~boV6S(Kl2C2eKenNi;=U5Uea$?&gR@y}XI;DBUP8&vAaG8xH4vTsTlMd^hU1`tsp6>05@"
+    b"2lGRCTy^!L~L+8L5qyq%Jq@4?6s~?Q<_UCLp!`o9(Z3d$yhP;)zjR(1TIq2{)uVG7X|m_)<Xq#BI}FNghT8L3TpNfWNSr`HuOi{y33J0>dGmES0H"
+    b"h#2Dql92!Aw{H-j!5(UNK-NpsLJ1CKN6V=Hzwy8=^H?O&I(W6UPqIO8AfgF<HOXfP#aO%sV;4}k?Sk{fUL11g><YDi+0T7#5xE>O3I4XzFqE_q7i"
+    b"=p=D8~eyq7;Eb;zOHZDH{eWKe7+ywyLPfsN3y-P#gM)7?!H3<rHh{e2BnNui7?YZD3Lt>YhrTYv&fY-QQC(V8Tt@Z8laZ#EFwDnrKs$*P#`4F-}|"
+    b"f*Myz^8C{zuaE5obEqEVusvMI_Br8YO&b`s~%vuP!H7jJ|aExmXBbGS<G53P&PDZyJcNpkgoHyo1z)in*jeiLTI;H~2}$C9v11NE*M4Gf6Z<lq#S"
+    b"%c5l`19~cgCZ?i@EYYr;;?PDHB}*$g-urM))7<l?qNXqR>LPET{+r(Q%BXGH0RypGXmxlo;)fD$HYkj!QSZKWJVY7^YT>R#nt@05a!sM5Kb4naMv"
+    b"iX(n-Q!ZGRwgg72;5g`eLfY$oXIyiRhCZ9w2;b@!Wau{mMDqJ2fZ9t>{cz-x$Q+(>YR56W5Vj?7*9qVTEVBOy?UZ!y~|y`^>^t-1mUMiI3~)Nw&p"
+    b"U;NxEa0=A$GW4dPsA_QJH2dRO8J}>JhfLelmFZ{UcHp3@CHu{cueU`bjm~YX?sdSmONG{<AXNAd5GTR@QhAq8<SX<R7ZW|K|$(B8+q1C<^UM}?WZ"
+    b"h83m2lA(MaQoMs-IhG|ph(-N<Y2=|%lI1SbPh)ua;#;vaMtB>ln6>~#_<-_tWwLlsr6?wm3L`(>CRS!Mt+=;-8=dV>}Z1?S1vj*?3g#p@_F>3{VQ"
+    b"_aL0y*bD#T#AZZE0QkPAsB=Ltqi{11UkWt8G_hdbkwq8aP3RF^nMEIU)jm4*W4vWn&I=AK_5U=~66WWch`$PO-RP<nFId%kT}1EkB9h}$JqMKY3l"
+    b"UmlOYo2dO>9#sW}afsyHAkvD<IL%<@tTK4xli*RfE`X*p=eA|Dpzn}ZW)9{zSF9AAIXgJT2LbPNw$oQny0{7LYgBK#{JgHsMWO>6@2Km3XGvOx=Q"
+    b"a7P$psQH6`A0`h&ozs0GzQPq!7I`1A6O^O33hTtu!z4c8{OgRDEc1*dI>*<Qq*k7q`ly1J}<Tsr!#Tr7p8}E9Yy(Et8KLD@Ho<^F9)V9l>nA$on#"
+    b"C^daFEHoNh~-30b29LFSyHEE1u*fsce@q}c7rX0A>7x>Cf5|N)L>9466{3+~9M4y6t29c>l8#jd<d;Uaku}rT`v)Tij=Q}M?o5&R~LhX1Z8bF?!+"
+    b"^jFe?5C4KH}QWL#@!d`S)D$Pj$7#*tU{3ub+WNQRpeEFXg_(X)ddNIOS9Ejl(2h(K~y$V{v(LMYSPURTz2p6<UTA`Br<XI4-5BCnp%HXoDNB8;T@"
+    b"M^roj(&cqaxsx*jkAP-VkaA9A?^_hS^padKd6f3rL*7Y=vN^W&3@vS>IRC1>V8TlCfojO0wss(4~SOS>+KbbOepsXa9+TBrx`z^7%d8UJIN^{m&_"
+    b"Q6Ebz7=L)+(`Qxzp7FE0m#k+^1O^C~_u>9l1D4n<0J5zg*8K}I_+aZ1`vDwGJg(m`^a91dHro3K=sM+z5-@yRv_eV9#cazW)V0%R6^9U>%hf(Wnq"
+    b"u8#)maDj`UFo@>Zn%q+((Rya0NBiHE5%xxDaS|)A1@p1;FymtXbv%+=61Ir8t$qa6fAGMcxR)PwNu)TB3F09AJLZ?HfucyYfq#b&`@OsU+|&MZ5b"
+    b"%9C#JLhn(8O3;5mHuJ=_i$@)}0a4f7r$9fwKEL25AylXC;(;kbYeM4R=O>vwz0>qU93k1PamtVl)hS1+qg8n+hGA@4q;X(2Hms28Ed~p9dd_IY<C"
+    b"=jCu#3EuocDoYrMXkRZzh+VI1@Wxx5VSj;$34XOG+$r37v6Be?Bf-Jb(ymFv&_Y7_F~C%>kq3NFjlO`&Qu8mzwA-jDmYH%4?0vX_PS=lA-fcf3CL"
+    b"2x`YI;ftJt(g<?yhcH+^?$Z0`%omWEr>8cVbvXEYC9CxpYJ8vWMn78d9)Fg3Hbm|szw7Dr)Q%e1^~2)oR+@-NX@hDrc2dEh#5qPc<9ix#!BxqGht"
+    b"Ru0gs!4<&H*m$P#Gz1jhVPb`DwU0fiXt%}$$4#D}PlWIQ9}95a$eEq2SNIn-@PDxJW~L|V-8tD|t>+4$9CZx<Cv(xh(Lqw5wARs02gtZ(L=5~|GN"
+    b"o)d#AgC0zzvTjSJ}xRaB35Y**3WgV2ouG<+Iv{@dEK5yezaS`Qr8RUNAO$VjzN+8gAstS<xXY^}x5T&bP&o7vG{qcm%`&k4PI0Py}+a$8M_@q5;&"
+    b"_0}9n^K`ilW%>XR^25BNe1f$mli927omiDQ6wy?q%J3BL;Yw={52SJsZIfwMT9AF8Uyt!gM<;bSOZ=giTUnVeE>Qn-K4aTkFAm?2HH+xHrAc$hxo"
+    b"EIm-?O?=uuHxD!SA%njF*L0Lc}*M2#`Bp<|3#4i!LSGvM5oLSbtv|hrLkWZkEzw%J?;d^mRF1ywwmfPZfn79BX8PI2fhCnud59=ItSI?2PmexgcY"
+    b"Xv@#dsnmEBJ3N^?=K%)x=)pg9;dy(IO2;c_JH>8&0e`52Dk^03y~V9xOG#A(%Y8X%`d5zKr25i!_2B&<~Vl$sY6NtZsw@j?!x1)=>O&dO1)(lVE>"
+    b"L;Yi7?$D+o!sB9=0*AaUc#N0<LN!kvNqlZNl92y@r?*DB1s<*UNgSS;WyrU@!ftHb{58yU0U3Bwz=V3rSWq1HAW7OByKT4I>|VX>@pj@RqW=EtMV"
+    b"UY6hr@tL@|}>v2O~}FGaz#DW!hYv8sX)(Mdm>LEo?fLMRv~vr7)hG$lQx9;vYy>gQ`$!x>DkTF-HV(JHiG6e?js}aEhiLwT)x@qT=0upvvnqQQr%"
+    b"frNw|C0*B)Q$h&EaF^uS>N}Q-0L+_vA;qHWJ=mOm)doO5rxJqp7{em()b?qo(r<heZ`_vER$xWYti#q(QAeI{<7`EzoSaS999wXsYvxcSh5HLL?Y"
+    b"Wu5s2@{!@!}P>-GLQn+>0nb06BSN5D&Cc9cP7UY?^O8>A<DmskTJ2Ii!3r+7jRzbJq#9<f1emY`H@j)&Em_{;JywX;Jl2WZk+0==<h+z(FgBfI2a"
+    b"nPqr?gr6(O@0<eROTjHE=0Xvj&!sNzN=`*hQ{SY_Idl#2CNwWngd4&|FViyWSY)rM|m$OG=+7*puOh<U<0$04<PgB;Y)RNU8UY2LEUcb&pau$o+S"
+    b"e_Y**@!okpb}Dz|T6^cr7FyI3=cOwqMioN7PWcque7c8d)I&M#1BiPGXgvmM#-!M1DQUP16rAVaT#JVq!Rw`&Z@t&TV^`#@*}D1PyOs%esgG~6UD"
+    b")u1M?&Q;72PZra!t6b#+{F>Z#WGcy4wsEkyaM818-JS`Fmc-TP;*^s;Z6&2bVwB?BPYO0Ly1ic_4;cM=5awi86zxSZs_;ay<nHvEAHt`fTdux&<~"
+    b"Tw|5y81>hSJmL3s$TzbjL9&RYCnbfeqg4DlusVsP9!(Eg;nzN$XZXTUF@T%h{1H^Gc?)f!^a9bZC4;nOKc)r3n6vS(Cf1b>Wnn}iM`{6jxNPerKn"
+    b"vBasrxHG{hTz+SU1^tafe_5-9NFz2o)(^<@u$6Q&;UvG>jYV1fIN-x6UxwwW<jbf<%{7An7KV#jw{CH&T}P?TJq;4_0PzWSPjhtPSeAE)Cf0+yJ}"
+    b"f$XPJm?YiiMm7daR$y^KPZ{xl0@FKV-p5s_4sMc;t99|)z;V*~rqkiB+ltn3-DtK`@h4dwGOUTV^Wqx^FgoB}#tUFKTZ_euiLj(B$<9I>63z*ntU"
+    b"-*>P-w1!XZ5%@p&`dS7SGaB?f2TM%q91&hjB3I|M0cR2H0-GMIm=#7Vm`IL=Gg4#^{g9>YPqy>@Wedlt4k<B#3S&Qol2QoX73R%*)|xJD(0X}Lpr"
+    b"sGf4FjQM*K|L5zfuGwCvL3LEx@ykW*CkSTkj9%dz0Azm|ysM%3N&h9vzrXy}7Tl$Gu9f#ieP98TxmT60qq<@lVl?_h2BhHG^NebWfj7V`eIBqqGc"
+    b"Y4ruMZuto={PX`mIRMkC)Z-HR8J7-)>nhKJrs2iOC00000Tu<DNnS;eI00EIGfPe!4hKrxWvBYQl0ssI200dcD"
+)
+
+
 def _hf(value: str) -> float:
     return float.fromhex(value)
 
@@ -1746,8 +1850,20 @@ def c519_rgb_luts(
     gamma: float = 2.0,
     film_type: int = 1,
     portra_gradations: bool = False,
+    histogram_exposure: bool = False,
 ) -> np.ndarray:
     """Return the selected exact native three-channel serializer LUTs."""
+    if histogram_exposure:
+        if portra_gradations or (film_type, gamma) != (1, 2.2):
+            raise ValueError(
+                "unsupported histogram FilmType/Gamma or Gradations combination"
+            )
+        lut = decode_rgb_luts(
+            _HISTOGRAM_EXPOSURE_GAMMA_2_2_RGB_LUTS_B85,
+            HISTOGRAM_EXPOSURE_GAMMA_2_2_RGB_LUT_SHA256,
+        )
+        lut.flags.writeable = False
+        return lut
     if portra_gradations:
         if (film_type, gamma) != (1, 2.2):
             raise ValueError(
@@ -1845,13 +1961,14 @@ def rgb8_tail(
     gamma: float = 2.0,
     film_type: int = 1,
     portra_gradations: bool = False,
+    histogram_exposure: bool = False,
     saturation: int = 0,
     color_corr: tuple[int, ...] | list[int] | None = None,
 ) -> np.ndarray:
     """Apply the proven native RGB16-to-RGB8 serializer tail."""
     source = np.asarray(corrected_rgb16, dtype=np.uint16)
     encoded = c519_rgb_luts(
-        gamma, film_type, portra_gradations,
+        gamma, film_type, portra_gradations, histogram_exposure,
     )[np.arange(3), source >> 2]
     if saturation not in (0, 15):
         raise ValueError(f"unsupported Saturation: {saturation}")
@@ -1859,6 +1976,8 @@ def rgb8_tail(
         raise ValueError("unsupported ColorCorr")
     if saturation and color_corr is not None:
         raise ValueError("unsupported combined Saturation and ColorCorr")
+    if histogram_exposure and (saturation or color_corr is not None):
+        raise ValueError("unsupported combined histogram and color controls")
     if saturation or color_corr is not None:
         encoded = _apply_c519_color_controls(encoded, color_corr, saturation)
     return (encoded >> 6).astype(np.uint8)
@@ -1872,13 +1991,15 @@ def finish_rgb8(
     gamma: float = 2.0,
     film_type: int = 1,
     portra_gradations: bool = False,
+    histogram_exposure: bool = False,
     saturation: int = 0,
     color_corr: tuple[int, ...] | list[int] | None = None,
 ) -> np.ndarray:
     """Finish demosaic, correction, and RGB8 encoding after the selector."""
     return rgb8_tail(correct_rgb16(finish_demosaic(
         descriptor, f0, packed_directions,
-    ), film_curve), gamma, film_type, portra_gradations, saturation, color_corr)
+    ), film_curve), gamma, film_type, portra_gradations, histogram_exposure,
+        saturation, color_corr)
 
 
 def _render_descriptor_rgb8(
@@ -1887,6 +2008,7 @@ def _render_descriptor_rgb8(
     gamma: float,
     film_type: int = 1,
     portra_gradations: bool = False,
+    histogram_exposure: bool = False,
     saturation: int = 0,
     color_corr: tuple[int, ...] | list[int] | None = None,
 ) -> np.ndarray:
@@ -1902,7 +2024,8 @@ def _render_descriptor_rgb8(
     )
     return finish_rgb8(
         descriptor, f0, directions,
-        film_curve, gamma, film_type, portra_gradations, saturation, color_corr,
+        film_curve, gamma, film_type, portra_gradations, histogram_exposure,
+        saturation, color_corr,
     )
 
 
@@ -1917,6 +2040,7 @@ def _render_tiles(
     descriptor: np.ndarray, active_w: int, active_h: int,
     film_curve: int, gamma: float, film_type: int = 1,
     portra_gradations: bool = False,
+    histogram_exposure: bool = False,
     saturation: int = 0,
     color_corr: tuple[int, ...] | list[int] | None = None,
 ) -> np.ndarray:
@@ -1926,8 +2050,8 @@ def _render_tiles(
             output[y:y + ACTIVE_HEIGHT, x:x + ACTIVE_WIDTH] = (
                 _render_descriptor_rgb8(
                     descriptor[y:y + HEIGHT, x:x + WIDTH],
-                    film_curve, gamma, film_type, portra_gradations, saturation,
-                    color_corr,
+                    film_curve, gamma, film_type, portra_gradations,
+                    histogram_exposure, saturation, color_corr,
                 )
             )
     return output
@@ -1944,6 +2068,9 @@ def render_rgb8(fff) -> np.ndarray:
     portra_gradations = (
         _gradations_signature(correction.get("Gradations"))
         == _PORTRA_160_NC_GRADATIONS
+    )
+    histogram_exposure = all(
+        key in correction for key in ("Shadow", "Gray", "Highlight")
     )
     active_w, active_h = full_w - left - right, full_h - top - bottom
     width = active_w + 32
@@ -1967,7 +2094,7 @@ def render_rgb8(fff) -> np.ndarray:
         for x in (0, 320):
             output[:, x:x + 320] = _render_descriptor_rgb8(
                 descriptor[:, x:x + 352], film_curve, gamma, film_type,
-                portra_gradations, saturation, color_corr,
+                portra_gradations, histogram_exposure, saturation, color_corr,
             )
         return output
     if full1024:
@@ -1978,14 +2105,14 @@ def render_rgb8(fff) -> np.ndarray:
         for x, tile_w in ((0, 512), (480, 512), (960, 96)):
             output[:, x:x + tile_w - 32] = _render_descriptor_rgb8(
                 descriptor[:, x:x + tile_w], film_curve, gamma, film_type,
-                portra_gradations, saturation, color_corr,
+                portra_gradations, histogram_exposure, saturation, color_corr,
             )
         return output
     if width & 7:
         return _render_tiles(
             ap_filter(reduce_unaligned(descriptor)), active_w, active_h,
             film_curve, gamma, film_type,
-            portra_gradations, saturation, color_corr,
+            portra_gradations, histogram_exposure, saturation, color_corr,
         )
 
     aligned_descriptor = ap_filter(reduce_aligned(descriptor))
@@ -1994,20 +2121,22 @@ def render_rgb8(fff) -> np.ndarray:
         if (active_w, active_h) == (320, 240):
             return _render_descriptor_rgb8(
                 aligned_descriptor, film_curve, gamma, film_type,
-                portra_gradations, saturation, color_corr,
+                portra_gradations, histogram_exposure, saturation, color_corr,
             )
         return _render_tiles(
             aligned_descriptor, active_w, active_h,
-            film_curve, gamma, film_type, portra_gradations, saturation,
-            color_corr,
+            film_curve, gamma, film_type, portra_gradations,
+            histogram_exposure, saturation, color_corr,
         )
     aligned = _render_tiles(
         aligned_descriptor, active_w, active_h,
-        film_curve, gamma, film_type, portra_gradations, saturation, color_corr,
+        film_curve, gamma, film_type, portra_gradations, histogram_exposure,
+        saturation, color_corr,
     )
     unaligned = _render_tiles(
         unaligned_descriptor, active_w, active_h,
-        film_curve, gamma, film_type, portra_gradations, saturation, color_corr,
+        film_curve, gamma, film_type, portra_gradations, histogram_exposure,
+        saturation, color_corr,
     )
     if not np.array_equal(aligned, unaligned):
         fail("native noise branches produce pointer-dependent RGB8 output")

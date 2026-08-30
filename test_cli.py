@@ -7,6 +7,7 @@ from PIL import Image
 import pytest
 
 from flexcolor.cli import main
+from flexcolor.scanner_render import rgb8_tail
 from research.build_c519_variants import read_c519, replace_c519
 from test_scanner_fff import build_synthetic_fff
 
@@ -240,6 +241,54 @@ def test_exact_render_matches_native_color_corr_red_100_cell(tmp_path):
     source.write_bytes(replace_c519(data, settings))
     with pytest.raises(SystemExit, match="unsupported exact scanner render"):
         main(["fff", str(source), "-o", str(output)])
+
+
+def test_exact_render_matches_native_histogram_exposure_cell(tmp_path):
+    source = tmp_path / "histogram-exposure.fff"
+    output = tmp_path / "actual.tif"
+    build_synthetic_fff(
+        source, width=48, height=32, margins=(4, 4, 4, 4),
+        mosaic=_oracle(_ORACLE_MOSAIC_XZ, "<u2", (32, 48)),
+        current_ix=1, curve_gamma=(2, 2.2),
+    )
+    data = source.read_bytes()
+    settings = read_c519(data)
+    correction = settings["ImageSettings"][settings["CurrentIx"]]["ImageCorrection"]
+    correction.update({
+        "Shadow": [256, 256, 3328, 6784],
+        "Gray": [128, 131, 142, 130],
+        "Highlight": [15040, 11456, 14144, 15040],
+    })
+    source.write_bytes(replace_c519(data, settings))
+
+    assert main(["fff", str(source), "-o", str(output)]) == 0
+    pixels = np.asarray(Image.open(output).convert("RGB"))
+    assert hashlib.sha256(pixels.tobytes()).hexdigest() == (
+        "f152e9020af645483777821c1e8f812deceeaec43af5cea173cd7bac1a44f49c"
+    )
+
+    correction["Gray"][0] = 127
+    source.write_bytes(replace_c519(data, settings))
+    with pytest.raises(SystemExit, match="unsupported exact scanner render"):
+        main(["fff", str(source), "-o", str(output)])
+
+    correction["Gray"][0] = 128
+    correction["Saturation"] = 15
+    source.write_bytes(replace_c519(data, settings))
+    with pytest.raises(SystemExit, match="unsupported exact scanner render"):
+        main(["fff", str(source), "-o", str(output)])
+
+
+def test_histogram_tail_rejects_unproven_color_control_combinations():
+    source = np.zeros((1, 1, 3), dtype=np.uint16)
+    for controls in (
+        {"saturation": 15},
+        {"color_corr": [100] + [0] * 35},
+    ):
+        with pytest.raises(ValueError, match="combined histogram"):
+            rgb8_tail(
+                source, gamma=2.2, histogram_exposure=True, **controls,
+            )
 
 
 def test_exact_render_missing_gamma_uses_native_zero_table(tmp_path):
