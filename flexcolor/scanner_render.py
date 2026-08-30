@@ -2327,22 +2327,25 @@ def render_rgb8(fff) -> np.ndarray:
         and width not in _EXACT_ALIGNED_NOISE_WIDTHS
     ):
         fail(f"aligned native noise branch is not exact for descriptor width {width}")
-    descriptor = rebuild_native_descriptor(
-        fff.mosaic_u16,
-        (full_w, full_h, left, top, right, bottom),
-    )
+    geometry = (full_w, full_h, left, top, right, bottom)
     if full640:
-        # The genuine full-source cell feeds AP output directly to CGradient.
-        # Two proven W352 passes retain the same 16-pixel descriptor halos.
-        descriptor = ap_filter(descriptor)
+        # Native uses two 260-row windows with a 40-row processing overlap.
+        # Keep rows 0:220 from the first and all 260 rows from the second.
         output = np.empty((active_h, active_w, 3), dtype=np.uint8)
-        for x in (0, 320):
-            output[:, x:x + 320] = _render_descriptor_rgb8(
-                descriptor[:, x:x + 352], film_curve, gamma, film_type,
-                portra_gradations, histogram_exposure, saturation, color_corr,
-                lightness, contrast, brightness,
-            )
+        for y, kept_height in ((0, 220), (220, 260)):
+            descriptor = ap_filter(rebuild_native_descriptor(
+                fff.mosaic_u16, geometry, active_y=y,
+                active_width=active_w, active_height=260,
+            ))
+            for x in (0, 320):
+                rendered = _render_descriptor_rgb8(
+                    descriptor[:, x:x + 352], film_curve, gamma, film_type,
+                    portra_gradations, histogram_exposure, saturation, color_corr,
+                    lightness, contrast, brightness,
+                )
+                output[y:y + kept_height, x:x + 320] = rendered[:kept_height]
         return output
+    descriptor = rebuild_native_descriptor(fff.mosaic_u16, geometry)
     if full1024:
         # Native's overlapping vertical windows agree exactly, so retain the
         # complete vertical halo and split only at its fixed 512-wide state.
