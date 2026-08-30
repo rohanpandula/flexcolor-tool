@@ -53,6 +53,31 @@ def test_compare_is_exact(tmp_path):
     assert main(["compare", str(actual), str(reference)]) == 1
 
 
+def test_compare_streams_contiguous_uint16_tiff_as_decoded_rgb8(
+    tmp_path, monkeypatch, capsys,
+):
+    pixels = np.arange(3 * 70 * 11, dtype=np.uint8).reshape(70, 11, 3)
+    actual = tmp_path / "actual.tif"
+    reference = tmp_path / "reference16.tif"
+    tifffile.imwrite(actual, pixels, photometric="rgb", metadata=None)
+    tifffile.imwrite(
+        reference, pixels.astype(np.uint16) << 8,
+        photometric="rgb", metadata=None,
+    )
+    calls = []
+    real_memmap = tifffile.memmap
+
+    def recording_memmap(path):
+        calls.append(str(path))
+        return real_memmap(path)
+
+    monkeypatch.setattr(tifffile, "memmap", recording_memmap)
+
+    assert main(["compare", str(actual), str(reference)]) == 0
+    assert calls == [str(actual), str(reference)]
+    assert "differing components: 0/2310" in capsys.readouterr().out
+
+
 def test_invert_linear_tiff_uses_shared_tail_without_false_color_tag(
     tmp_path, capsys,
 ):

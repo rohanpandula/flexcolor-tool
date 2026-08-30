@@ -61,6 +61,16 @@ _F06_4000_SOURCE_SHA256 = (
 _F06_4000_NATIVE_RGB8_SHA256 = (
     "b36e1ed694169451201839fe36dd6301191f3312cb6a0eacb73eb98629152be1"
 )
+_F06_8000_SOURCE = Path(
+    "/Users/rohan/Downloads/20200606-01-01-Superia800/"
+    "20200606-01-01-06-Superia800-F06-8000PPI.fff"
+)
+_F06_8000_SOURCE_SHA256 = (
+    "6dc0b0b0ebd881e62ebbe87cecc2223441d1fcbbc097e68d6b8771264c53b560"
+)
+_F06_8000_NATIVE_RGB8_SHA256 = (
+    "5dac85ff2fddf551dde6817e82ceb2ff8a89239007c740f861a8f7e263abbd86"
+)
 
 
 @pytest.fixture
@@ -189,6 +199,27 @@ def test_f06_4000ppi_direct_rgb_matches_native_zero_tolerance(tmp_path):
     assert hashlib.sha256(pixels.tobytes()).hexdigest() == (
         _F06_4000_NATIVE_RGB8_SHA256
     )
+
+
+def test_f06_8000ppi_stream_matches_native_zero_tolerance():
+    if not _F06_8000_SOURCE.is_file():
+        pytest.skip("genuine Superia direct-RGB corpus is not installed")
+    source_hash = hashlib.sha256()
+    with _F06_8000_SOURCE.open("rb") as source:
+        for chunk in iter(lambda: source.read(1024 * 1024), b""):
+            source_hash.update(chunk)
+    assert source_hash.hexdigest() == _F06_8000_SOURCE_SHA256
+    fff = read_scanner_fff(_F06_8000_SOURCE, load_ifd0_pixels=False)
+
+    assert validate_supported(fff) is True
+    decoded_hash = hashlib.sha256()
+    rows = 0
+    for block in render_blocks(fff, rows_per_block=64):
+        decoded_hash.update(block.tobytes())
+        rows += len(block)
+
+    assert rows == 11918
+    assert decoded_hash.hexdigest() == _F06_8000_NATIVE_RGB8_SHA256
 
 
 def test_direct_usm_stream_is_invariant_to_row_block_boundaries():

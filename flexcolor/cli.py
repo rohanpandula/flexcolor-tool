@@ -373,19 +373,34 @@ def main(argv=None):
             print(f"wrote {args.out} ({width}x{height}, {label})")
 
     elif args.cmd == "compare":
-        from PIL import Image
         import numpy as np
-        actual = np.asarray(Image.open(args.actual).convert("RGB"))
-        reference = np.asarray(Image.open(args.reference).convert("RGB"))
+        actual, actual_shift = _decoded_rgb8_source(args.actual)
+        reference, reference_shift = _decoded_rgb8_source(args.reference)
         if actual.shape != reference.shape:
             print(f"exact: no (dimensions {actual.shape[1]}x{actual.shape[0]} != "
                   f"{reference.shape[1]}x{reference.shape[0]})")
             return 1
-        delta = np.abs(actual.astype(np.int16) - reference.astype(np.int16))
-        differing = int(np.count_nonzero(delta))
+        differing = 0
+        maximum = 0
+        for row in range(0, actual.shape[0], 64):
+            stop = min(row + 64, actual.shape[0])
+            actual_block = np.asarray(actual[row:stop])
+            reference_block = np.asarray(reference[row:stop])
+            if actual_shift:
+                actual_block = (actual_block >> actual_shift).astype(np.uint8)
+            if reference_shift:
+                reference_block = (reference_block >> reference_shift).astype(np.uint8)
+            delta = np.abs(
+                actual_block.astype(np.int16)
+                - reference_block.astype(np.int16)
+            )
+            differing += int(np.count_nonzero(delta))
+            if delta.size:
+                maximum = max(maximum, int(delta.max()))
+        component_count = int(np.prod(actual.shape))
         print(f"exact: {'yes' if differing == 0 else 'no'}")
-        print(f"differing components: {differing}/{delta.size}")
-        print(f"maximum delta: {int(delta.max())}")
+        print(f"differing components: {differing}/{component_count}")
+        print(f"maximum delta: {maximum}")
         return int(differing != 0)
     return 0
 
@@ -396,3 +411,23 @@ def _p(d):
             print(f"  {k}: {len(v)}x{len(v[0])} first={v[0]}")
         else:
             print(f"  {k}: {v}")
+
+
+def _decoded_rgb8_source(path):
+    """Return an RGB image plus the shift needed to match Pillow RGB8 decode."""
+    import numpy as np
+
+    try:
+        import tifffile
+        pixels = tifffile.memmap(path)
+        if pixels.ndim == 3 and pixels.shape[2] == 3:
+            if pixels.dtype.kind == "u" and pixels.dtype.itemsize == 1:
+                return pixels, 0
+            if pixels.dtype.kind == "u" and pixels.dtype.itemsize == 2:
+                return pixels, 8
+    except (ImportError, IndexError, OSError, TypeError, ValueError):
+        pass
+
+    from PIL import Image
+    with Image.open(path) as image:
+        return np.asarray(image.convert("RGB")).copy(), 0

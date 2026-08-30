@@ -67,6 +67,16 @@ decoded native/Python RGB8 SHA-256 is
 The comparison reports 0/68,741,964 differing components, maximum delta zero,
 and the Python stream is invariant across 17-, 64-, and 257-row blocks.
 
+The F06 8000-PPI cell proves the same path at 7912x11918 (94,295,216 pixels).
+Source SHA-256 is
+`6dc0b0b0ebd881e62ebbe87cecc2223441d1fcbbc097e68d6b8771264c53b560`;
+decoded native/Python RGB8 SHA-256 is
+`5dac85ff2fddf551dde6817e82ceb2ff8a89239007c740f861a8f7e263abbd86`.
+The comparison reports 0/282,885,648 differing components, maximum delta zero,
+and 64- and 257-row Python streams have identical hashes. The 64-row render
+takes about 2.8 seconds on the development M4 and peaks at about 624 MiB RSS,
+including file-backed source pages.
+
 Zeroing IFD0 RGB and preview payloads does not change the native output. That
 proves those payloads are not render inputs; it does not prove that B4C3 alone
 determines the rendered color.
