@@ -52,6 +52,13 @@ The forced oracle now keeps the owner alive for the isolated process lifetime,
 and direct full-size runs can require 16-bit output so the fallback fails
 closed.
 
+The genuine holder-60 F04 2000-PPI frame is admitted independently at
+1905x2930. Source SHA-256 is
+`1ebbbc98f0621049ac7eef9355154ecbe0879d3ff6cc09c80dfcc9193e1346cb`;
+decoded native/Python RGB8 SHA-256 is
+`8a019719f6f5469f7c26fa75046906d93023fd8338ba47ac57a1958b67be949b`.
+The comparison reports 0/16,744,950 differing components, maximum delta zero.
+
 Zeroing IFD0 RGB and preview payloads does not change the native output. That
 proves those payloads are not render inputs; it does not prove that B4C3 alone
 determines the rendered color.

@@ -41,6 +41,16 @@ _F06_SOURCE_SHA256 = (
 _F06_NATIVE_RGB8_SHA256 = (
     "54d339ca7ef0f57a560d7f8c73da55d83a78a162ebf3ee8fd9808f6e1e0c0b6a"
 )
+_F04_SOURCE = Path(
+    "/Users/rohan/Downloads/20200606-01-01-Superia800/"
+    "20200606-01-01-06-Superia800-F04-2000PPI.fff"
+)
+_F04_SOURCE_SHA256 = (
+    "1ebbbc98f0621049ac7eef9355154ecbe0879d3ff6cc09c80dfcc9193e1346cb"
+)
+_F04_NATIVE_RGB8_SHA256 = (
+    "8a019719f6f5469f7c26fa75046906d93023fd8338ba47ac57a1958b67be949b"
+)
 
 
 @pytest.fixture
@@ -131,6 +141,23 @@ def test_full_size_f06_rejects_unproven_usm_off_cross_pair():
 
     with pytest.raises(UnsupportedFFF, match="geometry/holder/C519 cell"):
         validate_supported(fff)
+
+
+def test_holder60_f04_direct_rgb_matches_native_zero_tolerance(tmp_path):
+    if not _F04_SOURCE.is_file():
+        pytest.skip("genuine Superia direct-RGB corpus is not installed")
+    assert hashlib.sha256(_F04_SOURCE.read_bytes()).hexdigest() == _F04_SOURCE_SHA256
+    fff = read_scanner_fff(_F04_SOURCE, load_ifd0_pixels=False)
+    output = tmp_path / "actual.tif"
+
+    assert validate_supported(fff) is True
+    write_rgb8(fff, output)
+
+    pixels = np.asarray(Image.open(output).convert("RGB"))
+    assert pixels.shape == (2930, 1905, 3)
+    assert hashlib.sha256(pixels.tobytes()).hexdigest() == (
+        _F04_NATIVE_RGB8_SHA256
+    )
 
 
 def test_direct_usm_stream_is_invariant_to_row_block_boundaries():

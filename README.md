@@ -54,14 +54,14 @@ preview and does not claim color accuracy. A linear TIFF/DNG that already
 contains corrected X5 RGB14 codes can declare that boundary explicitly with
 `--input-space scanner-x5-rgb14`; film-base normalization is then bypassed.
 
-Direct RGB16 scanner support currently admits two genuine 2000-PPI,
-frame-holder-59 cells from scanner `FX04096013`: the 1859x1400 base frame and
-the 1961x2963 F06 frame. The base frame's original `ApplyUSM=true` file and its
-controlled `ApplyUSM=false` differential both match native output at zero
-tolerance; F06 is admitted only with its original `ApplyUSM=true` record after
-a 0/17,431,329 decoded-RGB8 native comparison. Every other direct-RGB geometry
-or settings combination remains rejected until it has its own zero-difference
-native evidence.
+Direct RGB16 scanner support currently admits three genuine 2000-PPI cells
+from scanner `FX04096013`: the 1859x1400 base frame (holder 59), the 1961x2963
+F06 frame (holder 59), and the 1905x2930 F04 frame (holder 60). The base
+frame's original `ApplyUSM=true` file and its controlled `ApplyUSM=false`
+differential both match native output at zero tolerance; F06 and F04 are
+admitted only with their original `ApplyUSM=true` record after zero-difference
+decoded-RGB8 native comparisons. Every other direct-RGB geometry or settings
+combination remains rejected until it has its own native evidence.
 
 ## Why this is interesting
 
