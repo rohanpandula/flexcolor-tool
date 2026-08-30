@@ -30,10 +30,11 @@ _DIRECT_USM_TONE_SHA256 = (
     "54ce96e113f1483bbf53a4df544034f5bb57aa68a1eb5d6654df9ed57c5f6e9e"
 )
 _DIRECT_CELLS = {
-    (1859, 1400, 59, _DIRECT_USM_OFF_CORRECTION_SHA256): False,
-    (1859, 1400, 59, _DIRECT_USM_ON_CORRECTION_SHA256): True,
-    (1905, 2930, 60, _DIRECT_USM_ON_CORRECTION_SHA256): True,
-    (1961, 2963, 59, _DIRECT_USM_ON_CORRECTION_SHA256): True,
+    (1859, 1400, 2000, 59, _DIRECT_USM_OFF_CORRECTION_SHA256): False,
+    (1859, 1400, 2000, 59, _DIRECT_USM_ON_CORRECTION_SHA256): True,
+    (1905, 2930, 2000, 60, _DIRECT_USM_ON_CORRECTION_SHA256): True,
+    (1961, 2963, 2000, 59, _DIRECT_USM_ON_CORRECTION_SHA256): True,
+    (3889, 5892, 4000, 59, _DIRECT_USM_ON_CORRECTION_SHA256): True,
 }
 _USM_WING = 3678
 _USM_CENTER = 10000
@@ -395,7 +396,6 @@ def validate_supported(fff) -> bool:
     acquisition = fff.acquisition or {}
     if (
         acquisition.get("payload_length") != 63
-        or acquisition.get("ppi") != 2000
         or acquisition.get("fx_id") != "FX04096013"
         or acquisition.get("software") != "English v. 4.8.9 (PC)"
     ):
@@ -410,6 +410,7 @@ def validate_supported(fff) -> bool:
     cell = (
         fff.width,
         fff.height,
+        acquisition.get("ppi"),
         acquisition.get("frame_holder"),
         fingerprint,
     )

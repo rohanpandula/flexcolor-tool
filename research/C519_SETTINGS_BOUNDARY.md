@@ -59,6 +59,14 @@ decoded native/Python RGB8 SHA-256 is
 `8a019719f6f5469f7c26fa75046906d93023fd8338ba47ac57a1958b67be949b`.
 The comparison reports 0/16,744,950 differing components, maximum delta zero.
 
+Resolution scaling is independently proven by the F06 4000-PPI frame at
+3889x5892, holder 59. Source SHA-256 is
+`89f6a9cca953d2924e9dce8e43aa844901dc07421d7416d95e1e174ab51568f8`;
+decoded native/Python RGB8 SHA-256 is
+`b36e1ed694169451201839fe36dd6301191f3312cb6a0eacb73eb98629152be1`.
+The comparison reports 0/68,741,964 differing components, maximum delta zero,
+and the Python stream is invariant across 17-, 64-, and 257-row blocks.
+
 Zeroing IFD0 RGB and preview payloads does not change the native output. That
 proves those payloads are not render inputs; it does not prove that B4C3 alone
 determines the rendered color.
