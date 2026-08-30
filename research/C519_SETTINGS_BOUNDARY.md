@@ -59,6 +59,15 @@ decoded native/Python RGB8 SHA-256 is
 `8a019719f6f5469f7c26fa75046906d93023fd8338ba47ac57a1958b67be949b`.
 The comparison reports 0/16,744,950 differing components, maximum delta zero.
 
+The genuine combined F04-F05-F06 2000-PPI strip is admitted at 1871x8919,
+holder 59. Source SHA-256 is
+`170cf242f55915848c25bcfdac5efc277cfdcdf51de0f36251aebe140daa6901`;
+decoded native/Python RGB8 SHA-256 is
+`1f3d6ddef8118874d190f44685cd36fd0bd83e8c2c774a697f6d9c176ab0840a`.
+The comparison reports 0/50,062,347 differing components, maximum delta zero,
+and 64- and 257-row Python streams have identical hashes across the full
+8919-row image.
+
 Resolution scaling is independently proven by the F06 4000-PPI frame at
 3889x5892, holder 59. Source SHA-256 is
 `89f6a9cca953d2924e9dce8e43aa844901dc07421d7416d95e1e174ab51568f8`;

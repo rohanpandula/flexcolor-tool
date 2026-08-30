@@ -41,6 +41,16 @@ _F06_SOURCE_SHA256 = (
 _F06_NATIVE_RGB8_SHA256 = (
     "54d339ca7ef0f57a560d7f8c73da55d83a78a162ebf3ee8fd9808f6e1e0c0b6a"
 )
+_F04_F05_F06_STRIP_SOURCE = Path(
+    "/Users/rohan/Downloads/20200606-01-01-Superia800/"
+    "20200606-01-01-05-Superia800-F04-F05-F06-2000PPI.fff"
+)
+_F04_F05_F06_STRIP_SOURCE_SHA256 = (
+    "170cf242f55915848c25bcfdac5efc277cfdcdf51de0f36251aebe140daa6901"
+)
+_F04_F05_F06_STRIP_NATIVE_RGB8_SHA256 = (
+    "1f3d6ddef8118874d190f44685cd36fd0bd83e8c2c774a697f6d9c176ab0840a"
+)
 _F04_SOURCE = Path(
     "/Users/rohan/Downloads/20200606-01-01-Superia800/"
     "20200606-01-01-06-Superia800-F04-2000PPI.fff"
@@ -171,6 +181,29 @@ def test_full_size_f06_rejects_unproven_usm_off_cross_pair():
 
     with pytest.raises(UnsupportedFFF, match="geometry/holder/C519 cell"):
         validate_supported(fff)
+
+
+def test_full_height_strip_stream_matches_native_zero_tolerance():
+    if not _F04_F05_F06_STRIP_SOURCE.is_file():
+        pytest.skip("genuine Superia direct-RGB corpus is not installed")
+    source_hash = hashlib.sha256()
+    with _F04_F05_F06_STRIP_SOURCE.open("rb") as source:
+        for chunk in iter(lambda: source.read(1024 * 1024), b""):
+            source_hash.update(chunk)
+    assert source_hash.hexdigest() == _F04_F05_F06_STRIP_SOURCE_SHA256
+    fff = read_scanner_fff(
+        _F04_F05_F06_STRIP_SOURCE, load_ifd0_pixels=False,
+    )
+
+    assert validate_supported(fff) is True
+    decoded_hash = hashlib.sha256()
+    rows = 0
+    for block in render_blocks(fff, rows_per_block=64):
+        decoded_hash.update(block.tobytes())
+        rows += len(block)
+
+    assert rows == 8919
+    assert decoded_hash.hexdigest() == _F04_F05_F06_STRIP_NATIVE_RGB8_SHA256
 
 
 def test_holder60_f04_direct_rgb_matches_native_zero_tolerance(tmp_path):
