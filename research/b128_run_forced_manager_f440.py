@@ -22,6 +22,7 @@ HOTPIX_CHAIN = f"{DRIVE}/hotpix-chain.bin"
 FILTER_CHAIN = f"{DRIVE}/filter-chain.bin"
 RAW_CORRECTION_STATE = f"{DRIVE}/raw-correction-state.bin"
 SATURATION_STATE = f"{DRIVE}/saturation-state.bin"
+LIGHTNESS_STATE = f"{DRIVE}/lightness-state.bin"
 GRADIENT_STATES = tuple(f"{DRIVE}/gradient-slot{slot}.bin" for slot in (0, 1))
 GRADIENT_7E60 = f"{DRIVE}/gradient-7e60-check.bin"
 LINKED_CHAINS = tuple(f"{DRIVE}/{name}-chain.bin" for name in ("raw", "load", "outer", "mid", "ap", "defect"))
@@ -146,7 +147,7 @@ def output_complete():
 def main():
     timeout = int(os.environ.get("FC_RUN_TIMEOUT", "90"))
     kill_all()
-    for path in (OUTPUT, RGB_CHAIN, HOTPIX_CHAIN, FILTER_CHAIN, RAW_CORRECTION_STATE, SATURATION_STATE, *GRADIENT_STATES, GRADIENT_7E60, *LINKED_CHAINS, *MARKERS.values(), SERVER_LOG, PROCESS_LOG, BOM_LOG, *large_alloc_logs(), *bounds_logs(), *strip_count_logs(), *rgb_chain_logs()):
+    for path in (OUTPUT, RGB_CHAIN, HOTPIX_CHAIN, FILTER_CHAIN, RAW_CORRECTION_STATE, SATURATION_STATE, LIGHTNESS_STATE, *GRADIENT_STATES, GRADIENT_7E60, *LINKED_CHAINS, *MARKERS.values(), SERVER_LOG, PROCESS_LOG, BOM_LOG, *large_alloc_logs(), *bounds_logs(), *strip_count_logs(), *rgb_chain_logs()):
         try:
             os.remove(path)
         except OSError:
@@ -237,6 +238,7 @@ def main():
         print("rgb_chains=", [(os.path.basename(path), os.path.getsize(path)) for path in chains])
         print("raw_correction_state=", os.path.getsize(RAW_CORRECTION_STATE) if os.path.exists(RAW_CORRECTION_STATE) else 0)
         print("saturation_state=", os.path.getsize(SATURATION_STATE) if os.path.exists(SATURATION_STATE) else 0)
+        print("lightness_state=", os.path.getsize(LIGHTNESS_STATE) if os.path.exists(LIGHTNESS_STATE) else 0)
         print("gradient_states=", [os.path.getsize(path) if os.path.exists(path) else 0 for path in GRADIENT_STATES])
         print("gradient_7e60=", os.path.getsize(GRADIENT_7E60) if os.path.exists(GRADIENT_7E60) else 0)
         print("hotpix_chain=", os.path.getsize(HOTPIX_CHAIN) if os.path.exists(HOTPIX_CHAIN) else 0)

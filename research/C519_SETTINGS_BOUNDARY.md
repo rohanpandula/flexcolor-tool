@@ -271,3 +271,58 @@ controlled histogram cell takes the no-op path.
 The CLI therefore admits only this exact three-field payload on the baseline
 40×24 FilmType-1, FilmCurve-2, Gamma-2.2 cell. Partial payloads, changed values,
 other cells, and cross-combinations fail closed.
+
+The controlled `Lightness=15` differential changes only that one field in the
+selected baseline record. Its source SHA-256 is
+`af11c0f83a8ae26af19deb6f6193d6e9b971d613c3af226cbbf3c798a5a3f31e`;
+its bytes outside C519 retain SHA-256
+`63cdd8746c8f687de7d2a22d374e4e83ca9257ab0b94dade2350f4b8b9b3b258`.
+The native TIFF SHA-256 is
+`55958696aaa5f3103d0f0f6e04d20d59533801b79d2e3a4a2947152624709957`,
+and its decoded RGB8 SHA-256 is
+`0ea40513f5c38ff5022bd5e85eb45db24f43dc85883fa2417cb729d003fb3735`.
+It differs from the selected baseline in 2,069/2,880 components with maximum
+delta 17.
+
+The `--native-live-f440-lightness-state` hook surrounds the row call at
+`0x702F4364 -> 0x702D4720`. Its 13,440-byte, 24-row artifact has SHA-256
+`6e614b5206f34d1c118a351e215b5b6289561e8bc8b2a7d466738474a506f27f`.
+The captured state confirms signed `Lightness=15` at `cfg+0x96C` and
+`ApplySliders=1` at `cfg+0x1218`. The missing-key loader branch at
+`0x702D7C1A` explicitly writes that latter default, rather than merely keeping
+constructor state.
+
+Native constructs the positive-Lightness `CPointCurve` with control points
+`(0,0)`, `(2,39)`, `(50,50)`, and `(255,255)`. Its 16-bit builder at
+`0x70268FC0` samples the clamped cubic Cox-de Boor curve 16,383 times using an
+iteratively accumulated binary64 step of `1/16383`, truncates every weighted
+control term before summing it, and uses signed integer DDA fill between
+advancing samples and through the final `(16383,16383)` endpoint. The generated
+16,384-entry uint16 LUT has SHA-256
+`c55ef08aa7272eb53852674ffc738194b9c1414283ab49458b2badcca83adf09`.
+That full-table hash is the instruction-level reconstruction, not a native
+table dump; the controlled capture empirically exercises 431 distinct scalar
+indices and matches every one.
+
+The concrete color-manager provider method at `0x7025B1F0` converts the three
+stored float weights to per-mille integer coefficients. For nonnegative RGB14
+input its exact row transform is:
+
+```text
+s = (333*R + 333*G + 333*B) // 1000
+d = lightness_lut[s] - s
+out[c] = min(16383, in[c] + d)
+```
+
+The upper clamp is deliberate; native has no lower clamp. The captured pre-row
+and post-row canonical SHA-256 values are respectively
+`fc0a5813c184aa4a1e7b46d13b0b8bb2f095d94236d3c6e3a003c1b7f3104ece`
+and `25a4ce9912c2c07d02fd59195e9fc3f9a5d6f289e2158323820f3526e2a73b2b`.
+The table-free Python replay matches all 2,880 post-stage words, and
+`flexcolor compare` matches all 2,880 decoded native RGB8 components. The
+native TIFF strip is also exactly the captured post-stage RGB14 buffer
+shifted left two bits at 0/2,880; its raw-strip SHA-256 is
+`9a1d5729aec4ab47b9c2883e0601c0fe06444126d406490e8259df31be5f5377`.
+The CLI admits only this one-field payload on the baseline 40×24 FilmType-1,
+FilmCurve-2, Gamma-2.2 cell. Other values, explicit slider-policy variants,
+geometries, and control combinations fail closed.

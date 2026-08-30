@@ -7,7 +7,7 @@ from PIL import Image
 import pytest
 
 from flexcolor.cli import main
-from flexcolor.scanner_render import rgb8_tail
+from flexcolor.scanner_render import c519_lightness_lut, rgb8_tail
 from research.build_c519_variants import read_c519, replace_c519
 from test_scanner_fff import build_synthetic_fff
 
@@ -211,6 +211,40 @@ def test_exact_render_matches_native_saturation_15_cell(tmp_path):
         main(["fff", str(source), "-o", str(output)])
 
 
+def test_exact_render_matches_native_lightness_15_cell(tmp_path):
+    source = tmp_path / "lightness-15.fff"
+    output = tmp_path / "actual.tif"
+    build_synthetic_fff(
+        source, width=48, height=32, margins=(4, 4, 4, 4),
+        mosaic=_oracle(_ORACLE_MOSAIC_XZ, "<u2", (32, 48)),
+        current_ix=1, curve_gamma=(2, 2.2),
+    )
+    data = source.read_bytes()
+    settings = read_c519(data)
+    correction = settings["ImageSettings"][settings["CurrentIx"]]["ImageCorrection"]
+    correction["Lightness"] = 15
+    source.write_bytes(replace_c519(data, settings))
+
+    assert main(["fff", str(source), "-o", str(output)]) == 0
+    pixels = np.asarray(Image.open(output).convert("RGB"))
+    assert hashlib.sha256(pixels.tobytes()).hexdigest() == (
+        "0ea40513f5c38ff5022bd5e85eb45db24f43dc85883fa2417cb729d003fb3735"
+    )
+    assert hashlib.sha256(c519_lightness_lut().astype("<u2").tobytes()).hexdigest() == (
+        "c55ef08aa7272eb53852674ffc738194b9c1414283ab49458b2badcca83adf09"
+    )
+
+    correction["Lightness"] = 14
+    source.write_bytes(replace_c519(data, settings))
+    with pytest.raises(SystemExit, match="unsupported exact scanner render"):
+        main(["fff", str(source), "-o", str(output)])
+
+    correction.update({"Lightness": 15, "Saturation": 15})
+    source.write_bytes(replace_c519(data, settings))
+    with pytest.raises(SystemExit, match="unsupported exact scanner render"):
+        main(["fff", str(source), "-o", str(output)])
+
+
 def test_exact_render_matches_native_color_corr_red_100_cell(tmp_path):
     source = tmp_path / "color-corr-red-100.fff"
     output = tmp_path / "actual.tif"
@@ -289,6 +323,18 @@ def test_histogram_tail_rejects_unproven_color_control_combinations():
             rgb8_tail(
                 source, gamma=2.2, histogram_exposure=True, **controls,
             )
+
+
+def test_lightness_tail_rejects_unproven_combinations():
+    source = np.zeros((1, 1, 3), dtype=np.uint16)
+    for controls in (
+        {"saturation": 15},
+        {"color_corr": [100] + [0] * 35},
+        {"histogram_exposure": True},
+        {"portra_gradations": True},
+    ):
+        with pytest.raises(ValueError, match="combined Lightness"):
+            rgb8_tail(source, gamma=2.2, lightness=15, **controls)
 
 
 def test_exact_render_missing_gamma_uses_native_zero_table(tmp_path):

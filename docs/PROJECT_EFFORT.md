@@ -747,6 +747,7 @@ workspace:
 | 40×24 Saturation 15 differential / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
 | 40×24 ColorCorr red-100 differential / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
 | 40×24 Shadow/Gray/Highlight differential / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
+| 40×24 Lightness 15 differential / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
 | 40×24 Mode 0 versus Mode 1 decoded RGB8 | 0/2,880 | 0 |
 | 40×24 Convert and EmbedProfile boolean differentials | 0/2,880 | 0 |
 | 40×24 high-entropy mosaic | 0/2,880 | 0 |
@@ -834,6 +835,24 @@ the exact three-field payload on the 40×24 FilmType-1, FilmCurve-2, Gamma-2.2
 baseline-control cell; partial payloads, changed values, and combinations fail
 closed. The Gray single-point and high/shadow curve machinery is mapped, but a
 general exact table generator remains unresolved.
+
+The controlled `Lightness=15` differential is a later in-place row stage at
+`0x702F4364 -> 0x702D4720`. The missing `ApplySliders` key explicitly defaults
+to true in the native C519 loader. FlexColor builds a 16,384-entry four-point
+clamped cubic curve with points `(0,0)`, `(2,39)`, `(50,50)`, and `(255,255)`,
+iterative binary64 sampling, per-control-term truncation, and integer DDA fill.
+Its table SHA-256 is
+`c55ef08aa7272eb53852674ffc738194b9c1414283ab49458b2badcca83adf09`.
+This full-table hash comes from the instruction-level reconstruction; the
+native row capture directly exercises 431 distinct table indices.
+For each RGB14 pixel, the native color-manager provider computes
+`s=(333*R+333*G+333*B)//1000`; the stage adds `lut[s]-s` to each channel and
+clamps only above 16383. The 24-row native boundary capture and Python replay
+match at 0/2,880 words, and `flexcolor compare` matches the native TIFF at
+0/2,880 decoded RGB8 components. The TIFF's full RGB16 strip is also the
+captured post-stage RGB14 shifted left two bits at 0/2,880 words. Only the
+exact one-field baseline cell is admitted; other Lightness values and
+combinations fail closed.
 
 The 1024×1024 endpoint comes from a native-valid 1032×1032 B4C3 source,
 SHA-256

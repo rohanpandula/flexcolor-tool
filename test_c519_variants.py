@@ -47,6 +47,7 @@ def test_variants_change_only_c519_and_select_requested_values(tmp_path: Path) -
         "endpoint": {"EndPoints": [25, 25]},
         "color-correction": {"ColorCorr": [100] + [0] * 35},
         "saturation": {"Saturation": base["ImageCorrection"]["Saturation"]},
+        "lightness": {"Lightness": 15},
         "histogram-exposure": {
             key: portra_ic[key] for key in ("Shadow", "Gray", "Highlight")
         },
@@ -59,7 +60,7 @@ def test_variants_change_only_c519_and_select_requested_values(tmp_path: Path) -
     ).settings_plist
     baseline_ic = baseline["ImageSettings"][selected_index]["ImageCorrection"]
     assert baseline == source_plist
-    assert len(manifest["variants"]) == 9
+    assert len(manifest["variants"]) == 10
     for record in manifest["variants"]:
         data = Path(record["path"]).read_bytes()
         assert data[:offset] + data[offset + size:] == outside
