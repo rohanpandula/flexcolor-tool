@@ -84,6 +84,17 @@ decoded native/Python RGB8 SHA-256 is
 The comparison reports 0/68,001,120 differing components, maximum delta zero,
 and 64- and 257-row Python streams have identical hashes.
 
+Three more holder-60 4000-PPI cells independently match native output:
+
+| Frame | Geometry | Source SHA-256 | Decoded RGB8 SHA-256 | Differences |
+| --- | --- | --- | --- | --- |
+| F01 | 3889x5807 | `cc62a7c854d2d7010236465cd0d6f9373f77ea15eec79722814a3cc6d72b04b2` | `bbe1515316467ced70a5652c70c7c3b5b31b788a7609ae79bacf6b21790ab45f` | 0/67,750,269 |
+| F02 | 3856x5900 | `45dc82a28753f18f2d62d51058f14707e48cd907df2ef4bdb16f370a41855666` | `f6e5a0109c6f828fbeafd7e553ebbbdae979cd7deeea0f7623a35bfe08efcea9` | 0/68,251,200 |
+| F05 | 3823x6027 | `41cf29e35c10541d64376d2d76c820f69cc51d8e991d62e7f84250327dd72bf6` | `4be5d343aab43fe530f86ad5e4b37b7d5f17fa66faad7b603f5ba23fc4cfec7d` | 0/69,123,663 |
+
+Each comparison has maximum delta zero, and each Python stream is identical at
+64- and 257-row block sizes.
+
 The F06 8000-PPI cell proves the same path at 7912x11918 (94,295,216 pixels).
 Source SHA-256 is
 `6dc0b0b0ebd881e62ebbe87cecc2223441d1fcbbc097e68d6b8771264c53b560`;
