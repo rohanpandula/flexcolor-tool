@@ -67,6 +67,14 @@ decoded native/Python RGB8 SHA-256 is
 The comparison reports 0/68,741,964 differing components, maximum delta zero,
 and the Python stream is invariant across 17-, 64-, and 257-row blocks.
 
+Holder 60 scales independently too: the genuine F04 4000-PPI frame is
+3816x5940. Source SHA-256 is
+`061172ceadd8816c6d16a5d121644598c002d779a3304b1457c5d224341849c8`;
+decoded native/Python RGB8 SHA-256 is
+`6f84395dbeae530edcbb064371af3e6af3ddcd003f420bd8b8ca69b7e90642bc`.
+The comparison reports 0/68,001,120 differing components, maximum delta zero,
+and 64- and 257-row Python streams have identical hashes.
+
 The F06 8000-PPI cell proves the same path at 7912x11918 (94,295,216 pixels).
 Source SHA-256 is
 `6dc0b0b0ebd881e62ebbe87cecc2223441d1fcbbc097e68d6b8771264c53b560`;
