@@ -454,8 +454,8 @@ def build_scan_hook(native_f440=False, live_manager=False, native_dispatch=False
         emit(b"\x31\xD2")
         emit(manager_load)
         call(SAVE_FROM_3F)
-        if C519_RENDER_SETTINGS:
-            emit(b"\x89\xD9\x8B\x03\x8B\x10\x6A\x01\xFF\xD2")
+        # SaveFrom3F retains the parsed source/settings owner asynchronously for
+        # full-size files.  The isolated oracle process owns it until shutdown.
 
     emit(SCAN_BYTES)
     emit(b"\x9C\x60")
@@ -1645,7 +1645,7 @@ def build_gradient_7e60_dump():
 
 def build_rgb_lut_dump():
     """Capture the three 16384-entry RGB lookup tables."""
-    code = bytearray(b"\x83\xFB\x28\x74\x00")
+    code = bytearray(b"\x81\xFB" + struct.pack("<I", RGB_CAPTURE_WIDTH) + b"\x74\x00")
     trace_fixup = len(code) - 1
     replay = len(code)
     code += RGB_LUT_HOOK_BYTES
@@ -2161,11 +2161,11 @@ def main():
     full_source = mode in FULL_SOURCE_MODES or mode in FULL_SOURCE_DUMP_MODES
     full_source_trace = os.environ.get("FC_FULL_SOURCE_TRACE", "") if full_source else ""
     if full_source_trace not in (
-        "", "filter", "ap", "ap-meta", "gradient-meta", "raw-correction",
+        "", "filter", "ap", "ap-meta", "gradient-meta", "raw-correction", "rgb-luts",
     ):
         raise SystemExit(
             "FC_FULL_SOURCE_TRACE accepts filter, ap, ap-meta, gradient-meta, "
-            "or raw-correction"
+            "raw-correction, or rgb-luts"
         )
     if full_source and not C519_RENDER_SETTINGS:
         raise SystemExit(
@@ -2181,7 +2181,7 @@ def main():
     trace_saturation_state = mode in SATURATION_STATE_MODES
     trace_lightness_state = mode in LIGHTNESS_STATE_MODES
     trace_rgb_pair = mode in RGB_PAIR_MODES
-    trace_rgb_luts = mode in RGB_LUT_MODES
+    trace_rgb_luts = mode in RGB_LUT_MODES or full_source_trace == "rgb-luts"
     trace_raw_correction = mode in RAW_CORRECTION_MODES or full_source_trace == "raw-correction"
     gradient_metadata_only = full_source_trace == "gradient-meta"
     trace_gradient_state = mode in GRADIENT_STATE_MODES or gradient_metadata_only

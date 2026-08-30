@@ -34,6 +34,7 @@ BOM_LOG = f"{DRIVE}/users/rohan/AppData/Roaming/FlexColor/FCLogs/fcbomblog.txt"
 POKE = f"{DRIVE}/b129_poke_readiness.exe"
 ENVIRONMENT = dict(os.environ, WINEPREFIX=WP)
 EXPECTED_STRIP_COUNT = os.environ.get("FC_EXPECT_STRIP_COUNT")
+EXPECTED_OUTPUT_BITS = os.environ.get("FC_EXPECT_OUTPUT_BITS")
 
 
 def large_alloc_logs():
@@ -139,6 +140,10 @@ def output_complete():
     try:
         with Image.open(OUTPUT) as image:
             image.load()
+            if EXPECTED_OUTPUT_BITS is not None:
+                expected = int(EXPECTED_OUTPUT_BITS)
+                if tuple(image.tag_v2.get(258, ())) != (expected,) * 3:
+                    return False
         return True
     except (OSError, ValueError):
         return False
