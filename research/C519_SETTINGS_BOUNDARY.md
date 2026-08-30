@@ -135,3 +135,25 @@ with FilmType 1, FilmCurve 2, Gamma 2.2, baseline output controls, and absent
 `ApplyCurves` (the native default). Other Gradations payloads, settings
 combinations, geometries, and explicit `ApplyCurves` values remain unproven
 and fail closed.
+
+`EndPoints=[25, 25]` is pixel-inert on the same baseline 40×24 FilmType-1,
+FilmCurve-2, Gamma-2.2 cell. The controlled variant source SHA-256 is
+`d80dc02f8b9f1174bff6fbab0ddf49eb0a7d8c97b101c80268e4be6d39205e0a`;
+its bytes outside C519 retain SHA-256
+`63cdd8746c8f687de7d2a22d374e4e83ca9257ab0b94dade2350f4b8b9b3b258`.
+Native produces the same TIFF SHA-256
+`b58cf80657d8e8dc65a3b57c4aae45eca40b8ff39d57499990c370a96bcf395e`,
+decoded RGB8 SHA-256
+`200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c`,
+and serializer-tail SHA-256
+`9f590679da58edf6fcfc2c7b130c181ac6001e275ebdf370292f3a992f5da743`
+as the field-absent baseline. The complete S1/S2/S3 chain is also identical
+(SHA-256
+`798cad33305b74924ae20017d0e5a836e28b5672ba64fbe6c2f5e2217ffbaa59`),
+with 0/2,880 differences at every boundary. After volatile pointers and
+padding are excluded, the complete replay-semantic correction state is
+identical too (SHA-256
+`fca957ebfba93a3bcc9a0b2ff6e2ed583883087ccababa058ae4b821c04cbcb5`),
+including both 65,536-entry correction LUTs and the color grid. The CLI
+therefore admits only this exact one-field differential on that cell; other
+values and cross-combinations fail closed.

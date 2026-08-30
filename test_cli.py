@@ -148,6 +148,37 @@ def test_exact_render_matches_native_portra_gradations_tail(tmp_path):
         main(["fff", str(source), "-o", str(output)])
 
 
+def test_exact_render_matches_inert_native_endpoints_cell(tmp_path):
+    source = tmp_path / "endpoints.fff"
+    output = tmp_path / "actual.tif"
+    build_synthetic_fff(
+        source, width=48, height=32, margins=(4, 4, 4, 4),
+        mosaic=_oracle(_ORACLE_MOSAIC_XZ, "<u2", (32, 48)),
+        current_ix=1, curve_gamma=(2, 2.2),
+    )
+    data = source.read_bytes()
+    settings = read_c519(data)
+    correction = settings["ImageSettings"][settings["CurrentIx"]]["ImageCorrection"]
+    correction["EndPoints"] = [25, 25]
+    source.write_bytes(replace_c519(data, settings))
+
+    assert main(["fff", str(source), "-o", str(output)]) == 0
+    pixels = np.asarray(Image.open(output).convert("RGB"))
+    assert hashlib.sha256(pixels.tobytes()).hexdigest() == (
+        "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c"
+    )
+
+    correction["EndPoints"] = [25, 24]
+    source.write_bytes(replace_c519(data, settings))
+    with pytest.raises(SystemExit, match="unsupported exact scanner render"):
+        main(["fff", str(source), "-o", str(output)])
+
+    correction.update({"EndPoints": [25, 25], "Convert": True})
+    source.write_bytes(replace_c519(data, settings))
+    with pytest.raises(SystemExit, match="unsupported exact scanner render"):
+        main(["fff", str(source), "-o", str(output)])
+
+
 def test_exact_render_missing_gamma_uses_native_zero_table(tmp_path):
     source = tmp_path / "missing-gamma.fff"
     output = tmp_path / "actual.tif"

@@ -162,7 +162,9 @@ point the tools at your own FlexColor install.
   cell is exact through its captured grayscale tail table. The shipped Kodak
   Portra 160 NC `Gradations` payload is also exact on the baseline 40×24
   FilmType 1 / FilmCurve 2 / Gamma 2.2 cell through its captured channel tail
-  table; other curve payloads and combinations remain rejected. The
+  table. `EndPoints=[25, 25]` is proven byte-identical to the field-absent
+  native result on that baseline cell. Other values, curve payloads, and
+  combinations remain rejected. The
   640×480 and 1024×1024 cells are narrower still: only FilmType 1, FilmCurve
   2/Gamma 2.2 is admitted, using their captured full-source AP/CGradient
   routes. Arbitrary

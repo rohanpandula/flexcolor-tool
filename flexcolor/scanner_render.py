@@ -591,6 +591,8 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         correction = dict(correction)
         convert = correction.pop("Convert", None)
         embed_profile = correction.pop("EmbedProfile", None)
+        has_endpoints = "EndPoints" in correction
+        endpoints = correction.pop("EndPoints", None)
         film_type = correction.pop("FilmType", None)
         has_gradations = "Gradations" in correction
         gradations = correction.pop("Gradations", None)
@@ -599,6 +601,8 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
     else:
         convert = None
         embed_profile = None
+        has_endpoints = False
+        endpoints = None
         film_type = None
         has_gradations = False
         gradations = None
@@ -620,6 +624,15 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
             (False, False, 1),
             (False, True, 0),
         }
+        or (
+            has_endpoints
+            and (
+                type(endpoints) is not list
+                or len(endpoints) != 2
+                or any(type(value) is not int for value in endpoints)
+                or endpoints != [25, 25]
+            )
+        )
         or (
             has_gradations
             and gradations_signature != _PORTRA_160_NC_GRADATIONS
@@ -659,6 +672,14 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         and baseline_controls
     ):
         fail("exact Portra Gradations renderer requires the proven 40x24 C519 cell")
+    if has_endpoints and not (
+        (active_w, active_h) == (40, 24)
+        and curve_gamma == (2, 2.2)
+        and film_type == 1
+        and baseline_controls
+        and not has_gradations
+    ):
+        fail("exact EndPoints differential requires the proven 40x24 C519 cell")
     return geometry
 
 
