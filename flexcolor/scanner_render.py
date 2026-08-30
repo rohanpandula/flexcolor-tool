@@ -45,6 +45,7 @@ _PORTRA_160_NC_GRADATIONS = (
     ((0, 0, 1), (100, 45, 1), (197, 190, 1), (255, 255, 1)),
     *(_LINEAR_GRADATION,) * 6,
 )
+_COLOR_CORR_RED_100 = (100,) + (0,) * 35
 
 
 def _gradations_signature(value) -> tuple | None:
@@ -595,6 +596,8 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         endpoints = correction.pop("EndPoints", None)
         has_saturation = "Saturation" in correction
         saturation = correction.pop("Saturation", None)
+        has_color_corr = "ColorCorr" in correction
+        color_corr = correction.pop("ColorCorr", None)
         film_type = correction.pop("FilmType", None)
         has_gradations = "Gradations" in correction
         gradations = correction.pop("Gradations", None)
@@ -607,6 +610,8 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         endpoints = None
         has_saturation = False
         saturation = None
+        has_color_corr = False
+        color_corr = None
         film_type = None
         has_gradations = False
         gradations = None
@@ -640,6 +645,15 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         or (
             has_saturation
             and (type(saturation) is not int or saturation != 15)
+        )
+        or (
+            has_color_corr
+            and (
+                type(color_corr) is not list
+                or len(color_corr) != 36
+                or any(type(value) is not int for value in color_corr)
+                or tuple(color_corr) != _COLOR_CORR_RED_100
+            )
         )
         or (
             has_gradations
@@ -695,8 +709,19 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         and baseline_controls
         and not has_gradations
         and not has_endpoints
+        and not has_color_corr
     ):
         fail("exact Saturation differential requires the proven 40x24 C519 cell")
+    if has_color_corr and not (
+        (active_w, active_h) == (40, 24)
+        and curve_gamma == (2, 2.2)
+        and film_type == 1
+        and baseline_controls
+        and not has_gradations
+        and not has_endpoints
+        and not has_saturation
+    ):
+        fail("exact ColorCorr differential requires the proven 40x24 C519 cell")
     return geometry
 
 
@@ -1762,12 +1787,66 @@ def c519_rgb_luts(
     return lut
 
 
+def _compile_c519_color_controls(
+    color_corr: tuple[int, ...] | list[int] | None,
+    saturation: int,
+) -> np.ndarray:
+    """Compile native C519 ColorCorr/Saturation into three six-term rows."""
+    c = (0,) * 36 if color_corr is None else tuple(color_corr)
+    s = saturation
+    values = (
+        c[1] + c[2] + c[3],
+        c[7] + c[8] + c[9] + s,
+        c[13] + c[14] + c[15] + s,
+        c[19] + c[20] + c[21] + s,
+        c[25] + c[26] + c[27],
+        c[31] + c[32] + c[33],
+        c[0] + c[2] + c[4] + s,
+        c[6] + c[8] + c[10],
+        c[12] + c[14] + c[16] + s,
+        c[18] + c[20] + c[22],
+        c[24] + c[26] + c[28] + s,
+        c[30] + c[32] + c[34],
+        c[0] + c[1] + c[5] + s,
+        c[6] + c[7] + c[11] + s,
+        c[12] + c[13] + c[17],
+        c[18] + c[19] + c[23],
+        c[24] + c[25] + c[29],
+        c[30] + c[31] + c[35] + s,
+    )
+    wrapped = [((value + 0x8000) & 0xFFFF) - 0x8000 for value in values]
+    return np.asarray(wrapped, dtype=np.int64).reshape(3, 6)
+
+
+def _apply_c519_color_controls(
+    encoded: np.ndarray,
+    color_corr: tuple[int, ...] | list[int] | None,
+    saturation: int,
+) -> np.ndarray:
+    """Replay native 0x702D4B50 hue-basis correction at 14-bit precision."""
+    values = np.asarray(encoded, dtype=np.int64)
+    red, green, blue = (values[..., channel] for channel in range(3))
+    basis = np.stack((
+        np.maximum(red - np.maximum(green, blue), 0),
+        np.maximum(green - np.maximum(red, blue), 0),
+        np.maximum(blue - np.maximum(red, green), 0),
+        np.maximum(np.minimum(green, blue) - red, 0),
+        np.maximum(np.minimum(red, blue) - green, 0),
+        np.maximum(np.minimum(red, green) - blue, 0),
+    ), axis=-1)
+    numerator = 100 * values - basis @ _compile_c519_color_controls(
+        color_corr, saturation,
+    ).T
+    return np.clip(np.maximum(numerator, 0) // 100, 0, 0x3FFF).astype(np.uint16)
+
+
 def rgb8_tail(
     corrected_rgb16: np.ndarray,
     gamma: float = 2.0,
     film_type: int = 1,
     portra_gradations: bool = False,
     saturation: int = 0,
+    color_corr: tuple[int, ...] | list[int] | None = None,
 ) -> np.ndarray:
     """Apply the proven native RGB16-to-RGB8 serializer tail."""
     source = np.asarray(corrected_rgb16, dtype=np.uint16)
@@ -1776,12 +1855,12 @@ def rgb8_tail(
     )[np.arange(3), source >> 2]
     if saturation not in (0, 15):
         raise ValueError(f"unsupported Saturation: {saturation}")
-    if saturation:
-        values = encoded.astype(np.int32)
-        peak = values.max(axis=-1, keepdims=True)
-        encoded = np.maximum(
-            (100 + saturation) * values - saturation * peak, 0,
-        ) // 100
+    if color_corr is not None and tuple(color_corr) != _COLOR_CORR_RED_100:
+        raise ValueError("unsupported ColorCorr")
+    if saturation and color_corr is not None:
+        raise ValueError("unsupported combined Saturation and ColorCorr")
+    if saturation or color_corr is not None:
+        encoded = _apply_c519_color_controls(encoded, color_corr, saturation)
     return (encoded >> 6).astype(np.uint8)
 
 
@@ -1794,11 +1873,12 @@ def finish_rgb8(
     film_type: int = 1,
     portra_gradations: bool = False,
     saturation: int = 0,
+    color_corr: tuple[int, ...] | list[int] | None = None,
 ) -> np.ndarray:
     """Finish demosaic, correction, and RGB8 encoding after the selector."""
     return rgb8_tail(correct_rgb16(finish_demosaic(
         descriptor, f0, packed_directions,
-    ), film_curve), gamma, film_type, portra_gradations, saturation)
+    ), film_curve), gamma, film_type, portra_gradations, saturation, color_corr)
 
 
 def _render_descriptor_rgb8(
@@ -1808,6 +1888,7 @@ def _render_descriptor_rgb8(
     film_type: int = 1,
     portra_gradations: bool = False,
     saturation: int = 0,
+    color_corr: tuple[int, ...] | list[int] | None = None,
 ) -> np.ndarray:
     height, width = descriptor.shape
     source = np.zeros((height, STRIDE), dtype=np.uint16)
@@ -1821,7 +1902,7 @@ def _render_descriptor_rgb8(
     )
     return finish_rgb8(
         descriptor, f0, directions,
-        film_curve, gamma, film_type, portra_gradations, saturation,
+        film_curve, gamma, film_type, portra_gradations, saturation, color_corr,
     )
 
 
@@ -1837,6 +1918,7 @@ def _render_tiles(
     film_curve: int, gamma: float, film_type: int = 1,
     portra_gradations: bool = False,
     saturation: int = 0,
+    color_corr: tuple[int, ...] | list[int] | None = None,
 ) -> np.ndarray:
     output = np.empty((active_h, active_w, 3), dtype=np.uint8)
     for y in _tile_starts(active_h, ACTIVE_HEIGHT):
@@ -1845,6 +1927,7 @@ def _render_tiles(
                 _render_descriptor_rgb8(
                     descriptor[y:y + HEIGHT, x:x + WIDTH],
                     film_curve, gamma, film_type, portra_gradations, saturation,
+                    color_corr,
                 )
             )
     return output
@@ -1857,6 +1940,7 @@ def render_rgb8(fff) -> np.ndarray:
     film_curve, gamma = correction.get("FilmCurve", 0), correction.get("Gamma", 0.0)
     film_type = correction["FilmType"]
     saturation = correction.get("Saturation", 0)
+    color_corr = correction.get("ColorCorr")
     portra_gradations = (
         _gradations_signature(correction.get("Gradations"))
         == _PORTRA_160_NC_GRADATIONS
@@ -1883,7 +1967,7 @@ def render_rgb8(fff) -> np.ndarray:
         for x in (0, 320):
             output[:, x:x + 320] = _render_descriptor_rgb8(
                 descriptor[:, x:x + 352], film_curve, gamma, film_type,
-                portra_gradations, saturation,
+                portra_gradations, saturation, color_corr,
             )
         return output
     if full1024:
@@ -1894,14 +1978,14 @@ def render_rgb8(fff) -> np.ndarray:
         for x, tile_w in ((0, 512), (480, 512), (960, 96)):
             output[:, x:x + tile_w - 32] = _render_descriptor_rgb8(
                 descriptor[:, x:x + tile_w], film_curve, gamma, film_type,
-                portra_gradations, saturation,
+                portra_gradations, saturation, color_corr,
             )
         return output
     if width & 7:
         return _render_tiles(
             ap_filter(reduce_unaligned(descriptor)), active_w, active_h,
             film_curve, gamma, film_type,
-            portra_gradations, saturation,
+            portra_gradations, saturation, color_corr,
         )
 
     aligned_descriptor = ap_filter(reduce_aligned(descriptor))
@@ -1910,19 +1994,20 @@ def render_rgb8(fff) -> np.ndarray:
         if (active_w, active_h) == (320, 240):
             return _render_descriptor_rgb8(
                 aligned_descriptor, film_curve, gamma, film_type,
-                portra_gradations, saturation,
+                portra_gradations, saturation, color_corr,
             )
         return _render_tiles(
             aligned_descriptor, active_w, active_h,
             film_curve, gamma, film_type, portra_gradations, saturation,
+            color_corr,
         )
     aligned = _render_tiles(
         aligned_descriptor, active_w, active_h,
-        film_curve, gamma, film_type, portra_gradations, saturation,
+        film_curve, gamma, film_type, portra_gradations, saturation, color_corr,
     )
     unaligned = _render_tiles(
         unaligned_descriptor, active_w, active_h,
-        film_curve, gamma, film_type, portra_gradations, saturation,
+        film_curve, gamma, film_type, portra_gradations, saturation, color_corr,
     )
     if not np.array_equal(aligned, unaligned):
         fail("native noise branches produce pointer-dependent RGB8 output")

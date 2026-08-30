@@ -745,6 +745,7 @@ workspace:
 | 40×24 Portra 160 NC Gradations / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
 | 40×24 EndPoints [25,25] differential / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
 | 40×24 Saturation 15 differential / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
+| 40×24 ColorCorr red-100 differential / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
 | 40×24 Mode 0 versus Mode 1 decoded RGB8 | 0/2,880 | 0 |
 | 40×24 Convert and EmbedProfile boolean differentials | 0/2,880 | 0 |
 | 40×24 high-entropy mosaic | 0/2,880 | 0 |
@@ -813,6 +814,16 @@ maximum delta zero. Only this one-field 40×24 FilmType-1, FilmCurve-2,
 Gamma-2.2 baseline-control cell is admitted; other values and combinations
 remain rejected.
 
+The controlled `ColorCorr=[100, 0, ..., 0]` differential uses the same native
+post-LUT routine with `Saturation=0`. Native compiles the 36 words to a matrix
+whose green and blue rows each subtract the six-basis red-highlight term and
+whose red row is zero. The 24-row boundary capture, native TIFF shifted right
+by two, and integer replay are identical at 0/2,880 words; the CLI also
+compares at 0/2,880 decoded RGB8 components. Only this exact one-field vector
+on the 40×24 FilmType-1, FilmCurve-2, Gamma-2.2 baseline-control cell is
+admitted; other vectors and combinations, including simultaneous Saturation,
+remain rejected.
+
 The 1024×1024 endpoint comes from a native-valid 1032×1032 B4C3 source,
 SHA-256
 `343873d404bda0bb1c0706975198fa1758eeb4106bc08b05d326cfbbc3ec92ed`.
@@ -842,7 +853,7 @@ The raw-stage harness separately reports:
 - `CRawColorCorrection` replay versus native: 0/2,880.
 - Bilinear negative control versus native: 2,809/2,880 differences.
 
-The full Python suite reports 86 passed, 11 skipped, and 2 subtests passed.
+The full Python suite reports 87 passed, 11 skipped, and 2 subtests passed.
 The accepted input contract remains deliberately narrow and fail-closed.
 
 ### External adversarial review

@@ -201,3 +201,34 @@ The pure-Python CLI therefore matches native at 0/2,880 and admits only this
 exact one-field value with FilmType 1, FilmCurve 2, Gamma 2.2, baseline output
 controls, absent `Gradations`, and absent `EndPoints`. Other values and
 cross-combinations fail closed.
+
+The controlled `ColorCorr=[100, 0, ..., 0]` differential exercises the same
+native post-LUT routine with `Saturation=0`. Its source SHA-256 is
+`f6f414c434545618168f8d130383214eb1a8a319e93b0c2c15419cf79f6c37f6c`;
+its bytes outside C519 retain SHA-256
+`63cdd8746c8f687de7d2a22d374e4e83ca9257ab0b94dade2350f4b8b9b3b258`.
+Native produces TIFF SHA-256
+`f7a1389ddf3c4165a11769fb6e409706af759175f15b586567014d2088d0d662`
+and decoded RGB8 SHA-256
+`5d14e23a609e64c65fda70d694be53ffa5f3403c5ad120d30cb312cc31d5e619`.
+The result differs from the field-absent baseline in 107/2,880 decoded RGB8
+components with maximum delta 69.
+
+Native compiles that 36-word vector to these three six-term coefficient rows:
+
+```text
+(0,0,0,0,0,0,
+ 100,0,0,0,0,0,
+ 100,0,0,0,0,0)
+```
+
+For this vector, let `h=max(0,R-max(G,B))`. The general six-basis routine
+reduces exactly to `out=(R, max(0,G-h), max(0,B-h))`. The all-row post-call
+capture contains 24 records, totals 8,784 bytes, and has SHA-256
+`e7574447d8b42155762a8431ca381e8c9cb6cdd3da1b1cd22c3add4f301f55ad`.
+Its 2,880 post-stage words, the native TIFF shifted right by two, and the
+integer replay are identical; their canonical uint16 SHA-256 is
+`2c860e289cda0b00e0e7d4110b20c706b9e283c650fe7465e096798d18482a18`.
+The pure-Python CLI comparison is therefore 0/2,880. It admits only this exact
+one-field vector on the same baseline cell; other vectors and combinations,
+including simultaneous `Saturation`, fail closed.

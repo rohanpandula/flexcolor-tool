@@ -165,8 +165,10 @@ point the tools at your own FlexColor install.
   table. `EndPoints=[25, 25]` is proven byte-identical to the field-absent
   native result on that baseline cell. `Saturation=15` is exact on the same
   baseline cell through its recovered post-LUT 14-bit transform and matches
-  native at 0/2,880 components. Other values, curve payloads, and combinations
-  remain rejected. The
+  native at 0/2,880 components. The controlled
+  `ColorCorr=[100, 0, ..., 0]` vector is exact through that same recovered
+  transform at 0/2,880; other vectors and cross-combinations remain rejected.
+  Other values and curve payloads remain rejected. The
   640×480 and 1024×1024 cells are narrower still: only FilmType 1, FilmCurve
   2/Gamma 2.2 is admitted, using their captured full-source AP/CGradient
   routes. Arbitrary
