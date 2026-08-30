@@ -7,7 +7,7 @@ from PIL import Image
 import pytest
 
 from flexcolor.cli import main
-from flexcolor.scanner_render import c519_lightness_lut, rgb8_tail
+from flexcolor.scanner_render import c519_lightness_lut, c519_rgb_luts, rgb8_tail
 from research.build_c519_variants import read_c519, replace_c519
 from test_scanner_fff import build_synthetic_fff
 
@@ -282,6 +282,81 @@ def test_exact_render_matches_native_apply_sliders_true_cells(tmp_path):
     source.write_bytes(replace_c519(data, settings))
     with pytest.raises(SystemExit, match="unsupported exact scanner render"):
         main(["fff", str(source), "-o", str(output)])
+
+
+@pytest.mark.parametrize("field,value,expected_rgb8_sha256,expected_lut_sha256", (
+    (
+        "Contrast", 10,
+        "7bf42638bd150fc62392140f5be089f23f576350ae3c774d8eec8042a260e7f9",
+        "155ea74b0399d5b7c5d29d821105223765ff7a94b9be12379ec5c54202099b3b",
+    ),
+    (
+        "Contrast", 20,
+        "478e82a0c1eefed5cb7e55037098db34ba6e4c9c431559639ed721a7a3727019",
+        "f0405fefca151a05e9499e52cb44deb9565c0278dd57e9cfaa6cfb2230d6f8b1",
+    ),
+    (
+        "Brightness", 10,
+        "22c427418e70a631598db36eb6125f8e1eeb06bde3096fc35cfd521ced0c7ad6",
+        "33e15926d9d30e462d2f8c72e0d391f47210b4c23945d384ed89579cb1716ca2",
+    ),
+    (
+        "Brightness", 20,
+        "6fa7c63b927782e1001e8dafbef08ab052a1663c117620fe58fab9f83181c709",
+        "7069b34fbbe4b2757f2ff55d9ab8e8741e0bb4b0bf04c5097cc21a552c6bd13d",
+    ),
+))
+def test_exact_render_matches_native_contrast_brightness_cells(
+    tmp_path, field, value, expected_rgb8_sha256, expected_lut_sha256,
+):
+    source = tmp_path / f"{field.lower()}-{value}.fff"
+    output = tmp_path / "actual.tif"
+    build_synthetic_fff(
+        source, width=48, height=32, margins=(4, 4, 4, 4),
+        mosaic=_oracle(_ORACLE_MOSAIC_XZ, "<u2", (32, 48)),
+        current_ix=1, curve_gamma=(2, 2.2),
+    )
+    data = source.read_bytes()
+    settings = read_c519(data)
+    correction = settings["ImageSettings"][settings["CurrentIx"]]["ImageCorrection"]
+    correction[field] = value
+    source.write_bytes(replace_c519(data, settings))
+
+    assert main(["fff", str(source), "-o", str(output)]) == 0
+    pixels = np.asarray(Image.open(output).convert("RGB"))
+    assert hashlib.sha256(pixels.tobytes()).hexdigest() == expected_rgb8_sha256
+    controls = {field.lower(): value}
+    lut = c519_rgb_luts(gamma=2.2, **controls)
+    assert not lut.flags.writeable
+    assert hashlib.sha256(lut.astype("<u2", copy=False).tobytes()).hexdigest() == (
+        expected_lut_sha256
+    )
+
+    correction[field] = value + 1
+    source.write_bytes(replace_c519(data, settings))
+    with pytest.raises(SystemExit, match="unsupported exact scanner render"):
+        main(["fff", str(source), "-o", str(output)])
+
+    correction.update({field: value, "Saturation": 15})
+    source.write_bytes(replace_c519(data, settings))
+    with pytest.raises(SystemExit, match="unsupported exact scanner render"):
+        main(["fff", str(source), "-o", str(output)])
+
+
+def test_exact_render_rejects_combined_contrast_and_brightness(tmp_path):
+    source = tmp_path / "contrast-brightness.fff"
+    build_synthetic_fff(
+        source, width=48, height=32, margins=(4, 4, 4, 4),
+        mosaic=_oracle(_ORACLE_MOSAIC_XZ, "<u2", (32, 48)),
+        current_ix=1, curve_gamma=(2, 2.2),
+    )
+    data = source.read_bytes()
+    settings = read_c519(data)
+    correction = settings["ImageSettings"][settings["CurrentIx"]]["ImageCorrection"]
+    correction.update({"Contrast": 10, "Brightness": 10})
+    source.write_bytes(replace_c519(data, settings))
+    with pytest.raises(SystemExit, match="unsupported exact scanner render"):
+        main(["fff", str(source), "-o", str(tmp_path / "actual.tif")])
 
 
 def test_exact_render_matches_native_color_corr_red_100_cell(tmp_path):

@@ -175,7 +175,10 @@ point the tools at your own FlexColor install.
   16,384-entry point-curve generator and row transform at 0/2,880. Explicit
   `ApplySliders=true` is native-identical to its missing-key default both alone
   and paired with that Lightness cell; false and other combinations remain
-  rejected. The
+  rejected. Isolated `Contrast=10/20` and `Brightness=10/20` are also exact on
+  the baseline cell through the recovered native analytical curve composition;
+  all four complete 3×16,384 final tables and decoded outputs match native.
+  Other values and combinations remain rejected. The
   640×480 and 1024×1024 cells are narrower still: only FilmType 1, FilmCurve
   2/Gamma 2.2 is admitted, using their captured full-source AP/CGradient
   routes. Arbitrary

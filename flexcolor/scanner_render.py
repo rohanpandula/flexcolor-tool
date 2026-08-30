@@ -57,6 +57,12 @@ _LIGHTNESS_KNOTS = (0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0)
 LIGHTNESS_15_LUT_SHA256 = (
     "c55ef08aa7272eb53852674ffc738194b9c1414283ab49458b2badcca83adf09"
 )
+CONTRAST_BRIGHTNESS_RGB_LUT_SHA256 = {
+    (10, 0): "155ea74b0399d5b7c5d29d821105223765ff7a94b9be12379ec5c54202099b3b",
+    (20, 0): "f0405fefca151a05e9499e52cb44deb9565c0278dd57e9cfaa6cfb2230d6f8b1",
+    (0, 10): "33e15926d9d30e462d2f8c72e0d391f47210b4c23945d384ed89579cb1716ca2",
+    (0, 20): "7069b34fbbe4b2757f2ff55d9ab8e8741e0bb4b0bf04c5097cc21a552c6bd13d",
+}
 
 
 def _gradations_signature(value) -> tuple | None:
@@ -605,6 +611,10 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         embed_profile = correction.pop("EmbedProfile", None)
         has_apply_sliders = "ApplySliders" in correction
         apply_sliders = correction.pop("ApplySliders", None)
+        has_contrast = "Contrast" in correction
+        contrast = correction.pop("Contrast", 0)
+        has_brightness = "Brightness" in correction
+        brightness = correction.pop("Brightness", 0)
         has_endpoints = "EndPoints" in correction
         endpoints = correction.pop("EndPoints", None)
         has_saturation = "Saturation" in correction
@@ -630,6 +640,10 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         embed_profile = None
         has_apply_sliders = False
         apply_sliders = None
+        has_contrast = False
+        contrast = 0
+        has_brightness = False
+        brightness = 0
         has_endpoints = False
         endpoints = None
         has_saturation = False
@@ -660,6 +674,12 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
             has_apply_sliders
             and (type(apply_sliders) is not bool or apply_sliders is not True)
         )
+        or (has_contrast and (type(contrast) is not int or contrast not in (10, 20)))
+        or (
+            has_brightness
+            and (type(brightness) is not int or brightness not in (10, 20))
+        )
+        or (has_contrast and has_brightness)
         or output_controls not in {
             (False, True, 1),
             (True, True, 1),
@@ -747,6 +767,20 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         and not has_histogram
     ):
         fail("exact ApplySliders policy requires the proven 40x24 C519 cell")
+    if (has_contrast or has_brightness) and not (
+        (active_w, active_h) == (40, 24)
+        and curve_gamma == (2, 2.2)
+        and film_type == 1
+        and baseline_controls
+        and not has_apply_sliders
+        and not has_gradations
+        and not has_endpoints
+        and not has_saturation
+        and not has_color_corr
+        and not has_histogram
+        and not has_lightness
+    ):
+        fail("exact Contrast/Brightness differential requires the proven 40x24 C519 cell")
     if gradations_signature == _PORTRA_160_NC_GRADATIONS and not (
         (active_w, active_h) == (40, 24)
         and curve_gamma == (2, 2.2)
@@ -1894,14 +1928,68 @@ def correct_rgb16(rgb16: np.ndarray, film_curve: int = 4) -> np.ndarray:
     return correct_x5_949(rgb16, x5_949_lut0(film_curve))
 
 
+def _apply_c519_contrast_brightness(
+    baseline: np.ndarray, contrast: int, brightness: int,
+) -> np.ndarray:
+    """Replay native CContrastCurve composition and final slope limiter."""
+    key = (contrast, brightness)
+    expected_sha256 = CONTRAST_BRIGHTNESS_RGB_LUT_SHA256.get(key)
+    if expected_sha256 is None:
+        raise ValueError(f"unsupported Contrast/Brightness: {key}")
+
+    source = np.asarray(baseline, dtype=np.float64)
+    low = source < 8192.0
+    c = (contrast / 50.0) * 2.0
+    b = brightness / 50.0
+    s = b * 8192.0
+    q = np.empty_like(source)
+    q[low] = (
+        (source[low] - 8192.0) * c * source[low]
+    ) / 16384.0
+    q[~low] = (
+        (source[~low] - 8192.0) * c * (16384.0 - source[~low])
+    ) / 16384.0
+    bright = np.empty_like(source)
+    if b > 0.0:
+        bright[low] = s * (source[low] / 8192.0)
+        bright[~low] = s
+    else:
+        bright[low] = s
+        bright[~low] = s * ((16383.0 - source[~low]) / 8192.0)
+    result = np.clip(np.trunc(source + q + bright), 0, 16383).astype(np.uint16)
+    for table in result:
+        for index in range(1, 16384):
+            limit = int(table[index - 1]) + 64
+            if table[index] > limit:
+                table[index] = limit
+
+    digest = hashlib.sha256(result.astype("<u2", copy=False).tobytes()).hexdigest()
+    if digest != expected_sha256:
+        raise ValueError(f"bad Contrast/Brightness RGB LUT sha256: {digest}")
+    result.flags.writeable = False
+    return result
+
+
 @cache
 def c519_rgb_luts(
     gamma: float = 2.0,
     film_type: int = 1,
     portra_gradations: bool = False,
     histogram_exposure: bool = False,
+    contrast: int = 0,
+    brightness: int = 0,
 ) -> np.ndarray:
     """Return the selected exact native three-channel serializer LUTs."""
+    if contrast or brightness:
+        if (
+            (film_type, gamma) != (1, 2.2)
+            or portra_gradations
+            or histogram_exposure
+        ):
+            raise ValueError("unsupported combined Contrast/Brightness controls")
+        return _apply_c519_contrast_brightness(
+            c519_rgb_luts(gamma, film_type), contrast, brightness,
+        )
     if histogram_exposure:
         if portra_gradations or (film_type, gamma) != (1, 2.2):
             raise ValueError(
@@ -2085,11 +2173,22 @@ def rgb8_tail(
     saturation: int = 0,
     color_corr: tuple[int, ...] | list[int] | None = None,
     lightness: int = 0,
+    contrast: int = 0,
+    brightness: int = 0,
 ) -> np.ndarray:
     """Apply the proven native RGB16-to-RGB8 serializer tail."""
     source = np.asarray(corrected_rgb16, dtype=np.uint16)
+    if (contrast or brightness) and (
+        portra_gradations
+        or histogram_exposure
+        or saturation
+        or color_corr is not None
+        or lightness
+    ):
+        raise ValueError("unsupported combined Contrast/Brightness controls")
     encoded = c519_rgb_luts(
         gamma, film_type, portra_gradations, histogram_exposure,
+        contrast, brightness,
     )[np.arange(3), source >> 2]
     if saturation not in (0, 15):
         raise ValueError(f"unsupported Saturation: {saturation}")
@@ -2128,12 +2227,14 @@ def finish_rgb8(
     saturation: int = 0,
     color_corr: tuple[int, ...] | list[int] | None = None,
     lightness: int = 0,
+    contrast: int = 0,
+    brightness: int = 0,
 ) -> np.ndarray:
     """Finish demosaic, correction, and RGB8 encoding after the selector."""
     return rgb8_tail(correct_rgb16(finish_demosaic(
         descriptor, f0, packed_directions,
     ), film_curve), gamma, film_type, portra_gradations, histogram_exposure,
-        saturation, color_corr, lightness)
+        saturation, color_corr, lightness, contrast, brightness)
 
 
 def _render_descriptor_rgb8(
@@ -2146,6 +2247,8 @@ def _render_descriptor_rgb8(
     saturation: int = 0,
     color_corr: tuple[int, ...] | list[int] | None = None,
     lightness: int = 0,
+    contrast: int = 0,
+    brightness: int = 0,
 ) -> np.ndarray:
     height, width = descriptor.shape
     source = np.zeros((height, STRIDE), dtype=np.uint16)
@@ -2160,7 +2263,7 @@ def _render_descriptor_rgb8(
     return finish_rgb8(
         descriptor, f0, directions,
         film_curve, gamma, film_type, portra_gradations, histogram_exposure,
-        saturation, color_corr, lightness,
+        saturation, color_corr, lightness, contrast, brightness,
     )
 
 
@@ -2179,6 +2282,8 @@ def _render_tiles(
     saturation: int = 0,
     color_corr: tuple[int, ...] | list[int] | None = None,
     lightness: int = 0,
+    contrast: int = 0,
+    brightness: int = 0,
 ) -> np.ndarray:
     output = np.empty((active_h, active_w, 3), dtype=np.uint8)
     for y in _tile_starts(active_h, ACTIVE_HEIGHT):
@@ -2188,6 +2293,7 @@ def _render_tiles(
                     descriptor[y:y + HEIGHT, x:x + WIDTH],
                     film_curve, gamma, film_type, portra_gradations,
                     histogram_exposure, saturation, color_corr, lightness,
+                    contrast, brightness,
                 )
             )
     return output
@@ -2202,6 +2308,8 @@ def render_rgb8(fff) -> np.ndarray:
     saturation = correction.get("Saturation", 0)
     color_corr = correction.get("ColorCorr")
     lightness = correction.get("Lightness", 0)
+    contrast = correction.get("Contrast", 0)
+    brightness = correction.get("Brightness", 0)
     portra_gradations = (
         _gradations_signature(correction.get("Gradations"))
         == _PORTRA_160_NC_GRADATIONS
@@ -2232,7 +2340,7 @@ def render_rgb8(fff) -> np.ndarray:
             output[:, x:x + 320] = _render_descriptor_rgb8(
                 descriptor[:, x:x + 352], film_curve, gamma, film_type,
                 portra_gradations, histogram_exposure, saturation, color_corr,
-                lightness,
+                lightness, contrast, brightness,
             )
         return output
     if full1024:
@@ -2244,7 +2352,7 @@ def render_rgb8(fff) -> np.ndarray:
             output[:, x:x + tile_w - 32] = _render_descriptor_rgb8(
                 descriptor[:, x:x + tile_w], film_curve, gamma, film_type,
                 portra_gradations, histogram_exposure, saturation, color_corr,
-                lightness,
+                lightness, contrast, brightness,
             )
         return output
     if width & 7:
@@ -2252,7 +2360,7 @@ def render_rgb8(fff) -> np.ndarray:
             ap_filter(reduce_unaligned(descriptor)), active_w, active_h,
             film_curve, gamma, film_type,
             portra_gradations, histogram_exposure, saturation, color_corr,
-            lightness,
+            lightness, contrast, brightness,
         )
 
     aligned_descriptor = ap_filter(reduce_aligned(descriptor))
@@ -2262,22 +2370,23 @@ def render_rgb8(fff) -> np.ndarray:
             return _render_descriptor_rgb8(
                 aligned_descriptor, film_curve, gamma, film_type,
                 portra_gradations, histogram_exposure, saturation, color_corr,
-                lightness,
+                lightness, contrast, brightness,
             )
         return _render_tiles(
             aligned_descriptor, active_w, active_h,
             film_curve, gamma, film_type, portra_gradations,
             histogram_exposure, saturation, color_corr, lightness,
+            contrast, brightness,
         )
     aligned = _render_tiles(
         aligned_descriptor, active_w, active_h,
         film_curve, gamma, film_type, portra_gradations, histogram_exposure,
-        saturation, color_corr, lightness,
+        saturation, color_corr, lightness, contrast, brightness,
     )
     unaligned = _render_tiles(
         unaligned_descriptor, active_w, active_h,
         film_curve, gamma, film_type, portra_gradations, histogram_exposure,
-        saturation, color_corr, lightness,
+        saturation, color_corr, lightness, contrast, brightness,
     )
     if not np.array_equal(aligned, unaligned):
         fail("native noise branches produce pointer-dependent RGB8 output")

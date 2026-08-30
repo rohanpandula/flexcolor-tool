@@ -750,6 +750,10 @@ workspace:
 | 40×24 Lightness 15 differential / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
 | 40×24 ApplySliders true differential / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
 | 40×24 ApplySliders true + Lightness 15 / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
+| 40×24 Contrast 10 differential / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
+| 40×24 Contrast 20 differential / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
+| 40×24 Brightness 10 differential / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
+| 40×24 Brightness 20 differential / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
 | 40×24 Mode 0 versus Mode 1 decoded RGB8 | 0/2,880 | 0 |
 | 40×24 Convert and EmbedProfile boolean differentials | 0/2,880 | 0 |
 | 40×24 high-entropy mosaic | 0/2,880 | 0 |
@@ -860,6 +864,17 @@ native-identical to the field-only Lightness TIFF at 0/2,880 components. The
 paired row capture has identical non-pointer config, pre-stage, and post-stage
 bytes. Explicit false, other Lightness values, and other combinations fail
 closed.
+
+Scanner C519 binds signed-byte `Contrast` and `Brightness` to a dedicated
+`CContrastCurve`, rather than the similarly named affine curve used elsewhere.
+Its piecewise binary64 builder runs inside the per-channel curve aggregate,
+after the Gamma/point/negative curves and before the final high/shadow wrapper.
+For the baseline cell, composing that recovered curve with the captured
+FilmType-1, Gamma-2.2 table and applying the native one-sided slope limiter
+matches four independently captured 3×16,384 final tables at 0/196,608 words.
+The admitted isolated values are Contrast 10/20 and Brightness 10/20; their
+four CLI outputs each match native at 0/2,880. Other values, explicit slider
+policy combinations, and combinations with any other C519 payload fail closed.
 
 The 1024×1024 endpoint comes from a native-valid 1032×1032 B4C3 source,
 SHA-256

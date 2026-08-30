@@ -111,6 +111,10 @@ def build(source: Path, profiles: Path, output: Path) -> dict:
         "ApplySliders": True,
         "Lightness": 15,
     })
+    variant("contrast-10", {"Contrast": 10})
+    variant("contrast-20", {"Contrast": 20})
+    variant("brightness-10", {"Brightness": 10})
+    variant("brightness-20", {"Brightness": 20})
     variant("histogram-exposure", {
         key: portra["ImageCorrection"][key] for key in ("Shadow", "Gray", "Highlight")
     })

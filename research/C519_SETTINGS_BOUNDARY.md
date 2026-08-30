@@ -340,3 +340,34 @@ The paired 13,440-byte state capture has SHA-256
 `0730f4089bee0da476a43e022a46fb885238f2b7c7beb07851cc9e502ea129b4`;
 after excluding three run-specific pointer words, its settings, policy values,
 pre-stage rows, and post-stage rows are identical to the missing-key capture.
+
+## Contrast and Brightness
+
+The scanner loader reads signed-byte `Contrast` into `cfg+0x4FE` and
+`Brightness` into `cfg+0x8D`; both default to zero. The active object is
+`CContrastCurve` (vtable `0x70719824`), gated by `ApplySliders`, and its exact
+14-bit builder is at `0x70267220`. It applies the analytical piecewise curve
+after the inner Gamma/point/negative chain. The completed channel tables then
+pass through the final high/shadow wrapper and one-sided slope limiter.
+
+Four controlled fixtures change only their named field in C519; their bytes
+outside C519 retain SHA-256
+`63cdd8746c8f687de7d2a22d374e4e83ca9257ab0b94dade2350f4b8b9b3b258`:
+
+| Field | Source SHA-256 | Native TIFF SHA-256 | Decoded RGB8 SHA-256 |
+| --- | --- | --- | --- |
+| Contrast 10 | `8386c1c122cab78b68fe09b0c504cccb4ed3e01414a0b7edbf8301162407fc95` | `6243e03b3ede613c12d3ada0d4ad116b34aea9b6c772d322e1739c9e2ee0c435` | `7bf42638bd150fc62392140f5be089f23f576350ae3c774d8eec8042a260e7f9` |
+| Contrast 20 | `e83fb8affdf35dcb6167bc56456b1d9298abdf70ddb83e1f5a42ef892095914d` | `cbb93a030968ef85541b9f9b4b968bac9377b6cb849a4064748926fe665b04af` | `478e82a0c1eefed5cb7e55037098db34ba6e4c9c431559639ed721a7a3727019` |
+| Brightness 10 | `56ea6f180eb998826bb11ce3ed62ace822f2485a324fdd803fc40218997ec1ef` | `8999f4dc9f5e89de4ed868ac105e1612b3d6d8d99a0922dec75d795540257e11` | `22c427418e70a631598db36eb6125f8e1eeb06bde3096fc35cfd521ced0c7ad6` |
+| Brightness 20 | `dedcee5ffa8d566bd02134311ffde6c3e6c32b893ce04c34e2a63158037b4cc2` | `ca0ec71648fd068075b8fde3197f2b25a1b37494fbf0dd575cdc15cbd03d76d4` | `6fa7c63b927782e1001e8dafbef08ab052a1663c117620fe58fab9f83181c709` |
+
+The existing `--native-live-f440-rgb-luts` hook captured each complete
+98,304-byte RGB table. Their SHA-256 values are, in the same order,
+`155ea74b0399d5b7c5d29d821105223765ff7a94b9be12379ec5c54202099b3b`,
+`f0405fefca151a05e9499e52cb44deb9565c0278dd57e9cfaa6cfb2230d6f8b1`,
+`33e15926d9d30e462d2f8c72e0d391f47210b4c23945d384ed89579cb1716ca2`,
+and `7069b34fbbe4b2757f2ff55d9ab8e8741e0bb4b0bf04c5097cc21a552c6bd13d`.
+The Python analytical composition matches every captured word across all four
+tables (0/196,608), and each CLI output compares at 0/2,880 decoded components.
+Only these isolated values on the baseline 40×24 FilmType-1, FilmCurve-2,
+Gamma-2.2 cell are admitted; other values and combinations fail closed.
