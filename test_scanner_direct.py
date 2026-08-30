@@ -133,6 +133,38 @@ _EXACT_4000PPI_CELLS = (
         "4be5d343aab43fe530f86ad5e4b37b7d5f17fa66faad7b603f5ba23fc4cfec7d",
     ),
 )
+_EXACT_8000PPI_CELLS = (
+    (
+        "F01",
+        Path(
+            "/Users/rohan/Downloads/20200606-01-01-Superia800/"
+            "20200606-01-01-06-Superia800-F01-8000PPI.fff"
+        ),
+        "842672945a6a998107cd15c8b38fad09d7adcfabcc92d18888248010846f1ce9",
+        11681,
+        "9f2acf6281c2847206874dfe80df112a5c863b6f07ca4d8a0ced6e139554781f",
+    ),
+    (
+        "F02",
+        Path(
+            "/Users/rohan/Downloads/20200606-01-01-Superia800/"
+            "20200606-01-01-06-Superia800-F02-8000PPI.fff"
+        ),
+        "ed6b1c58e6e3fa9756f51474c935cd8028e227107d29a1f04f6c2cdb8547e689",
+        11801,
+        "953656ecd9b49c3c70868b8b665a03ab16ce5fea6cac988d8284b8dd4439d03c",
+    ),
+    (
+        "F05",
+        Path(
+            "/Users/rohan/Downloads/20200606-01-01-Superia800/"
+            "20200606-01-01-06-Superia800-F05-8000PPI.fff"
+        ),
+        "57dff8faf66a1ac4be8fe8f2a1598a3afaf805eaf38364cbd698ead6d73b6f67",
+        12078,
+        "0688b922f6d37a26c8af8a804b7496bbcae17d35a6ea6e271d6314d6cce7f3c2",
+    ),
+)
 
 
 @pytest.fixture
@@ -375,6 +407,34 @@ def test_f04_8000ppi_stream_matches_native_zero_tolerance():
 
     assert rows == 11867
     assert decoded_hash.hexdigest() == _F04_8000_NATIVE_RGB8_SHA256
+
+
+@pytest.mark.parametrize(
+    ("_frame", "path", "source_sha256", "height", "native_rgb8_sha256"),
+    _EXACT_8000PPI_CELLS,
+    ids=[cell[0] for cell in _EXACT_8000PPI_CELLS],
+)
+def test_additional_8000ppi_stream_matches_native_zero_tolerance(
+    _frame, path, source_sha256, height, native_rgb8_sha256,
+):
+    if not path.is_file():
+        pytest.skip("genuine Superia direct-RGB corpus is not installed")
+    source_hash = hashlib.sha256()
+    with path.open("rb") as source:
+        for chunk in iter(lambda: source.read(1024 * 1024), b""):
+            source_hash.update(chunk)
+    assert source_hash.hexdigest() == source_sha256
+    fff = read_scanner_fff(path, load_ifd0_pixels=False)
+
+    assert validate_supported(fff) is True
+    decoded_hash = hashlib.sha256()
+    rows = 0
+    for block in render_blocks(fff, rows_per_block=64):
+        decoded_hash.update(block.tobytes())
+        rows += len(block)
+
+    assert rows == height
+    assert decoded_hash.hexdigest() == native_rgb8_sha256
 
 
 def test_direct_usm_stream_is_invariant_to_row_block_boundaries():

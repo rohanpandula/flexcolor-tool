@@ -113,6 +113,17 @@ decoded native/Python RGB8 SHA-256 is
 The comparison reports 0/275,017,725 differing components, maximum delta zero,
 and 64- and 257-row Python streams have identical hashes.
 
+The remaining prepared holder-60 8000-PPI cells also match exactly:
+
+| Frame | Geometry | Source SHA-256 | Decoded RGB8 SHA-256 | Differences |
+| --- | --- | --- | --- | --- |
+| F01 | 7845x11681 | `842672945a6a998107cd15c8b38fad09d7adcfabcc92d18888248010846f1ce9` | `9f2acf6281c2847206874dfe80df112a5c863b6f07ca4d8a0ced6e139554781f` | 0/274,912,335 |
+| F02 | 7739x11801 | `ed6b1c58e6e3fa9756f51474c935cd8028e227107d29a1f04f6c2cdb8547e689` | `953656ecd9b49c3c70868b8b665a03ab16ce5fea6cac988d8284b8dd4439d03c` | 0/273,983,817 |
+| F05 | 7652x12078 | `57dff8faf66a1ac4be8fe8f2a1598a3afaf805eaf38364cbd698ead6d73b6f67` | `0688b922f6d37a26c8af8a804b7496bbcae17d35a6ea6e271d6314d6cce7f3c2` | 0/277,262,568 |
+
+Each comparison has maximum delta zero, and each Python stream is identical at
+64- and 257-row block sizes.
+
 Zeroing IFD0 RGB and preview payloads does not change the native output. That
 proves those payloads are not render inputs; it does not prove that B4C3 alone
 determines the rendered color.
