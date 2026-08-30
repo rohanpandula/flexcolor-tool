@@ -179,6 +179,37 @@ def test_exact_render_matches_inert_native_endpoints_cell(tmp_path):
         main(["fff", str(source), "-o", str(output)])
 
 
+def test_exact_render_matches_native_saturation_15_cell(tmp_path):
+    source = tmp_path / "saturation-15.fff"
+    output = tmp_path / "actual.tif"
+    build_synthetic_fff(
+        source, width=48, height=32, margins=(4, 4, 4, 4),
+        mosaic=_oracle(_ORACLE_MOSAIC_XZ, "<u2", (32, 48)),
+        current_ix=1, curve_gamma=(2, 2.2),
+    )
+    data = source.read_bytes()
+    settings = read_c519(data)
+    correction = settings["ImageSettings"][settings["CurrentIx"]]["ImageCorrection"]
+    correction["Saturation"] = 15
+    source.write_bytes(replace_c519(data, settings))
+
+    assert main(["fff", str(source), "-o", str(output)]) == 0
+    pixels = np.asarray(Image.open(output).convert("RGB"))
+    assert hashlib.sha256(pixels.tobytes()).hexdigest() == (
+        "498c340346846c3ef8049e620aae3fab468c00f5e532243a4c89dbbe35d67472"
+    )
+
+    correction["Saturation"] = 14
+    source.write_bytes(replace_c519(data, settings))
+    with pytest.raises(SystemExit, match="unsupported exact scanner render"):
+        main(["fff", str(source), "-o", str(output)])
+
+    correction.update({"Saturation": 15, "Convert": True})
+    source.write_bytes(replace_c519(data, settings))
+    with pytest.raises(SystemExit, match="unsupported exact scanner render"):
+        main(["fff", str(source), "-o", str(output)])
+
+
 def test_exact_render_missing_gamma_uses_native_zero_table(tmp_path):
     source = tmp_path / "missing-gamma.fff"
     output = tmp_path / "actual.tif"

@@ -593,6 +593,8 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         embed_profile = correction.pop("EmbedProfile", None)
         has_endpoints = "EndPoints" in correction
         endpoints = correction.pop("EndPoints", None)
+        has_saturation = "Saturation" in correction
+        saturation = correction.pop("Saturation", None)
         film_type = correction.pop("FilmType", None)
         has_gradations = "Gradations" in correction
         gradations = correction.pop("Gradations", None)
@@ -603,6 +605,8 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         embed_profile = None
         has_endpoints = False
         endpoints = None
+        has_saturation = False
+        saturation = None
         film_type = None
         has_gradations = False
         gradations = None
@@ -632,6 +636,10 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
                 or any(type(value) is not int for value in endpoints)
                 or endpoints != [25, 25]
             )
+        )
+        or (
+            has_saturation
+            and (type(saturation) is not int or saturation != 15)
         )
         or (
             has_gradations
@@ -680,6 +688,15 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         and not has_gradations
     ):
         fail("exact EndPoints differential requires the proven 40x24 C519 cell")
+    if has_saturation and not (
+        (active_w, active_h) == (40, 24)
+        and curve_gamma == (2, 2.2)
+        and film_type == 1
+        and baseline_controls
+        and not has_gradations
+        and not has_endpoints
+    ):
+        fail("exact Saturation differential requires the proven 40x24 C519 cell")
     return geometry
 
 
@@ -1750,12 +1767,21 @@ def rgb8_tail(
     gamma: float = 2.0,
     film_type: int = 1,
     portra_gradations: bool = False,
+    saturation: int = 0,
 ) -> np.ndarray:
     """Apply the proven native RGB16-to-RGB8 serializer tail."""
     source = np.asarray(corrected_rgb16, dtype=np.uint16)
     encoded = c519_rgb_luts(
         gamma, film_type, portra_gradations,
     )[np.arange(3), source >> 2]
+    if saturation not in (0, 15):
+        raise ValueError(f"unsupported Saturation: {saturation}")
+    if saturation:
+        values = encoded.astype(np.int32)
+        peak = values.max(axis=-1, keepdims=True)
+        encoded = np.maximum(
+            (100 + saturation) * values - saturation * peak, 0,
+        ) // 100
     return (encoded >> 6).astype(np.uint8)
 
 
@@ -1767,11 +1793,12 @@ def finish_rgb8(
     gamma: float = 2.0,
     film_type: int = 1,
     portra_gradations: bool = False,
+    saturation: int = 0,
 ) -> np.ndarray:
     """Finish demosaic, correction, and RGB8 encoding after the selector."""
     return rgb8_tail(correct_rgb16(finish_demosaic(
         descriptor, f0, packed_directions,
-    ), film_curve), gamma, film_type, portra_gradations)
+    ), film_curve), gamma, film_type, portra_gradations, saturation)
 
 
 def _render_descriptor_rgb8(
@@ -1780,6 +1807,7 @@ def _render_descriptor_rgb8(
     gamma: float,
     film_type: int = 1,
     portra_gradations: bool = False,
+    saturation: int = 0,
 ) -> np.ndarray:
     height, width = descriptor.shape
     source = np.zeros((height, STRIDE), dtype=np.uint16)
@@ -1793,7 +1821,7 @@ def _render_descriptor_rgb8(
     )
     return finish_rgb8(
         descriptor, f0, directions,
-        film_curve, gamma, film_type, portra_gradations,
+        film_curve, gamma, film_type, portra_gradations, saturation,
     )
 
 
@@ -1808,6 +1836,7 @@ def _render_tiles(
     descriptor: np.ndarray, active_w: int, active_h: int,
     film_curve: int, gamma: float, film_type: int = 1,
     portra_gradations: bool = False,
+    saturation: int = 0,
 ) -> np.ndarray:
     output = np.empty((active_h, active_w, 3), dtype=np.uint8)
     for y in _tile_starts(active_h, ACTIVE_HEIGHT):
@@ -1815,7 +1844,7 @@ def _render_tiles(
             output[y:y + ACTIVE_HEIGHT, x:x + ACTIVE_WIDTH] = (
                 _render_descriptor_rgb8(
                     descriptor[y:y + HEIGHT, x:x + WIDTH],
-                    film_curve, gamma, film_type, portra_gradations,
+                    film_curve, gamma, film_type, portra_gradations, saturation,
                 )
             )
     return output
@@ -1827,6 +1856,7 @@ def render_rgb8(fff) -> np.ndarray:
     correction = fff.settings["ImageCorrection"]
     film_curve, gamma = correction.get("FilmCurve", 0), correction.get("Gamma", 0.0)
     film_type = correction["FilmType"]
+    saturation = correction.get("Saturation", 0)
     portra_gradations = (
         _gradations_signature(correction.get("Gradations"))
         == _PORTRA_160_NC_GRADATIONS
@@ -1853,7 +1883,7 @@ def render_rgb8(fff) -> np.ndarray:
         for x in (0, 320):
             output[:, x:x + 320] = _render_descriptor_rgb8(
                 descriptor[:, x:x + 352], film_curve, gamma, film_type,
-                portra_gradations,
+                portra_gradations, saturation,
             )
         return output
     if full1024:
@@ -1864,14 +1894,14 @@ def render_rgb8(fff) -> np.ndarray:
         for x, tile_w in ((0, 512), (480, 512), (960, 96)):
             output[:, x:x + tile_w - 32] = _render_descriptor_rgb8(
                 descriptor[:, x:x + tile_w], film_curve, gamma, film_type,
-                portra_gradations,
+                portra_gradations, saturation,
             )
         return output
     if width & 7:
         return _render_tiles(
             ap_filter(reduce_unaligned(descriptor)), active_w, active_h,
             film_curve, gamma, film_type,
-            portra_gradations,
+            portra_gradations, saturation,
         )
 
     aligned_descriptor = ap_filter(reduce_aligned(descriptor))
@@ -1880,19 +1910,19 @@ def render_rgb8(fff) -> np.ndarray:
         if (active_w, active_h) == (320, 240):
             return _render_descriptor_rgb8(
                 aligned_descriptor, film_curve, gamma, film_type,
-                portra_gradations,
+                portra_gradations, saturation,
             )
         return _render_tiles(
             aligned_descriptor, active_w, active_h,
-            film_curve, gamma, film_type, portra_gradations,
+            film_curve, gamma, film_type, portra_gradations, saturation,
         )
     aligned = _render_tiles(
         aligned_descriptor, active_w, active_h,
-        film_curve, gamma, film_type, portra_gradations,
+        film_curve, gamma, film_type, portra_gradations, saturation,
     )
     unaligned = _render_tiles(
         unaligned_descriptor, active_w, active_h,
-        film_curve, gamma, film_type, portra_gradations,
+        film_curve, gamma, film_type, portra_gradations, saturation,
     )
     if not np.array_equal(aligned, unaligned):
         fail("native noise branches produce pointer-dependent RGB8 output")

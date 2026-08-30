@@ -744,6 +744,7 @@ workspace:
 | 40×24 FilmType 2 / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
 | 40×24 Portra 160 NC Gradations / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
 | 40×24 EndPoints [25,25] differential / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
+| 40×24 Saturation 15 differential / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
 | 40×24 Mode 0 versus Mode 1 decoded RGB8 | 0/2,880 | 0 |
 | 40×24 Convert and EmbedProfile boolean differentials | 0/2,880 | 0 |
 | 40×24 high-entropy mosaic | 0/2,880 | 0 |
@@ -800,6 +801,18 @@ canonical replay-semantic correction state is identical, including both
 exact one-field value on the baseline cell; other endpoint values and
 cross-combinations fail closed.
 
+The controlled `Saturation=15` differential is pixel-effective after the
+three channel tail LUTs. Native compiles the zero `ColorCorr` vector and
+saturation scalar into three six-term signed coefficient rows, then applies
+an in-place 14-bit transform at `0x702D4B50`. For each channel value `c` and
+pixel maximum `M`, that captured cell reduces exactly to
+`max(0, trunc((115*c - 15*M) / 100))`. A new post-call hook at `0x702F4356`
+captured all 24 rows: its 2,880 words, the native TIFF shifted right by two,
+and the formula replay are identical. The CLI comparison is 0/2,880 with
+maximum delta zero. Only this one-field 40×24 FilmType-1, FilmCurve-2,
+Gamma-2.2 baseline-control cell is admitted; other values and combinations
+remain rejected.
+
 The 1024×1024 endpoint comes from a native-valid 1032×1032 B4C3 source,
 SHA-256
 `343873d404bda0bb1c0706975198fa1758eeb4106bc08b05d326cfbbc3ec92ed`.
@@ -829,7 +842,7 @@ The raw-stage harness separately reports:
 - `CRawColorCorrection` replay versus native: 0/2,880.
 - Bilinear negative control versus native: 2,809/2,880 differences.
 
-The full Python suite reports 85 passed, 11 skipped, and 2 subtests passed.
+The full Python suite reports 86 passed, 11 skipped, and 2 subtests passed.
 The accepted input contract remains deliberately narrow and fail-closed.
 
 ### External adversarial review
@@ -996,7 +1009,7 @@ pixel-correction port.
 - Current exact-render tests include frozen RGB hashes, IFD0 independence,
   malformed direction masks/counts, randomized correction checks, threshold
   fixtures, multiple geometries, and tile stitching.
-- The present working tree reports 85 passed, 11 skipped, and 2 subtests passed,
+- The present working tree reports 86 passed, 11 skipped, and 2 subtests passed,
   plus the separate
   raw-stage and native-TIFF comparisons listed
   above.
@@ -1038,6 +1051,6 @@ one person.
   differences. The bilinear negative control remains 2,809/2,880 different.
 - The recovered gamma tail matches all 16,384 inputs and 0/2,880 fixture
   components.
-- `py_compile`, the 85-pass test suite, and `git diff --check` pass.
+- `py_compile`, the 86-pass test suite, and `git diff --check` pass.
 - The live oracle DLL was restored and verifies as SHA-256
   `f6f226553c7c42c9614dc712b2641eab0a38050bbc666054830a92f4e5aa3c17`.

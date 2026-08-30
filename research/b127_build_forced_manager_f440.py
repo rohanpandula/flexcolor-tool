@@ -238,6 +238,12 @@ FULL_SOURCE_DUMP_MODES = ("--dry-native-live-f440-full-source-dump", "--native-l
 SOURCE_ROW_HOOK = 0x702DA211
 SOURCE_ROW_HOOK_BYTES = bytes.fromhex("57e8699c0100")
 SOURCE_ROW_MODES = ("--dry-native-live-f440-source-row", "--native-live-f440-source-row")
+SATURATION_STATE_HOOK = 0x702F4356
+SATURATION_STATE_HOOK_BYTES = bytes.fromhex("8b4f2c8b5708")
+SATURATION_STATE_MODES = (
+    "--dry-native-live-f440-saturation-state",
+    "--native-live-f440-saturation-state",
+)
 # True 0x703386E0 epilogue, after its in-place CRawColorCorrection pass.
 OUTER_FINAL_HOOK = 0x70339C01
 OUTER_FINAL_HOOK_BYTES = bytes.fromhex("8b8c2478050000")
@@ -320,6 +326,8 @@ PIPELINE_RGB16_HOOK = 0x70265350
 PIPELINE_RGB16_BYTES = bytes.fromhex("b818500000")
 SOURCE_ROW_DUMP = CAVE + 0x800
 SOURCE_ROW_DUMP_PATH = CAVE + 0x900
+SATURATION_STATE_DUMP = SOURCE_ROW_DUMP
+SATURATION_STATE_DUMP_PATH = SOURCE_ROW_DUMP_PATH
 RGB_LUT_DUMP = CAVE + 0x800
 RGB_LUT_DUMP_PATH = CAVE + 0x900
 RGB_CHAIN_PATH = MOSAIC_DUMP_PATH
@@ -936,6 +944,39 @@ def build_source_row_dump():
     code += b"\x61\x9D\x57"
     code += b"\xE8" + rel32(SOURCE_ROW_DUMP + len(code), 0x702F3E80)
     code += b"\xE9" + rel32(SOURCE_ROW_DUMP + len(code), SOURCE_ROW_HOOK + len(SOURCE_ROW_HOOK_BYTES))
+    return bytes(code)
+
+
+def build_saturation_state_dump():
+    """Append selected C519 color controls, derived coefficients, and output rows."""
+    code = bytearray(b"\x9C\x60\x83\x7F\x2C\x28")
+    skip = [_near_jcc(code, 0x85)]
+    code += b"\x8B\x77\x08\x85\xF6"
+    skip.append(_near_jcc(code, 0x84))
+    code += b"\x8B\x6F\x28"
+    code += b"\x6A\x00\x68\x80\x00\x00\x00\x6A\x04\x6A\x00\x6A\x00"
+    code += b"\x68\x04\x00\x00\x00\x68" + struct.pack("<I", SATURATION_STATE_DUMP_PATH)
+    code += b"\xFF\x15" + struct.pack("<I", IAT_CREATE_FILE_W)
+    code += b"\x83\xF8\xFF"
+    skip.append(_near_jcc(code, 0x84))
+    code += b"\x89\xC3\x83\xEC\x04\x89\xE7"
+    for setup, source, size in (
+        (b"\x8D\x86\x80\x00\x00\x00", b"\x50", 0x10),
+        (b"\x8D\x86\xB4\x04\x00\x00", b"\x50", 0x4A),
+        (b"\x8D\x86\x76\x09\x00\x00", b"\x50", 0x24),
+        (b"", b"\x55", 0xF0),
+    ):
+        code += setup
+        code += b"\x6A\x00\x57\x68" + struct.pack("<I", size) + source + b"\x53"
+        code += b"\xFF\x15" + struct.pack("<I", IAT_WRITE_FILE)
+    code += b"\x53\xFF\x15" + struct.pack("<I", IAT_CLOSE_HANDLE) + b"\x83\xC4\x04"
+    done = len(code)
+    _patch_near(code, skip, done)
+    code += b"\x61\x9D" + SATURATION_STATE_HOOK_BYTES
+    code += b"\xE9" + rel32(
+        SATURATION_STATE_DUMP + len(code),
+        SATURATION_STATE_HOOK + len(SATURATION_STATE_HOOK_BYTES),
+    )
     return bytes(code)
 
 
@@ -2046,8 +2087,8 @@ def main():
         shutil.copyfile(PRISTINE, LIVE)
         print("restored prehook DLL")
         return
-    if mode not in ("--dry", "--dry-probe", "--dry-dimensions", "--dry-global-alloc", "--dry-converter", "--dry-native-wake", "--dry-probe-save", "--dry-native-f440", "--dry-native-f440-save", "--dry-native-live-f440", "--dry-native-live-f440-dump", "--dry-native-live-f440-save", "--dry-native-live-f440-count", "--dry-native-live-f440-gates", "--dry-native-live-f440-emitter", "--dry-native-live-f440-task-gates", "--dry-native-live-f440-format", "--dry-native-live-f440-prepare", "--dry-native-live-f440-render-ready", "--deploy", "--trace-task-run", "--native-wake", "--probe-save", "--native-f440", "--native-f440-save", "--native-live-f440", "--native-live-f440-dump", "--native-live-f440-save", "--native-live-f440-count", "--native-live-f440-gates", "--native-live-f440-emitter", "--native-live-f440-task-gates", "--native-live-f440-format", "--native-live-f440-prepare", "--native-live-f440-render-ready", "--probe-alloc", "--clamp-dimensions", "--probe-global-alloc", "--clamp-converter", "--dry-native-live-f440-bounds", "--native-live-f440-bounds", *LINE_TARGET_MODES, *STRIP_COUNT_MODES, *NATIVE_STRIP_MODES, *FULL_SOURCE_MODES, *FULL_SOURCE_DUMP_MODES, *SOURCE_ROW_MODES, *RGB_PAIR_MODES, *RGB_LUT_MODES, *RAW_CORRECTION_MODES, *GRADIENT_STATE_MODES, *GRADIENT_7E60_MODES, *AP_CALL_MODES, *DEFECT_CALL_MODES, *HOTPIX_CALL_MODES, *FILTER_CALL_MODES, *CORRECTION_CALL_MODES):
-        raise SystemExit("usage: b127_build_forced_manager_f440.py [--dry|...|--dry-native-live-f440-line-target|--native-live-f440-line-target|--dry-native-live-f440-source-row|--native-live-f440-source-row|--dry-native-live-f440-rgb-luts|--native-live-f440-rgb-luts|--restore]")
+    if mode not in ("--dry", "--dry-probe", "--dry-dimensions", "--dry-global-alloc", "--dry-converter", "--dry-native-wake", "--dry-probe-save", "--dry-native-f440", "--dry-native-f440-save", "--dry-native-live-f440", "--dry-native-live-f440-dump", "--dry-native-live-f440-save", "--dry-native-live-f440-count", "--dry-native-live-f440-gates", "--dry-native-live-f440-emitter", "--dry-native-live-f440-task-gates", "--dry-native-live-f440-format", "--dry-native-live-f440-prepare", "--dry-native-live-f440-render-ready", "--deploy", "--trace-task-run", "--native-wake", "--probe-save", "--native-f440", "--native-f440-save", "--native-live-f440", "--native-live-f440-dump", "--native-live-f440-save", "--native-live-f440-count", "--native-live-f440-gates", "--native-live-f440-emitter", "--native-live-f440-task-gates", "--native-live-f440-format", "--native-live-f440-prepare", "--native-live-f440-render-ready", "--probe-alloc", "--clamp-dimensions", "--probe-global-alloc", "--clamp-converter", "--dry-native-live-f440-bounds", "--native-live-f440-bounds", *LINE_TARGET_MODES, *STRIP_COUNT_MODES, *NATIVE_STRIP_MODES, *FULL_SOURCE_MODES, *FULL_SOURCE_DUMP_MODES, *SOURCE_ROW_MODES, *SATURATION_STATE_MODES, *RGB_PAIR_MODES, *RGB_LUT_MODES, *RAW_CORRECTION_MODES, *GRADIENT_STATE_MODES, *GRADIENT_7E60_MODES, *AP_CALL_MODES, *DEFECT_CALL_MODES, *HOTPIX_CALL_MODES, *FILTER_CALL_MODES, *CORRECTION_CALL_MODES):
+        raise SystemExit("usage: b127_build_forced_manager_f440.py [--dry|...|--dry-native-live-f440-line-target|--native-live-f440-line-target|--dry-native-live-f440-source-row|--native-live-f440-source-row|--dry-native-live-f440-saturation-state|--native-live-f440-saturation-state|--dry-native-live-f440-rgb-luts|--native-live-f440-rgb-luts|--restore]")
     probe_alloc = mode in ("--dry-probe", "--probe-alloc")
     clamp_dimensions = mode in ("--dry-dimensions", "--clamp-dimensions")
     probe_global_alloc = mode in ("--dry-global-alloc", "--probe-global-alloc")
@@ -2085,6 +2126,7 @@ def main():
         raise SystemExit("FC_FULL_SOURCE_TRACE cannot be combined with the pipeline dump")
     trace_line_target = mode in LINE_TARGET_MODES
     trace_source_row = mode in SOURCE_ROW_MODES
+    trace_saturation_state = mode in SATURATION_STATE_MODES
     trace_rgb_pair = mode in RGB_PAIR_MODES
     trace_rgb_luts = mode in RGB_LUT_MODES
     trace_raw_correction = mode in RAW_CORRECTION_MODES or full_source_trace == "raw-correction"
@@ -2097,7 +2139,7 @@ def main():
     trace_filter_call = mode in FILTER_CALL_MODES or full_source_trace == "filter"
     trace_correction_call = mode in CORRECTION_CALL_MODES
     native_f440 = native_wake or mode in ("--dry-native-f440", "--native-f440", "--dry-native-f440-save", "--native-f440-save")
-    native_live_f440 = trace_bounds or trace_strip_count or dump_pipeline or trace_line_target or trace_source_row or trace_rgb_pair or trace_rgb_luts or trace_raw_correction or trace_gradient_state or trace_gradient_7e60 or trace_ap_call or trace_defect_call or trace_hotpix_call or trace_filter_call or trace_correction_call or mode in ("--dry-native-live-f440", "--native-live-f440", "--dry-native-live-f440-save", "--native-live-f440-save", "--dry-native-live-f440-count", "--native-live-f440-count", "--dry-native-live-f440-gates", "--native-live-f440-gates", "--dry-native-live-f440-emitter", "--native-live-f440-emitter", "--dry-native-live-f440-task-gates", "--native-live-f440-task-gates", "--dry-native-live-f440-format", "--native-live-f440-format", "--dry-native-live-f440-prepare", "--native-live-f440-prepare", "--native-live-f440-render-ready", "--native-live-f440-render-ready")
+    native_live_f440 = trace_bounds or trace_strip_count or dump_pipeline or trace_line_target or trace_source_row or trace_saturation_state or trace_rgb_pair or trace_rgb_luts or trace_raw_correction or trace_gradient_state or trace_gradient_7e60 or trace_ap_call or trace_defect_call or trace_hotpix_call or trace_filter_call or trace_correction_call or mode in ("--dry-native-live-f440", "--native-live-f440", "--dry-native-live-f440-save", "--native-live-f440-save", "--dry-native-live-f440-count", "--native-live-f440-count", "--dry-native-live-f440-gates", "--native-live-f440-gates", "--dry-native-live-f440-emitter", "--native-live-f440-emitter", "--dry-native-live-f440-task-gates", "--native-live-f440-task-gates", "--dry-native-live-f440-format", "--native-live-f440-format", "--dry-native-live-f440-prepare", "--native-live-f440-prepare", "--native-live-f440-render-ready", "--native-live-f440-render-ready")
     if native_strip:
         native_live_f440 = True
     native_pipeline = native_wake or native_live_f440
@@ -2172,6 +2214,7 @@ def main():
     assert image[offset(ROW_CALLER_HOOK):offset(ROW_CALLER_HOOK) + len(ROW_CALLER_HOOK_BYTES)] == ROW_CALLER_HOOK_BYTES
     assert image[offset(LINE_TARGET_HOOK):offset(LINE_TARGET_HOOK) + len(LINE_TARGET_HOOK_BYTES)] == LINE_TARGET_HOOK_BYTES
     assert image[offset(SOURCE_ROW_HOOK):offset(SOURCE_ROW_HOOK) + len(SOURCE_ROW_HOOK_BYTES)] == SOURCE_ROW_HOOK_BYTES
+    assert image[offset(SATURATION_STATE_HOOK):offset(SATURATION_STATE_HOOK) + len(SATURATION_STATE_HOOK_BYTES)] == SATURATION_STATE_HOOK_BYTES
     assert image[offset(OUTER_FINAL_HOOK):offset(OUTER_FINAL_HOOK) + len(OUTER_FINAL_HOOK_BYTES)] == OUTER_FINAL_HOOK_BYTES
     assert image[offset(RGB_LUT_HOOK):offset(RGB_LUT_HOOK) + len(RGB_LUT_HOOK_BYTES)] == RGB_LUT_HOOK_BYTES
     assert image[offset(RAW_CORRECTION_HOOK):offset(RAW_CORRECTION_HOOK) + len(RAW_CORRECTION_HOOK_BYTES)] == RAW_CORRECTION_HOOK_BYTES
@@ -2224,6 +2267,7 @@ def main():
     row_caller_dump = build_row_caller_dump()
     line_target_dump = build_line_target_dump()
     source_row_dump = build_source_row_dump()
+    saturation_state_dump = build_saturation_state_dump()
     outer_final_dump = build_outer_final_dump()
     rgb_chain_finish = build_rgb_chain_finish()
     rgb_lut_dump = build_rgb_lut_dump()
@@ -2315,6 +2359,7 @@ def main():
     assert len(row_caller_dump) <= ROW_CALLER_DUMP_PATH - ROW_CALLER_DUMP
     assert len(line_target_dump) <= LINE_TARGET_DUMP_PATH - LINE_TARGET_DUMP
     assert len(source_row_dump) <= SOURCE_ROW_DUMP_PATH - SOURCE_ROW_DUMP
+    assert len(saturation_state_dump) <= SATURATION_STATE_DUMP_PATH - SATURATION_STATE_DUMP
     assert len(outer_final_dump) <= SOURCE_ROW_DUMP_PATH - SOURCE_ROW_DUMP
     assert len(rgb_chain_finish) <= DEMOSAIC_POST_PATH - RGB_CHAIN_FINISH
     assert len("C:\\R00000000.bin\0".encode("utf-16le")) <= RGB_CHAIN_HEX_TABLE - RGB_CHAIN_PATH
@@ -2425,6 +2470,10 @@ def main():
         cave[SOURCE_ROW_DUMP - CAVE:SOURCE_ROW_DUMP - CAVE + len(source_row_dump)] = source_row_dump
         value = "C:\\source-rgb16-row.bin\0".encode("utf-16le")
         cave[SOURCE_ROW_DUMP_PATH - CAVE:SOURCE_ROW_DUMP_PATH - CAVE + len(value)] = value
+    if trace_saturation_state:
+        cave[SATURATION_STATE_DUMP - CAVE:SATURATION_STATE_DUMP - CAVE + len(saturation_state_dump)] = saturation_state_dump
+        value = "C:\\saturation-state.bin\0".encode("utf-16le")
+        cave[SATURATION_STATE_DUMP_PATH - CAVE:SATURATION_STATE_DUMP_PATH - CAVE + len(value)] = value
     if trace_rgb_pair:
         cave[SOURCE_ROW_DUMP - CAVE:SOURCE_ROW_DUMP - CAVE + len(outer_final_dump)] = outer_final_dump
         cave[MOSAIC_DUMP - CAVE:MOSAIC_DUMP - CAVE + len(rgb_chain_start)] = rgb_chain_start
@@ -2663,6 +2712,10 @@ def main():
         image[offset(SOURCE_ROW_HOOK):offset(SOURCE_ROW_HOOK) + len(SOURCE_ROW_HOOK_BYTES)] = (
             b"\xE9" + rel32(SOURCE_ROW_HOOK, SOURCE_ROW_DUMP) + b"\x90"
         )
+    if trace_saturation_state:
+        image[offset(SATURATION_STATE_HOOK):offset(SATURATION_STATE_HOOK) + len(SATURATION_STATE_HOOK_BYTES)] = (
+            b"\xE9" + rel32(SATURATION_STATE_HOOK, SATURATION_STATE_DUMP) + b"\x90"
+        )
     if trace_rgb_pair:
         image[offset(DEMOSAIC_CALL):offset(DEMOSAIC_CALL) + 5] = (
             b"\xE8" + rel32(DEMOSAIC_CALL, MOSAIC_DUMP)
@@ -2835,7 +2888,7 @@ def main():
         shutil.copyfile(OUTPUT, LIVE)
         print(f"deployed forced-manager Scan3f hook ({mode})")
         return
-    if mode == "--native-live-f440-bounds" or mode in ("--deploy", "--trace-task-run", "--native-wake", "--probe-save", "--native-f440", "--native-f440-save", "--native-live-f440", "--native-live-f440-dump", "--native-live-f440-save", "--native-live-f440-count", "--native-live-f440-count", "--native-live-f440-gates", "--native-live-f440-gates", "--native-live-f440-emitter", "--native-live-f440-emitter", "--native-live-f440-task-gates", "--native-live-f440-task-gates", "--native-live-f440-format", "--native-live-f440-format", "--native-live-f440-prepare", "--native-live-f440-prepare", "--native-live-f440-render-ready", "--native-live-f440-render-ready", "--native-live-f440-line-target", "--native-live-f440-line-target", "--native-live-f440-source-row", "--native-live-f440-source-row", "--native-live-f440-rgb-pair", "--native-live-f440-rgb-luts", "--native-live-f440-raw-correction", "--native-live-f440-gradient-state", "--native-live-f440-gradient-7e60", "--native-live-f440-ap-call", "--native-live-f440-defect-call", "--native-live-f440-hotpix-call", "--native-live-f440-filter-call", "--native-live-f440-correction-call", "--probe-alloc", "--clamp-dimensions", "--probe-global-alloc", "--clamp-converter", "--native-live-f440-strip-count"):
+    if mode == "--native-live-f440-bounds" or mode in ("--deploy", "--trace-task-run", "--native-wake", "--probe-save", "--native-f440", "--native-f440-save", "--native-live-f440", "--native-live-f440-dump", "--native-live-f440-save", "--native-live-f440-count", "--native-live-f440-count", "--native-live-f440-gates", "--native-live-f440-gates", "--native-live-f440-emitter", "--native-live-f440-emitter", "--native-live-f440-task-gates", "--native-live-f440-task-gates", "--native-live-f440-format", "--native-live-f440-format", "--native-live-f440-prepare", "--native-live-f440-prepare", "--native-live-f440-render-ready", "--native-live-f440-render-ready", "--native-live-f440-line-target", "--native-live-f440-line-target", "--native-live-f440-source-row", "--native-live-f440-source-row", "--native-live-f440-saturation-state", "--native-live-f440-rgb-pair", "--native-live-f440-rgb-luts", "--native-live-f440-raw-correction", "--native-live-f440-gradient-state", "--native-live-f440-gradient-7e60", "--native-live-f440-ap-call", "--native-live-f440-defect-call", "--native-live-f440-hotpix-call", "--native-live-f440-filter-call", "--native-live-f440-correction-call", "--probe-alloc", "--clamp-dimensions", "--probe-global-alloc", "--clamp-converter", "--native-live-f440-strip-count"):
         shutil.copyfile(OUTPUT, LIVE)
         print(f"deployed forced-manager Scan3f hook ({mode})")
 

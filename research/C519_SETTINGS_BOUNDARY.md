@@ -157,3 +157,47 @@ identical too (SHA-256
 including both 65,536-entry correction LUTs and the color grid. The CLI
 therefore admits only this exact one-field differential on that cell; other
 values and cross-combinations fail closed.
+
+`Saturation=15` is pixel-effective on the same baseline cell, but it does not
+select either captured LUT family. The controlled variant source SHA-256 is
+`d98b34fe34f21d826b5f158f492a6bbcc6db52cb1a666f40722645797f5ddc3f`;
+its bytes outside C519 retain SHA-256
+`63cdd8746c8f687de7d2a22d374e4e83ca9257ab0b94dade2350f4b8b9b3b258`.
+Its native TIFF SHA-256 is
+`f8965c67f0698ab6ec8eb01ebf3fee7a2008ddf933a36f29970d46fb209bdeb1`,
+and decoded RGB8 SHA-256 is
+`498c340346846c3ef8049e620aae3fab468c00f5e532243a4c89dbbe35d67472`.
+It differs from the field-absent baseline in 269/2,880 components with maximum
+delta 34. The three tail tables remain byte-identical to baseline (SHA-256
+`9f590679da58edf6fcfc2c7b130c181ac6001e275ebdf370292f3a992f5da743`),
+as do the upstream S1/S2/S3 buffers.
+
+Static disassembly places the effective stage after the three channel tail
+LUTs: `0x702F4351` calls `0x702D4B50` in place on the 14-bit RGB row. With the
+36 `ColorCorr` words all zero and `Saturation=15`, the 18 compiled signed
+coefficients at settings offset `0x976` are:
+
+```text
+(0,15,15,15,0,0,
+ 15,0,15,0,15,0,
+ 15,15,0,0,0,15)
+```
+
+The routine's six-term hue basis, double-precision denominator 100.0, and
+MSVC truncation reduce exactly to:
+
+```text
+M = max(R, G, B)
+out[c] = max(0, trunc((115*c - 15*M) / 100))
+```
+
+The `--native-live-f440-saturation-state` oracle hook captures the post-call
+boundary at `0x702F4356`. Its all-row artifact has 24 records and SHA-256
+`fb035e6819bd22ee02d833df454b5991b05f8cad34d47a7c2e6553df99ce2f58`.
+The 2,880 captured post-stage words, the native TIFF words shifted right by
+two, and the formula replay are identical; their canonical uint16 SHA-256 is
+`c21c2dd80158cdf32787803f444ec4479bee2fb2ad1e23e9c8ab12c7c2116bf2`.
+The pure-Python CLI therefore matches native at 0/2,880 and admits only this
+exact one-field value with FilmType 1, FilmCurve 2, Gamma 2.2, baseline output
+controls, absent `Gradations`, and absent `EndPoints`. Other values and
+cross-combinations fail closed.
