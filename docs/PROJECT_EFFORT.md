@@ -738,6 +738,21 @@ and `b2758fb6...`; native low pairs are all zero. Exact correction,
 description, `CurrentIx == 17`, and non-pixel-envelope guards reject baseline
 and Gray-127 cross-pairs while allowing a different pixel strip.
 
+The mixed-anchor source is a seventh independently admitted B&W cell. It
+combines `Shadow=[0,0,0,9]`, `Gray=[128,128,127,128]`, and
+`Highlight=[15040,15104,15040,15040]` in the same index-17 record, so red
+composes the Gray common-output shift with Highlight and blue composes it with
+Shadow; green is the identity-route control. Its source, correction, and
+non-pixel-envelope hashes are `5ab0a70e...`, `76c2bbc1...`, and `c02e8e04...`.
+Production generates channel hashes `89ece370...`, `233eb0f7...`, and
+`3ee0c5dd...`, with combined LUT hash `b4f1eb8e...`. The constructor-hooked and
+unhooked native TIFFs are byte-identical at `5e348580...`. Production matches
+all 16,897,460 pre-quantization Gray14 pixels at maximum delta zero; the native
+words and Gray14 hashes are `3a9fe3b4...` and `42746199...`, and all native low
+pairs are zero. Exact correction, description, `CurrentIx == 17`, and envelope
+guards reject every cross-pair with the other admitted index-17 cells while
+retaining the proven alternate-pixel-strip policy.
+
 The same file's C519 history index 18 is independently admitted as an exact
 source/index cell. It changes only `ApplyUSM` and amount -60, using the already
 proven RGB USM arithmetic before the RGB-to-gray transform. Its pre-USM,

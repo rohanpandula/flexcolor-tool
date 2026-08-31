@@ -210,7 +210,18 @@ pre-quantization Gray14 pixels replay at zero difference and maximum delta
 zero. Admission pins correction `a97eda40...`, the shared description,
 `CurrentIx == 17`, and its independent non-pixel envelope `49ad77e4...`.
 
-Zero-based C519 history index 18 is a sixth exact cell. Its only rendering
+The mixed index-17 `Shadow=[0,0,0,9]`, `Gray=[128,128,127,128]`, and
+`Highlight=[15040,15104,15040,15040]` cell is independently exact. It exercises
+compound Gray/Highlight and Gray/Shadow construction in red and blue while
+green remains the predicted identity route. Generated channel hashes are
+`89ece370...`, `233eb0f7...`, and `3ee0c5dd...`; the combined LUT is
+`b4f1eb8e...`. Hooked and unhooked native TIFFs are byte-identical at
+`5e348580...`, and all 16,897,460 Gray14 pixels replay at zero difference.
+Admission pins correction `76c2bbc1...`, the shared description,
+`CurrentIx == 17`, and non-pixel envelope `c02e8e04...`, rejecting cross-pairs
+with every other admitted index-17 cell.
+
+Zero-based C519 history index 18 is a seventh exact cell. Its only rendering
 changes from the original selected record are `ApplyUSM=true` and
 `USMAmount=-60`; the exact order is LUT → Lightness 13 → RGB USM → binary64
 RGB-to-gray. Python and native again differ in 0/50,692,380 components,

@@ -257,7 +257,39 @@ native low pair is zero. The exact correction, description, `CurrentIx == 17`,
 and envelope guards reject every cross-pair with the baseline and Gray-127
 cells while permitting alternate pixel strips under the proven low-bit policy.
 
-Zero-based history index 18 is a sixth independently exact cell. A surgical
+The mixed index-17 anchor variant is a sixth independently exact Mode-5 B&W
+cell. It changes only five fixed-width C519 bytes to select
+`Shadow=[0,0,0,9]`, `Gray=[128,128,127,128]`, and
+`Highlight=[15040,15104,15040,15040]`. Its source, correction, unchanged
+description, and independent non-pixel-envelope SHA-256 values are
+`5ab0a70e3642edd515dc822b5d56077ad220b5813661fd78b9b44b36b1b06f20`,
+`76c2bbc11c49940cb90a88fe5f38b240edcab8e5ba885832f890508b7ecaae3c`,
+`84f05e16cf092b5b7bd0679d4454b4703266798401a578019d9b4a3a772beb11`,
+and `c02e8e040c07e5b9351ea86d15ad8c8fc54cddb8bfc2450c6f844a1159f53b0b`.
+
+This is a composition proof rather than another isolated axis: red combines
+the Gray common-output shift with Highlight, blue combines that shift with
+Shadow, and green remains the predicted identity route. The generated channel
+hashes are
+`89ece370622555bf433b5505527c395fb057d9d36b68ac97cc721349f2125593`,
+`233eb0f779dccdbd0365337268cd6ee25d9de82cacb15c448ebf417aa6efe124`,
+and `3ee0c5ddc3dfd03940dc21a5c16e678af5cf44f3a677a1420cb3160359f62847`;
+the combined 3x16,384-word hash is
+`b4f1eb8ebad77bac57798e38a5fa60df1813757d86af8bb6c7df0138fa3ab915`.
+Every word matches the independent constructor capture.
+
+Constructor-hooked and unhooked native TIFFs are byte-identical at SHA-256
+`5e348580bd1074d785fd026db849ec47e18401386fb5617f0f24026340e3145c`.
+Their canonical words and Gray14 hashes are
+`3a9fe3b4d152a235ba15f84a9680b26eb6d1df69d019b7bed6dcfe34c802d193`
+and `42746199d79eabeaca5c8d3acde3878e8915e449d9bc606ef8f8ad7154aeb2f9`;
+production differs in 0/16,897,460 Gray14 pixels, maximum delta zero, and every
+native low pair is zero. Its Gray8 and repeated RGB8 hashes are `bb887944...`
+and `3a8f1907...`. Exact correction, description, `CurrentIx == 17`, and
+envelope guards reject all cross-pairs with the other admitted index-17 cells
+while permitting alternate pixel strips under the established policy.
+
+Zero-based history index 18 is a seventh independently exact cell. A surgical
 source changes only the root `CurrentIx` bytes from `20` to `18`; its SHA-256 is
 `2758eba3c58c8e33d312c85d9c7e8436f4bd8c2f53368c01b475414f6b240ce0`.
 Its non-pixel-envelope SHA-256 is

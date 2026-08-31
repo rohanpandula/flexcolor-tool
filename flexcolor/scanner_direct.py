@@ -90,6 +90,15 @@ _BW_SHADOW0_HIGHLIGHT15104_R_LUT_SHA256 = (
 _BW_SHADOW0_HIGHLIGHT15104_DIRECT_LUT_SHA256 = (
     "519f37fbaf2b38232b31594572a207d86563907a9fb70b66bfa67b63dc6b739e"
 )
+_BW_MIXED_ANCHORS_R_LUT_SHA256 = (
+    "89ece370622555bf433b5505527c395fb057d9d36b68ac97cc721349f2125593"
+)
+_BW_MIXED_ANCHORS_B_LUT_SHA256 = (
+    "3ee0c5ddc3dfd03940dc21a5c16e678af5cf44f3a677a1420cb3160359f62847"
+)
+_BW_MIXED_ANCHORS_DIRECT_LUT_SHA256 = (
+    "b4f1eb8ebad77bac57798e38a5fa60df1813757d86af8bb6c7df0138fa3ab915"
+)
 _LEGACY_NEGATIVE_DIRECT_CELL = (
     4877,
     4916,
@@ -156,6 +165,13 @@ _BW_SHADOW0_HIGHLIGHT15104_DIRECT_USM_CELL = (
     138,
     "a97eda402bc75cd71b21d8dd5cc1c541fe4960032b934325b8e3177f19583af5",
 )
+_BW_MIXED_ANCHORS_DIRECT_USM_CELL = (
+    3356,
+    5035,
+    3279,
+    138,
+    "76c2bbc11c49940cb90a88fe5f38b240edcab8e5ba885832f890508b7ecaae3c",
+)
 _BW_DIRECT_DESCRIPTION_SHA256 = (
     "84f05e16cf092b5b7bd0679d4454b4703266798401a578019d9b4a3a772beb11"
 )
@@ -176,6 +192,9 @@ _BW_SHADOW0_GRAY2_127_DIRECT_USM_ENVELOPE_SHA256 = (
 )
 _BW_SHADOW0_HIGHLIGHT15104_DIRECT_USM_ENVELOPE_SHA256 = (
     "49ad77e43b3d33a1af1ed584e82444b3c8307ab8bd0245636f05c8f441f985b0"
+)
+_BW_MIXED_ANCHORS_DIRECT_USM_ENVELOPE_SHA256 = (
+    "c02e8e040c07e5b9351ea86d15ad8c8fc54cddb8bfc2450c6f844a1159f53b0b"
 )
 _DIRECT_USM_TONE_SHA256 = (
     "54ce96e113f1483bbf53a4df544034f5bb57aa68a1eb5d6654df9ed57c5f6e9e"
@@ -256,6 +275,10 @@ _LEGACY_BW_SHADOW0_GRAY2_127_USM_CELL = _DirectCell(
 )
 _LEGACY_BW_SHADOW0_HIGHLIGHT15104_USM_CELL = _DirectCell(
     "bw-shadow0-highlight15104", True, usm_amount=-60, lightness=13,
+    allowed_low_bits=2, grayscale=True,
+)
+_LEGACY_BW_MIXED_ANCHORS_USM_CELL = _DirectCell(
+    "bw-mixed-anchors", True, usm_amount=-60, lightness=13,
     allowed_low_bits=2, grayscale=True,
 )
 _DIRECT_RGB_LUTS_B85 = (
@@ -822,6 +845,22 @@ def bw_shadow0_highlight15104_direct_rgb_luts() -> np.ndarray:
 
 
 @cache
+def bw_mixed_anchors_direct_rgb_luts() -> np.ndarray:
+    """Generate the proven mixed Shadow/Gray/Highlight Mode-5 tables."""
+    return _build_c519_bw_mode5_rgb_luts(
+        (0, 0, 0, 9),
+        (128, 128, 127, 128),
+        (15040, 15104, 15040, 15040),
+        (
+            _BW_MIXED_ANCHORS_R_LUT_SHA256,
+            _BW_SHADOW0_DIRECT_LUT_CHANNEL_SHA256,
+            _BW_MIXED_ANCHORS_B_LUT_SHA256,
+        ),
+        _BW_MIXED_ANCHORS_DIRECT_LUT_SHA256,
+    )
+
+
+@cache
 def direct_usm_tone_lut(amount: int = 250) -> np.ndarray:
     """Return native's reversed USM tone table for one signed amount."""
     if type(amount) is not int:
@@ -1133,6 +1172,7 @@ def _validated_direct_cell(fff) -> _DirectCell:
         _BW_SHADOW0_GRAY127_DIRECT_USM_CELL,
         _BW_SHADOW0_GRAY2_127_DIRECT_USM_CELL,
         _BW_SHADOW0_HIGHLIGHT15104_DIRECT_USM_CELL,
+        _BW_MIXED_ANCHORS_DIRECT_USM_CELL,
     ):
         if cell == _BW_DIRECT_USM_CELL:
             expected_envelope = _BW_DIRECT_USM_ENVELOPE_SHA256
@@ -1152,6 +1192,10 @@ def _validated_direct_cell(fff) -> _DirectCell:
             )
             expected_ix = 17
             direct_cell = _LEGACY_BW_SHADOW0_HIGHLIGHT15104_USM_CELL
+        elif cell == _BW_MIXED_ANCHORS_DIRECT_USM_CELL:
+            expected_envelope = _BW_MIXED_ANCHORS_DIRECT_USM_ENVELOPE_SHA256
+            expected_ix = 17
+            direct_cell = _LEGACY_BW_MIXED_ANCHORS_USM_CELL
         elif cell == _BW_SHADOW0_DIRECT_USM_CELL:
             expected_envelope = _BW_SHADOW0_DIRECT_USM_ENVELOPE_SHA256
             expected_ix = 17
@@ -1253,6 +1297,8 @@ def render_blocks(fff, rows_per_block: int = 64):
         tables = bw_shadow0_gray2_127_direct_rgb_luts()
     elif cell.lut_family == "bw-shadow0-highlight15104":
         tables = bw_shadow0_highlight15104_direct_rgb_luts()
+    elif cell.lut_family == "bw-mixed-anchors":
+        tables = bw_mixed_anchors_direct_rgb_luts()
     else:
         raise ValueError(f"unknown direct-RGB LUT family: {cell.lut_family!r}")
     try:
