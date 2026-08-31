@@ -51,10 +51,13 @@ base options and never use that whole-frame heuristic.
 Camera transmission is not already in the Flextight X5 corrected-RGB
 coordinate system. `--x5-calibration camera-to-x5.json` supplies a versioned,
 measured zero-intercept 3x3 density transform plus the corresponding clear-base
-X5 RGB14 codes. Without that file, the CLI labels the result an uncalibrated
-preview and does not claim color accuracy. A linear TIFF/DNG that already
-contains corrected X5 RGB14 codes can declare that boundary explicitly with
-`--input-space scanner-x5-rgb14`; film-base normalization is then bypassed.
+X5 RGB14 codes. Schema version 2 also binds the model to its source adapter
+space and, for RGB-light captures, to the `demosaic` or `cfa` extraction method;
+a model from another basis is rejected before inversion. Without that file, the
+CLI labels the result an uncalibrated preview and does not claim color accuracy.
+A linear TIFF/DNG that already contains corrected X5 RGB14 codes can declare
+that boundary explicitly with `--input-space scanner-x5-rgb14`; film-base
+normalization is then bypassed.
 
 Direct RGB16 scanner support admits all 21 genuine files in the available
 Superia corpus from scanner `FX04096013`: the base frame, both three-frame
@@ -186,11 +189,13 @@ point the tools at your own FlexColor install.
   now run locally in Python.
   `flexcolor compare` reports zero differences against FlexColor 4.8.9 for a
   40×24 gradient under the four FilmCurve 2/4 × Gamma 2.0/2.2 combinations,
-  FilmCurve 2/Gamma 2.1, FilmCurve 2/Gamma 0 (including an omitted Gamma field),
-  and FilmCurve 0/Gamma 2.2 (including an omitted FilmCurve field)
+  generated FilmCurve 2/Gamma 1.0, 1.8, 2.1, 2.4, and 4.0 cells,
+  FilmCurve 2/Gamma 0 (including an omitted Gamma field), and FilmCurve
+  0/Gamma 2.2 (including an omitted FilmCurve field)
   (0/2,880 each), a high-entropy mosaic (0/2,880), an adversarial hot-pixel
   threshold sweep (0/2,880), a 42×26 unaligned-filter case (0/3,276), a
-  phase-preserving odd 81×49 case (0/11,907), a
+  phase-preserving odd 81×49 case (0/11,907), an odd-width 81×50 case
+  (0/12,150), a W116 83×51 case (0/12,699), a
   104×80 tiled chart (0/24,960), and a full-range random 104×80 mosaic
   (0/24,960), a 320×240 scanner gradient (0/230,400), and a genuine
   full-source 640×480 cell (0/921,600), and a 1024×1024 color chart
@@ -205,9 +210,11 @@ point the tools at your own FlexColor install.
   runtime dependency. Zeroing IFD0 RGB and preview data leaves the reference
   unchanged: B4C3 supplies the pixels, B4C7 supplies geometry, and the selected
   C519 `ImageCorrection` record controls the exact correction and serializer-tail
-  LUTs. The exact path admits only nine oracle-proven active sizes, the native
-  fixtures' X5/949 FilmCurve/Gamma tuples 0/2.2, 2/0.0, 2/2.0, 2/2.1, 2/2.2,
-  4/2.0, and 4/2.2, and four-pixel margins; omitted Gamma and FilmCurve fields
+  LUTs. The exact path admits only eleven oracle-proven active sizes, the native
+  fixtures' X5/949 FilmCurve/Gamma tuples 0/2.2, 2/0.0, 2/1.0, 2/1.8, 2/2.0,
+  2/2.1, 2/2.2, 2/2.4, 2/4.0, 4/2.0, and 4/2.2, and four-pixel margins;
+  the four newly generated Gamma cells remain restricted to their native-proven
+  plain 40×24 configuration. Omitted Gamma and FilmCurve fields
   are admitted only as the captured FilmCurve 2/Gamma 0 and FilmCurve 0/Gamma 2.2
   cases. On the 40×24 FilmCurve 2/Gamma 2.2 cell, the baseline output controls
   and three one-field differentials (`Convert=True`, `EmbedProfile=False`, or
@@ -226,12 +233,15 @@ point the tools at your own FlexColor install.
   transform at 0/2,880; paired `ApplyCC=false` suppresses it and is also exact
   against baseline at 0/2,880. Other vectors and cross-combinations remain
   rejected.
-  One exact Portra-derived `Shadow`/`Gray`/`Highlight` payload is also admitted
-  through its captured channel tail table at 0/2,880. On that exact payload,
+  Five exact `Shadow`/`Gray`/`Highlight` cells are admitted through the recovered
+  native table generator: the Portra-derived payload, identity, isolated Gray,
+  isolated Shadow/Highlight, and a combined Gamma-1.8 differential. Each full
+  3×16,384 table and decoded output matches its native capture; the four new
+  outputs compare at 0/2,880. On the Portra payload,
   `ApplyHistogram=false` selects the native default Gamma-2.0 tail table and
   matches at 0/2,880 with the captured payload at stored Gamma 2.1 or 2.2, and
-  without the payload at stored Gamma 2.2. Other histogram values, partial
-  payloads, and explicit toggle combinations remain rejected.
+  without the payload at stored Gamma 2.2. Other histogram values, cross-pairs,
+  partial payloads, and uncaptured explicit toggle combinations remain rejected.
   `Lightness=15` is
   independently exact on the same baseline cell through the recovered native
   16,384-entry point-curve generator and row transform at 0/2,880. Explicit

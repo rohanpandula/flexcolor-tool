@@ -737,13 +737,15 @@ tail LUT unchanged. Changing only `Gamma` leaves that buffer unchanged while
 switching the tail LUT. Accordingly, the native FilmCurve 4/Gamma 2.0 and
 FilmCurve 2/Gamma 2.2 images differ in 622/2,880 decoded RGB8 components.
 
-The Python renderer now decodes and independently selects the exact captured
-LUTs for all four combinations of FilmCurve 2/4 and Gamma 2.0/2.2, plus the
-separately captured FilmCurve 2/Gamma 2.1 and 2/0.0 tuples. FilmCurve 0/Gamma
-2.2 (including omitted FilmCurve) is separately proven and shares Curve 4's
-correction table byte-for-byte. An omitted Gamma is proven equivalent to 0.0
-only with FilmCurve 2. It does not yet generate
-LUTs for arbitrary C519 values, so other values remain unsupported and fail closed.
+The Python renderer now generates the exact three-channel native tail tables
+for the oracle-proven FilmCurve 2 Gamma values 1.0, 1.8, 2.0, 2.1, 2.2, 2.4,
+and 4.0. Full 3×16,384-entry table hashes and decoded output hashes match the
+native captures. FilmCurve 2/Gamma 0.0 remains a separately captured exceptional
+path. Exact captured correction tables cover all four FilmCurve 2/4 and Gamma
+2.0/2.2 combinations. FilmCurve 0/Gamma 2.2 (including omitted FilmCurve) is
+separately proven and shares Curve 4's correction table byte-for-byte. An
+omitted Gamma is proven equivalent to 0.0 only with FilmCurve 2. Arbitrary
+Gamma values and other C519 combinations remain unsupported and fail closed.
 
 ### Current native-oracle comparisons
 
@@ -756,7 +758,11 @@ workspace:
 | 40×24 base, FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
 | 40×24 base, FilmCurve 4 / Gamma 2.2 | 0/2,880 | 0 |
 | 40×24 base, FilmCurve 2 / Gamma 2.0 | 0/2,880 | 0 |
+| 40×24 base, FilmCurve 2 / Gamma 1.0 | 0/2,880 | 0 |
+| 40×24 base, FilmCurve 2 / Gamma 1.8 | 0/2,880 | 0 |
 | 40×24 base, FilmCurve 2 / Gamma 2.1 | 0/2,880 | 0 |
+| 40×24 base, FilmCurve 2 / Gamma 2.4 | 0/2,880 | 0 |
+| 40×24 base, FilmCurve 2 / Gamma 4.0 | 0/2,880 | 0 |
 | 40×24 base, FilmCurve 2 / Gamma 0.0 or omitted | 0/2,880 | 0 |
 | 40×24 base, FilmCurve 0 / Gamma 2.2 or omitted | 0/2,880 | 0 |
 | 40×24 FilmType 2 / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
@@ -765,6 +771,10 @@ workspace:
 | 40×24 Saturation 15 differential / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
 | 40×24 ColorCorr red-100 differential / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
 | 40×24 Shadow/Gray/Highlight differential / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
+| 40×24 identity histogram differential / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
+| 40×24 isolated Gray histogram differential / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
+| 40×24 isolated Shadow/Highlight differential / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
+| 40×24 combined histogram differential / FilmCurve 2 / Gamma 1.8 | 0/2,880 | 0 |
 | 40×24 Lightness 15 differential / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
 | 40×24 ApplySliders true differential / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
 | 40×24 ApplySliders true + Lightness 15 / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
@@ -778,6 +788,8 @@ workspace:
 | 40×24 hot-pixel threshold sweep | 0/2,880 | 0 |
 | 42×26 unaligned-filter fixture | 0/3,276 | 0 |
 | 81×49 phase-preserving odd geometry | 0/11,907 | 0 |
+| 81×50 odd-width geometry | 0/12,150 | 0 |
+| 83×51 W116 geometry | 0/12,699 | 0 |
 | 104×80 tiled chart | 0/24,960 | 0 |
 | 104×80 full-range random mosaic | 0/24,960 | 0 |
 | 320×240 edge-clamped RGB gradient (one descriptor pass) | 0/230,400 | 0 |
@@ -852,14 +864,14 @@ admitted; other vectors and combinations, including simultaneous Saturation,
 remain rejected.
 
 The controlled Portra-derived `Shadow`/`Gray`/`Highlight` differential leaves
-the complete S1/S2/S3 chain byte-identical to the selected baseline. It selects
-a distinct three-channel serializer table instead. Applying its captured
-98,304-byte table to the unchanged serializer-entry buffer matches native at
-0/2,880, as does the pure-Python CLI. The accepted values are restricted to
-the exact three-field payload on the 40×24 FilmType-1, FilmCurve-2, Gamma-2.2
-baseline-control cell; partial payloads, changed values, and combinations fail
-closed. The Gray single-point and high/shadow curve machinery is mapped, but a
-general exact table generator remains unresolved.
+the complete S1/S2/S3 chain byte-identical to the selected baseline and selects
+a distinct three-channel serializer table. The exact native table generator is
+now recovered and reproduces five captured full-table hashes: Portra, identity,
+isolated Gray, isolated Shadow/Highlight, and a combined Gamma-1.8 differential.
+Applying each 98,304-byte table to the unchanged serializer-entry buffer matches
+native, and all decoded CLI outputs compare at 0/2,880. Admission remains
+restricted to those exact native-proven payload/settings pairs; other values,
+partial payloads, and cross-combinations fail closed.
 
 The controlled `Lightness=15` differential is a later in-place row stage at
 `0x702F4364 -> 0x702D4720`. The native C519 loader stores explicit
@@ -924,7 +936,7 @@ The raw-stage harness separately reports:
 - `CRawColorCorrection` replay versus native: 0/2,880.
 - Bilinear negative control versus native: 2,809/2,880 differences.
 
-The full Python suite reports 89 passed, 11 skipped, and 2 subtests passed.
+The full Python suite reports 222 passed, 11 skipped, and 2 subtests passed.
 The accepted input contract remains deliberately narrow and fail-closed.
 
 ### External adversarial review
@@ -1091,7 +1103,7 @@ pixel-correction port.
 - Current exact-render tests include frozen RGB hashes, IFD0 independence,
   malformed direction masks/counts, randomized correction checks, threshold
   fixtures, multiple geometries, and tile stitching.
-- The present working tree reports 86 passed, 11 skipped, and 2 subtests passed,
+- The present working tree reports 222 passed, 11 skipped, and 2 subtests passed,
   plus the separate
   raw-stage and native-TIFF comparisons listed
   above.
