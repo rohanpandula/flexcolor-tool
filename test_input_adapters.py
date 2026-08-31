@@ -1,3 +1,6 @@
+import hashlib
+import os
+from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
@@ -11,11 +14,19 @@ from flexcolor.input_adapters import (
     _estimate_shift,
     _layout_from_pattern,
     _linear_postprocess_kwargs,
+    _postprocessed_active_crop,
     _raw_camera_model,
     _raw_preprocessing_revision,
     load_linear_tiff,
     load_rgb_light_stack,
 )
+
+
+_SONY_RGB_LIGHT_SHA256 = {
+    "DSC00448.ARW": "b6796a6977b04504a268061a2c96a9ae4d09a5588a85e9046e967b301df2ea61",
+    "DSC00449.ARW": "42a74335c2645aad1c2af684724e5a265b220ef3d78008a7daca403ac0ecfa0b",
+    "DSC00450.ARW": "07cfbe42172f81e20b008e440a161a5275ae03df28e0e159d09e0b0378a74af7",
+}
 
 
 def test_bayer_layout_identifies_rggb_and_photosite_offsets():
@@ -51,6 +62,16 @@ def test_narrowband_raw_decode_never_applies_prophoto_or_white_balance():
     assert kwargs["gamma"] == (1, 1)
     assert kwargs["no_auto_bright"] is True
     assert kwargs["user_sat"] == 15360 - 512
+
+
+def test_postprocessed_raw_crop_requires_the_exact_declared_rgb_shape():
+    crop = {
+        "visible_top": 1, "visible_left": 2, "height": 4, "width": 6,
+    }
+    pixels = np.zeros((4, 8, 3), dtype=np.float32)
+
+    with pytest.raises(ValueError, match=r"expected \(4, 6, 3\)"):
+        _postprocessed_active_crop(pixels, crop)
 
 
 def test_raw_preprocessing_revision_binds_adapter_and_decoder_versions():
@@ -219,6 +240,71 @@ def test_rgb_light_stack_rejects_excessive_or_nonfinite_shift(monkeypatch):
         load_rgb_light_stack(
             ("r", "g", "b"), max_registration_shift=1.0,
         )
+
+
+def test_real_sony_rgb_light_triplet_regression():
+    root_value = os.environ.get("FLEXCOLOR_SONY_RGB_LIGHT_FIXTURES")
+    if not root_value:
+        pytest.skip(
+            "set FLEXCOLOR_SONY_RGB_LIGHT_FIXTURES to the directory containing "
+            "the pinned Sony triplet"
+        )
+    pytest.importorskip("rawpy")
+    pytest.importorskip("cv2")
+    root = Path(root_value).expanduser().resolve()
+    paths = tuple(root / name for name in _SONY_RGB_LIGHT_SHA256)
+    missing = [str(path) for path in paths if not path.is_file()]
+    if missing:
+        pytest.skip(f"pinned Sony RGB-light fixtures are unavailable: {missing}")
+    for path in paths:
+        with path.open("rb") as handle:
+            digest = hashlib.file_digest(handle, "sha256").hexdigest()
+        assert digest == _SONY_RGB_LIGHT_SHA256[path.name]
+
+    source = load_rgb_light_stack(paths, method="cfa")
+
+    assert source.space == "camera-isolated"
+    assert source.pixels.shape == (3162, 4746, 3)
+    assert source.pixels.dtype == np.float32
+    assert source.metadata["adapter"] == "sony-rgb-lights"
+    assert source.metadata["camera_model"] == "sony ilce-7cr"
+    assert source.metadata["preprocessing_revision"] == (
+        "sony-rgb-lights-v2/rawpy-0.27.0/libraw-0.22.1/opencv-4.13.0"
+    )
+    assert source.metadata["method"] == "cfa"
+    assert source.metadata["axis_assignment"] == dict(zip("rgb", map(str, paths)))
+
+    summaries = source.metadata["source_summaries"]
+    assert tuple(summary["dominant_axis"] for summary in summaries) == tuple("rgb")
+    for summary in summaries:
+        assert summary["camera_model"] == "sony ilce-7cr"
+        assert summary["raw_shape"] == (6376, 9600)
+        assert summary["crop"] == {
+            "top": 20, "left": 32, "height": 6336, "width": 9504,
+            "visible_top": 20, "visible_left": 32,
+        }
+        assert summary["pattern"] == [[0, 1], [3, 2]]
+        assert summary["color_desc"] == b"RGBG"
+        assert summary["black"] == (512.0,) * 4
+        assert summary["white"] == (15360.0,) * 4
+        assert summary["clipped"] == {"r": 0, "g": 0, "b": 0}
+    np.testing.assert_allclose(
+        [summary["dominance_ratio"] for summary in summaries],
+        (6.37681218, 4.11607160, 2.31182779),
+        rtol=0, atol=1e-6,
+    )
+    shifts = source.metadata["registration_shift"]
+    np.testing.assert_allclose(shifts["r"], (0.0, 0.0), rtol=0, atol=0)
+    np.testing.assert_allclose(
+        shifts["g"], (-0.1775, -0.1810), rtol=0, atol=0.02,
+    )
+    np.testing.assert_allclose(
+        shifts["b"], (-0.4344, 0.2392), rtol=0, atol=0.02,
+    )
+    responses = source.metadata["registration_response"]
+    assert responses["r"] == 1.0
+    assert responses["g"] > 0.9
+    assert responses["b"] > 0.75
 
 
 def test_linear_tiff_adapter_preserves_rgb_order_and_linear_values(tmp_path):

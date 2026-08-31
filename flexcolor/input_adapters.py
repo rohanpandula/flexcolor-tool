@@ -207,6 +207,20 @@ def _linear_postprocess_kwargs(rawpy_module, white_level, black_level=0):
     }
 
 
+def _postprocessed_active_crop(pixels, crop):
+    """Extract the declared active RAW crop and require its exact RGB shape."""
+    top, left = crop["visible_top"], crop["visible_left"]
+    height, width = crop["height"], crop["width"]
+    active = pixels[top:top + height, left:left + width]
+    expected = (height, width, 3)
+    if active.shape != expected:
+        raise ValueError(
+            f"postprocessed RAW active crop has shape {active.shape}; "
+            f"expected {expected}"
+        )
+    return active
+
+
 def _normalized_cells(raw, crop, layout):
     image = raw.raw_image[
         crop["top"]:crop["top"] + crop["height"],
@@ -345,11 +359,8 @@ def _decode_rgb_light(path, axis):
         demosaiced = raw.postprocess(
             **_linear_postprocess_kwargs(rawpy, white_level, black_level)
         ).astype(np.float32) / 65535.0
-        top, left = crop["visible_top"], crop["visible_left"]
         height, width = crop["height"], crop["width"]
-        if top + height > demosaiced.shape[0] or left + width > demosaiced.shape[1]:
-            raise ValueError("postprocessed RAW does not contain its active crop")
-        active = demosaiced[top:top + height, left:left + width]
+        active = _postprocessed_active_crop(demosaiced, crop)
         gray = active.mean(axis=2, dtype=np.float32).reshape(
             height // 2, 2, width // 2, 2,
         ).mean(axis=(1, 3), dtype=np.float32)
@@ -495,10 +506,7 @@ def load_raw_linear(path: str | Path) -> LinearRGB:
         pixels = raw.postprocess(
             **_linear_postprocess_kwargs(rawpy, white_level, black_level)
         ).astype(np.float32) / 65535.0
-        top, left = crop["visible_top"], crop["visible_left"]
-        pixels = pixels[
-            top:top + crop["height"], left:left + crop["width"],
-        ]
+        pixels = _postprocessed_active_crop(pixels, crop)
     return LinearRGB(
         pixels,
         space="camera-native",

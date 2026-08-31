@@ -143,6 +143,12 @@ def test_film_base_calibration_neutralizes_unequal_rgb_lights():
     np.testing.assert_allclose(calibrated, transmission, rtol=0, atol=2e-7)
 
 
+@pytest.mark.parametrize("base", ((0.0, 0.5, 1.0), (1.01, 0.5, 1.0)))
+def test_film_base_calibration_rejects_values_outside_normalized_linear_range(base):
+    with pytest.raises(ValueError, match=r"in \(0, 1\]"):
+        calibrate_film_base(np.ones((1, 1, 3), dtype=np.float32), base)
+
+
 def test_shared_renderer_uses_one_film_base_before_flexcolor_luts():
     pixels = np.array(
         [[[0.10, 0.15, 0.24], [0.05, 0.075, 0.12]]], dtype=np.float32

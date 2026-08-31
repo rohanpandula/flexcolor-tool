@@ -603,8 +603,13 @@ def calibrate_film_base(
     """Normalize unequal RGB illumination so clear film base maps to neutral 1."""
     pixels = np.asarray(linear_rgb, dtype=np.float32)
     base = np.asarray(film_base, dtype=np.float32)
-    if base.shape != (3,) or not np.all(np.isfinite(base)) or np.any(base <= 0):
-        raise ValueError("film base must contain three finite positive values")
+    if (
+        base.shape != (3,)
+        or not np.all(np.isfinite(base))
+        or np.any(base <= 0)
+        or np.any(base > 1)
+    ):
+        raise ValueError("film base must contain three finite values in (0, 1]")
     return np.clip(pixels / base, 0.0, 1.0).astype(np.float32, copy=False)
 
 
