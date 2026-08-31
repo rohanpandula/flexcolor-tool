@@ -1910,6 +1910,72 @@ def test_ev_two_precondition_matches_native_fixed_point_edges():
             scanner_render._apply_c519_ev(source, unsupported)
 
 
+def test_exact_render_matches_native_color_temperature_3200(tmp_path):
+    source = tmp_path / "color-temperature-3200.fff"
+    output = tmp_path / "actual.tif"
+    fff = _build_c519_usm_fixture(source, {"ColorTemperature": 3200})
+
+    geometry = scanner_render.validate_supported(fff)
+    descriptor = scanner_render.ap_filter(scanner_render.reduce_aligned(
+        scanner_render.rebuild_native_descriptor(fff.mosaic_u16, geometry)
+    ))
+    demosaiced = scanner_render._render_descriptor_rgb16(
+        descriptor, color_temperature=3200,
+    )
+    assert hashlib.sha256(
+        demosaiced.astype("<u2", copy=False).tobytes()
+    ).hexdigest() == "4d6f8ba351b04b056b89727df300e6edcbd0a060ce71f4fe3e53d8a3c2e72fc8"
+
+    x5 = scanner_render.render_x5_rgb14(fff)
+    assert hashlib.sha256(x5.astype("<u2", copy=False).tobytes()).hexdigest() == (
+        "36671c46c00641dd3b5a53dfeea2893abf6909ab15f300322526541abfd1b910"
+    )
+    assert main(["fff", str(source), "-o", str(output)]) == 0
+    pixels = np.asarray(Image.open(output).convert("RGB"))
+    assert hashlib.sha256(pixels.tobytes()).hexdigest() == (
+        "2335f4220d2443834df0129bdf3ab3255bc8b25c00aee081fdc2c2fab0181403"
+    )
+
+
+def test_color_temperature_3200_precondition_matches_native_fixed_point_phases():
+    source = np.full((2, 2), 4095, dtype=np.uint16)
+    expected = np.array(((4095, 4337), (4337, 9704)), dtype=np.uint16)
+
+    np.testing.assert_array_equal(
+        scanner_render._apply_c519_color_temperature(source, 3200), expected,
+    )
+    assert scanner_render._apply_c519_color_temperature(source, None) is source
+    for unsupported in (True, 3200.0, 0, 3199, 6500):
+        with pytest.raises(ValueError, match="unsupported ColorTemperature"):
+            scanner_render._apply_c519_color_temperature(source, unsupported)
+
+
+@pytest.mark.parametrize(("changes", "dimensions"), (
+    ({"ColorTemperature": True}, (48, 32)),
+    ({"ColorTemperature": 3200.0}, (48, 32)),
+    ({"ColorTemperature": 3199}, (48, 32)),
+    ({"ColorTemperature": 6500}, (48, 32)),
+    ({"ColorTemperature": 3200, "Gamma": 2.1}, (48, 32)),
+    ({"ColorTemperature": 3200, "Convert": True}, (48, 32)),
+    ({"ColorTemperature": 3200, "FilmType": 2}, (48, 32)),
+    ({"ColorTemperature": 3200, "EV": 1.0}, (48, 32)),
+    ({"ColorTemperature": 3200, "ApplySliders": True}, (48, 32)),
+    ({"ColorTemperature": 3200, "AutoShadow": 0}, (48, 32)),
+    ({"ColorTemperature": 3200}, (50, 34)),
+))
+def test_exact_render_rejects_unproven_color_temperature_cells(
+    tmp_path, changes, dimensions,
+):
+    width, height = dimensions
+    source = tmp_path / "unsupported-color-temperature.fff"
+    _build_c519_usm_fixture(
+        source, changes, width=width, height=height,
+    )
+
+    with pytest.raises(scanner_render.UnsupportedFFF):
+        scanner_render.render_rgb8(read_scanner_fff(source, load_ifd0_pixels=False))
+
+
 @pytest.mark.parametrize(("changes", "dimensions"), (
     ({"EV": True}, (48, 32)),
     ({"EV": 1}, (48, 32)),

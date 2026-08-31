@@ -1175,6 +1175,17 @@ to exact Python floats 1.0 and 2.0 as isolated fields on the plain 40×24
 FilmType-1, FilmCurve-2, Gamma-2.2 baseline-control cell. Integer spellings,
 non-integer EV values, cross-combinations, and other geometries fail closed.
 
+The isolated integer `ColorTemperature=3200` cell is also exact. A live native
+demosaic-boundary capture supplies binary64 gains
+`(1.0, 1.0595246726505518, 2.3701060689610416)`. FlexColor truncates these at
+shift 12 to `(4096,4339,9707)`, applies them by Bayer phase as
+`[[4096,4339],[4339,9707]]` with unsigned multiply, right shift, and
+`[1,65535]` clamp, then enters CGradient. The Python post-demosaic capture and
+native output match at 0/2,880; decoded RGB8 SHA-256 is
+`2335f4220d2443834df0129bdf3ab3255bc8b25c00aee081fdc2c2fab0181403`.
+Only that isolated 40×24 baseline-control cell is admitted. Arbitrary Kelvin
+values remain rejected until their exact gain-generation rule is recovered.
+
 The controlled `Lightness=15` differential is a later in-place row stage at
 `0x702F4364 -> 0x702D4720`. The native C519 loader stores explicit
 `ApplySliders=true` and the missing-key default as the same byte value at

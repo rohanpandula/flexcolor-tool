@@ -840,6 +840,8 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         dot_color = correction.pop("DotColor", None)
         has_ev = "EV" in correction
         exposure = correction.pop("EV", None)
+        has_color_temperature = "ColorTemperature" in correction
+        color_temperature = correction.pop("ColorTemperature", None)
         film_type = correction.pop("FilmType", None)
         has_gradations = "Gradations" in correction
         gradations = correction.pop("Gradations", None)
@@ -892,6 +894,8 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         dot_color = None
         has_ev = False
         exposure = None
+        has_color_temperature = False
+        color_temperature = None
         film_type = None
         has_gradations = False
         gradations = None
@@ -1025,6 +1029,10 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         or (
             has_ev
             and (type(exposure) is not float or exposure not in (1.0, 2.0))
+        )
+        or (
+            has_color_temperature
+            and (type(color_temperature) is not int or color_temperature != 3200)
         )
         or (
             has_gradations
@@ -1351,6 +1359,36 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         ))
     ):
         fail("exact EV differential requires the proven plain 40x24 C519 cell")
+    if has_color_temperature and not (
+        (active_w, active_h) == (40, 24)
+        and curve_gamma == (2, 2.2)
+        and film_type == 1
+        and baseline_controls
+        and usm_mode is None
+        and not has_inert_c519
+        and not any((
+            has_apply_sliders,
+            has_apply_curves,
+            has_apply_histogram,
+            has_apply_cc,
+            has_contrast,
+            has_brightness,
+            has_endpoints,
+            has_saturation,
+            has_lightness,
+            has_color_corr,
+            has_auto_shadow,
+            has_auto_highlight,
+            has_dot_color,
+            has_ev,
+            has_gradations,
+            has_histogram,
+        ))
+    ):
+        fail(
+            "exact ColorTemperature differential requires the proven plain "
+            "40x24 C519 cell"
+        )
     return geometry
 
 
@@ -2988,11 +3026,33 @@ def _apply_c519_ev(descriptor: np.ndarray, exposure: float) -> np.ndarray:
     return np.clip(source.astype(np.uint32) * 8192 >> 12, 1, 65535).astype(np.uint16)
 
 
+def _apply_c519_color_temperature(
+    descriptor: np.ndarray, color_temperature: int | None,
+) -> np.ndarray:
+    """Replay the native 3200 K Bayer-phase gains before CGradient."""
+    source = np.asarray(descriptor, dtype=np.uint16)
+    if color_temperature is None:
+        return source
+    if type(color_temperature) is not int or color_temperature != 3200:
+        raise ValueError(f"unsupported ColorTemperature: {color_temperature!r}")
+    scaled = source.astype(np.uint32)
+    for row_phase, column_phase, multiplier in (
+        (0, 0, 4096),
+        (0, 1, 4339),
+        (1, 0, 4339),
+        (1, 1, 9707),
+    ):
+        scaled[row_phase::2, column_phase::2] *= multiplier
+    return np.clip(scaled >> 12, 1, 65535).astype(np.uint16)
+
+
 def _render_descriptor_rgb16(
     descriptor: np.ndarray, exposure: float = 1.0,
+    color_temperature: int | None = None,
 ) -> np.ndarray:
     """Render one CGradient descriptor through its raw demosaic boundary."""
     descriptor = _apply_c519_ev(descriptor, exposure)
+    descriptor = _apply_c519_color_temperature(descriptor, color_temperature)
     height, width = descriptor.shape
     source = np.zeros((height, STRIDE), dtype=np.uint16)
     source[:, :width] = np.maximum(descriptor, 1)
@@ -3022,6 +3082,7 @@ def _render_tiles_rgb16(
     descriptor: np.ndarray, active_w: int, active_h: int,
     output_shape: tuple[int, int] | None = None,
     exposure: float = 1.0,
+    color_temperature: int | None = None,
 ) -> np.ndarray:
     output = np.empty((active_h, active_w, 3), dtype=np.uint16)
     for y in _tile_starts(active_h, ACTIVE_HEIGHT):
@@ -3030,6 +3091,7 @@ def _render_tiles_rgb16(
                 _render_descriptor_rgb16(
                     descriptor[y:y + HEIGHT, x:x + WIDTH],
                     exposure,
+                    color_temperature,
                 )
             )
     if output_shape is not None:
@@ -3051,6 +3113,7 @@ def _finish_1026_tail(
 def _render_geometry(
     fff, geometry: tuple[int, int, int, int, int, int], finish,
     output_dtype, pointer_output: str, exposure: float = 1.0,
+    color_temperature: int | None = None,
 ) -> np.ndarray:
     """Run the shared exact B4C3 geometry and finish each native buffer."""
     full_w, full_h, left, top, right, bottom = geometry
@@ -3084,6 +3147,7 @@ def _render_geometry(
                 rendered = finish(_render_descriptor_rgb16(
                     descriptor[:, x:x + 352],
                     exposure,
+                    color_temperature,
                 ))
                 output[y:y + kept_height, x:x + 320] = rendered[:kept_height]
         return output
@@ -3097,6 +3161,7 @@ def _render_geometry(
             tile_w = min(512, descriptor.shape[1] - x)
             rgb16 = _render_descriptor_rgb16(
                 descriptor[:, x:x + tile_w], exposure,
+                color_temperature,
             )
             if full1026 and x == 960:
                 # The callback path corrects the packed 66-pixel top tail in
@@ -3116,27 +3181,33 @@ def _render_geometry(
             ap_filter(reduce_unaligned(descriptor)), processing_w, processing_h,
             output_shape=(active_h, active_w),
             exposure=exposure,
+            color_temperature=color_temperature,
         ))
 
     aligned_descriptor = ap_filter(reduce_aligned(descriptor))
     unaligned_descriptor = ap_filter(reduce_unaligned(descriptor))
     if np.array_equal(aligned_descriptor, unaligned_descriptor):
         if (active_w, active_h) == (320, 240):
-            return finish(_render_descriptor_rgb16(aligned_descriptor, exposure))
+            return finish(_render_descriptor_rgb16(
+                aligned_descriptor, exposure, color_temperature,
+            ))
         return finish(_render_tiles_rgb16(
             aligned_descriptor, processing_w, processing_h,
             output_shape=(active_h, active_w),
             exposure=exposure,
+            color_temperature=color_temperature,
         ))
     aligned = finish(_render_tiles_rgb16(
         aligned_descriptor, processing_w, processing_h,
         output_shape=(active_h, active_w),
         exposure=exposure,
+        color_temperature=color_temperature,
     ))
     unaligned = finish(_render_tiles_rgb16(
         unaligned_descriptor, processing_w, processing_h,
         output_shape=(active_h, active_w),
         exposure=exposure,
+        color_temperature=color_temperature,
     ))
     if not np.array_equal(aligned, unaligned):
         fail(f"native noise branches produce pointer-dependent {pointer_output} output")
@@ -3157,6 +3228,7 @@ def render_x5_rgb14(fff) -> np.ndarray:
     correction = fff.settings["ImageCorrection"]
     film_curve = correction.get("FilmCurve", 0)
     exposure = correction.get("EV", 1.0)
+    color_temperature = correction.get("ColorTemperature")
 
     def finish(
         rgb16: np.ndarray, *, rows_per_call: int | None = None,
@@ -3169,6 +3241,7 @@ def render_x5_rgb14(fff) -> np.ndarray:
 
     return _render_geometry(
         fff, geometry, finish, np.uint16, "corrected X5 RGB14", exposure,
+        color_temperature,
     )
 
 
@@ -3197,6 +3270,7 @@ def render_rgb8(fff) -> np.ndarray:
         tuple(correction["DotColor"]) if "DotColor" in correction else None
     )
     exposure = correction.get("EV", 1.0)
+    color_temperature = correction.get("ColorTemperature")
     portra_gradations = (
         correction.get("ApplyCurves") is not False
         and _gradations_signature(correction.get("Gradations"))
@@ -3222,4 +3296,6 @@ def render_rgb8(fff) -> np.ndarray:
             lightness, contrast, brightness, dot_color, apply_usm,
         )
 
-    return _render_geometry(fff, geometry, finish, np.uint8, "RGB8", exposure)
+    return _render_geometry(
+        fff, geometry, finish, np.uint8, "RGB8", exposure, color_temperature,
+    )

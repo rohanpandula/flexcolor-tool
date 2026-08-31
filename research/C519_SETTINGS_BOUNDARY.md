@@ -928,6 +928,39 @@ baseline-control cell. Integer spellings, non-integer exposure values,
 cross-combinations, and other geometries remain fail-closed; no general EV
 arithmetic is inferred from this integer differential.
 
+## ColorTemperature
+
+The controlled `ColorTemperature=3200` source has SHA-256
+`eea6e5cb5b0e1061c3acd43e9a39f66082d2abeaaff621ddb19095a19359557c`.
+It differs from the missing-field baseline only in that selected C519 integer;
+both retain outside-C519 SHA-256
+`63cdd8746c8f687de7d2a22d374e4e83ca9257ab0b94dade2350f4b8b9b3b258`.
+The live wrapper at `0x70338FC0` captures native binary64 demosaic gains
+`(1.0, 1.0595246726505518, 2.3701060689610416)`. The code at
+`0x702EE113..0x702EE1A5` truncates those values at shift 12 to fixed
+multipliers `(4096, 4339, 9707)`, and `0x702EE580..0x702EE63A` applies the
+Bayer-phase matrix `[[4096,4339],[4339,9707]]` as
+`clip((uint32(sample) * multiplier) >> 12, 1, 65535)` immediately before
+CGradient.
+
+The Python replay matches the native post-demosaic capture at 0/2,880 words,
+SHA-256
+`4d6f8ba351b04b056b89727df300e6edcbd0a060ce71f4fe3e53d8a3c2e72fc8`.
+Its corrected X5 RGB14 SHA-256 is
+`36671c46c00641dd3b5a53dfeea2893abf6909ab15f300322526541abfd1b910`.
+The serializer tables remain the baseline tables, SHA-256
+`9f590679da58edf6fcfc2c7b130c181ac6001e275ebdf370292f3a992f5da743`;
+their mapped RGB14 result has SHA-256
+`57236c502dd3cce13b99bfeb8302b72ab24fd4007dc6695c3515adb414cc7bac`.
+The native TIFF has SHA-256
+`d71a3edbdbef0ea588bc8b7f73619b869a3af1b9ed20909345bf3d1816430c6b`,
+and decoded RGB8 SHA-256
+`2335f4220d2443834df0129bdf3ab3255bc8b25c00aee081fdc2c2fab0181403`;
+`flexcolor compare` reports 0/2,880 differences. Admission is restricted to
+this isolated integer on the plain 40×24 FilmType-1, FilmCurve-2, Gamma-2.2
+baseline-control cell. Other temperatures, types, combinations, and geometries
+remain fail-closed while the general Kelvin-to-gain function is unrecovered.
+
 The controlled `Lightness=15` differential changes only that one field in the
 selected baseline record. Its source SHA-256 is
 `af11c0f83a8ae26af19deb6f6193d6e9b971d613c3af226cbbf3c798a5a3f31e`;
