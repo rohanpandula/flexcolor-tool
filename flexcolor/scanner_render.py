@@ -3223,6 +3223,11 @@ def render_x5_rgb14(fff) -> np.ndarray:
     The result is native-endian uint16 HxWx3 with values in [0, 16383].
     """
     geometry = validate_supported(fff)
+    full_w, full_h, left, top, right, bottom = geometry
+    active_size = (full_w - left - right, full_h - top - bottom)
+    from . import scanner_mosaic_stream
+    if active_size in scanner_mosaic_stream.PROVEN_STREAMING_SIZES:
+        return np.concatenate(list(scanner_mosaic_stream.iter_x5_rgb14(fff)))
     correction = fff.settings["ImageCorrection"]
     film_curve = correction.get("FilmCurve", 0)
     exposure = correction.get("EV", 1.0)
@@ -3244,6 +3249,11 @@ def render_x5_rgb14(fff) -> np.ndarray:
 def render_rgb8(fff) -> np.ndarray:
     """Render a supported scanner FFF through the exact recovered RGB8 path."""
     geometry = validate_supported(fff)
+    full_w, full_h, left, top, right, bottom = geometry
+    active_size = (full_w - left - right, full_h - top - bottom)
+    from . import scanner_mosaic_stream
+    if active_size in scanner_mosaic_stream.PROVEN_STREAMING_SIZES:
+        return np.concatenate(list(scanner_mosaic_stream.iter_rgb8(fff)))
     correction = fff.settings["ImageCorrection"]
     apply_usm = _c519_usm_mode(correction) is True
     film_curve, gamma = correction.get("FilmCurve", 0), correction.get("Gamma", 0.0)

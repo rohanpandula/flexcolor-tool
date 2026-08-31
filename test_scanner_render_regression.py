@@ -5,6 +5,7 @@ import lzma
 import numpy as np
 from PIL import Image
 import pytest
+import tifffile
 
 from flexcolor import scanner_render
 from flexcolor.cli import main
@@ -587,6 +588,7 @@ def test_full1024_color_chart_matches_native_oracle(tmp_path):
     # C519-aware RGB16 TIFF 115c70559699735336c595a9658b558d0286303ddc76bbcf38b507a41b17cb1e.
     source = tmp_path / "full1024.fff"
     output = tmp_path / "actual.tif"
+    x5_output = tmp_path / "actual-x5.tif"
     active_h = active_w = 1024
     border = 4
     y, x = np.indices((active_h + 2 * border, active_w + 2 * border), dtype=np.int64)
@@ -617,7 +619,19 @@ def test_full1024_color_chart_matches_native_oracle(tmp_path):
     with pytest.raises(UnsupportedFFF, match="exact 1024x1024 renderer"):
         validate_supported(unsupported)
 
-    assert main(["fff", str(source), "-o", str(output)]) == 0
+    assert main([
+        "fff", str(source),
+        "--x5-out", str(x5_output),
+        "-o", str(output),
+    ]) == 0
+    x5 = tifffile.imread(x5_output)
+    assert x5.shape == (active_h, active_w, 3)
+    assert x5.dtype == np.uint16
+    assert hashlib.sha256(
+        x5.astype("<u2", copy=False).tobytes()
+    ).hexdigest() == (
+        "df28f1854d1ffefa3146fdc5232f3f8be42707b8adb3ae01ac0df63634a59ddf"
+    )
     pixels = np.asarray(Image.open(output).convert("RGB"))
     assert hashlib.sha256(pixels.tobytes()).hexdigest() == (
         "68c2161ca55a23ac1fac27490a1e20929073ec251b2ed1b0a7d383c58d1abe27"
@@ -627,7 +641,7 @@ def test_full1024_color_chart_matches_native_oracle(tmp_path):
 @pytest.mark.parametrize(
     (
         "active_w", "active_h", "source_sha256", "native_tiff_sha256",
-        "mosaic_sha256", "rgb8_sha256",
+        "mosaic_sha256", "x5_sha256", "rgb8_sha256",
     ),
     (
         (
@@ -635,6 +649,7 @@ def test_full1024_color_chart_matches_native_oracle(tmp_path):
             "6a1bb0a92164152760289acf35a7ac1f5aeadcb6e1a31b05f4f5c1fdd4c32acd",
             "21a34750d9c90814a77e10d749a8f1868f7f9d9bc8171da65acb37383c96fb3c",
             "9c4b1a062eef3777b2aad6ec101147372a8f8de1b5c156dfbd2e8f33ae3986a4",
+            "7b546a226eaef09011972f51504f0745810392a0644ba883ed275edb34fe53ab",
             "6d8ebfceca0d263c337801e0623619d473988fb81652781b427c84ffcf6c7b64",
         ),
         (
@@ -642,6 +657,7 @@ def test_full1024_color_chart_matches_native_oracle(tmp_path):
             "71d6fcc2794381842d177a7093ced884000ffb13c9063b8a9570c1af0398d75c",
             "8a8aaebdaae137665963bc308ecfed5cf1390adf33b6fb89ca26ded45fb2b0e6",
             "872c5b2c6c0e78183fd23493a4c7bab5118ab6a8ac4cf3e6b0d781dcabcf8a42",
+            "8c88b95f192a44f77eb4d8b2c03b418164e52789651e6fd8163c08805a7d8909",
             "15e92ed573e9359bfe96d88b52bfa6b2cb99f02111b19a0c278d237291c209d2",
         ),
         (
@@ -649,6 +665,7 @@ def test_full1024_color_chart_matches_native_oracle(tmp_path):
             "bc200736d8f23d3d53403067a96625e631124f61dd1057de9bcaadbd9e14aaaf",
             "09ef4593b6614c53a9e68e61e93de35bc493937d1d78cf85c38b7988c01bafd9",
             "1b75fae5328aec7be12404875767fa4b2687bd65ad2ffd37fad59aa5e82f1ea9",
+            "6c42d7e45d13cbd69fe982cb47a2090b047e4345e75cb7e67a5c0efe3382bbf0",
             "0e8bb830a5e1b6ecd9b3ebedcbb9c8b058b06815261af84594084c0985b57d44",
         ),
         (
@@ -656,18 +673,20 @@ def test_full1024_color_chart_matches_native_oracle(tmp_path):
             "3e73dac266c04cc9dcf652153970bb5b34f76e0365c6530b8a802c51b091d794",
             "118dce7534bfa0757b1a1e73a5430bfb81cdd84e12a66eb1926277c682bacbe7",
             "a34448f3cfd4367fec94e1c90d6f605f5f9f53edbbf70c76205122ea459c911a",
+            "757d0361a000de84477d53f44d8184c3cf21bd81571cd6ed3ec31da861acbe7b",
             "1181a4f1e4d25857428e4865547e26f6f5617b55b6e1780b03bfbd03aa9b9de7",
         ),
     ),
 )
 def test_large_color_chart_matches_native_oracle(
     tmp_path, active_w, active_h, source_sha256, native_tiff_sha256,
-    mosaic_sha256, rgb8_sha256,
+    mosaic_sha256, x5_sha256, rgb8_sha256,
 ):
     # The source and TIFF hashes bind each parameter row to its native oracle.
     assert len(source_sha256) == len(native_tiff_sha256) == 64
     source = tmp_path / f"full{active_w}x{active_h}.fff"
     output = tmp_path / "actual.tif"
+    x5_output = tmp_path / "actual-x5.tif"
     border = 4
     y, x = np.indices((active_h + 2 * border, active_w + 2 * border), dtype=np.int64)
     sx = np.clip(x - border, 0, active_w - 1)
@@ -698,7 +717,17 @@ def test_large_color_chart_matches_native_oracle(
     ):
         validate_supported(unsupported)
 
-    assert main(["fff", str(source), "-o", str(output)]) == 0
+    assert main([
+        "fff", str(source),
+        "--x5-out", str(x5_output),
+        "-o", str(output),
+    ]) == 0
+    x5 = tifffile.imread(x5_output)
+    assert x5.shape == (active_h, active_w, 3)
+    assert x5.dtype == np.uint16
+    assert hashlib.sha256(
+        x5.astype("<u2", copy=False).tobytes()
+    ).hexdigest() == x5_sha256
     pixels = np.asarray(Image.open(output).convert("RGB"))
     assert pixels.shape == (active_h, active_w, 3)
     if active_w == 1026:

@@ -1,0 +1,339 @@
+from __future__ import annotations
+
+from types import SimpleNamespace
+
+import numpy as np
+import pytest
+import tifffile
+
+from flexcolor import scanner_mosaic_stream
+from flexcolor.scanner_fff import UnsupportedFFF
+
+
+# Local full-plane/band equivalence plus preserved native RGB8 comparisons.
+# The key-set assertion makes adding a streamable geometry require new evidence.
+_PROVEN_STREAM_HASHES = {
+    (1024, 1024): (
+        "df28f1854d1ffefa3146fdc5232f3f8be42707b8adb3ae01ac0df63634a59ddf",
+        "68c2161ca55a23ac1fac27490a1e20929073ec251b2ed1b0a7d383c58d1abe27",
+    ),
+    (1024, 1026): (
+        "7b546a226eaef09011972f51504f0745810392a0644ba883ed275edb34fe53ab",
+        "6d8ebfceca0d263c337801e0623619d473988fb81652781b427c84ffcf6c7b64",
+    ),
+    (1026, 1024): (
+        "8c88b95f192a44f77eb4d8b2c03b418164e52789651e6fd8163c08805a7d8909",
+        "15e92ed573e9359bfe96d88b52bfa6b2cb99f02111b19a0c278d237291c209d2",
+    ),
+    (1026, 1026): (
+        "6c42d7e45d13cbd69fe982cb47a2090b047e4345e75cb7e67a5c0efe3382bbf0",
+        "0e8bb830a5e1b6ecd9b3ebedcbb9c8b058b06815261af84594084c0985b57d44",
+    ),
+    (1472, 1472): (
+        "757d0361a000de84477d53f44d8184c3cf21bd81571cd6ed3ec31da861acbe7b",
+        "1181a4f1e4d25857428e4865547e26f6f5617b55b6e1780b03bfbd03aa9b9de7",
+    ),
+}
+
+
+def test_frozen_stream_hashes_cover_only_proven_geometries():
+    assert set(_PROVEN_STREAM_HASHES) == set(
+        scanner_mosaic_stream.PROVEN_STREAMING_SIZES
+    )
+    assert all(
+        len(x5_hash) == len(rgb8_hash) == 64
+        for x5_hash, rgb8_hash in _PROVEN_STREAM_HASHES.values()
+    )
+
+
+@pytest.mark.parametrize(
+    ("height", "expected"),
+    (
+        (
+            1024,
+            (
+                (0, 204, 0, 224, 0, 224, 9),
+                (204, 408, 184, 428, 184, 428, 10),
+                (408, 612, 388, 632, 388, 632, 10),
+                (612, 816, 592, 836, 592, 836, 10),
+                (816, 1024, 796, 1024, 796, 1024, 10),
+            ),
+        ),
+        (
+            1026,
+            (
+                (0, 205, 0, 225, 0, 226, 9),
+                (205, 410, 185, 430, 184, 430, 10),
+                (410, 615, 390, 635, 390, 636, 10),
+                (615, 820, 595, 840, 594, 840, 10),
+                (820, 1026, 800, 1026, 800, 1026, 10),
+            ),
+        ),
+        (
+            1472,
+            (
+                (0, 245, 0, 265, 0, 266, 11),
+                (245, 490, 225, 510, 224, 510, 12),
+                (490, 735, 470, 755, 470, 756, 12),
+                (735, 980, 715, 1000, 714, 1000, 12),
+                (980, 1225, 960, 1245, 960, 1246, 12),
+                (1225, 1472, 1205, 1472, 1204, 1472, 11),
+            ),
+        ),
+    ),
+)
+def test_vertical_schedule_preserves_requests_owners_and_phase(height, expected):
+    bands = scanner_mosaic_stream._vertical_bands(height)
+    actual = tuple(
+        (
+            band.owner_start,
+            band.owner_stop,
+            band.request_start,
+            band.request_stop,
+            band.process_start,
+            band.process_stop,
+            band.rows_per_correction_call,
+        )
+        for band in bands
+    )
+    assert actual == expected
+    assert [band.owner_start for band in bands] == [
+        0, *(band.owner_stop for band in bands[:-1])
+    ]
+    assert bands[-1].owner_stop == height
+    assert all(not band.process_start & 1 for band in bands)
+    assert all(not band.process_stop & 1 for band in bands)
+
+
+def test_bounded_iterator_preserves_odd_request_phase_and_correction(monkeypatch):
+    width = height = 1026
+    geometry = (width, height, 0, 0, 0, 0)
+    fff = SimpleNamespace(
+        mosaic_u16=np.zeros((1, 1), np.uint16),
+        settings={
+            "ImageCorrection": {
+                "FilmCurve": 2,
+                "Gamma": 2.2,
+                "FilmType": 1,
+            },
+        },
+    )
+    rebuild_calls = []
+    render_widths = []
+    correction_calls = []
+
+    monkeypatch.setattr(
+        scanner_mosaic_stream.scanner_render,
+        "validate_supported",
+        lambda value: geometry,
+    )
+
+    def rebuild(full, selected_geometry, **kwargs):
+        assert selected_geometry == geometry
+        start = kwargs["active_y"]
+        band_height = kwargs["active_height"]
+        rebuild_calls.append((start, band_height))
+        y = np.clip(
+            np.arange(start - 16, start + band_height + 16), 0, height - 1,
+        )
+        x = np.clip(np.arange(-16, width + 16), 0, width - 1)
+        return (y[:, None] * 31 + x[None, :]).astype(np.uint16)
+
+    def render(descriptor, exposure):
+        assert exposure == 1.0
+        render_widths.append(descriptor.shape[1])
+        core = descriptor[16:-16, 16:-16]
+        return np.stack((core, core + 4, core + 8), axis=2).astype(np.uint16)
+
+    def correct(source, film_curve, *, rows_per_call):
+        correction_calls.append(
+            (source.shape[0], rows_per_call, int(source[0, 0, 0]))
+        )
+        assert film_curve == 2
+        return (source + 12).astype(np.uint16)
+
+    monkeypatch.setattr(scanner_mosaic_stream.scanner_render, "rebuild_native_descriptor", rebuild)
+    monkeypatch.setattr(scanner_mosaic_stream.scanner_render, "ap_filter", lambda value: value)
+    monkeypatch.setattr(scanner_mosaic_stream.scanner_render, "_render_descriptor_rgb16", render)
+    monkeypatch.setattr(scanner_mosaic_stream.scanner_render, "correct_rgb16", correct)
+    monkeypatch.setattr(
+        scanner_mosaic_stream.scanner_render,
+        "rgb8_tail",
+        lambda source, gamma, film_type: (source >> 8).astype(np.uint8),
+    )
+
+    pairs = list(scanner_mosaic_stream.iter_x5_rgb14_and_rgb8(fff))
+    x5 = np.concatenate([pair[0] for pair in pairs])
+    rgb8 = np.concatenate([pair[1] for pair in pairs])
+
+    y, x = np.indices((height, width), dtype=np.uint16)
+    base = y * 31 + x
+    corrected = np.stack((base + 12, base + 16, base + 20), axis=2)
+    assert np.array_equal(x5, corrected >> 2)
+    assert np.array_equal(rgb8, (corrected >> 8).astype(np.uint8))
+    assert [pair[0].shape[0] for pair in pairs] == [205, 205, 205, 205, 206]
+    assert rebuild_calls == [
+        (0, 226), (184, 246), (390, 246), (594, 246), (800, 226),
+    ]
+    assert render_widths == [512, 512, 98] * 5
+    assert correction_calls == [
+        (225, 9, 0),
+        (245, 10, 185 * 31),
+        (245, 10, 390 * 31),
+        (245, 10, 595 * 31),
+        (226, 10, 800 * 31),
+    ]
+
+
+def test_stream_rejects_geometry_without_frozen_schedule(monkeypatch):
+    fff = SimpleNamespace(
+        settings={
+            "ImageCorrection": {
+                "FilmCurve": 2,
+                "Gamma": 2.2,
+                "FilmType": 1,
+            },
+        },
+    )
+    monkeypatch.setattr(
+        scanner_mosaic_stream.scanner_render,
+        "validate_supported",
+        lambda value: (640, 480, 0, 0, 0, 0),
+    )
+    with pytest.raises(UnsupportedFFF, match="no exact bounded-memory"):
+        next(scanner_mosaic_stream.iter_x5_rgb14(fff))
+
+
+def test_array_api_delegates_large_cells_to_bounded_iterators(monkeypatch):
+    fff = object()
+    geometry = (1034, 1034, 4, 4, 4, 4)
+    x5_bands = (
+        np.full((2, 3, 3), 1234, np.uint16),
+        np.full((1, 3, 3), 5678, np.uint16),
+    )
+    rgb8_bands = (
+        np.full((1, 3, 3), 12, np.uint8),
+        np.full((2, 3, 3), 34, np.uint8),
+    )
+    monkeypatch.setattr(
+        scanner_mosaic_stream.scanner_render,
+        "validate_supported",
+        lambda value: geometry,
+    )
+    monkeypatch.setattr(
+        scanner_mosaic_stream,
+        "iter_x5_rgb14",
+        lambda value: iter(x5_bands),
+    )
+    monkeypatch.setattr(
+        scanner_mosaic_stream,
+        "iter_rgb8",
+        lambda value: iter(rgb8_bands),
+    )
+
+    x5 = scanner_mosaic_stream.scanner_render.render_x5_rgb14(fff)
+    rgb8 = scanner_mosaic_stream.scanner_render.render_rgb8(fff)
+
+    assert np.array_equal(x5, np.concatenate(x5_bands))
+    assert np.array_equal(rgb8, np.concatenate(rgb8_bands))
+
+
+def test_fixed_row_blocks_cross_owner_boundaries():
+    source = np.arange(11 * 7 * 3, dtype=np.uint16).reshape(11, 7, 3)
+    blocks = list(scanner_mosaic_stream._fixed_row_blocks(
+        iter((source[:3], source[3:8], source[8:])),
+        shape=source.shape,
+        dtype=np.uint16,
+        rows_per_block=4,
+    ))
+    assert [block.shape[0] for block in blocks] == [4, 4, 3]
+    assert np.array_equal(np.concatenate(blocks), source)
+
+
+def test_atomic_tiff_sink_reblocks_owner_bands(tmp_path):
+    source = np.arange(11 * 7 * 3, dtype=np.uint16).reshape(11, 7, 3)
+    destination = tmp_path / "stream.tif"
+    scanner_mosaic_stream._write_tiff(
+        destination,
+        iter((source[:3], source[3:8], source[8:])),
+        shape=source.shape,
+        dtype=np.uint16,
+        rows_per_block=4,
+    )
+    assert np.array_equal(tifffile.imread(destination), source)
+    assert not list(tmp_path.glob(".stream.tif.*.tmp.tif"))
+
+
+def test_atomic_tiff_sink_removes_partial_file_on_failure(tmp_path):
+    destination = tmp_path / "broken.tif"
+
+    def broken_stream():
+        yield np.zeros((4, 7, 3), np.uint8)
+        raise RuntimeError("injected stream failure")
+
+    with pytest.raises(RuntimeError, match="injected stream failure"):
+        scanner_mosaic_stream._write_tiff(
+            destination,
+            broken_stream(),
+            shape=(8, 7, 3),
+            dtype=np.uint8,
+            rows_per_block=4,
+        )
+    assert not destination.exists()
+    assert not list(tmp_path.glob(".broken.tif.*.tmp.tif"))
+
+
+def test_dual_writer_demosaics_once_and_reuses_x5_boundary(tmp_path, monkeypatch):
+    context = scanner_mosaic_stream._StreamContext(
+        geometry=(7, 11, 0, 0, 0, 0),
+        width=7,
+        height=11,
+        film_curve=2,
+        exposure=1.0,
+    )
+    corrected = (
+        np.arange(11 * 7 * 3, dtype=np.uint16).reshape(11, 7, 3) * 4 + 3
+    )
+    calls = []
+
+    monkeypatch.setattr(
+        scanner_mosaic_stream, "_stream_context", lambda fff: context,
+    )
+
+    def corrected_bands(fff, selected_context):
+        calls.append((fff, selected_context))
+        yield corrected[:3]
+        yield corrected[3:8]
+        yield corrected[8:]
+
+    monkeypatch.setattr(
+        scanner_mosaic_stream, "_iter_corrected_rgb16", corrected_bands,
+    )
+    monkeypatch.setattr(
+        scanner_mosaic_stream.scanner_render,
+        "rgb8_tail",
+        lambda source, gamma, film_type: (source >> 8).astype(np.uint8),
+    )
+    x5_destination = tmp_path / "x5.tif"
+    rgb8_destination = tmp_path / "rgb8.tif"
+    sentinel = object()
+    scanner_mosaic_stream.write_x5_rgb14_and_rgb8(
+        sentinel,
+        x5_destination,
+        rgb8_destination,
+        rows_per_block=4,
+    )
+
+    assert calls == [(sentinel, context)]
+    x5 = tifffile.imread(x5_destination)
+    rgb8 = tifffile.imread(rgb8_destination)
+    assert np.array_equal(x5, corrected >> 2)
+    assert np.array_equal(rgb8, (((corrected >> 2) << 2) >> 8).astype(np.uint8))
+
+
+def test_dual_writer_rejects_one_path_for_two_boundaries(tmp_path):
+    destination = tmp_path / "same.tif"
+    with pytest.raises(ValueError, match="must use different paths"):
+        scanner_mosaic_stream.write_x5_rgb14_and_rgb8(
+            object(), destination, destination,
+        )

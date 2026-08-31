@@ -431,6 +431,30 @@ def _direct_cli_stub():
     )
 
 
+def _streaming_cli_stub():
+    return SimpleNamespace(
+        has_b4c3_tag=True,
+        summary=lambda: {
+            "path": "mosaic.fff",
+            "width": 1034,
+            "height": 1034,
+            "pixel_range": (0, 65535),
+            "n_ifds": 1,
+            "acquisition_ppi": 2000,
+            "software": "English v. 4.8.9 (PC)",
+            "has_settings": True,
+            "n_settings_records": 1,
+            "current_ix": 0,
+            "film_settings": None,
+            "icc_profiles": None,
+            "has_thumbnail": False,
+            "has_legacy_settings": False,
+            "has_mosaic": True,
+            "active_mosaic_size": (1026, 1026),
+        },
+    )
+
+
 def test_fff_cli_dispatches_non_mosaic_to_direct_adapter(tmp_path, monkeypatch):
     from flexcolor import scanner_direct, scanner_fff
 
@@ -467,6 +491,91 @@ def test_fff_cli_dispatches_direct_x5_export(tmp_path, monkeypatch):
 
     assert main(["fff", "direct.fff", "--x5-out", str(output)]) == 0
     assert called == [(source, str(output))]
+
+
+def test_fff_cli_streams_large_mosaic_rgb8(tmp_path, monkeypatch):
+    from flexcolor import scanner_fff, scanner_mosaic_stream, scanner_render
+
+    source = _streaming_cli_stub()
+    calls = []
+    monkeypatch.setattr(
+        scanner_fff, "read_scanner_fff",
+        lambda path, load_ifd0_pixels: source,
+    )
+    monkeypatch.setattr(
+        scanner_mosaic_stream,
+        "write_rgb8",
+        lambda fff, destination: calls.append((fff, destination)),
+    )
+    monkeypatch.setattr(
+        scanner_render,
+        "render_rgb8",
+        lambda fff: pytest.fail("large CLI output assembled a full RGB8 array"),
+    )
+    output = tmp_path / "streamed.tif"
+
+    assert main(["fff", "mosaic.fff", "-o", str(output)]) == 0
+    assert calls == [(source, str(output))]
+
+
+def test_fff_cli_streams_large_mosaic_x5(tmp_path, monkeypatch):
+    from flexcolor import scanner_fff, scanner_mosaic_stream, scanner_render
+
+    source = _streaming_cli_stub()
+    calls = []
+    monkeypatch.setattr(
+        scanner_fff, "read_scanner_fff",
+        lambda path, load_ifd0_pixels: source,
+    )
+    monkeypatch.setattr(
+        scanner_mosaic_stream,
+        "write_x5_rgb14",
+        lambda fff, destination: calls.append((fff, destination)),
+    )
+    monkeypatch.setattr(
+        scanner_render,
+        "render_x5_rgb14",
+        lambda fff: pytest.fail("large CLI output assembled a full X5 array"),
+    )
+    output = tmp_path / "streamed-x5.tif"
+
+    assert main(["fff", "mosaic.fff", "--x5-out", str(output)]) == 0
+    assert calls == [(source, str(output))]
+
+
+def test_fff_cli_streams_both_large_outputs_in_one_pass(tmp_path, monkeypatch):
+    from flexcolor import scanner_fff, scanner_mosaic_stream
+
+    source = _streaming_cli_stub()
+    calls = []
+    monkeypatch.setattr(
+        scanner_fff, "read_scanner_fff",
+        lambda path, load_ifd0_pixels: source,
+    )
+    monkeypatch.setattr(
+        scanner_mosaic_stream,
+        "write_x5_rgb14_and_rgb8",
+        lambda fff, x5, rgb8: calls.append((fff, x5, rgb8)),
+    )
+    monkeypatch.setattr(
+        scanner_mosaic_stream,
+        "write_x5_rgb14",
+        lambda *args: pytest.fail("dual output demosaiced X5 separately"),
+    )
+    monkeypatch.setattr(
+        scanner_mosaic_stream,
+        "write_rgb8",
+        lambda *args: pytest.fail("dual output demosaiced RGB8 separately"),
+    )
+    x5_output = tmp_path / "streamed-x5.tif"
+    rgb8_output = tmp_path / "streamed.tif"
+
+    assert main([
+        "fff", "mosaic.fff",
+        "--x5-out", str(x5_output),
+        "-o", str(rgb8_output),
+    ]) == 0
+    assert calls == [(source, str(x5_output), str(rgb8_output))]
 
 
 def test_fff_cli_preserves_direct_adapter_fail_closed(monkeypatch):

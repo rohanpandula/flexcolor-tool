@@ -406,21 +406,62 @@ def main(argv=None):
                              photometric="minisblack", metadata=None)
             print(f"wrote {args.mosaic_out} (active B4C3, 16-bit)")
 
-        if args.x5_out:
-            if fff.has_b4c3_tag:
-                from . import scanner_render
-                try:
-                    pixels = scanner_render.render_x5_rgb14(fff)
-                except scanner_fff.UnsupportedFFF as e:
-                    sys.exit(f"unsupported corrected-X5 scanner export: {e}")
-                try:
-                    import tifffile
-                except ImportError:
-                    sys.exit("corrected-X5 TIFF output needs `tifffile`")
-                tifffile.imwrite(
-                    args.x5_out, pixels, photometric="rgb", metadata=None,
+        scanner_mosaic_stream = None
+        streaming_size = False
+        active_mosaic_size = s.get("active_mosaic_size")
+        if fff.has_b4c3_tag and active_mosaic_size is not None:
+            from . import scanner_mosaic_stream
+            streaming_size = (
+                tuple(active_mosaic_size)
+                in scanner_mosaic_stream.PROVEN_STREAMING_SIZES
+            )
+
+        streamed_both = False
+        if (
+            streaming_size
+            and args.x5_out
+            and args.out
+            and args.bits == 8
+        ):
+            try:
+                scanner_mosaic_stream.write_x5_rgb14_and_rgb8(
+                    fff, args.x5_out, args.out,
                 )
-                height, width = pixels.shape[:2]
+            except scanner_fff.UnsupportedFFF as e:
+                sys.exit(f"unsupported exact scanner render: {e}")
+            except (ImportError, ValueError) as e:
+                sys.exit(f"cannot write exact scanner outputs: {e}")
+            width, height = active_mosaic_size
+            print(
+                f"wrote {args.x5_out} "
+                f"({width}x{height}, corrected-X5 RGB14 codes)"
+            )
+            streamed_both = True
+
+        if args.x5_out and not streamed_both:
+            if fff.has_b4c3_tag:
+                if streaming_size:
+                    try:
+                        scanner_mosaic_stream.write_x5_rgb14(fff, args.x5_out)
+                    except scanner_fff.UnsupportedFFF as e:
+                        sys.exit(f"unsupported corrected-X5 scanner export: {e}")
+                    except ImportError as e:
+                        sys.exit(f"cannot write corrected-X5 scanner export: {e}")
+                    width, height = active_mosaic_size
+                else:
+                    from . import scanner_render
+                    try:
+                        pixels = scanner_render.render_x5_rgb14(fff)
+                    except scanner_fff.UnsupportedFFF as e:
+                        sys.exit(f"unsupported corrected-X5 scanner export: {e}")
+                    try:
+                        import tifffile
+                    except ImportError:
+                        sys.exit("corrected-X5 TIFF output needs `tifffile`")
+                    tifffile.imwrite(
+                        args.x5_out, pixels, photometric="rgb", metadata=None,
+                    )
+                    height, width = pixels.shape[:2]
             else:
                 from . import scanner_direct
                 try:
@@ -435,14 +476,25 @@ def main(argv=None):
         if args.out:
             if args.bits == 8:
                 if fff.has_b4c3_tag:
-                    from . import scanner_render
-                    from PIL import Image
-                    try:
-                        pixels = scanner_render.render_rgb8(fff)
-                    except scanner_fff.UnsupportedFFF as e:
-                        sys.exit(f"unsupported exact scanner render: {e}")
-                    Image.fromarray(pixels, "RGB").save(args.out)
-                    height, width = pixels.shape[:2]
+                    if streamed_both:
+                        width, height = active_mosaic_size
+                    elif streaming_size:
+                        try:
+                            scanner_mosaic_stream.write_rgb8(fff, args.out)
+                        except scanner_fff.UnsupportedFFF as e:
+                            sys.exit(f"unsupported exact scanner render: {e}")
+                        except ImportError as e:
+                            sys.exit(f"cannot write exact scanner render: {e}")
+                        width, height = active_mosaic_size
+                    else:
+                        from . import scanner_render
+                        from PIL import Image
+                        try:
+                            pixels = scanner_render.render_rgb8(fff)
+                        except scanner_fff.UnsupportedFFF as e:
+                            sys.exit(f"unsupported exact scanner render: {e}")
+                        Image.fromarray(pixels, "RGB").save(args.out)
+                        height, width = pixels.shape[:2]
                 else:
                     from . import scanner_direct
                     try:
