@@ -64,6 +64,14 @@ def main(argv=None):
     p_invert.add_argument("--rotate", type=int, default=0,
                           choices=(0, 90, 180, 270))
 
+    p_calibrate = sub.add_parser(
+        "calibrate-x5",
+        help="fit a versioned camera-density to corrected-X5 calibration",
+    )
+    p_calibrate.add_argument("measurements", help="paired measurement JSON")
+    p_calibrate.add_argument("-o", "--out", required=True,
+                             help="version-3 X5 calibration JSON")
+
     p_icc = sub.add_parser("icc", help="summary of a shipped ICC profile")
     p_icc.add_argument("icc")
     p_icc.add_argument("--trc", metavar="TAG", default=None,
@@ -251,6 +259,22 @@ def main(argv=None):
         assignment = source.metadata.get("axis_assignment")
         if assignment:
             print("RGB lights:", assignment)
+
+    elif args.cmd == "calibrate-x5":
+        from .inversion import fit_x5_calibration_file, save_x5_calibration
+
+        try:
+            fit = fit_x5_calibration_file(args.measurements)
+            save_x5_calibration(args.out, fit.calibration)
+        except ValueError as error:
+            sys.exit(f"cannot calibrate X5: {error}")
+        print(
+            f"wrote {args.out} "
+            f"(X5 calibration schema version {fit.calibration.version})"
+        )
+        print(f"paired samples: {fit.sample_count}")
+        print(f"density RMSE: {fit.density_rmse:.12g}")
+        print(f"density max abs error: {fit.density_max_abs_error:.12g}")
 
     elif args.cmd == "icc":
         from . import icc as iccmod

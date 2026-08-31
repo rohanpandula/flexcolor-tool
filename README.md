@@ -17,6 +17,7 @@ python -m flexcolor fff      scan.fff --bits 8 -o scan.tif
 python -m flexcolor fff      scan.fff --x5-out scan-x5-rgb14.tif
 python -m flexcolor invert   scan-x5-rgb14.tif --input-space scanner-x5-rgb14 -o alternate.tif
 python -m flexcolor invert   linear-negative.tif --input-space linear-rgb -o positive.tif --base-rect X Y W H
+python -m flexcolor calibrate-x5 paired-measurements.json -o camera-to-x5.json
 python -m flexcolor compare  cli.tif flexcolor-reference.tif
 ```
 
@@ -68,6 +69,31 @@ with `--input-space scanner-x5-rgb14`; film-base normalization is then bypassed.
 Scanner exports produced by `fff --x5-out` use this same contract. These are
 14-bit device-space transmission codes, not sRGB or generic scene-linear RGB;
 the normal `fff -o` path remains the exact selected-C519 FlexColor output.
+
+`calibrate-x5` fits that model from explicitly paired measurements; it does no
+registration or sample matching. Measurement schema version 1 has exact fields
+(unknown or missing fields are rejected):
+
+```json
+{
+  "schema": "flexcolor-camera-to-x5-measurements",
+  "version": 1,
+  "camera_linear_rgb": [[0.4, 0.7, 0.9], [0.8, 0.35, 0.9], [0.8, 0.7, 0.45]],
+  "corrected_x5_rgb14": [[6000, 10000, 8000], [12000, 5000, 8000], [12000, 10000, 4000]],
+  "camera_film_base_rgb": [0.8, 0.7, 0.9],
+  "x5_clear_base_rgb14": [12000, 10000, 8000],
+  "source_space": "camera-native",
+  "source_adapter": "rawpy-linear",
+  "camera_model": "sony ilce-7cr",
+  "preprocessing_revision": "rawpy-linear-v1/rawpy-0.27.0/libraw-0.22.1",
+  "raw_method": null
+}
+```
+
+Each row at an index must measure the same negative patch in the camera and
+corrected-X5 captures. Both base vectors must be measured clear film. For
+`camera-isolated`, `raw_method` is `demosaic` or `cfa`; for `camera-native` it
+is `null`. A `linear-rgb` model also uses `null` for `camera_model`.
 
 Direct RGB16 scanner support admits all 21 genuine files in the available
 Superia corpus from scanner `FX04096013`: the base frame, both three-frame

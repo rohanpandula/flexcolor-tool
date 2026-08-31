@@ -176,6 +176,90 @@ def test_invert_uses_versioned_x5_density_calibration(tmp_path, capsys):
     assert "uncalibrated preview" not in stdout
 
 
+def _x5_measurement_document():
+    camera_base = np.array([0.8, 0.7, 0.9])
+    x5_base = np.array([12000, 10000, 8000])
+    transmission = np.array([
+        [0.5, 1.0, 1.0],
+        [1.0, 0.5, 1.0],
+        [1.0, 1.0, 0.5],
+        [0.5, 0.5, 0.5],
+    ])
+    return {
+        "schema": "flexcolor-camera-to-x5-measurements",
+        "version": 1,
+        "camera_linear_rgb": (camera_base * transmission).tolist(),
+        "corrected_x5_rgb14": (x5_base * transmission).astype(int).tolist(),
+        "camera_film_base_rgb": camera_base.tolist(),
+        "x5_clear_base_rgb14": x5_base.tolist(),
+        "source_space": "camera-native",
+        "source_adapter": "rawpy-linear",
+        "camera_model": "sony ilce-7cr",
+        "preprocessing_revision": "rawpy-linear-v1",
+        "raw_method": None,
+    }
+
+
+def test_calibrate_x5_cli_fits_strict_measurements_and_reports_metrics(
+    tmp_path, capsys,
+):
+    measurements = tmp_path / "paired-measurements.json"
+    output = tmp_path / "models" / "camera-to-x5.json"
+    measurements.write_text(
+        json.dumps(_x5_measurement_document()), encoding="utf-8",
+    )
+
+    assert main([
+        "calibrate-x5", str(measurements), "-o", str(output),
+    ]) == 0
+
+    artifact = json.loads(output.read_text(encoding="utf-8"))
+    assert set(artifact) == {
+        "schema", "version", "density_matrix", "x5_clear_base_rgb14",
+        "source_space", "source_adapter", "camera_model",
+        "preprocessing_revision", "raw_method",
+    }
+    assert artifact["schema"] == "flexcolor-camera-to-x5-density"
+    assert artifact["version"] == 3
+    np.testing.assert_allclose(artifact["density_matrix"], np.eye(3), atol=1e-14)
+    assert artifact["x5_clear_base_rgb14"] == [12000, 10000, 8000]
+    assert artifact["source_adapter"] == "rawpy-linear"
+    stdout = capsys.readouterr().out
+    assert "X5 calibration schema version 3" in stdout
+    assert "paired samples: 4" in stdout
+    assert "density RMSE:" in stdout
+    assert "density max abs error:" in stdout
+
+
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        (lambda document: document.update(version=2), "version must be 1"),
+        (lambda document: document.update(extra=True), r"unknown \['extra'\]"),
+        (lambda document: document.pop("source_adapter"),
+         r"missing \['source_adapter'\]"),
+        (lambda document: document.update(source_adapter=""),
+         "source_adapter must be a nonempty string"),
+        (lambda document: document.update(
+            corrected_x5_rgb14=document["corrected_x5_rgb14"][:-1],
+        ), "paired one-to-one"),
+    ],
+)
+def test_calibrate_x5_cli_rejects_invalid_measurement_documents(
+    tmp_path, change, message,
+):
+    document = _x5_measurement_document()
+    change(document)
+    measurements = tmp_path / "invalid-measurements.json"
+    output = tmp_path / "must-not-exist.json"
+    measurements.write_text(json.dumps(document), encoding="utf-8")
+
+    with pytest.raises(SystemExit, match=message):
+        main(["calibrate-x5", str(measurements), "-o", str(output)])
+
+    assert not output.exists()
+
+
 def test_invert_x5_calibration_rejects_whole_frame_base_fallback(tmp_path):
     source = tmp_path / "linear-negative.tif"
     output = tmp_path / "inverted.tif"

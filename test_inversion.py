@@ -381,6 +381,24 @@ def test_x5_calibration_json_saves_exact_schema_and_round_trips(tmp_path):
     assert loaded.raw_method == calibration.raw_method
 
 
+def test_x5_calibration_save_preserves_destination_if_replace_fails(
+    tmp_path, monkeypatch,
+):
+    path = tmp_path / "calibration.json"
+    path.write_text("previous calibration\n", encoding="utf-8")
+
+    def fail_replace(source, destination):
+        raise OSError("simulated replace failure")
+
+    monkeypatch.setattr("flexcolor.inversion.os.replace", fail_replace)
+
+    with pytest.raises(ValueError, match="simulated replace failure"):
+        save_x5_calibration(path, _identity_x5_calibration())
+
+    assert path.read_text(encoding="utf-8") == "previous calibration\n"
+    assert list(tmp_path.iterdir()) == [path]
+
+
 @pytest.mark.parametrize("version", (1, 2))
 def test_old_x5_calibration_fails_with_provenance_migration_message(
     tmp_path, version,

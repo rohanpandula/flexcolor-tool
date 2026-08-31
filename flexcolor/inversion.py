@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import os
+import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Mapping, Sequence
@@ -13,6 +15,8 @@ import numpy as np
 MAX_RGB14 = 16383
 X5_CALIBRATION_SCHEMA = "flexcolor-camera-to-x5-density"
 X5_CALIBRATION_VERSION = 3
+X5_MEASUREMENT_SCHEMA = "flexcolor-camera-to-x5-measurements"
+X5_MEASUREMENT_VERSION = 1
 _LINEAR_SPACES = frozenset((
     "camera-isolated",
     "camera-native",
@@ -41,7 +45,10 @@ class X5Calibration:
             raise ValueError(
                 f"X5 calibration version must be {X5_CALIBRATION_VERSION}"
             )
-        if self.source_space not in _CALIBRATABLE_SPACES:
+        if (
+            not isinstance(self.source_space, str)
+            or self.source_space not in _CALIBRATABLE_SPACES
+        ):
             raise ValueError(
                 f"X5 calibration source_space must be one of "
                 f"{sorted(_CALIBRATABLE_SPACES)}"
@@ -65,7 +72,10 @@ class X5Calibration:
                 "X5 calibration camera_model applies only to RAW-derived input"
             )
         if self.source_space == "camera-isolated":
-            if self.raw_method not in _RAW_METHODS:
+            if (
+                not isinstance(self.raw_method, str)
+                or self.raw_method not in _RAW_METHODS
+            ):
                 raise ValueError(
                     f"camera-isolated X5 calibration raw_method must be one of "
                     f"{sorted(_RAW_METHODS)}"
@@ -219,6 +229,49 @@ def fit_x5_calibration(
     )
 
 
+def fit_x5_calibration_file(path: str | Path) -> X5CalibrationFit:
+    """Load one exact measurement schema and fit its paired samples."""
+    path = Path(path)
+    try:
+        document = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError) as error:
+        raise ValueError(f"cannot read X5 measurements {path}: {error}") from error
+    if not isinstance(document, dict):
+        raise ValueError("X5 measurements must be a JSON object")
+    if document.get("schema") != X5_MEASUREMENT_SCHEMA:
+        raise ValueError(f"X5 measurement schema must be {X5_MEASUREMENT_SCHEMA!r}")
+    if (
+        type(document.get("version")) is not int
+        or document["version"] != X5_MEASUREMENT_VERSION
+    ):
+        raise ValueError(f"X5 measurement version must be {X5_MEASUREMENT_VERSION}")
+    required = {
+        "schema", "version", "camera_linear_rgb", "corrected_x5_rgb14",
+        "camera_film_base_rgb", "x5_clear_base_rgb14", "source_space",
+        "source_adapter", "camera_model", "preprocessing_revision", "raw_method",
+    }
+    if set(document) != required:
+        missing = sorted(required - set(document))
+        unknown = sorted(set(document) - required)
+        details = []
+        if missing:
+            details.append(f"missing {missing}")
+        if unknown:
+            details.append(f"unknown {unknown}")
+        raise ValueError(f"invalid X5 measurement fields: {', '.join(details)}")
+    return fit_x5_calibration(
+        document["camera_linear_rgb"],
+        document["corrected_x5_rgb14"],
+        document["camera_film_base_rgb"],
+        document["x5_clear_base_rgb14"],
+        source_space=document["source_space"],
+        source_adapter=document["source_adapter"],
+        camera_model=document["camera_model"],
+        preprocessing_revision=document["preprocessing_revision"],
+        raw_method=document["raw_method"],
+    )
+
+
 def load_x5_calibration(path: str | Path) -> X5Calibration:
     """Load the exact current JSON calibration schema, rejecting extensions."""
     path = Path(path)
@@ -284,10 +337,21 @@ def save_x5_calibration(
         "preprocessing_revision": calibration.preprocessing_revision,
         "raw_method": calibration.raw_method,
     }
+    payload = json.dumps(document, indent=2) + "\n"
     path = Path(path)
+    temporary = None
     try:
-        path.write_text(json.dumps(document, indent=2) + "\n", encoding="utf-8")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile(
+            mode="w", encoding="utf-8", prefix=f".{path.name}.", suffix=".tmp",
+            dir=path.parent, delete=False,
+        ) as handle:
+            temporary = Path(handle.name)
+            handle.write(payload)
+        os.replace(temporary, path)
     except (OSError, UnicodeError) as error:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
         raise ValueError(f"cannot write X5 calibration {path}: {error}") from error
 
 
