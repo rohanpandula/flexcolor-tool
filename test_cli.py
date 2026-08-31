@@ -751,6 +751,57 @@ def test_exact_render_matches_native_histogram_exposure_cell(tmp_path):
         main(["fff", str(source), "-o", str(output)])
 
 
+@pytest.mark.parametrize(("name", "gamma", "histogram", "expected_sha256"), (
+    (
+        "identity", 2.2,
+        ((0, 0, 0, 0), (128, 128, 128, 128), (16383, 16383, 16383, 16383)),
+        "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c",
+    ),
+    (
+        "gray", 2.2,
+        ((0, 0, 0, 0), (128, 110, 140, 200), (16383, 16383, 16383, 16383)),
+        "1a79dc14be3758129daf25a0e99050421b28908a9aa74a33f6fb07e95e370c34",
+    ),
+    (
+        "highshadow", 2.2,
+        ((0, 1000, 2500, 5000), (128, 128, 128, 128),
+         (16383, 12000, 14500, 15500)),
+        "3212d7864deaef193932fbfd7ce650f9759d0b3464d064dbc7728b2a9e42b888",
+    ),
+    (
+        "combo-gamma-1.8", 1.8,
+        ((0, 512, 4096, 7168), (128, 96, 144, 192),
+         (16383, 11000, 14000, 16000)),
+        "513c9647570d4b9de3bb8ef22889b7c9ea506a4008fb23fa5c8f56bb5b7f823e",
+    ),
+))
+def test_exact_render_matches_native_controlled_histogram_cells(
+    tmp_path, name, gamma, histogram, expected_sha256,
+):
+    source = tmp_path / f"histogram-{name}.fff"
+    output = tmp_path / "actual.tif"
+    build_synthetic_fff(
+        source, width=48, height=32, margins=(4, 4, 4, 4),
+        mosaic=_oracle(_ORACLE_MOSAIC_XZ, "<u2", (32, 48)),
+        current_ix=1, curve_gamma=(2, gamma),
+    )
+    data = source.read_bytes()
+    settings = read_c519(data)
+    correction = settings["ImageSettings"][settings["CurrentIx"]]["ImageCorrection"]
+    for key, points in zip(("Shadow", "Gray", "Highlight"), histogram):
+        correction[key] = list(points)
+    source.write_bytes(replace_c519(data, settings))
+
+    assert main(["fff", str(source), "-o", str(output)]) == 0
+    pixels = np.asarray(Image.open(output).convert("RGB"))
+    assert hashlib.sha256(pixels.tobytes()).hexdigest() == expected_sha256
+
+    correction["ApplyHistogram"] = False
+    source.write_bytes(replace_c519(data, settings))
+    with pytest.raises(SystemExit, match="unsupported exact scanner render"):
+        main(["fff", str(source), "-o", str(output)])
+
+
 def test_histogram_lut_generator_matches_complete_native_capture():
     generated = scanner_render._build_c519_histogram_exposure_rgb_luts()
     captured = scanner_render.decode_rgb_luts(
@@ -767,6 +818,47 @@ def test_histogram_lut_generator_matches_complete_native_capture():
     ).hexdigest() == scanner_render.HISTOGRAM_EXPOSURE_GAMMA_2_2_RGB_LUT_SHA256
     assert c519_rgb_luts(
         gamma=2.2, film_type=1, histogram_exposure=True,
+    ) is generated
+
+
+@pytest.mark.parametrize(("gamma", "histogram", "expected_sha256"), (
+    (
+        2.2,
+        ((0, 0, 0, 0), (128, 128, 128, 128), (16383, 16383, 16383, 16383)),
+        "9f590679da58edf6fcfc2c7b130c181ac6001e275ebdf370292f3a992f5da743",
+    ),
+    (
+        2.2,
+        ((0, 0, 0, 0), (128, 110, 140, 200), (16383, 16383, 16383, 16383)),
+        "354e46ecdc70b9a2da1e8b9d52b8d5a9e59629951f7bfe7c0b264a11b68853a4",
+    ),
+    (
+        2.2,
+        ((0, 1000, 2500, 5000), (128, 128, 128, 128),
+         (16383, 12000, 14500, 15500)),
+        "d4176045aba8bbfbd590a3bcf7b1b2f13cd11465869a330475b2800db1e4d37a",
+    ),
+    (
+        1.8,
+        ((0, 512, 4096, 7168), (128, 96, 144, 192),
+         (16383, 11000, 14000, 16000)),
+        "1db61f248f23715f152d884b564cec456e997cd9059237738ab8f0a98953aace",
+    ),
+))
+def test_controlled_histogram_generators_match_complete_native_hashes(
+    gamma, histogram, expected_sha256,
+):
+    generated = scanner_render._build_c519_histogram_rgb_luts(gamma, histogram)
+
+    assert generated.shape == (3, 16384)
+    assert generated.dtype == np.uint16
+    assert not generated.flags.writeable
+    assert hashlib.sha256(
+        generated.astype("<u2", copy=False).tobytes()
+    ).hexdigest() == expected_sha256
+    assert scanner_render.HISTOGRAM_RGB_LUT_SHA256[(gamma, histogram)] == expected_sha256
+    assert c519_rgb_luts(
+        gamma=gamma, film_type=1, histogram_exposure=histogram,
     ) is generated
 
 

@@ -65,6 +65,34 @@ _PORTRA_160_NC_HISTOGRAM = (
     (128, 131, 142, 130),
     (15040, 11456, 14144, 15040),
 )
+_IDENTITY_HISTOGRAM = (
+    (0, 0, 0, 0),
+    (128, 128, 128, 128),
+    (16383, 16383, 16383, 16383),
+)
+_GRAY_DIFFERENTIAL_HISTOGRAM = (
+    (0, 0, 0, 0),
+    (128, 110, 140, 200),
+    (16383, 16383, 16383, 16383),
+)
+_HIGHSHADOW_DIFFERENTIAL_HISTOGRAM = (
+    (0, 1000, 2500, 5000),
+    (128, 128, 128, 128),
+    (16383, 12000, 14500, 15500),
+)
+_COMBINED_GAMMA_1_8_HISTOGRAM = (
+    (0, 512, 4096, 7168),
+    (128, 96, 144, 192),
+    (16383, 11000, 14000, 16000),
+)
+_PROVEN_C519_HISTOGRAM_CELLS = frozenset({
+    ((2, 1.8), _COMBINED_GAMMA_1_8_HISTOGRAM),
+    ((2, 2.2), _IDENTITY_HISTOGRAM),
+    ((2, 2.2), _GRAY_DIFFERENTIAL_HISTOGRAM),
+    ((2, 2.2), _HIGHSHADOW_DIFFERENTIAL_HISTOGRAM),
+    ((2, 2.2), _PORTRA_160_NC_HISTOGRAM),
+})
+_HistogramSelection = bool | tuple[tuple[int, int, int, int], ...]
 _COLOR_CORR_RED_100 = (100,) + (0,) * 35
 _LIGHTNESS_WEIGHT_PER_MILLE = 333
 _LIGHTNESS_KNOTS = (0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0)
@@ -687,6 +715,24 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         mode = None
         curve_gamma = None
     gradations_signature = _gradations_signature(gradations)
+    histogram_signature = None
+    if (
+        histogram_present == (True, True, True)
+        and all(type(points) is list and len(points) == 4 for points in histogram)
+        and all(type(value) is int for points in histogram for value in points)
+    ):
+        histogram_signature = tuple(tuple(points) for points in histogram)
+    proven_histogram_cell = (
+        has_histogram
+        and (curve_gamma, histogram_signature) in _PROVEN_C519_HISTOGRAM_CELLS
+    )
+    disabled_histogram_cell = (
+        has_histogram
+        and has_apply_histogram
+        and apply_histogram is False
+        and histogram_signature == _PORTRA_160_NC_HISTOGRAM
+        and curve_gamma in ((2, 2.1), (2, 2.2))
+    )
     output_controls = (convert, embed_profile, mode)
     if (
         correction != _SUPPORTED_CORRECTION
@@ -757,12 +803,8 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         or (
             has_histogram
             and (
-                histogram_present != (True, True, True)
-                or any(type(points) is not list for points in histogram)
-                or any(len(points) != 4 for points in histogram)
-                or any(type(value) is not int for points in histogram for value in points)
-                or tuple(tuple(points) for points in histogram)
-                != _PORTRA_160_NC_HISTOGRAM
+                histogram_signature is None
+                or not (proven_histogram_cell or disabled_histogram_cell)
             )
         )
         or curve_gamma not in _SUPPORTED_CURVE_GAMMA
@@ -788,10 +830,10 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
             has_lightness,
             has_color_corr,
             has_gradations,
-            has_histogram,
         ))
+        and (not has_histogram or proven_histogram_cell)
     ):
-        fail("exact generated Gamma renderer requires the proven plain 40x24 C519 cell")
+        fail("exact generated Gamma renderer requires a proven 40x24 C519 cell")
     film_type_2 = (
         (active_w, active_h) == (40, 24)
         and curve_gamma == (2, 2.2)
@@ -908,8 +950,8 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
     if has_histogram and not (
         (active_w, active_h) == (40, 24)
         and (
-            curve_gamma == (2, 2.2)
-            or (has_apply_histogram and curve_gamma == (2, 2.1))
+            proven_histogram_cell
+            or disabled_histogram_cell
         )
         and film_type == 1
         and baseline_controls
@@ -922,11 +964,10 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         fail("exact histogram differential requires the proven 40x24 C519 cell")
     if has_apply_histogram and not (
         (active_w, active_h) == (40, 24)
-        and (has_histogram, curve_gamma) in {
-            (False, (2, 2.2)),
-            (True, (2, 2.1)),
-            (True, (2, 2.2)),
-        }
+        and (
+            (not has_histogram and curve_gamma == (2, 2.2))
+            or disabled_histogram_cell
+        )
         and film_type == 1
         and baseline_controls
         and not has_gradations
@@ -1732,6 +1773,23 @@ _PORTRA_GRADATIONS_GAMMA_2_2_RGB_LUTS_B85 = (
 HISTOGRAM_EXPOSURE_GAMMA_2_2_RGB_LUT_SHA256 = (
     "0f5664218795c6215447f07554e77375431b5a09c4dd814fc16e395a4c669ee6"
 )
+HISTOGRAM_RGB_LUT_SHA256 = {
+    (1.8, _COMBINED_GAMMA_1_8_HISTOGRAM): (
+        "1db61f248f23715f152d884b564cec456e997cd9059237738ab8f0a98953aace"
+    ),
+    (2.2, _IDENTITY_HISTOGRAM): (
+        "9f590679da58edf6fcfc2c7b130c181ac6001e275ebdf370292f3a992f5da743"
+    ),
+    (2.2, _GRAY_DIFFERENTIAL_HISTOGRAM): (
+        "354e46ecdc70b9a2da1e8b9d52b8d5a9e59629951f7bfe7c0b264a11b68853a4"
+    ),
+    (2.2, _HIGHSHADOW_DIFFERENTIAL_HISTOGRAM): (
+        "d4176045aba8bbfbd590a3bcf7b1b2f13cd11465869a330475b2800db1e4d37a"
+    ),
+    (2.2, _PORTRA_160_NC_HISTOGRAM): (
+        HISTOGRAM_EXPOSURE_GAMMA_2_2_RGB_LUT_SHA256
+    ),
+}
 # Parameters used by the two CNegativeCurve objects that remain active between
 # the standard Gamma child and the Gray child.  These are the exact float32
 # values selected by the proven FilmType-1 profile; older rounded values in the
@@ -1742,7 +1800,6 @@ _C519_CHANNEL_NEGATIVE_POINTS = (
     (139.9, 124.5),
     (146.7, 90.4),
 )
-_PORTRA_160_NC_GRAY_OUT = (134, 134, 134)
 _HISTOGRAM_EXPOSURE_GAMMA_2_2_RGB_LUTS_B85 = (
     b"{Wp48S^xk9=GL@E0stWa761SMbT8$j;J^P9^<4k}Z~g!OqqqM@K1daEIbl(_k|^e*h5P1!F!ErwK_Rl~NeDI$zGbdr*vznsFCbLkt%PiwyBZMk5="
     b">slH98A$ZnA`lTE<NyvBbnyp<FPm!^-<Bw=<~0<{&V$uutI>-d@J8Q+dc^rpl?h*rf%>s5;Z<#rQ2!vxEUTA)FicxeI!Ud|L|<L!!z-k0mdqg1|F"
@@ -2176,17 +2233,24 @@ def _build_c519_plain_rgb_luts(gamma: float) -> np.ndarray:
 
 
 @cache
-def _build_c519_histogram_exposure_rgb_luts() -> np.ndarray:
-    """Generate the exact native LUTs for the admitted Portra histogram cell.
+def _build_c519_histogram_rgb_luts(
+    gamma: float,
+    histogram: tuple[tuple[int, int, int, int], ...],
+) -> np.ndarray:
+    """Generate one native-proven Histogram/Gamma serializer table.
 
-    The master values at index zero in Shadow/Gray/Highlight are UI state.
-    Native evaluation consumes RGB indices 1..3.  The manager-dependent GrayOut
-    adjustment resolves to zero in this captured cell, so all three transient
-    anchors equal the rounded RGB Gray mean, 134.
+    Index zero in each four-value field is UI state; evaluation consumes RGB
+    indices 1..3.  The inactive manager compensation leaves GrayOut at the
+    rounded mean of the three RGB Gray values in all admitted captures.
     """
-    shadow, gray, highlight = _PORTRA_160_NC_HISTOGRAM
+    expected_sha256 = HISTOGRAM_RGB_LUT_SHA256.get((gamma, histogram))
+    if expected_sha256 is None:
+        raise ValueError("unsupported Histogram/Gamma cell")
+
+    shadow, gray, highlight = histogram
+    gray_out = math.floor(sum(gray[1:]) / 3.0 + 0.5)
     outer_negative = _c519_outer_negative_lut()
-    standard_gamma = _c519_gamma_lut(2.2)
+    standard_gamma = _c519_gamma_lut(gamma)
     global_negative = _c519_single_point_lut(*_C519_GLOBAL_NEGATIVE_POINT)
 
     tables = []
@@ -2198,7 +2262,7 @@ def _build_c519_histogram_exposure_rgb_luts() -> np.ndarray:
         downstream = channel_negative[global_negative]
         nested = downstream[standard_gamma[normalized]]
         gray_curve = _c519_single_point_lut(
-            gray[channel + 1], _PORTRA_160_NC_GRAY_OUT[channel],
+            gray[channel + 1], gray_out,
         )
         tables.append(_c519_limit_rising_slope(gray_curve[nested]))
 
@@ -2206,10 +2270,15 @@ def _build_c519_histogram_exposure_rgb_luts() -> np.ndarray:
     digest = hashlib.sha256(
         result.astype("<u2", copy=False).tobytes()
     ).hexdigest()
-    if digest != HISTOGRAM_EXPOSURE_GAMMA_2_2_RGB_LUT_SHA256:
+    if digest != expected_sha256:
         raise ValueError(f"bad generated histogram RGB LUT sha256: {digest}")
     result.flags.writeable = False
     return result
+
+
+def _build_c519_histogram_exposure_rgb_luts() -> np.ndarray:
+    """Compatibility wrapper for the original admitted Portra capture."""
+    return _build_c519_histogram_rgb_luts(2.2, _PORTRA_160_NC_HISTOGRAM)
 
 
 def _apply_c519_contrast_brightness(
@@ -2259,7 +2328,7 @@ def c519_rgb_luts(
     gamma: float = 2.0,
     film_type: int = 1,
     portra_gradations: bool = False,
-    histogram_exposure: bool = False,
+    histogram_exposure: _HistogramSelection = False,
     contrast: int = 0,
     brightness: int = 0,
 ) -> np.ndarray:
@@ -2275,11 +2344,16 @@ def c519_rgb_luts(
             c519_rgb_luts(gamma, film_type), contrast, brightness,
         )
     if histogram_exposure:
-        if portra_gradations or (film_type, gamma) != (1, 2.2):
+        if portra_gradations or film_type != 1:
             raise ValueError(
                 "unsupported histogram FilmType/Gamma or Gradations combination"
             )
-        return _build_c519_histogram_exposure_rgb_luts()
+        histogram = (
+            _PORTRA_160_NC_HISTOGRAM
+            if histogram_exposure is True
+            else histogram_exposure
+        )
+        return _build_c519_histogram_rgb_luts(gamma, histogram)
     if portra_gradations:
         if (film_type, gamma) != (1, 2.2):
             raise ValueError(
@@ -2441,7 +2515,7 @@ def rgb8_tail(
     gamma: float = 2.0,
     film_type: int = 1,
     portra_gradations: bool = False,
-    histogram_exposure: bool = False,
+    histogram_exposure: _HistogramSelection = False,
     saturation: int = 0,
     color_corr: tuple[int, ...] | list[int] | None = None,
     lightness: int = 0,
@@ -2498,7 +2572,7 @@ def finish_rgb8(
     gamma: float = 2.0,
     film_type: int = 1,
     portra_gradations: bool = False,
-    histogram_exposure: bool = False,
+    histogram_exposure: _HistogramSelection = False,
     saturation: int = 0,
     color_corr: tuple[int, ...] | list[int] | None = None,
     lightness: int = 0,
@@ -2518,7 +2592,7 @@ def _render_descriptor_rgb8(
     gamma: float,
     film_type: int = 1,
     portra_gradations: bool = False,
-    histogram_exposure: bool = False,
+    histogram_exposure: _HistogramSelection = False,
     saturation: int = 0,
     color_corr: tuple[int, ...] | list[int] | None = None,
     lightness: int = 0,
@@ -2553,7 +2627,7 @@ def _render_tiles(
     descriptor: np.ndarray, active_w: int, active_h: int,
     film_curve: int, gamma: float, film_type: int = 1,
     portra_gradations: bool = False,
-    histogram_exposure: bool = False,
+    histogram_exposure: _HistogramSelection = False,
     saturation: int = 0,
     color_corr: tuple[int, ...] | list[int] | None = None,
     lightness: int = 0,
@@ -2594,9 +2668,14 @@ def render_rgb8(fff) -> np.ndarray:
         and _gradations_signature(correction.get("Gradations"))
         == _PORTRA_160_NC_GRADATIONS
     )
-    histogram_exposure = all(
-        key in correction for key in ("Shadow", "Gray", "Highlight")
-    ) and correction.get("ApplyHistogram") is not False
+    histogram_exposure = False
+    if (
+        all(key in correction for key in ("Shadow", "Gray", "Highlight"))
+        and correction.get("ApplyHistogram") is not False
+    ):
+        histogram_exposure = tuple(
+            tuple(correction[key]) for key in ("Shadow", "Gray", "Highlight")
+        )
     active_w, active_h = full_w - left - right, full_h - top - bottom
     processing_w = active_w + (active_w & 1)
     processing_h = active_h + (active_h & 1)

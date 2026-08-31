@@ -368,7 +368,7 @@ def test_new_generated_gammas_require_plain_40x24_cell(
         key, value = extra_control
         fff.settings["ImageCorrection"][key] = value
 
-    with pytest.raises(UnsupportedFFF, match="proven plain 40x24 C519 cell"):
+    with pytest.raises(UnsupportedFFF, match="proven 40x24 C519 cell"):
         validate_supported(fff)
 
 
