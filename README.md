@@ -334,7 +334,13 @@ point the tools at your own FlexColor install.
   rejected. Isolated `Contrast=10/20` and `Brightness=10/20` are also exact on
   the baseline cell through the recovered native analytical curve composition;
   all four complete 3×16,384 final tables and decoded outputs match native.
-  Other values and combinations remain rejected. The
+  Other values and combinations remain rejected. Selected-C519 USM is also
+  exact on the plain baseline 40×24 cell. The coherent six-key bundle admits
+  only explicit defaults, disabled amount 250, or enabled amount 250; the first
+  two are native-identical to the missing-key baseline, while the active cell
+  runs the proven `CSharpenYcc` arithmetic after C519 RGB14 mapping and matches
+  native at 0/2,880 components. Partial bundles, other types or values, and
+  combinations remain rejected. The
   640×480, 1024×1024, 1024×1026, 1026×1024, 1026×1026, and 1472×1472
   cells are narrower still:
   only FilmType 1, FilmCurve

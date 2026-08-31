@@ -16,6 +16,7 @@ from .inversion import map_rgb14_luts
 from .scanner_noise import reduce_aligned, reduce_unaligned
 from .scanner_preprocess import correct_pixel_plane
 from .scanner_selector import replay_selector
+from .scanner_direct import _apply_usm_rgb14_rows
 
 
 WIDTH = 72
@@ -50,6 +51,17 @@ _SUPPORTED_CORRECTION = {
     "InputProfile": "Flextight X5 & 949",
     "RGBProfile": "sRGB Color Space Profile.icm",
 }
+_C519_USM_KEYS = (
+    "ApplyUSM",
+    "USMAmount",
+    "USMRadius",
+    "USMDarkLimit",
+    "USMNoiseLimit",
+    "USMColFactor",
+)
+_C519_USM_DEFAULT = (True, 0, 10, 10, 0, (100, 100, 100))
+_C519_USM_ACTIVE_OFF = (False, 250, 10, 10, 0, (100, 100, 100))
+_C519_USM_ACTIVE_ON = (True, 250, 10, 10, 0, (100, 100, 100))
 _SUPPORTED_CURVE_GAMMA = {
     (0, 2.2),
     (2, 0.0),
@@ -639,6 +651,45 @@ def fail(message: str) -> None:
     raise UnsupportedFFF(message)
 
 
+def _c519_usm_mode(correction: dict) -> bool | None:
+    """Validate the coherent native-proven USM bundle.
+
+    None denotes the missing-key baseline. False covers the two explicit
+    native no-op bundles, and True denotes the one active recovered cell.
+    """
+    present = tuple(key in correction for key in _C519_USM_KEYS)
+    if not any(present):
+        return None
+    if not all(present):
+        fail("exact C519 USM requires the coherent six-key bundle")
+    if (
+        type(correction["ApplyUSM"]) is not bool
+        or any(
+            type(correction[key]) is not int
+            for key in (
+                "USMAmount", "USMRadius", "USMDarkLimit", "USMNoiseLimit",
+            )
+        )
+        or type(correction["USMColFactor"]) is not list
+        or len(correction["USMColFactor"]) != 3
+        or any(type(value) is not int for value in correction["USMColFactor"])
+    ):
+        fail("exact C519 USM requires strictly typed six-key values")
+    signature = (
+        correction["ApplyUSM"],
+        correction["USMAmount"],
+        correction["USMRadius"],
+        correction["USMDarkLimit"],
+        correction["USMNoiseLimit"],
+        tuple(correction["USMColFactor"]),
+    )
+    if signature in (_C519_USM_DEFAULT, _C519_USM_ACTIVE_OFF):
+        return False
+    if signature == _C519_USM_ACTIVE_ON:
+        return True
+    fail("exact C519 USM supports only the three native-proven bundles")
+
+
 def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
     """Reject every scanner/render configuration not proven bit-exact."""
     acquisition = fff.acquisition or {}
@@ -667,6 +718,9 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
     correction = (fff.settings or {}).get("ImageCorrection")
     if isinstance(correction, dict):
         correction = dict(correction)
+        usm_mode = _c519_usm_mode(correction)
+        for key in _C519_USM_KEYS:
+            correction.pop(key, None)
         convert = correction.pop("Convert", None)
         embed_profile = correction.pop("EmbedProfile", None)
         has_apply_sliders = "ApplySliders" in correction
@@ -710,6 +764,7 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         mode = correction.pop("Mode", None)
         curve_gamma = (correction.pop("FilmCurve", 0), correction.pop("Gamma", 0.0))
     else:
+        usm_mode = None
         convert = None
         embed_profile = None
         has_apply_sliders = False
@@ -922,6 +977,31 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         and film_type == 1
     ):
         fail("exact output-control differential requires the proven 40x24 C519 cell")
+    if usm_mode is not None and not (
+        (active_w, active_h) == (40, 24)
+        and curve_gamma == (2, 2.2)
+        and film_type == 1
+        and baseline_controls
+        and not any((
+            has_apply_sliders,
+            has_apply_curves,
+            has_apply_histogram,
+            has_apply_cc,
+            has_contrast,
+            has_brightness,
+            has_endpoints,
+            has_saturation,
+            has_lightness,
+            has_color_corr,
+            has_auto_shadow,
+            has_auto_highlight,
+            has_dot_color,
+            has_ev,
+            has_gradations,
+            has_histogram,
+        ))
+    ):
+        fail("exact USM differential requires the proven plain 40x24 C519 cell")
     if has_apply_sliders and not (
         (active_w, active_h) == (40, 24)
         and curve_gamma == (2, 2.2)
@@ -2877,9 +2957,12 @@ def rgb8_tail(
     contrast: int = 0,
     brightness: int = 0,
     dot_color: _DotColorSelection = None,
+    apply_usm: bool = False,
 ) -> np.ndarray:
     """Apply the proven native RGB16-to-RGB8 serializer tail."""
     source = np.asarray(corrected_rgb16, dtype=np.uint16)
+    if type(apply_usm) is not bool:
+        raise ValueError(f"unsupported ApplyUSM: {apply_usm!r}")
     if dot_color is not None and (
         saturation or color_corr is not None or lightness
     ):
@@ -2921,6 +3004,27 @@ def rgb8_tail(
         raise ValueError("unsupported combined Lightness controls")
     if lightness:
         encoded = _apply_c519_lightness(encoded, lightness)
+    if apply_usm:
+        if (
+            source.shape != (24, 40, 3)
+            or (film_type, gamma) != (1, 2.2)
+            or portra_gradations
+            or histogram_exposure
+            or saturation
+            or color_corr is not None
+            or lightness
+            or contrast
+            or brightness
+            or dot_color is not None
+        ):
+            raise ValueError("unsupported combined or non-40x24 C519 USM cell")
+        encoded = _apply_usm_rgb14_rows(
+            encoded,
+            halo_start=0,
+            output_start=0,
+            output_rows=24,
+            image_height=24,
+        )
     return (encoded >> 6).astype(np.uint8)
 
 
@@ -3141,6 +3245,7 @@ def render_rgb8(fff) -> np.ndarray:
     """Render a supported scanner FFF through the exact recovered RGB8 path."""
     geometry = validate_supported(fff)
     correction = fff.settings["ImageCorrection"]
+    apply_usm = _c519_usm_mode(correction) is True
     film_curve, gamma = correction.get("FilmCurve", 0), correction.get("Gamma", 0.0)
     if correction.get("ApplyHistogram") is False:
         gamma = 2.0
@@ -3178,7 +3283,7 @@ def render_rgb8(fff) -> np.ndarray:
                 rgb16, film_curve, rows_per_call=rows_per_call,
             ), gamma, film_type,
             portra_gradations, histogram_exposure, saturation, color_corr,
-            lightness, contrast, brightness, dot_color,
+            lightness, contrast, brightness, dot_color, apply_usm,
         )
 
     return _render_geometry(fff, geometry, finish, np.uint8, "RGB8", exposure)

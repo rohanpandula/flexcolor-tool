@@ -647,3 +647,43 @@ The Python analytical composition matches every captured word across all four
 tables (0/196,608), and each CLI output compares at 0/2,880 decoded components.
 Only these isolated values on the baseline 40×24 FilmType-1, FilmCurve-2,
 Gamma-2.2 cell are admitted; other values and combinations fail closed.
+
+## Selected B4C3 USM
+
+The six USM keys form one coherent loader contract. The selected C519 loader
+uses these missing-key defaults: `ApplyUSM=true`, `USMAmount=0`,
+`USMRadius=10`, `USMDarkLimit=10`, `USMNoiseLimit=0`, and
+`USMColFactor=[100,100,100]`. Four controlled sources preserve outside-C519
+SHA-256
+`63cdd8746c8f687de7d2a22d374e4e83ca9257ab0b94dade2350f4b8b9b3b258`:
+
+| USM spelling | Source SHA-256 | Native TIFF SHA-256 | Decoded RGB8 SHA-256 |
+| --- | --- | --- | --- |
+| all six keys absent | `5b1845dacb9694c4a0906c1a01e92d33da6c2f617493d2a8a3514db9c4a0b426` | `b58cf80657d8e8dc65a3b57c4aae45eca40b8ff39d57499990c370a96bcf395e` | `200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c` |
+| explicit defaults | `36391b1d731706bca17dee57f8dc17294ed50c5a38e470046ad3421b20982711` | `b58cf80657d8e8dc65a3b57c4aae45eca40b8ff39d57499990c370a96bcf395e` | `200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c` |
+| `ApplyUSM=false`, amount 250 | `89dc34ee60fd79f0e8d0cd446dc8624f49baebc2b9603d704120531f7b6b0bbe` | `b58cf80657d8e8dc65a3b57c4aae45eca40b8ff39d57499990c370a96bcf395e` | `200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c` |
+| `ApplyUSM=true`, amount 250 | `91864ed00d844da42416576650083403cc0d3f2d4b952dedbdc26aa51127a2ea` | `6d52b112c60a54f8878a4ee0f10b64cbc39f98969c5e25e17a04773456ee287c` | `40443b50354d98819076e72af917af39056308483195b05453db258140655901` |
+
+The active off/on native outputs differ in 1,281/2,880 RGB16 components
+across 628 pixels. Their post-demosaic, post-raw-correction, and serializer-entry
+snapshots are nevertheless pairwise byte-identical; each complete 17,280-byte
+capture has SHA-256
+`798cad33305b74924ae20017d0e5a836e28b5672ba64fbe6c2f5e2217ffbaa59`.
+The serializer-entry hook precedes the streamed provider work, so it is not a
+post-USM boundary.
+
+Independent replay against this B4C3 differential proves that the active
+provider uses the recovered `CSharpenYcc` arithmetic after the channel-specific
+C519 table mapping. The pre-USM RGB14 buffer has SHA-256
+`fc0a5813c184aa4a1e7b46d13b0b8bb2f095d94236d3c6e3a003c1b7f3104ece`;
+the sharpened buffer has SHA-256
+`b7632500023f284e4f213142a1dca5b49c8b0b426f1ff7c89ef35bca0d5932cb`
+and matches native at 0/2,880 words. This is native evidence for the exact
+40×24 B4C3 cell, not an assumption that every direct-RGB USM parameterization
+is shared.
+
+The renderer therefore accepts only all six fields absent, the exact explicit
+defaults, the exact disabled amount-250 bundle, and the exact enabled
+amount-250 bundle on the plain 40×24 FilmType-1, FilmCurve-2, Gamma-2.2
+baseline-control cell. Partial bundles, alternate types or values, other C519
+controls, and other geometries remain rejected.

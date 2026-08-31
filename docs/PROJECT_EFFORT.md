@@ -859,6 +859,9 @@ workspace:
 | 40×24 Contrast 20 differential / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
 | 40×24 Brightness 10 differential / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
 | 40×24 Brightness 20 differential / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
+| 40×24 explicit USM defaults / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
+| 40×24 disabled USM amount 250 / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
+| 40×24 active USM amount 250 / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
 | 40×24 Mode 0 versus Mode 1 decoded RGB8 | 0/2,880 | 0 |
 | 40×24 Convert and EmbedProfile boolean differentials | 0/2,880 | 0 |
 | 40×24 high-entropy mosaic | 0/2,880 | 0 |
@@ -1092,6 +1095,19 @@ matches four independently captured 3×16,384 final tables at 0/196,608 words.
 The admitted isolated values are Contrast 10/20 and Brightness 10/20; their
 four CLI outputs each match native at 0/2,880. Other values, explicit slider
 policy combinations, and combinations with any other C519 payload fail closed.
+
+Selected-C519 USM is now independently exact on the plain 40×24
+FilmType-1, FilmCurve-2, Gamma-2.2 cell. All six keys absent, all six explicit
+defaults, and `ApplyUSM=false` with amount 250 produce the same native output.
+With `ApplyUSM=true` and amount 250, the shared `CSharpenYcc` primitive runs
+after the C519 RGB14 tables and before RGB8 quantization. The Python pre-USM
+and sharpened RGB14 hashes are respectively
+`fc0a5813c184aa4a1e7b46d13b0b8bb2f095d94236d3c6e3a003c1b7f3104ece`
+and
+`b7632500023f284e4f213142a1dca5b49c8b0b426f1ff7c89ef35bca0d5932cb`;
+the latter matches all 2,880 native words. The six-key bundle is atomic and
+strictly typed. Other values, partial bundles, controls, and geometries fail
+closed.
 
 The 1024×1024 endpoint comes from a native-valid 1032×1032 B4C3 source,
 SHA-256

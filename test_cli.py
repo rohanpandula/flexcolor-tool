@@ -12,6 +12,8 @@ import tifffile
 
 from flexcolor import scanner_render
 from flexcolor.cli import main
+from flexcolor.inversion import map_rgb14_luts
+from flexcolor.scanner_direct import _apply_usm_rgb14_rows
 from flexcolor.scanner_fff import read_scanner_fff
 from flexcolor.scanner_render import c519_lightness_lut, c519_rgb_luts, rgb8_tail
 from research.build_c519_variants import read_c519, replace_c519
@@ -561,6 +563,171 @@ def test_exact_render_matches_native_oracle(
     assert main(["fff", str(source), "-o", str(output)]) == 0
     pixels = np.asarray(Image.open(output).convert("RGB"))
     assert hashlib.sha256(pixels.tobytes()).hexdigest() == expected_sha256
+
+
+_C519_USM_DEFAULT = {
+    "ApplyUSM": True,
+    "USMAmount": 0,
+    "USMRadius": 10,
+    "USMDarkLimit": 10,
+    "USMNoiseLimit": 0,
+    "USMColFactor": [100, 100, 100],
+}
+_C519_USM_ACTIVE_OFF = {**_C519_USM_DEFAULT, "ApplyUSM": False, "USMAmount": 250}
+_C519_USM_ACTIVE_ON = {**_C519_USM_DEFAULT, "USMAmount": 250}
+
+
+def _build_c519_usm_fixture(path, bundle, *, width=48, height=32):
+    build_synthetic_fff(
+        path,
+        width=width,
+        height=height,
+        margins=(4, 4, 4, 4),
+        mosaic=(
+            _oracle(_ORACLE_MOSAIC_XZ, "<u2", (32, 48))
+            if (width, height) == (48, 32)
+            else np.arange(width * height, dtype=np.uint16).reshape(height, width)
+        ),
+        current_ix=1,
+        curve_gamma=(2, 2.2),
+    )
+    data = path.read_bytes()
+    settings = read_c519(data)
+    correction = settings["ImageSettings"][settings["CurrentIx"]]["ImageCorrection"]
+    correction.update(deepcopy(bundle))
+    path.write_bytes(replace_c519(data, settings))
+    return read_scanner_fff(path, load_ifd0_pixels=False)
+
+
+# Controlled selected-C519 sources, all with outside-C519 SHA-256
+# 63cdd8746c8f687de7d2a22d374e4e83ca9257ab0b94dade2350f4b8b9b3b258:
+#   missing  5b1845dacb9694c4a0906c1a01e92d33da6c2f617493d2a8a3514db9c4a0b426
+#   defaults 36391b1d731706bca17dee57f8dc17294ed50c5a38e470046ad3421b20982711
+#   off      89dc34ee60fd79f0e8d0cd446dc8624f49baebc2b9603d704120531f7b6b0bbe
+#   on       91864ed00d844da42416576650083403cc0d3f2d4b952dedbdc26aa51127a2ea
+# Native TIFF SHA-256 is b58cf80657d8e8dc65a3b57c4aae45eca40b8ff39d57499990c370a96bcf395e
+# for missing/defaults/off, and 6d52b112c60a54f8878a4ee0f10b64cbc39f98969c5e25e17a04773456ee287c
+# for on.
+@pytest.mark.parametrize(
+    ("bundle", "expected_rgb8_sha256"),
+    (
+        ({}, "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c"),
+        (
+            _C519_USM_DEFAULT,
+            "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c",
+        ),
+        (
+            _C519_USM_ACTIVE_OFF,
+            "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c",
+        ),
+        (
+            _C519_USM_ACTIVE_ON,
+            "40443b50354d98819076e72af917af39056308483195b05453db258140655901",
+        ),
+    ),
+    ids=("missing", "explicit-defaults", "active-off", "active-on"),
+)
+def test_exact_render_matches_native_c519_usm_cells(
+    tmp_path, bundle, expected_rgb8_sha256,
+):
+    source = tmp_path / "usm.fff"
+    output = tmp_path / "actual.tif"
+    _build_c519_usm_fixture(source, bundle)
+
+    assert main(["fff", str(source), "-o", str(output)]) == 0
+    pixels = np.asarray(Image.open(output).convert("RGB"))
+    assert hashlib.sha256(pixels.tobytes()).hexdigest() == expected_rgb8_sha256
+
+
+def test_c519_usm_replay_has_frozen_native_stage_hashes(tmp_path):
+    source = tmp_path / "usm-on.fff"
+    fff = _build_c519_usm_fixture(source, _C519_USM_ACTIVE_ON)
+    x5 = scanner_render.render_x5_rgb14(fff)
+    encoded = map_rgb14_luts(x5, c519_rgb_luts(2.2, 1))
+    sharpened = _apply_usm_rgb14_rows(
+        encoded,
+        halo_start=0,
+        output_start=0,
+        output_rows=24,
+        image_height=24,
+    )
+
+    assert hashlib.sha256(encoded.astype("<u2", copy=False).tobytes()).hexdigest() == (
+        "fc0a5813c184aa4a1e7b46d13b0b8bb2f095d94236d3c6e3a003c1b7f3104ece"
+    )
+    assert hashlib.sha256(sharpened.astype("<u2", copy=False).tobytes()).hexdigest() == (
+        "b7632500023f284e4f213142a1dca5b49c8b0b426f1ff7c89ef35bca0d5932cb"
+    )
+
+
+@pytest.mark.parametrize(
+    "bundle",
+    (
+        {"ApplyUSM": True},
+        {**_C519_USM_ACTIVE_ON, "ApplyUSM": 1},
+        {**_C519_USM_ACTIVE_ON, "USMAmount": True},
+        {**_C519_USM_ACTIVE_ON, "USMRadius": 10.0},
+        {**_C519_USM_ACTIVE_ON, "USMDarkLimit": "10"},
+        {**_C519_USM_ACTIVE_ON, "USMNoiseLimit": False},
+        {**_C519_USM_ACTIVE_ON, "USMColFactor": [100, 100]},
+        {**_C519_USM_ACTIVE_ON, "USMColFactor": [100, True, 100]},
+        {**_C519_USM_ACTIVE_ON, "USMAmount": 251},
+        {**_C519_USM_ACTIVE_ON, "USMRadius": 11},
+        {**_C519_USM_ACTIVE_ON, "USMDarkLimit": 11},
+        {**_C519_USM_ACTIVE_ON, "USMNoiseLimit": 1},
+        {**_C519_USM_ACTIVE_ON, "USMColFactor": [100, 99, 100]},
+    ),
+)
+def test_c519_usm_validator_rejects_partial_wrong_type_and_other_values(
+    tmp_path, bundle,
+):
+    fff = _build_c519_usm_fixture(tmp_path / "unsupported-usm.fff", bundle)
+
+    with pytest.raises(scanner_render.UnsupportedFFF, match="USM"):
+        scanner_render.validate_supported(fff)
+
+
+def test_c519_usm_validator_requires_list_factor_container(tmp_path):
+    fff = _build_c519_usm_fixture(
+        tmp_path / "unsupported-usm-factor-type.fff", _C519_USM_ACTIVE_ON,
+    )
+    fff.settings["ImageCorrection"]["USMColFactor"] = (100, 100, 100)
+
+    with pytest.raises(scanner_render.UnsupportedFFF, match="USM"):
+        scanner_render.validate_supported(fff)
+
+
+@pytest.mark.parametrize(
+    ("bundle", "width", "height", "change"),
+    (
+        (_C519_USM_ACTIVE_ON, 50, 34, {}),
+        (_C519_USM_DEFAULT, 50, 34, {}),
+        (_C519_USM_ACTIVE_ON, 48, 32, {"Gamma": 2.1}),
+        (_C519_USM_ACTIVE_ON, 48, 32, {"Convert": True}),
+        (_C519_USM_ACTIVE_ON, 48, 32, {"EndPoints": [25, 25]}),
+        (_C519_USM_ACTIVE_OFF, 48, 32, {"EndPoints": [25, 25]}),
+    ),
+    ids=(
+        "active-other-geometry",
+        "defaults-other-geometry",
+        "other-gamma",
+        "other-output",
+        "active-combined-field",
+        "inactive-combined-field",
+    ),
+)
+def test_c519_usm_validator_restricts_explicit_bundles_to_plain_40x24_baseline(
+    tmp_path, bundle, width, height, change,
+):
+    fff = _build_c519_usm_fixture(
+        tmp_path / "unsupported-usm-cell.fff",
+        {**bundle, **change},
+        width=width,
+        height=height,
+    )
+
+    with pytest.raises(scanner_render.UnsupportedFFF, match="USM differential"):
+        scanner_render.validate_supported(fff)
 
 
 def test_exact_render_matches_native_film_type_2_tail(tmp_path):
