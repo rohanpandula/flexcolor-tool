@@ -493,6 +493,16 @@ point the tools at your own FlexColor install.
   types, controls, geometries, and the effective Mode-3 thresholding path
   remain rejected. The durable evidence is in
   `research/evidence/c519_threshold_v1/`.
+  The selected `ImageCorrection.streamableVersion=11` spelling and selected
+  `ColorModel=0` are exact metadata cells on the same 40×24 baseline. Across
+  33 isolated native runs, every tested stream input (missing, 0, 10, 11, 12)
+  normalized to selected byte 11, while ColorModel loaded as the requested
+  integer. Only genuine strict integer 11 and ColorModel 0 are admitted;
+  ColorModel 0 is also proven in Mode 0 and the combined 11/0 Mode-1 pair is
+  exact. Alternate stream values and ColorModel 1 remain rejected despite
+  zero output differences because their effective branches are not generally
+  covered. The durable evidence is in
+  `research/evidence/c519_metadata_v1/`.
   `DotColor` has the exact 14-value default `[0, 0, 0, 0, 0, 0, 0, 255,
   255, 255, 255, 255, 255, 255]`; spelling that default explicitly is
   native-identical to the missing field. The isolated uniform differential

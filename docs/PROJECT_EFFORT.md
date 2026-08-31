@@ -1209,6 +1209,19 @@ Mode-1 cell. The compact campaign is preserved in
 `research/evidence/c519_threshold_v1/`; other values, types, combinations,
 geometries, and Mode 3 remain fail-closed.
 
+An eleven-cell selected-metadata campaign now classifies selected
+`ImageCorrection.streamableVersion` and `ColorModel`. Thirty-three final native runs
+(reference, transparent state/three-stage chain, and complete serializer LUT
+for each cell) all completed on their first accepted attempt. Missing and
+stream inputs 0/10/11/12 all normalize to selected byte 11; ColorModel loads
+the requested 0/1. Every native pixel, RGB-chain stage, 49,152-entry LUT, and
+captured-table replay comparison is zero-difference. Production admits only
+genuine strict integer streamableVersion 11 in Mode 1 and strict integer
+ColorModel 0 in the captured Mode-0/Mode-1 cells, including their combined
+Mode-1 pair. ColorModel 1 and alternate stream spellings remain fail-closed.
+The compact campaign is preserved in
+`research/evidence/c519_metadata_v1/`.
+
 `DotColor` is a 14-integer field stored as high/shadow output-endpoint bytes.
 Its effective missing-key default is
 `[0, 0, 0, 0, 0, 0, 0, 255, 255, 255, 255, 255, 255, 255]`. An

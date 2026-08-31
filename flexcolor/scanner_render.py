@@ -887,6 +887,10 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         color_noise_radius = correction.pop("ColorNoiseRadius", None)
         has_apply_cn_filter = "ApplyCNFilter" in correction
         apply_cn_filter = correction.pop("ApplyCNFilter", None)
+        has_streamable_version = "streamableVersion" in correction
+        streamable_version = correction.pop("streamableVersion", None)
+        has_color_model = "ColorModel" in correction
+        color_model = correction.pop("ColorModel", None)
         film_type = correction.pop("FilmType", None)
         has_gradations = "Gradations" in correction
         gradations = correction.pop("Gradations", None)
@@ -955,6 +959,10 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         color_noise_radius = None
         has_apply_cn_filter = False
         apply_cn_filter = None
+        has_streamable_version = False
+        streamable_version = None
+        has_color_model = False
+        color_model = None
         film_type = None
         has_gradations = False
         gradations = None
@@ -1033,6 +1041,17 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         or (
             has_color_noise
             and color_noise_signature not in _PROVEN_C519_COLOR_NOISE_SIGNATURES
+        )
+        or (
+            has_streamable_version
+            and (
+                type(streamable_version) is not int
+                or streamable_version != 11
+            )
+        )
+        or (
+            has_color_model
+            and (type(color_model) is not int or color_model != 0)
         )
         or type(convert) is not bool
         or type(embed_profile) is not bool
@@ -1168,6 +1187,43 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
     ):
         fail("exact renderer does not support the selected C519 ImageCorrection")
     baseline_controls = output_controls == (False, True, 1)
+    has_selected_metadata = has_streamable_version or has_color_model
+    if has_selected_metadata and not (
+        (active_w, active_h) == (40, 24)
+        and curve_gamma == (2, 2.2)
+        and film_type == 1
+        and output_controls in ((False, True, 1), (False, True, 0))
+        and (not has_streamable_version or mode == 1)
+        and usm_mode is None
+        and not has_inert_c519
+        and not has_color_noise
+        and not any((
+            has_apply_sliders,
+            has_gradation_sliders,
+            has_apply_curves,
+            has_apply_histogram,
+            has_threshold,
+            has_remove_cast,
+            has_apply_cc,
+            has_contrast,
+            has_brightness,
+            has_endpoints,
+            has_saturation,
+            has_lightness,
+            has_color_corr,
+            has_auto_shadow,
+            has_auto_highlight,
+            has_dot_color,
+            has_ev,
+            has_color_temperature,
+            has_tint,
+            has_gradations,
+            has_histogram,
+        ))
+    ):
+        fail(
+            "exact selected C519 metadata requires the proven plain 40x24 cell"
+        )
     if has_threshold and not (
         (active_w, active_h) == (40, 24)
         and curve_gamma == (2, 2.2)

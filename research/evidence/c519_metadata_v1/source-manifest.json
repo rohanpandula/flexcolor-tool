@@ -1,0 +1,181 @@
+{
+  "c519_offset": 78,
+  "c519_size": 400000,
+  "matrix_variants": [
+    {
+      "bytes": 797004,
+      "c519_offset": 78,
+      "c519_size": 400000,
+      "name": "m1-missing",
+      "outside_c519_sha256": "63cdd8746c8f687de7d2a22d374e4e83ca9257ab0b94dade2350f4b8b9b3b258",
+      "path": "/private/tmp/c519-metadata-oracle-v1/m1-missing.fff",
+      "semantic_difference": {},
+      "sha256": "5b1845dacb9694c4a0906c1a01e92d33da6c2f617493d2a8a3514db9c4a0b426"
+    },
+    {
+      "bytes": 797004,
+      "c519_offset": 78,
+      "c519_size": 400000,
+      "name": "m1-stream-0",
+      "outside_c519_sha256": "63cdd8746c8f687de7d2a22d374e4e83ca9257ab0b94dade2350f4b8b9b3b258",
+      "path": "/private/tmp/c519-metadata-oracle-v1/m1-stream-0.fff",
+      "semantic_difference": {
+        "streamableVersion": [
+          null,
+          0
+        ]
+      },
+      "sha256": "c66aef52da10d00e3a4435f72dab840c4558354a6a3d395c4b35bdc54e041abb"
+    },
+    {
+      "bytes": 797004,
+      "c519_offset": 78,
+      "c519_size": 400000,
+      "name": "m1-stream-10",
+      "outside_c519_sha256": "63cdd8746c8f687de7d2a22d374e4e83ca9257ab0b94dade2350f4b8b9b3b258",
+      "path": "/private/tmp/c519-metadata-oracle-v1/m1-stream-10.fff",
+      "semantic_difference": {
+        "streamableVersion": [
+          null,
+          10
+        ]
+      },
+      "sha256": "d7927c085b4f5ec1638662646c7195edae888b4cf3bfbb026eb0a67225900683"
+    },
+    {
+      "bytes": 797004,
+      "c519_offset": 78,
+      "c519_size": 400000,
+      "name": "m1-stream-11",
+      "outside_c519_sha256": "63cdd8746c8f687de7d2a22d374e4e83ca9257ab0b94dade2350f4b8b9b3b258",
+      "path": "/private/tmp/c519-metadata-oracle-v1/m1-stream-11.fff",
+      "semantic_difference": {
+        "streamableVersion": [
+          null,
+          11
+        ]
+      },
+      "sha256": "92e5cdcba97e50cf0b48bd2a33d17f4c3530f11ff7bf429f87b57ee307970692"
+    },
+    {
+      "bytes": 797004,
+      "c519_offset": 78,
+      "c519_size": 400000,
+      "name": "m1-stream-12",
+      "outside_c519_sha256": "63cdd8746c8f687de7d2a22d374e4e83ca9257ab0b94dade2350f4b8b9b3b258",
+      "path": "/private/tmp/c519-metadata-oracle-v1/m1-stream-12.fff",
+      "semantic_difference": {
+        "streamableVersion": [
+          null,
+          12
+        ]
+      },
+      "sha256": "d9dfd0be8749c9baef161122fe9c02421e13e972bff8c18b5d50ab5186ac4b39"
+    },
+    {
+      "bytes": 797004,
+      "c519_offset": 78,
+      "c519_size": 400000,
+      "name": "m1-colormodel-0",
+      "outside_c519_sha256": "63cdd8746c8f687de7d2a22d374e4e83ca9257ab0b94dade2350f4b8b9b3b258",
+      "path": "/private/tmp/c519-metadata-oracle-v1/m1-colormodel-0.fff",
+      "semantic_difference": {
+        "ColorModel": [
+          null,
+          0
+        ]
+      },
+      "sha256": "25a8dd3bd9a75c4255d38e93ab35394452c0525b472237e53d0dc3c2088d6b75"
+    },
+    {
+      "bytes": 797004,
+      "c519_offset": 78,
+      "c519_size": 400000,
+      "name": "m1-colormodel-1",
+      "outside_c519_sha256": "63cdd8746c8f687de7d2a22d374e4e83ca9257ab0b94dade2350f4b8b9b3b258",
+      "path": "/private/tmp/c519-metadata-oracle-v1/m1-colormodel-1.fff",
+      "semantic_difference": {
+        "ColorModel": [
+          null,
+          1
+        ]
+      },
+      "sha256": "1a50d84c409ca3fa32abbe9a73a56f23b1e367ec955d8561406ab98a5da422a4"
+    },
+    {
+      "bytes": 797004,
+      "c519_offset": 78,
+      "c519_size": 400000,
+      "name": "m1-genuine-both",
+      "outside_c519_sha256": "63cdd8746c8f687de7d2a22d374e4e83ca9257ab0b94dade2350f4b8b9b3b258",
+      "path": "/private/tmp/c519-metadata-oracle-v1/m1-genuine-both.fff",
+      "semantic_difference": {
+        "ColorModel": [
+          null,
+          0
+        ],
+        "streamableVersion": [
+          null,
+          11
+        ]
+      },
+      "sha256": "84961dffef10314624d3ee55ff13ce78ffca731e8cdcf2add46bfc7c724efa4a"
+    },
+    {
+      "bytes": 797004,
+      "c519_offset": 78,
+      "c519_size": 400000,
+      "name": "m0-missing",
+      "outside_c519_sha256": "63cdd8746c8f687de7d2a22d374e4e83ca9257ab0b94dade2350f4b8b9b3b258",
+      "path": "/private/tmp/c519-metadata-oracle-v1/m0-missing.fff",
+      "semantic_difference": {
+        "Mode": [
+          1,
+          0
+        ]
+      },
+      "sha256": "9bdb5024ac7084a7734176db4cf1e4b4e3e6ebff8ca80d204eba0b788e0dfb0e"
+    },
+    {
+      "bytes": 797004,
+      "c519_offset": 78,
+      "c519_size": 400000,
+      "name": "m0-colormodel-0",
+      "outside_c519_sha256": "63cdd8746c8f687de7d2a22d374e4e83ca9257ab0b94dade2350f4b8b9b3b258",
+      "path": "/private/tmp/c519-metadata-oracle-v1/m0-colormodel-0.fff",
+      "semantic_difference": {
+        "ColorModel": [
+          null,
+          0
+        ],
+        "Mode": [
+          1,
+          0
+        ]
+      },
+      "sha256": "8bf214b986a5b4bb42fff47cbd4a120ab6b85793af7309aaacb1dea9194f2afb"
+    },
+    {
+      "bytes": 797004,
+      "c519_offset": 78,
+      "c519_size": 400000,
+      "name": "m0-colormodel-1",
+      "outside_c519_sha256": "63cdd8746c8f687de7d2a22d374e4e83ca9257ab0b94dade2350f4b8b9b3b258",
+      "path": "/private/tmp/c519-metadata-oracle-v1/m0-colormodel-1.fff",
+      "semantic_difference": {
+        "ColorModel": [
+          null,
+          1
+        ],
+        "Mode": [
+          1,
+          0
+        ]
+      },
+      "sha256": "8490f9641a7b730fa7b0c426669e3af94d53be167ef0219925b941c679e7ea67"
+    }
+  ],
+  "outside_c519_sha256": "63cdd8746c8f687de7d2a22d374e4e83ca9257ab0b94dade2350f4b8b9b3b258",
+  "source": "/private/tmp/flexcolor-c519-controlled-20260829/baseline.fff",
+  "source_sha256": "5b1845dacb9694c4a0906c1a01e92d33da6c2f617493d2a8a3514db9c4a0b426"
+}

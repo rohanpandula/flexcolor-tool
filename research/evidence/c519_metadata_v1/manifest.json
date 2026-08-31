@@ -1,0 +1,205 @@
+{
+  "bundle": "c519_metadata_v1",
+  "files": {
+    "README.md": {
+      "compression": "none",
+      "kind": "documentation",
+      "original_bytes": 2833,
+      "original_sha256": "5969d8ac086155f2817053bf99d77460612d7c32c59dc1459e86027b06e46c51",
+      "stored_bytes": 2833,
+      "stored_sha256": "5969d8ac086155f2817053bf99d77460612d7c32c59dc1459e86027b06e46c51"
+    },
+    "capture-manifest.json": {
+      "compression": "none",
+      "kind": "exact_capture_manifest",
+      "original_bytes": 41802,
+      "original_sha256": "fe0b9137d97ddb8592f30e28d496355f933f287f2119327821602f8e85d3d8dc",
+      "stored_bytes": 41802,
+      "stored_sha256": "fe0b9137d97ddb8592f30e28d496355f933f287f2119327821602f8e85d3d8dc"
+    },
+    "m0-colormodel-0.c519.gz": {
+      "compression": "gzip-9-mtime-0",
+      "kind": "source_c519_replacement",
+      "original_bytes": 400000,
+      "original_sha256": "a032c99d357ae816098f0b17e6ddf96bcb7108c5935a3f9fcf1bd99453f06a39",
+      "stored_bytes": 884,
+      "stored_sha256": "297d2a79a1464eb3d54e4de37cbeac540168efe3c90ad51d208e2cf437b38b73"
+    },
+    "m0-colormodel-1.c519.gz": {
+      "compression": "gzip-9-mtime-0",
+      "kind": "source_c519_replacement",
+      "original_bytes": 400000,
+      "original_sha256": "5307418366ff542f794cff009d00b49a5f5766cff542e7c7e6ac12bf21007658",
+      "stored_bytes": 884,
+      "stored_sha256": "f2539e82d35f9ef2e072b028333fde3cddceb330b896c99883b4bc36fc82b6b6"
+    },
+    "m0-missing.c519.gz": {
+      "compression": "gzip-9-mtime-0",
+      "kind": "source_c519_replacement",
+      "original_bytes": 400000,
+      "original_sha256": "e2fe86245cf992cd88a8ab20eb375b3e5830fdd186152a056513ef96702effc9",
+      "stored_bytes": 871,
+      "stored_sha256": "053555c0ea03270724c085e5919e90fdaddfa8a15bd1e7ece94891fa2089c665"
+    },
+    "m1-colormodel-0.c519.gz": {
+      "compression": "gzip-9-mtime-0",
+      "kind": "source_c519_replacement",
+      "original_bytes": 400000,
+      "original_sha256": "49bbe7473ba7f811b33e59e42d231b88841f3b968f7dceae2a459bd1e928bd34",
+      "stored_bytes": 882,
+      "stored_sha256": "8e3f4b2589f2f50a88470bb09c35febcac898ba71ebb677619a7564612be21f7"
+    },
+    "m1-colormodel-1.c519.gz": {
+      "compression": "gzip-9-mtime-0",
+      "kind": "source_c519_replacement",
+      "original_bytes": 400000,
+      "original_sha256": "d63d5f56171b3d545bbae2768260c20e9a8e10d07e3750130eb425ef2449e17a",
+      "stored_bytes": 880,
+      "stored_sha256": "1c06e45d682c55b32270a94ce4cacad7ed37878ac80edbdb11e929d066d51cd2"
+    },
+    "m1-genuine-both.c519.gz": {
+      "compression": "gzip-9-mtime-0",
+      "kind": "source_c519_replacement",
+      "original_bytes": 400000,
+      "original_sha256": "1d97795fa0685506f312a409780051be85888973c76b651009f435fc0b58cba7",
+      "stored_bytes": 902,
+      "stored_sha256": "0c3a47b35047100b0d73c6986c281aac03e3de08ba809443f7568c93e4350b7e"
+    },
+    "m1-missing.fff.gz": {
+      "compression": "gzip-9-mtime-0",
+      "kind": "source_fff",
+      "original_bytes": 797004,
+      "original_sha256": "5b1845dacb9694c4a0906c1a01e92d33da6c2f617493d2a8a3514db9c4a0b426",
+      "stored_bytes": 124501,
+      "stored_sha256": "705e1c31fc7332dd662d7d437d101b158e0ae7ab76fff91a33eb0b1785bb7185"
+    },
+    "m1-stream-0.c519.gz": {
+      "compression": "gzip-9-mtime-0",
+      "kind": "source_c519_replacement",
+      "original_bytes": 400000,
+      "original_sha256": "8a53bff8a1db035e2980d768ae004825f370f528341e98be6ee351201cb4a0c1",
+      "stored_bytes": 891,
+      "stored_sha256": "d1fccfad73f9495f823e36f48e3d7a3261d8ecbfc15d5c714e1ec55d549d24f1"
+    },
+    "m1-stream-10.c519.gz": {
+      "compression": "gzip-9-mtime-0",
+      "kind": "source_c519_replacement",
+      "original_bytes": 400000,
+      "original_sha256": "79c7b9c08fdf82bbb07de71c22f7c2de2d08609261f86c90b30622e11aa1c362",
+      "stored_bytes": 891,
+      "stored_sha256": "548f538530b881149131e7fe1421341a9d10706368d22d781d6a7e2cbb272948"
+    },
+    "m1-stream-11.c519.gz": {
+      "compression": "gzip-9-mtime-0",
+      "kind": "source_c519_replacement",
+      "original_bytes": 400000,
+      "original_sha256": "7b4cb7ee5748ef673cf42d55f7bddbe44182161147110b394149f2aee613dfd4",
+      "stored_bytes": 891,
+      "stored_sha256": "b167aa1b4aeac5908a6573954ee2f0b7b16b66f7c1d773c00d1463e25268c2e4"
+    },
+    "m1-stream-12.c519.gz": {
+      "compression": "gzip-9-mtime-0",
+      "kind": "source_c519_replacement",
+      "original_bytes": 400000,
+      "original_sha256": "db7e029b42b34b930f1a4b25066b6fc9ec1e45f071ba1c07c81ddefcef4ebd40",
+      "stored_bytes": 891,
+      "stored_sha256": "1df873151d12c2791b45cb128a99132dbdd97626d26a2e4de309e8db948c6d07"
+    },
+    "native-rgb8.bin.gz": {
+      "compression": "gzip-9-mtime-0",
+      "kind": "deduplicated_native_decoded_rgb8",
+      "original_bytes": 2880,
+      "original_sha256": "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c",
+      "stored_bytes": 857,
+      "stored_sha256": "2517e17e90acce849ea54432c9c90af3126617b33c4faae1751b460792a6df39"
+    },
+    "rgb-chain.bin.gz": {
+      "compression": "gzip-9-mtime-0",
+      "kind": "deduplicated_three_stage_rgb_chain",
+      "original_bytes": 17280,
+      "original_sha256": "798cad33305b74924ae20017d0e5a836e28b5672ba64fbe6c2f5e2217ffbaa59",
+      "stored_bytes": 10744,
+      "stored_sha256": "9bcf9d7edc6c2d368f472adcad0b52d2dc26fe3b42aa54f10e2022a48ff0bd65"
+    },
+    "rgb-luts.bin.gz": {
+      "compression": "gzip-9-mtime-0",
+      "kind": "deduplicated_serializer_luts",
+      "original_bytes": 98304,
+      "original_sha256": "9f590679da58edf6fcfc2c7b130c181ac6001e275ebdf370292f3a992f5da743",
+      "stored_bytes": 42915,
+      "stored_sha256": "cf15958c1cfddd67c2cad89f0911b097f1306a5637f84d0ddefb1c1fe878719f"
+    },
+    "session.json": {
+      "compression": "none",
+      "kind": "sanitized_session_metadata",
+      "original_bytes": 22507,
+      "original_sha256": "a079bfc622f7f9556cccbd2db9c59929611fa4a4db0761f969f73e906cfa288b",
+      "stored_bytes": 22507,
+      "stored_sha256": "a079bfc622f7f9556cccbd2db9c59929611fa4a4db0761f969f73e906cfa288b"
+    },
+    "source-manifest.json": {
+      "compression": "none",
+      "kind": "exact_source_manifest",
+      "original_bytes": 5663,
+      "original_sha256": "47300a78cc9106f8003089f9165056c38322713f8f4a576532e787b2a735b0ef",
+      "stored_bytes": 5663,
+      "stored_sha256": "47300a78cc9106f8003089f9165056c38322713f8f4a576532e787b2a735b0ef"
+    },
+    "state-m0-cm0.bin": {
+      "compression": "none",
+      "kind": "deduplicated_selected_metadata_state_mtd1",
+      "original_bytes": 40,
+      "original_sha256": "12d3ab491e6aae5af1134c0530830128c4cfba38687059de5bd1be6c67ecb3b0",
+      "stored_bytes": 40,
+      "stored_sha256": "12d3ab491e6aae5af1134c0530830128c4cfba38687059de5bd1be6c67ecb3b0"
+    },
+    "state-m0-cm1.bin": {
+      "compression": "none",
+      "kind": "deduplicated_selected_metadata_state_mtd1",
+      "original_bytes": 40,
+      "original_sha256": "5f3b506d9303fd21acb0572b7bf0c9d24216a97b7a775f0ee8df6f9a548adc16",
+      "stored_bytes": 40,
+      "stored_sha256": "5f3b506d9303fd21acb0572b7bf0c9d24216a97b7a775f0ee8df6f9a548adc16"
+    },
+    "state-m1-cm0.bin": {
+      "compression": "none",
+      "kind": "deduplicated_selected_metadata_state_mtd1",
+      "original_bytes": 40,
+      "original_sha256": "6d54b7673b12e40ef14ce6728fb4de36cf09908541a6b5fe43da9bd304431dce",
+      "stored_bytes": 40,
+      "stored_sha256": "6d54b7673b12e40ef14ce6728fb4de36cf09908541a6b5fe43da9bd304431dce"
+    },
+    "state-m1-cm1.bin": {
+      "compression": "none",
+      "kind": "deduplicated_selected_metadata_state_mtd1",
+      "original_bytes": 40,
+      "original_sha256": "62da56030741a56aa40163397bfc99446a1b43af95bef4e3cdf32518c8968aa1",
+      "stored_bytes": 40,
+      "stored_sha256": "62da56030741a56aa40163397bfc99446a1b43af95bef4e3cdf32518c8968aa1"
+    },
+    "verification.json": {
+      "compression": "none",
+      "kind": "exact_verification_manifest",
+      "original_bytes": 42676,
+      "original_sha256": "f0598ec9e0ba081624e6edb3554dee99585029291e042f8e8b2d8b8321718a22",
+      "stored_bytes": 42676,
+      "stored_sha256": "f0598ec9e0ba081624e6edb3554dee99585029291e042f8e8b2d8b8321718a22"
+    },
+    "verify.py": {
+      "compression": "none",
+      "kind": "offline_verifier",
+      "original_bytes": 30243,
+      "original_sha256": "4cb61d597a989bf8ee39e061794fd2bd26816bab5c44ed0d3a61eeb5b6e534b9",
+      "stored_bytes": 30243,
+      "stored_sha256": "4cb61d597a989bf8ee39e061794fd2bd26816bab5c44ed0d3a61eeb5b6e534b9"
+    }
+  },
+  "provenance": {
+    "capture_package": "c519-metadata-oracle-v1",
+    "compression": "Python gzip level 9, filename empty, mtime 0",
+    "flexcolor_version": "4.8.9",
+    "platform": "PE32 x86 under isolated Wine oracle",
+    "wine_required_for_offline_verification": false
+  },
+  "schema_version": 1
+}

@@ -1325,6 +1325,48 @@ all inspected genuine Superia records. Integer 0/65535, booleans, floats,
 cross-controls, other geometries, and Mode 3 remain fail-closed despite their
 Mode-1 output equality.
 
+## Selected streamableVersion and ColorModel metadata
+
+An eleven-cell campaign isolates selected `ImageCorrection.streamableVersion`,
+selected `ImageCorrection.ColorModel`, and matched Mode-0
+controls on the same canonical 40×24 FilmType-1/FilmCurve-2/Gamma-2.2 source.
+All sources retain outside-C519 SHA-256
+`63cdd8746c8f687de7d2a22d374e4e83ca9257ab0b94dade2350f4b8b9b3b258`.
+The strict-integer source hashes are:
+
+| Cell | Source SHA-256 |
+|---|---|
+| Mode 1, fields missing | `5b1845dacb9694c4a0906c1a01e92d33da6c2f617493d2a8a3514db9c4a0b426` |
+| streamableVersion 0 | `c66aef52da10d00e3a4435f72dab840c4558354a6a3d395c4b35bdc54e041abb` |
+| streamableVersion 10 | `d7927c085b4f5ec1638662646c7195edae888b4cf3bfbb026eb0a67225900683` |
+| streamableVersion 11 | `92e5cdcba97e50cf0b48bd2a33d17f4c3530f11ff7bf429f87b57ee307970692` |
+| streamableVersion 12 | `d9dfd0be8749c9baef161122fe9c02421e13e972bff8c18b5d50ab5186ac4b39` |
+| ColorModel 0 | `25a8dd3bd9a75c4255d38e93ab35394452c0525b472237e53d0dc3c2088d6b75` |
+| ColorModel 1 | `1a50d84c409ca3fa32abbe9a73a56f23b1e367ec955d8561406ab98a5da422a4` |
+| streamableVersion 11 + ColorModel 0 | `84961dffef10314624d3ee55ff13ce78ffca731e8cdcf2add46bfc7c724efa4a` |
+| Mode 0, fields missing | `9bdb5024ac7084a7734176db4cf1e4b4e3e6ebff8ca80d204eba0b788e0dfb0e` |
+| Mode 0, ColorModel 0 | `8bf214b986a5b4bb42fff47cbd4a120ab6b85793af7309aaacb1dea9194f2afb` |
+| Mode 0, ColorModel 1 | `8490f9641a7b730fa7b0c426669e3af94d53be167ef0219925b941c679e7ea67` |
+
+A transparent `MTD1` hook at `0x705142F0` captures the selected object.
+Missing and input values 0, 10, 11, and 12 all arrive as streamable-version
+byte 11; ColorModel at `cfg+0x1238` arrives as requested 0 or 1. Every cell has
+the same decoded RGB8 SHA-256
+`200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c`,
+three-stage RGB-chain SHA-256
+`798cad33305b74924ae20017d0e5a836e28b5672ba64fbe6c2f5e2217ffbaa59`,
+and complete 3×16,384 LUT SHA-256
+`9f590679da58edf6fcfc2c7b130c181ac6001e275ebdf370292f3a992f5da743`.
+All TIFF, stage, LUT, and captured-table replay comparisons are zero-difference.
+
+The renderer admits only strict integer `streamableVersion` 11 in Mode 1,
+strict integer ColorModel 0 in Mode 0 or 1, and their captured combined Mode-1
+pair, all on this isolated baseline without other controls. Alternate stream
+values are nongenuine spellings. ColorModel 1 remains rejected despite this
+fixture's equality because static analysis identifies an active
+CRawColorCorrection consumer whose other branches are not covered. The compact
+offline-verifiable evidence is in `research/evidence/c519_metadata_v1/`.
+
 ## Contrast and Brightness
 
 The scanner loader reads signed-byte `Contrast` into `cfg+0x4FE` and

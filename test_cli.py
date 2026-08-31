@@ -1576,6 +1576,96 @@ def test_exact_render_matches_native_threshold_128_metadata_cell(tmp_path):
 
 
 @pytest.mark.parametrize(
+    ("streamable_version", "color_model", "mode"),
+    (
+        (11, None, 1),
+        (None, 0, 1),
+        (11, 0, 1),
+        (None, 0, 0),
+    ),
+    ids=("stream-11", "color-model-0", "genuine-pair", "color-model-0-mode-0"),
+)
+def test_exact_render_matches_native_selected_metadata_cells(
+    tmp_path, streamable_version, color_model, mode,
+):
+    source = tmp_path / "selected-metadata.fff"
+    output = tmp_path / "actual.tif"
+    build_synthetic_fff(
+        source, width=48, height=32, margins=(4, 4, 4, 4),
+        mosaic=_oracle(_ORACLE_MOSAIC_XZ, "<u2", (32, 48)),
+        current_ix=1, curve_gamma=(2, 2.2),
+    )
+    data = source.read_bytes()
+    settings = read_c519(data)
+    correction = settings["ImageSettings"][settings["CurrentIx"]]["ImageCorrection"]
+    correction["Mode"] = mode
+    if streamable_version is not None:
+        correction["streamableVersion"] = streamable_version
+    if color_model is not None:
+        correction["ColorModel"] = color_model
+    source.write_bytes(replace_c519(data, settings))
+
+    assert main(["fff", str(source), "-o", str(output)]) == 0
+    pixels = np.asarray(Image.open(output).convert("RGB"))
+    assert hashlib.sha256(pixels.tobytes()).hexdigest() == (
+        "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c"
+    )
+
+
+@pytest.mark.parametrize(
+    (
+        "streamable_version",
+        "color_model",
+        "mode",
+        "extra_correction",
+        "dimensions",
+    ),
+    (
+        (0, None, 1, {}, (48, 32)),
+        (10, None, 1, {}, (48, 32)),
+        (12, None, 1, {}, (48, 32)),
+        (True, None, 1, {}, (48, 32)),
+        (11.0, None, 1, {}, (48, 32)),
+        (None, 1, 1, {}, (48, 32)),
+        (None, True, 1, {}, (48, 32)),
+        (None, 0.0, 1, {}, (48, 32)),
+        (11, None, 0, {}, (48, 32)),
+        (11, 0, 0, {}, (48, 32)),
+        (None, 0, 1, {"Lightness": 15}, (48, 32)),
+        (11, None, 1, {}, (50, 34)),
+    ),
+)
+def test_exact_render_rejects_unproven_selected_metadata_cells(
+    tmp_path,
+    streamable_version,
+    color_model,
+    mode,
+    extra_correction,
+    dimensions,
+):
+    width, height = dimensions
+    source = tmp_path / "unsupported-selected-metadata.fff"
+    build_synthetic_fff(
+        source, width=width, height=height, margins=(4, 4, 4, 4),
+        current_ix=1, curve_gamma=(2, 2.2),
+    )
+    data = source.read_bytes()
+    settings = read_c519(data)
+    correction = settings["ImageSettings"][settings["CurrentIx"]]["ImageCorrection"]
+    correction["Mode"] = mode
+    correction.update(extra_correction)
+    if streamable_version is not None:
+        correction["streamableVersion"] = streamable_version
+    if color_model is not None:
+        correction["ColorModel"] = color_model
+    source.write_bytes(replace_c519(data, settings))
+    fff = read_scanner_fff(source, load_ifd0_pixels=False)
+
+    with pytest.raises(scanner_render.UnsupportedFFF):
+        scanner_render.validate_supported(fff)
+
+
+@pytest.mark.parametrize(
     ("changes", "dimensions"),
     (
         ({"Threshold": 0}, (48, 32)),
