@@ -217,15 +217,8 @@ def test_invert_binds_the_explicit_rig_id_to_an_x5_calibration(tmp_path):
         main([*common, "--rig-id", "a7cr-copy-stand-flash-v1"])
 
 
-def test_invert_uses_versioned_x5_density_calibration(tmp_path, capsys):
-    source = tmp_path / "linear-negative.tif"
-    calibration = tmp_path / "camera-to-x5.json"
-    output = tmp_path / "inverted.tif"
-    values = np.array(
-        [[[65535, 65535, 65535], [32768, 16384, 8192]]], dtype=np.uint16,
-    )
-    tifffile.imwrite(source, values, photometric="rgb", metadata=None)
-    calibration.write_text(json.dumps({
+def _linear_x5_calibration_document(preprocessing_revision):
+    return {
         "schema": "flexcolor-camera-to-x5-density",
         "version": 4,
         "density_matrix": [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
@@ -234,18 +227,77 @@ def test_invert_uses_versioned_x5_density_calibration(tmp_path, capsys):
         "source_space": "linear-rgb",
         "source_adapter": "linear-tiff",
         "camera_model": None,
-        "preprocessing_revision": "linear-tiff-v2",
+        "preprocessing_revision": preprocessing_revision,
         "raw_method": None,
-    }), encoding="utf-8")
+    }
+
+
+def test_invert_requires_upstream_revision_for_calibrated_linear_tiff(tmp_path):
+    source = tmp_path / "linear-negative.tif"
+    tifffile.imwrite(
+        source, np.ones((1, 1, 3), dtype=np.uint16),
+        photometric="rgb", metadata=None,
+    )
+
+    with pytest.raises(
+        SystemExit, match="requires a nonempty --linear-preprocessing-revision",
+    ):
+        main([
+            "invert", str(source), "-o", str(tmp_path / "unused.tif"),
+            "--input-space", "linear-rgb", "--film-base", "1", "1", "1",
+            "--x5-calibration", str(tmp_path / "unused.json"),
+            "--rig-id", "a7cr-copy-stand-flash-v1",
+        ])
+
+
+@pytest.mark.parametrize(
+    ("input_name", "input_space"),
+    (("negative.arw", None), ("corrected.tif", "scanner-x5-rgb14")),
+)
+def test_invert_rejects_linear_revision_for_other_input_contracts(
+    tmp_path, input_name, input_space,
+):
+    args = [
+        "invert", str(tmp_path / input_name), "-o", str(tmp_path / "unused.tif"),
+        "--film-base", "1", "1", "1",
+        "--x5-calibration", str(tmp_path / "unused.json"),
+        "--rig-id", "a7cr-copy-stand-flash-v1",
+        "--linear-preprocessing-revision", "darktable-4.8.1",
+    ]
+    if input_space is not None:
+        args.extend(("--input-space", input_space))
+
+    with pytest.raises(SystemExit, match="applies only to calibrated linear-rgb TIFF/DNG"):
+        main(args)
+
+
+def test_invert_uses_versioned_x5_density_calibration(tmp_path, capsys):
+    source = tmp_path / "linear-negative.tif"
+    calibration = tmp_path / "camera-to-x5.json"
+    output = tmp_path / "inverted.tif"
+    values = np.array(
+        [[[65535, 65535, 65535], [32768, 16384, 8192]]], dtype=np.uint16,
+    )
+    tifffile.imwrite(source, values, photometric="rgb", metadata=None)
+    calibration.write_text(json.dumps(_linear_x5_calibration_document(
+        "linear-tiff-v2/darktable-4.8.1",
+    )), encoding="utf-8")
 
     args = [
         "invert", str(source), "-o", str(output),
         "--input-space", "linear-rgb",
         "--film-base", "1", "1", "1",
         "--x5-calibration", str(calibration),
+        "--linear-preprocessing-revision", "darktable-4.8.1",
     ]
     with pytest.raises(SystemExit, match="does not match caller rig ID"):
         main([*args, "--rig-id", "different-flashlight"])
+    assert not output.exists()
+
+    mismatched = args.copy()
+    mismatched[mismatched.index("darktable-4.8.1")] = "rawtherapee-5.11"
+    with pytest.raises(SystemExit, match="does not match input revision"):
+        main([*mismatched, "--rig-id", "a7cr-copy-stand-flash-v1"])
     assert not output.exists()
 
     assert main([*args, "--rig-id", "a7cr-copy-stand-flash-v1"]) == 0
@@ -261,6 +313,29 @@ def test_invert_uses_versioned_x5_density_calibration(tmp_path, capsys):
     assert f"X5 calibration: {calibration} (schema version 4)" in stdout
     assert "rig ID: a7cr-copy-stand-flash-v1" in stdout
     assert "uncalibrated preview" not in stdout
+
+
+def test_invert_rejects_adapter_only_linear_tiff_calibration_revision(tmp_path):
+    source = tmp_path / "linear-negative.tif"
+    calibration = tmp_path / "old-camera-to-x5.json"
+    output = tmp_path / "unused.tif"
+    tifffile.imwrite(
+        source, np.ones((1, 1, 3), dtype=np.uint16),
+        photometric="rgb", metadata=None,
+    )
+    calibration.write_text(json.dumps(
+        _linear_x5_calibration_document("linear-tiff-v2")
+    ), encoding="utf-8")
+
+    with pytest.raises(SystemExit, match="does not match input revision"):
+        main([
+            "invert", str(source), "-o", str(output),
+            "--input-space", "linear-rgb", "--film-base", "1", "1", "1",
+            "--x5-calibration", str(calibration),
+            "--rig-id", "a7cr-copy-stand-flash-v1",
+            "--linear-preprocessing-revision", "darktable-4.8.1",
+        ])
+    assert not output.exists()
 
 
 def _x5_measurement_document():
@@ -319,6 +394,27 @@ def test_calibrate_x5_cli_fits_strict_measurements_and_reports_metrics(
     assert "paired samples: 4" in stdout
     assert "density RMSE:" in stdout
     assert "density max abs error:" in stdout
+
+
+def test_calibrate_x5_preserves_linear_tiff_composite_revision(tmp_path):
+    document = _x5_measurement_document()
+    document.update(
+        source_space="linear-rgb",
+        source_adapter="linear-tiff",
+        camera_model=None,
+        preprocessing_revision="linear-tiff-v2/darktable-4.8.1",
+    )
+    measurements = tmp_path / "linear-tiff-measurements.json"
+    output = tmp_path / "linear-tiff-calibration.json"
+    measurements.write_text(json.dumps(document), encoding="utf-8")
+
+    assert main(["calibrate-x5", str(measurements), "-o", str(output)]) == 0
+
+    artifact = json.loads(output.read_text(encoding="utf-8"))
+    assert artifact["version"] == 4
+    assert artifact["preprocessing_revision"] == (
+        "linear-tiff-v2/darktable-4.8.1"
+    )
 
 
 @pytest.mark.parametrize(

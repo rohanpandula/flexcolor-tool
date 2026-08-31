@@ -432,6 +432,48 @@ def test_x5_calibration_rejects_incompatible_input_provenance(
         )
 
 
+def test_x5_calibration_requires_linear_tiff_upstream_preprocessing_revision():
+    ramp = np.arange(16384, dtype=np.uint16)
+    luts = np.stack((ramp, ramp, ramp))
+    source = LinearRGB(
+        np.ones((1, 1, 3), dtype=np.float32),
+        space="linear-rgb",
+        metadata={
+            "adapter": "linear-tiff",
+            "preprocessing_revision": "linear-tiff-v2",
+        },
+    )
+
+    with pytest.raises(ValueError, match="explicit upstream preprocessing revision"):
+        render_linear_rgb8(
+            source,
+            luts,
+            film_base=(1, 1, 1),
+            x5_calibration=_identity_x5_calibration(
+                source_space="linear-rgb",
+                preprocessing_revision="linear-tiff-v2",
+            ),
+            rig_id="a7cr-copy-stand-flash-v1",
+        )
+
+    revision = "linear-tiff-v2/darktable-4.8.1"
+    source = LinearRGB(
+        source.pixels,
+        space="linear-rgb",
+        metadata={"adapter": "linear-tiff", "preprocessing_revision": revision},
+    )
+    rendered, _ = render_linear_rgb8(
+        source,
+        luts,
+        film_base=(1, 1, 1),
+        x5_calibration=_identity_x5_calibration(
+            source_space="linear-rgb", preprocessing_revision=revision,
+        ),
+        rig_id="a7cr-copy-stand-flash-v1",
+    )
+    np.testing.assert_array_equal(rendered, np.array([[[187, 125, 62]]]))
+
+
 @pytest.mark.parametrize(
     ("rig_id", "message"),
     [

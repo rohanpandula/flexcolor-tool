@@ -322,6 +322,39 @@ def test_linear_tiff_adapter_preserves_rgb_order_and_linear_values(tmp_path):
     np.testing.assert_allclose(loaded.pixels, values / 65535.0, rtol=0, atol=1e-7)
 
 
+def test_linear_tiff_adapter_binds_the_upstream_preprocessing_revision(tmp_path):
+    path = tmp_path / "linear.tif"
+    tifffile.imwrite(
+        path, np.zeros((1, 1, 3), dtype=np.uint16),
+        photometric="rgb", metadata=None,
+    )
+
+    loaded = load_linear_tiff(
+        path, upstream_preprocessing_revision="darktable-4.8.1",
+    )
+
+    assert loaded.metadata["preprocessing_revision"] == (
+        "linear-tiff-v2/darktable-4.8.1"
+    )
+
+
+@pytest.mark.parametrize(
+    "revision",
+    ("", " ", ".hidden", "trailing-", "two words", "tool/v1", "é", "a" * 129),
+)
+def test_linear_tiff_adapter_rejects_ambiguous_upstream_revision_tokens(
+    tmp_path, revision,
+):
+    path = tmp_path / "linear.tif"
+    tifffile.imwrite(
+        path, np.zeros((1, 1, 3), dtype=np.uint16),
+        photometric="rgb", metadata=None,
+    )
+
+    with pytest.raises(ValueError, match="upstream preprocessing revision"):
+        load_linear_tiff(path, upstream_preprocessing_revision=revision)
+
+
 def test_linear_tiff_adapter_preserves_float_samples(tmp_path):
     values = np.array([[[0.0, 0.5, 1.0]]], dtype=np.float32)
     path = tmp_path / "linear-float.tif"
@@ -346,6 +379,13 @@ def test_linear_tiff_adapter_can_declare_corrected_x5_space(tmp_path):
     np.testing.assert_array_equal(
         np.rint(loaded.pixels * 16383).astype(np.uint16), values,
     )
+
+    with pytest.raises(ValueError, match="applies only to linear-rgb"):
+        load_linear_tiff(
+            path,
+            space="scanner-x5-rgb14",
+            upstream_preprocessing_revision="darktable-4.8.1",
+        )
 
 
 def test_corrected_x5_uint16_tiff_rejects_values_above_rgb14(tmp_path):

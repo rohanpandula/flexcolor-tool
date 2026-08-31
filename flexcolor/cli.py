@@ -51,6 +51,10 @@ def main(argv=None):
                           help="versioned camera-density to corrected-X5 JSON model")
     p_invert.add_argument("--rig-id",
                           help="physical rig ID required by the X5 calibration")
+    p_invert.add_argument(
+        "--linear-preprocessing-revision", metavar="TOKEN",
+        help="upstream converter revision for calibrated linear TIFF/DNG input",
+    )
     p_base = p_invert.add_mutually_exclusive_group()
     p_base.add_argument("--film-base", nargs=3, type=float,
                         metavar=("R", "G", "B"),
@@ -199,12 +203,50 @@ def main(argv=None):
         if args.rig_id is not None and not args.x5_calibration:
             sys.exit("--rig-id requires --x5-calibration")
         if (
+            args.linear_preprocessing_revision is not None
+            and not args.x5_calibration
+        ):
+            sys.exit("--linear-preprocessing-revision requires --x5-calibration")
+        if (
             args.x5_calibration
             and args.input_space != "scanner-x5-rgb14"
             and args.film_base is None
             and args.base_rect is None
         ):
             sys.exit("--x5-calibration requires --film-base or --base-rect")
+        input_path = Path(args.inputs[0]) if len(args.inputs) == 1 else None
+        uses_linear_tiff_adapter = (
+            not args.rgb_lights
+            and input_path is not None
+            and (
+                input_path.suffix.lower() in (".tif", ".tiff")
+                or (
+                    input_path.suffix.lower() == ".dng"
+                    and args.input_space is not None
+                )
+            )
+        )
+        calibrated_linear_tiff = (
+            uses_linear_tiff_adapter
+            and args.input_space == "linear-rgb"
+            and args.x5_calibration is not None
+        )
+        if (
+            args.linear_preprocessing_revision is not None
+            and not calibrated_linear_tiff
+        ):
+            sys.exit(
+                "--linear-preprocessing-revision applies only to calibrated "
+                "linear-rgb TIFF/DNG input"
+            )
+        if calibrated_linear_tiff and (
+            args.linear_preprocessing_revision is None
+            or not args.linear_preprocessing_revision.strip()
+        ):
+            sys.exit(
+                "calibrated linear TIFF/DNG input requires a nonempty "
+                "--linear-preprocessing-revision"
+            )
         try:
             if args.rgb_lights:
                 if len(args.inputs) != 3:
@@ -215,17 +257,17 @@ def main(argv=None):
                     args.inputs, axis_order=args.axis_order, method=args.raw_method,
                 )
             elif len(args.inputs) == 1:
-                path = Path(args.inputs[0])
-                if path.suffix.lower() in (".tif", ".tiff") or (
-                    path.suffix.lower() == ".dng" and args.input_space is not None
-                ):
+                path = input_path
+                if uses_linear_tiff_adapter:
                     if args.input_space is None:
                         sys.exit(
                             "TIFF input requires --input-space linear-rgb or "
                             "scanner-x5-rgb14"
                         )
                     source = load_linear_tiff(
-                        path, space=args.input_space,
+                        path,
+                        space=args.input_space,
+                        upstream_preprocessing_revision=args.linear_preprocessing_revision,
                     )
                 elif path.suffix.lower() in (".arw", ".dng", ".3fr", ".raw"):
                     if args.input_space is not None:

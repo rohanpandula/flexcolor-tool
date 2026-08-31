@@ -5,18 +5,21 @@ from __future__ import annotations
 import itertools
 import math
 from pathlib import Path
+import re
 from typing import Sequence
 
 import numpy as np
 
-from .inversion import LinearRGB
+from .inversion import LINEAR_TIFF_PREPROCESSING_REVISION, LinearRGB
 
 
 _AXES = ("r", "g", "b")
 _AXIS_ORDERS = frozenset("".join(order) for order in itertools.permutations(_AXES))
 _RAW_LINEAR_PREPROCESSING_VERSION = 1
 _RGB_LIGHT_PREPROCESSING_VERSION = 2
-_LINEAR_TIFF_PREPROCESSING_REVISION = "linear-tiff-v2"
+_LINEAR_TIFF_UPSTREAM_REVISION = re.compile(
+    r"[A-Za-z0-9](?:[A-Za-z0-9._+-]{0,126}[A-Za-z0-9])?"
+)
 _UNHANDLED_LINEAR_TIFF_TAGS = {
     301: "TransferFunction",
     318: "WhitePoint",
@@ -535,12 +538,32 @@ def load_linear_tiff(
     path: str | Path,
     *,
     space: str = "linear-rgb",
+    upstream_preprocessing_revision: str | None = None,
 ) -> LinearRGB:
     """Load a linear TIFF/DNG in a caller-declared transmission or X5 space."""
     if space not in ("linear-rgb", "scanner-x5-rgb14"):
         raise ValueError(
             "linear TIFF input space must be linear-rgb or scanner-x5-rgb14"
         )
+    preprocessing_revision = LINEAR_TIFF_PREPROCESSING_REVISION
+    if upstream_preprocessing_revision is not None:
+        if space != "linear-rgb":
+            raise ValueError(
+                "linear TIFF upstream preprocessing revision applies only to "
+                "linear-rgb input"
+            )
+        if (
+            not isinstance(upstream_preprocessing_revision, str)
+            or _LINEAR_TIFF_UPSTREAM_REVISION.fullmatch(
+                upstream_preprocessing_revision
+            ) is None
+        ):
+            raise ValueError(
+                "linear TIFF upstream preprocessing revision must be a 1-128 "
+                "character ASCII token with alphanumeric ends and only letters, "
+                "digits, '.', '_', '+', or '-'"
+            )
+        preprocessing_revision += f"/{upstream_preprocessing_revision}"
     try:
         import tifffile
     except ImportError as error:
@@ -591,7 +614,7 @@ def load_linear_tiff(
         space=space,
         metadata={
             "adapter": "linear-tiff",
-            "preprocessing_revision": _LINEAR_TIFF_PREPROCESSING_REVISION,
+            "preprocessing_revision": preprocessing_revision,
             "path": str(path),
             "declared_space": space,
             "sample_encoding": (

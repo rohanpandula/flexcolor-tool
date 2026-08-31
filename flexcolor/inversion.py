@@ -37,6 +37,7 @@ X5_CALIBRATION_SCHEMA = "flexcolor-camera-to-x5-density"
 X5_CALIBRATION_VERSION = 4
 X5_MEASUREMENT_SCHEMA = "flexcolor-camera-to-x5-measurements"
 X5_MEASUREMENT_VERSION = 2
+LINEAR_TIFF_PREPROCESSING_REVISION = "linear-tiff-v2"
 _LINEAR_SPACES = frozenset((
     "camera-isolated",
     "camera-native",
@@ -715,14 +716,27 @@ def render_linear_rgb8(
                 f"X5 calibration source adapter {x5_calibration.source_adapter!r} "
                 f"does not match input adapter {source.metadata.get('adapter')!r}"
             )
+        preprocessing_revision = source.metadata.get("preprocessing_revision")
+        linear_tiff_prefix = f"{LINEAR_TIFF_PREPROCESSING_REVISION}/"
         if (
-            source.metadata.get("preprocessing_revision")
-            != x5_calibration.preprocessing_revision
+            source.metadata.get("adapter") == "linear-tiff"
+            and (
+                not isinstance(preprocessing_revision, str)
+                or not preprocessing_revision.startswith(linear_tiff_prefix)
+                or preprocessing_revision == linear_tiff_prefix
+            )
+        ):
+            raise ValueError(
+                "X5 calibration with linear TIFF input requires an explicit "
+                "upstream preprocessing revision"
+            )
+        if (
+            preprocessing_revision != x5_calibration.preprocessing_revision
         ):
             raise ValueError(
                 "X5 calibration preprocessing revision "
                 f"{x5_calibration.preprocessing_revision!r} does not match input "
-                f"revision {source.metadata.get('preprocessing_revision')!r}"
+                f"revision {preprocessing_revision!r}"
             )
         if (
             source.space in {"camera-isolated", "camera-native"}

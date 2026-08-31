@@ -59,9 +59,10 @@ coordinate system. `--x5-calibration camera-to-x5.json` supplies a versioned,
 measured zero-intercept 3x3 density transform plus the corresponding clear-base
 X5 RGB14 codes. Schema version 4 binds the model to a required, caller-supplied
 `rig_id`, its source space and adapter, RAW camera model, preprocessing revision
-(including RawPy/LibRaw and,
-for RGB-light registration, OpenCV versions), and the `demosaic` or `cfa`
-extraction method. A model from another basis is rejected before inversion.
+(including RawPy/LibRaw and, for RGB-light registration, OpenCV versions), and
+the `demosaic` or `cfa` extraction method. Linear TIFF calibration revisions
+also include the user-declared upstream converter revision. A model from another
+basis is rejected before inversion.
 Calibrated inversion requires the same exact ID through `--rig-id`; a missing,
 blank, or mismatched value is rejected. Treat the ID as the stable name of the
 whole physical camera, optics, and illumination setup, and fit a new calibration
@@ -99,13 +100,20 @@ registration or sample matching. Measurement schema version 2 has exact fields
 Each row at an index must measure the same negative patch in the camera and
 corrected-X5 captures. Both base vectors must be measured clear film. For
 `camera-isolated`, `raw_method` is `demosaic` or `cfa`; for `camera-native` it
-is `null`. A `linear-rgb` model also uses `null` for `camera_model`. The
-nonempty `rig_id` is copied unchanged into the version-4 calibration:
+is `null`. A `linear-rgb` model also uses `null` for `camera_model` and records
+`preprocessing_revision` as `linear-tiff-v2/TOKEN`, where `TOKEN` names the
+exact upstream decoder/converter revision that produced the pixels. Supply the
+same 1-128 character ASCII token through `--linear-preprocessing-revision`;
+letters, digits, `.`, `_`, `+`, and `-` are accepted, with alphanumeric first
+and last characters. Adapter-only `linear-tiff-v2` calibrations fail closed in
+calibrated CLI use. The nonempty `rig_id` is copied unchanged into the
+version-4 calibration:
 
 ```
 python -m flexcolor invert negative.tif --input-space linear-rgb \
   --film-base R G B --x5-calibration camera-to-x5.json \
-  --rig-id a7cr-copy-stand-flash-v1 -o positive.tif
+  --rig-id a7cr-copy-stand-flash-v1 \
+  --linear-preprocessing-revision darktable-4.8.1 -o positive.tif
 ```
 
 Direct RGB16 scanner support admits all 21 genuine files in the available
