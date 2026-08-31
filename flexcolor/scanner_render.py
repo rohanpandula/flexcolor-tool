@@ -848,6 +848,8 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         apply_curves = correction.pop("ApplyCurves", None)
         has_apply_histogram = "ApplyHistogram" in correction
         apply_histogram = correction.pop("ApplyHistogram", None)
+        has_threshold = "Threshold" in correction
+        threshold = correction.pop("Threshold", None)
         has_remove_cast_shadow = "RemoveCastShadow" in correction
         remove_cast_shadow = correction.pop("RemoveCastShadow", None)
         has_remove_cast_highlight = "RemoveCastHighlight" in correction
@@ -914,6 +916,8 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         apply_curves = None
         has_apply_histogram = False
         apply_histogram = None
+        has_threshold = False
+        threshold = None
         has_remove_cast_shadow = False
         remove_cast_shadow = None
         has_remove_cast_highlight = False
@@ -1050,6 +1054,7 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
             has_apply_histogram
             and (type(apply_histogram) is not bool or apply_histogram is not False)
         )
+        or (has_threshold and (type(threshold) is not int or threshold != 128))
         or (
             has_remove_cast
             and (
@@ -1160,6 +1165,38 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
     ):
         fail("exact renderer does not support the selected C519 ImageCorrection")
     baseline_controls = output_controls == (False, True, 1)
+    if has_threshold and not (
+        (active_w, active_h) == (40, 24)
+        and curve_gamma == (2, 2.2)
+        and film_type == 1
+        and baseline_controls
+        and usm_mode is None
+        and not has_inert_c519
+        and not has_color_noise
+        and not any((
+            has_apply_sliders,
+            has_gradation_sliders,
+            has_apply_curves,
+            has_apply_histogram,
+            has_remove_cast,
+            has_apply_cc,
+            has_contrast,
+            has_brightness,
+            has_endpoints,
+            has_saturation,
+            has_lightness,
+            has_color_corr,
+            has_auto_shadow,
+            has_auto_highlight,
+            has_dot_color,
+            has_ev,
+            has_color_temperature,
+            has_tint,
+            has_gradations,
+            has_histogram,
+        ))
+    ):
+        fail("exact Threshold metadata requires the proven plain 40x24 C519 cell")
     if curve_gamma[1] in _NEW_PROVEN_40X24_GAMMAS and not (
         (active_w, active_h) == (40, 24)
         and curve_gamma[0] == 2

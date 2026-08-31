@@ -1,0 +1,378 @@
+{
+  "acceptance": {
+    "all_hooked_tiffs_byte_identical": true,
+    "all_serializer_luts_identical": true,
+    "all_tail_replays_exact": true,
+    "all_three_stage_chains_identical": true,
+    "corrected_offline_verification_exact": true,
+    "discarded_and_retry_provenance_pinned": true,
+    "dll_restore_exact": true,
+    "explicit_storage_values_exact": true,
+    "four_distinct_thr1_states_exact": true,
+    "four_isolated_selected_c519_sources": true,
+    "missing_storage_zero_exact": true,
+    "mode_3_explicitly_unclassified": true,
+    "only_explicit_128_marked_for_admission": true,
+    "twelve_accepted_native_captures": true
+  },
+  "canonical": {
+    "chain_stage_different_components": [
+      2880,
+      0
+    ],
+    "chain_stage_names": [
+      "post_demosaic",
+      "post_raw_color_correction",
+      "serializer_input"
+    ],
+    "chain_stage_sha256": [
+      "b6fea330134ff86556e8b24ee677c6f63dfd6d2b81988662508029da3b65cce5",
+      "5844300e3a5442766d02a8e17e39fb9ea7313dc2e21f4bfeb86cff3b1cace05f",
+      "5844300e3a5442766d02a8e17e39fb9ea7313dc2e21f4bfeb86cff3b1cace05f"
+    ],
+    "decoded_rgb8_sha256": "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c",
+    "lut_channel_sha256": [
+      "719b5f9c4c6a10f2a98e3736e3f6a2a6e685b85307beea09840174f8929b8d65",
+      "792ba5ae13e85a875f9411a218812c05552ce5f937e1f1a2d73a4fd43670ec91",
+      "1fdfd428c16cf4c934d188486686ed0ad866a133ea99a10589f299f27a73f6a4"
+    ],
+    "native_pixels_sha256": "4c474596c8b68a896df48d9147ae32e9e9473d622a57ba1eab5b6b1b508a9265",
+    "native_tiff_sha256": "b58cf80657d8e8dc65a3b57c4aae45eca40b8ff39d57499990c370a96bcf395e",
+    "rgb_chain_sha256": "798cad33305b74924ae20017d0e5a836e28b5672ba64fbe6c2f5e2217ffbaa59",
+    "rgb_luts_sha256": "9f590679da58edf6fcfc2c7b130c181ac6001e275ebdf370292f3a992f5da743",
+    "tail_replay": {
+      "different_components": 0,
+      "rgb14_sha256": "fc0a5813c184aa4a1e7b46d13b0b8bb2f095d94236d3c6e3a003c1b7f3104ece",
+      "total_components": 2880
+    }
+  },
+  "captures": {
+    "missing-baseline": {
+      "lut": {
+        "attempt": 1,
+        "hook_dll_sha256": "7d7a68251029c4d26fd3de73d369d22623be0e604a02171761401a76766d98f6",
+        "native_tiff_sha256": "b58cf80657d8e8dc65a3b57c4aae45eca40b8ff39d57499990c370a96bcf395e",
+        "rgb_luts_sha256": "9f590679da58edf6fcfc2c7b130c181ac6001e275ebdf370292f3a992f5da743",
+        "run_log_sha256": "1ba3d5536f58b13eba728fcb15f88022c6476d24142ece1dfe65c171f22b584b"
+      },
+      "reference": {
+        "attempt": 1,
+        "hook_dll_sha256": "14604c2db48aa8840ba0ec216d627eaab529ebaa9e933e9ee266664f6f42ee63",
+        "native_tiff_sha256": "b58cf80657d8e8dc65a3b57c4aae45eca40b8ff39d57499990c370a96bcf395e",
+        "run_log_sha256": "2e38de71e965711d8303c237fee49017e25928c704cd5298e895048c0369fd13"
+      },
+      "state-chain": {
+        "attempt": 1,
+        "hook_dll_sha256": "263b53b834cb795b7a229a81ee2a81b2c4ad5f96afe1b05fa2b288ec7a715e59",
+        "native_tiff_sha256": "b58cf80657d8e8dc65a3b57c4aae45eca40b8ff39d57499990c370a96bcf395e",
+        "rgb_chain_sha256": "798cad33305b74924ae20017d0e5a836e28b5672ba64fbe6c2f5e2217ffbaa59",
+        "run_log_sha256": "cb3ba02b6c400da05471fd6dcac5b31bb45c796595d91a476d7fbd31f6de5c62",
+        "threshold_state_sha256": "0f89ea5db85ff0cf7022093205dba3a2213462b255d48e88ab4615d170a53453"
+      }
+    },
+    "threshold-0": {
+      "lut": {
+        "attempt": 1,
+        "hook_dll_sha256": "7d7a68251029c4d26fd3de73d369d22623be0e604a02171761401a76766d98f6",
+        "native_tiff_sha256": "b58cf80657d8e8dc65a3b57c4aae45eca40b8ff39d57499990c370a96bcf395e",
+        "rgb_luts_sha256": "9f590679da58edf6fcfc2c7b130c181ac6001e275ebdf370292f3a992f5da743",
+        "run_log_sha256": "e259e612f263e62dfbdf530eef505a12bf37de42ce28dac1b91fd9f9d163dcd3"
+      },
+      "reference": {
+        "attempt": 1,
+        "hook_dll_sha256": "14604c2db48aa8840ba0ec216d627eaab529ebaa9e933e9ee266664f6f42ee63",
+        "native_tiff_sha256": "b58cf80657d8e8dc65a3b57c4aae45eca40b8ff39d57499990c370a96bcf395e",
+        "run_log_sha256": "5c02cbc4ab7bde59fdae35a201d6bd3fca917391d00a2590a412b7eb91b4760f"
+      },
+      "state-chain": {
+        "attempt": 1,
+        "hook_dll_sha256": "263b53b834cb795b7a229a81ee2a81b2c4ad5f96afe1b05fa2b288ec7a715e59",
+        "native_tiff_sha256": "b58cf80657d8e8dc65a3b57c4aae45eca40b8ff39d57499990c370a96bcf395e",
+        "rgb_chain_sha256": "798cad33305b74924ae20017d0e5a836e28b5672ba64fbe6c2f5e2217ffbaa59",
+        "run_log_sha256": "2c95f012d723c94aeeea2b4465427476f537a002f267da7e8f95268c7d93caf5",
+        "threshold_state_sha256": "4117006bd4c7250fb87f8627c05a069beb662d3f4a3c928f25a8d06c133e57ee"
+      }
+    },
+    "threshold-128": {
+      "lut": {
+        "attempt": 2,
+        "hook_dll_sha256": "7d7a68251029c4d26fd3de73d369d22623be0e604a02171761401a76766d98f6",
+        "native_tiff_sha256": "b58cf80657d8e8dc65a3b57c4aae45eca40b8ff39d57499990c370a96bcf395e",
+        "rgb_luts_sha256": "9f590679da58edf6fcfc2c7b130c181ac6001e275ebdf370292f3a992f5da743",
+        "run_log_sha256": "584559fa7fe2194d5ec690aea329212125a9897c837392c79efe0f83c1122d53"
+      },
+      "reference": {
+        "attempt": 1,
+        "hook_dll_sha256": "14604c2db48aa8840ba0ec216d627eaab529ebaa9e933e9ee266664f6f42ee63",
+        "native_tiff_sha256": "b58cf80657d8e8dc65a3b57c4aae45eca40b8ff39d57499990c370a96bcf395e",
+        "run_log_sha256": "3ea3c2b368a6a542e9aa2dd7a10548d1ab6588358231c6c43c16781d566a85c9"
+      },
+      "state-chain": {
+        "attempt": 1,
+        "hook_dll_sha256": "263b53b834cb795b7a229a81ee2a81b2c4ad5f96afe1b05fa2b288ec7a715e59",
+        "native_tiff_sha256": "b58cf80657d8e8dc65a3b57c4aae45eca40b8ff39d57499990c370a96bcf395e",
+        "rgb_chain_sha256": "798cad33305b74924ae20017d0e5a836e28b5672ba64fbe6c2f5e2217ffbaa59",
+        "run_log_sha256": "7b1ba94ba0ab3927de60683c811258447fd694a0d1155cd8de9ae97e5a591a27",
+        "threshold_state_sha256": "3d2a430d06739ffefb09f9c9d34b98e375b42eb311dd5574be6b1f0766f26add"
+      }
+    },
+    "threshold-65535": {
+      "lut": {
+        "attempt": 1,
+        "hook_dll_sha256": "7d7a68251029c4d26fd3de73d369d22623be0e604a02171761401a76766d98f6",
+        "native_tiff_sha256": "b58cf80657d8e8dc65a3b57c4aae45eca40b8ff39d57499990c370a96bcf395e",
+        "rgb_luts_sha256": "9f590679da58edf6fcfc2c7b130c181ac6001e275ebdf370292f3a992f5da743",
+        "run_log_sha256": "95b33c74766108b5f81813afeb5df30763d47bfee52db72429de3af85ef68b50"
+      },
+      "reference": {
+        "attempt": 1,
+        "hook_dll_sha256": "14604c2db48aa8840ba0ec216d627eaab529ebaa9e933e9ee266664f6f42ee63",
+        "native_tiff_sha256": "b58cf80657d8e8dc65a3b57c4aae45eca40b8ff39d57499990c370a96bcf395e",
+        "run_log_sha256": "d57fcb62bd757607156c30ac58689ae416ccf80d292328f46610dc07748e96b3"
+      },
+      "state-chain": {
+        "attempt": 1,
+        "hook_dll_sha256": "263b53b834cb795b7a229a81ee2a81b2c4ad5f96afe1b05fa2b288ec7a715e59",
+        "native_tiff_sha256": "b58cf80657d8e8dc65a3b57c4aae45eca40b8ff39d57499990c370a96bcf395e",
+        "rgb_chain_sha256": "798cad33305b74924ae20017d0e5a836e28b5672ba64fbe6c2f5e2217ffbaa59",
+        "run_log_sha256": "f114fcd96192ce2fd326bc8fce875448429fd08beab1cfc97b903b0208f28792",
+        "threshold_state_sha256": "d66be48ad91e015a06063d82dfc503942611510a5272bc4c259d469622824e95"
+      }
+    }
+  },
+  "deduplication": {
+    "logical_native_tiffs": 12,
+    "logical_rgb_chains": 4,
+    "logical_rgb_lut_sets": 4,
+    "logical_threshold_states": 4,
+    "stored_native_tiff_blobs": 1,
+    "stored_rgb_chain_blobs": 1,
+    "stored_rgb_lut_blobs": 1,
+    "stored_threshold_state_blobs": 4
+  },
+  "discarded_campaigns": {
+    "failed-campaign-1": {
+      "cleanup": {
+        "body_status": 47,
+        "cleanup_status": 0,
+        "dll_restored": true,
+        "lock_absent": true,
+        "prefix_open": false,
+        "staged_artifacts_absent": true
+      },
+      "files": {
+        "body.log": "45b3f66ebf88a2f012dba45effab938cd819bfa1da3344f68350828156273f8c",
+        "cleanup-report.txt": "18a371afb25e7fb9219cb895860900418453e82e0fe9c971bac2bb46b34f8086",
+        "cleanup.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "missing-baseline-reference-attempt1-run.log": "a959085502f3ac440cbb70c342c1634dd1fafa752120bb230e3bc2acada64d9f",
+        "preflight.json": "78320bc7eca8cea89130098c3dc07351b487fb75410356627ba0d4c2acfbb470",
+        "restore.log": "88065376623ae73c6ef0cc988dcd054481f403d14102d9216e371f9b536b0dea",
+        "run_oracle.sh": "bf304eb9d2fdc2db6c5bf706c293a1fb980801abb87442d4b8759168049ee7cc"
+      },
+      "reason": "no worker or output on the first reference attempt; no evidence accepted"
+    },
+    "failed-campaign-2-wrong-staged-path": {
+      "cleanup": {
+        "body_status": 130,
+        "cleanup_status": 0,
+        "dll_restored": true,
+        "lock_absent": true,
+        "prefix_open": false,
+        "staged_artifacts_absent": true
+      },
+      "files": {
+        "body.log": "b40f06a8ca5ec6cd25d95c9741ebc3cdcfbd1c75acc426c5e91636a296b9c2ff",
+        "cleanup-report.txt": "3951d3c3038430b3f0197b7a3629431d54f47a4b7ab242e030a1283f590b7be3",
+        "cleanup.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "missing-baseline-reference-attempt1-run.log": "bc9afd3e55b9e1032fac1cba3dc4ca95edaa2cfde35ff82429a4fe2e299257b3",
+        "missing-baseline-reference-attempt2-run.log": "5b4e7a59990d68ea921cada806c8bbff4733116b8928e433cb9c645f1923cacd",
+        "preflight.json": "78320bc7eca8cea89130098c3dc07351b487fb75410356627ba0d4c2acfbb470",
+        "restore.log": "f5962f9404ea23fc09842136864260b23a1a26e42d314852da1b05b0f48f57f1",
+        "run_oracle.sh": "290b63fd9c12a3ac212bdc49bf9b12b5445e7096b2b78609cb64e686a4072fa5"
+      },
+      "reason": "frozen-hook staged source path was wrong; no evidence accepted"
+    }
+  },
+  "native_provenance": {
+    "body_log_sha256": "fe88d411ecec925d54f038f403f0223de13388bab296911afbcfa0b2258b8113",
+    "build_sources_sha256": "b1217a0e3fd62466812de590a2b01f16492203ec246006ed70a1401e0169d4d9",
+    "build_threshold_state_hook_sha256": "98a5dde6523fbcf612657d6aaf8008880363805159867a98c0c60ba645018aa1",
+    "campaign_verification_sha256": "314070fb7ec9b38f13d660e0c795fd6bfd5cdf3fdb13fcaf628170a7b27fd8df",
+    "cleanup_log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "cleanup_report_sha256": "d88e885661226a7431a59ba1caebdffeae026678acf9e0cd6a7c58ff6f1719c6",
+    "corrected_campaign_verifier_sha256": "49d85a7cc1160dd8057ccc0aac81e69c46243197c403d5e00c52ee1c2fef730e",
+    "forced_manager_builder_sha256": "76f43ed7771b17054c94ced1229d71db0f399b7c6e3a59cb77e53a88001f4a5c",
+    "forced_manager_runner_sha256": "14ee32c148cb65e57fe4658120d1533502f700f6b029ceb848b2c572521ced73",
+    "lut_hook_dll_sha256": "7d7a68251029c4d26fd3de73d369d22623be0e604a02171761401a76766d98f6",
+    "offline_verification_log_sha256": "314070fb7ec9b38f13d660e0c795fd6bfd5cdf3fdb13fcaf628170a7b27fd8df",
+    "pre_capture_verifier_sha256": "8bfcb38f95dfe7156cc0ecb9456f42e54d87ed2df20c3d5800f67b2fa0857ca3",
+    "preflight_sha256": "78320bc7eca8cea89130098c3dc07351b487fb75410356627ba0d4c2acfbb470",
+    "pristine_flexcolor_dll_sha256": "f6f226553c7c42c9614dc712b2641eab0a38050bbc666054830a92f4e5aa3c17",
+    "reference_hook_dll_sha256": "14604c2db48aa8840ba0ec216d627eaab529ebaa9e933e9ee266664f6f42ee63",
+    "restore_log_sha256": "7c86c8b4cd905429d15fd47a102f21a8fb220b0e08eecbd4fa483e22a124a817",
+    "rgb_pair_base_hook_dll_sha256": "f2345851d59eca65e654c1a8b36acab58668d08791e7d4522fd62464fbe134f7",
+    "run_exact_tiff_sha256": "3b38588a819407862e368e0cfb61fa5bc6bf04e474fa326a835a30c264976179",
+    "run_oracle_sha256": "790ef9d1a261420af5cbbbdbb104b892472029994eb584fbce07306a9c56868b",
+    "source_manifest_sha256": "885f498081d334cd9996ca772f2de4cc5ec8c9208d2f7a3ae8d04da6a90ab1fd",
+    "state_chain_hook_dll_sha256": "263b53b834cb795b7a229a81ee2a81b2c4ad5f96afe1b05fa2b288ec7a715e59"
+  },
+  "restore_proof": {
+    "body_status_context": "all 12 native capture classes completed; wrapper status 80 came only from the superseded pre-capture assertion that missing Threshold storage stayed at constructor default 128",
+    "campaign_body_status": 80,
+    "cleanup_status": 0,
+    "live_dll_sha256": "f6f226553c7c42c9614dc712b2641eab0a38050bbc666054830a92f4e5aa3c17",
+    "lock_absent": true,
+    "prefix_open": false,
+    "prehook_dll_sha256": "f6f226553c7c42c9614dc712b2641eab0a38050bbc666054830a92f4e5aa3c17",
+    "staged_artifacts_absent": true
+  },
+  "retry_provenance": [
+    {
+      "accepted_attempt": 2,
+      "discarded_attempt": 1,
+      "discarded_run_log_sha256": "909b3f7f77f2ee4181601ca86c5244be9db2dbbd951ff7a1d98e8c39751c835f",
+      "label": "threshold-128",
+      "mode": "lut",
+      "native_tiff_present": false,
+      "reason": "cold-boot run returned rc=1 with no worker and no output",
+      "status": 47
+    }
+  ],
+  "schema_version": 1,
+  "scope": {
+    "active_size": [
+      40,
+      24
+    ],
+    "admit_only_explicit_threshold_128": true,
+    "arbitrary_threshold_values_admitted": false,
+    "missing_and_other_explicit_values_admitted": false,
+    "mode": 1,
+    "mode_3_threshold_branch_classified": false,
+    "path": "B4C3"
+  },
+  "sources": {
+    "missing-baseline": {
+      "c519_allocation": {
+        "bytes": 400000,
+        "offset": 78
+      },
+      "outside_c519_sha256": "63cdd8746c8f687de7d2a22d374e4e83ca9257ab0b94dade2350f4b8b9b3b258",
+      "plist_threshold": null,
+      "selected_mode": 1,
+      "semantic_difference": {},
+      "source_sha256": "5b1845dacb9694c4a0906c1a01e92d33da6c2f617493d2a8a3514db9c4a0b426"
+    },
+    "threshold-0": {
+      "c519_allocation": {
+        "bytes": 400000,
+        "offset": 78
+      },
+      "outside_c519_sha256": "63cdd8746c8f687de7d2a22d374e4e83ca9257ab0b94dade2350f4b8b9b3b258",
+      "plist_threshold": 0,
+      "selected_mode": 1,
+      "semantic_difference": {
+        "Threshold": [
+          null,
+          0
+        ]
+      },
+      "source_sha256": "fe6ca42123e5937741be5c6a48856d0d1c2ae498d0ffc83b0bcc741f259f54df"
+    },
+    "threshold-128": {
+      "c519_allocation": {
+        "bytes": 400000,
+        "offset": 78
+      },
+      "outside_c519_sha256": "63cdd8746c8f687de7d2a22d374e4e83ca9257ab0b94dade2350f4b8b9b3b258",
+      "plist_threshold": 128,
+      "selected_mode": 1,
+      "semantic_difference": {
+        "Threshold": [
+          null,
+          128
+        ]
+      },
+      "source_sha256": "d7807f1f6900fcebabef9d715504c396da3a78650b1f7ee9115d8e632ebf7fec"
+    },
+    "threshold-65535": {
+      "c519_allocation": {
+        "bytes": 400000,
+        "offset": 78
+      },
+      "outside_c519_sha256": "63cdd8746c8f687de7d2a22d374e4e83ca9257ab0b94dade2350f4b8b9b3b258",
+      "plist_threshold": 65535,
+      "selected_mode": 1,
+      "semantic_difference": {
+        "Threshold": [
+          null,
+          65535
+        ]
+      },
+      "source_sha256": "f5d9e3e048fe14a0ed716ddfbbaf58edf469a4154ea47da6160c9c95225b5f14"
+    }
+  },
+  "states": {
+    "missing-baseline": {
+      "selected_settings_state": {
+        "capture_magic": "THR1",
+        "capture_version": 1,
+        "continue": "0x705142f6",
+        "hook": "0x705142f0",
+        "mode": 1,
+        "raw_cfg_0x11ec": "0x00000000",
+        "raw_cfg_0x11f0": "0x00000000",
+        "settings_pointer": "0x117def88",
+        "soft_proof": false,
+        "threshold_u16": 0
+      },
+      "threshold_state_sha256": "0f89ea5db85ff0cf7022093205dba3a2213462b255d48e88ab4615d170a53453"
+    },
+    "threshold-0": {
+      "selected_settings_state": {
+        "capture_magic": "THR1",
+        "capture_version": 1,
+        "continue": "0x705142f6",
+        "hook": "0x705142f0",
+        "mode": 1,
+        "raw_cfg_0x11ec": "0x00000000",
+        "raw_cfg_0x11f0": "0x00000000",
+        "settings_pointer": "0x117d83b0",
+        "soft_proof": false,
+        "threshold_u16": 0
+      },
+      "threshold_state_sha256": "4117006bd4c7250fb87f8627c05a069beb662d3f4a3c928f25a8d06c133e57ee"
+    },
+    "threshold-128": {
+      "selected_settings_state": {
+        "capture_magic": "THR1",
+        "capture_version": 1,
+        "continue": "0x705142f6",
+        "hook": "0x705142f0",
+        "mode": 1,
+        "raw_cfg_0x11ec": "0x00000000",
+        "raw_cfg_0x11f0": "0x00000080",
+        "settings_pointer": "0x117d83b0",
+        "soft_proof": false,
+        "threshold_u16": 128
+      },
+      "threshold_state_sha256": "3d2a430d06739ffefb09f9c9d34b98e375b42eb311dd5574be6b1f0766f26add"
+    },
+    "threshold-65535": {
+      "selected_settings_state": {
+        "capture_magic": "THR1",
+        "capture_version": 1,
+        "continue": "0x705142f6",
+        "hook": "0x705142f0",
+        "mode": 1,
+        "raw_cfg_0x11ec": "0x00000000",
+        "raw_cfg_0x11f0": "0x0000ffff",
+        "settings_pointer": "0x117d83b0",
+        "soft_proof": false,
+        "threshold_u16": 65535
+      },
+      "threshold_state_sha256": "d66be48ad91e015a06063d82dfc503942611510a5272bc4c259d469622824e95"
+    }
+  },
+  "status": "exact selected-C519 Threshold Mode-1 four-cell evidence"
+}

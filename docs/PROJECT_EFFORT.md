@@ -989,6 +989,7 @@ workspace:
 | 40×24 ColorCorr red-100 differential / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
 | 40×24 Shadow/Gray/Highlight differential / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
 | 40×24 stored histogram + four RemoveCast boolean pairs | 0/11,520 | 0 |
+| 40×24 explicit integer Threshold 128 / Mode 1 | 0/2,880 | 0 |
 | 40×24 identity histogram differential / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
 | 40×24 isolated Gray histogram differential / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
 | 40×24 isolated Shadow/Highlight differential / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
@@ -1170,6 +1171,18 @@ is zero-difference. The compact offline-verifiable campaign is preserved in
 do affect the separate automatic endpoint-calculation path, so admission is
 limited to the paired strict-boolean spellings on this one stored-histogram
 cell; the automatic branch remains unclassified.
+
+`Threshold` is an unsigned 16-bit selected-record field at `cfg+0x11F0`.
+Although constructor/reset state is 128, the selected loader is unguarded and
+a missing key loads zero. A transparent four-cell state hook confirms missing
+and explicit 0, 128, and 65535 as `0, 0, 128, 65535`; all four nevertheless
+produce byte-identical Mode-1 native TIFFs, RGB chains, complete serializer
+tables, and decoded RGB8. Because static control flow shows the field becoming
+effective in the separate Mode-3 thresholding route, the renderer admits only
+strict integer 128 on the isolated 40×24 FilmType-1/FilmCurve-2/Gamma-2.2
+Mode-1 cell. The compact campaign is preserved in
+`research/evidence/c519_threshold_v1/`; other values, types, combinations,
+geometries, and Mode 3 remain fail-closed.
 
 `DotColor` is a 14-integer field stored as high/shadow output-endpoint bytes.
 Its effective missing-key default is

@@ -1,0 +1,125 @@
+{
+  "bundle": "c519_threshold_v1",
+  "files": {
+    "README.md": {
+      "compression": "none",
+      "kind": "documentation",
+      "original_bytes": 2350,
+      "original_sha256": "725ddeed97695a4f46ae8109b00182767366863cde97c581cce2bda04cd525a8",
+      "stored_bytes": 2350,
+      "stored_sha256": "725ddeed97695a4f46ae8109b00182767366863cde97c581cce2bda04cd525a8"
+    },
+    "missing-baseline-thr1.bin": {
+      "compression": "none",
+      "kind": "selected_threshold_state_thr1",
+      "original_bytes": 40,
+      "original_sha256": "0f89ea5db85ff0cf7022093205dba3a2213462b255d48e88ab4615d170a53453",
+      "stored_bytes": 40,
+      "stored_sha256": "0f89ea5db85ff0cf7022093205dba3a2213462b255d48e88ab4615d170a53453"
+    },
+    "missing-baseline.fff.gz": {
+      "compression": "gzip-9-mtime-0",
+      "kind": "source_fff",
+      "original_bytes": 797004,
+      "original_sha256": "5b1845dacb9694c4a0906c1a01e92d33da6c2f617493d2a8a3514db9c4a0b426",
+      "stored_bytes": 124501,
+      "stored_sha256": "705e1c31fc7332dd662d7d437d101b158e0ae7ab76fff91a33eb0b1785bb7185"
+    },
+    "native.tif.gz": {
+      "compression": "gzip-9-mtime-0",
+      "kind": "deduplicated_native_rgb16_tiff",
+      "original_bytes": 6316,
+      "original_sha256": "b58cf80657d8e8dc65a3b57c4aae45eca40b8ff39d57499990c370a96bcf395e",
+      "stored_bytes": 2552,
+      "stored_sha256": "30e4e1673ed497acfdc363cc71b77dd2ca85fe81a1742d060e616ac12270ccd4"
+    },
+    "rgb-chain.bin.gz": {
+      "compression": "gzip-9-mtime-0",
+      "kind": "deduplicated_three_stage_rgb_chain",
+      "original_bytes": 17280,
+      "original_sha256": "798cad33305b74924ae20017d0e5a836e28b5672ba64fbe6c2f5e2217ffbaa59",
+      "stored_bytes": 10744,
+      "stored_sha256": "9bcf9d7edc6c2d368f472adcad0b52d2dc26fe3b42aa54f10e2022a48ff0bd65"
+    },
+    "rgb-luts.bin.gz": {
+      "compression": "gzip-9-mtime-0",
+      "kind": "deduplicated_serializer_luts",
+      "original_bytes": 98304,
+      "original_sha256": "9f590679da58edf6fcfc2c7b130c181ac6001e275ebdf370292f3a992f5da743",
+      "stored_bytes": 42915,
+      "stored_sha256": "cf15958c1cfddd67c2cad89f0911b097f1306a5637f84d0ddefb1c1fe878719f"
+    },
+    "session.json": {
+      "compression": "none",
+      "kind": "sanitized_session_metadata",
+      "original_bytes": 17175,
+      "original_sha256": "99936cc6c9cbcf25ca9324e3cb52a8f178e759061271af60f2787ae774402c33",
+      "stored_bytes": 17175,
+      "stored_sha256": "99936cc6c9cbcf25ca9324e3cb52a8f178e759061271af60f2787ae774402c33"
+    },
+    "threshold-0-thr1.bin": {
+      "compression": "none",
+      "kind": "selected_threshold_state_thr1",
+      "original_bytes": 40,
+      "original_sha256": "4117006bd4c7250fb87f8627c05a069beb662d3f4a3c928f25a8d06c133e57ee",
+      "stored_bytes": 40,
+      "stored_sha256": "4117006bd4c7250fb87f8627c05a069beb662d3f4a3c928f25a8d06c133e57ee"
+    },
+    "threshold-0.c519.gz": {
+      "compression": "gzip-9-mtime-0",
+      "kind": "source_c519_replacement",
+      "original_bytes": 400000,
+      "original_sha256": "ace22f72cc88573e2a313a34de9f05002426086ae727f17bb037a7d82c7559ea",
+      "stored_bytes": 886,
+      "stored_sha256": "6fd2f994cefc834545218c8d8c40e03a42772794a6d71c3796b68f0e6a4df8e3"
+    },
+    "threshold-128-thr1.bin": {
+      "compression": "none",
+      "kind": "selected_threshold_state_thr1",
+      "original_bytes": 40,
+      "original_sha256": "3d2a430d06739ffefb09f9c9d34b98e375b42eb311dd5574be6b1f0766f26add",
+      "stored_bytes": 40,
+      "stored_sha256": "3d2a430d06739ffefb09f9c9d34b98e375b42eb311dd5574be6b1f0766f26add"
+    },
+    "threshold-128.c519.gz": {
+      "compression": "gzip-9-mtime-0",
+      "kind": "source_c519_replacement",
+      "original_bytes": 400000,
+      "original_sha256": "52c86256991e49a4081e427198fa59b4862308170b94e889a5ecf66fad081182",
+      "stored_bytes": 887,
+      "stored_sha256": "e410fb5c5c118e7b2a525895c7d99af6b05ee9ee7da318a1faa62e2e89dc3767"
+    },
+    "threshold-65535-thr1.bin": {
+      "compression": "none",
+      "kind": "selected_threshold_state_thr1",
+      "original_bytes": 40,
+      "original_sha256": "d66be48ad91e015a06063d82dfc503942611510a5272bc4c259d469622824e95",
+      "stored_bytes": 40,
+      "stored_sha256": "d66be48ad91e015a06063d82dfc503942611510a5272bc4c259d469622824e95"
+    },
+    "threshold-65535.c519.gz": {
+      "compression": "gzip-9-mtime-0",
+      "kind": "source_c519_replacement",
+      "original_bytes": 400000,
+      "original_sha256": "244962181f65b6a6a25ae3e97f74e82e10aeffa1748215dd5e1215a73e9729a4",
+      "stored_bytes": 891,
+      "stored_sha256": "593168ef652ecada73333889ed1f911a808f00542512c0d04f1f2ce673c062c7"
+    },
+    "verify.py": {
+      "compression": "none",
+      "kind": "offline_verifier",
+      "original_bytes": 27949,
+      "original_sha256": "26234bb430a411d047066db020ac19f208c62bcf8640f7310ec57d08d7a6a4e7",
+      "stored_bytes": 27949,
+      "stored_sha256": "26234bb430a411d047066db020ac19f208c62bcf8640f7310ec57d08d7a6a4e7"
+    }
+  },
+  "provenance": {
+    "capture_package": "c519-threshold-oracle-v1",
+    "compression": "Python gzip level 9, filename empty, mtime 0",
+    "flexcolor_version": "4.8.9",
+    "platform": "PE32 x86 under isolated Wine oracle",
+    "wine_required_for_offline_verification": false
+  },
+  "schema_version": 1
+}

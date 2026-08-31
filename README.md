@@ -473,6 +473,15 @@ point the tools at your own FlexColor install.
   in `research/evidence/c519_remove_cast_v1/`. Only the explicit pair on that
   exact cell is newly admitted; one-sided keys and the separate automatic
   endpoint-calculation branch remain rejected.
+  Explicit integer `Threshold=128`, the value stored by every inspected
+  genuine Superia record, is also native-identical to the missing-field result
+  on the isolated baseline 40×24 Mode-1 cell. A transparent loader-state hook
+  proves the selected record contains 128 while a missing key loads zero; the
+  complete RGB chain, serializer table, and decoded output still remain
+  byte-identical. Only that exact integer spelling is admitted. Other values,
+  types, controls, geometries, and the effective Mode-3 thresholding path
+  remain rejected. The durable evidence is in
+  `research/evidence/c519_threshold_v1/`.
   `DotColor` has the exact 14-value default `[0, 0, 0, 0, 0, 0, 0, 255,
   255, 255, 255, 255, 255, 255]`; spelling that default explicitly is
   native-identical to the missing field. The isolated uniform differential

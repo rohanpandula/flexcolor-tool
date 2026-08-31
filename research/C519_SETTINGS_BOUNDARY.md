@@ -1250,6 +1250,38 @@ captured three-integer vectors on the isolated baseline cell. Missing/false
 gate spellings, other vectors or types, cross-controls, and geometries remain
 fail-closed.
 
+## Threshold metadata in Mode 1
+
+`Threshold` uses key object `0x70A5F3A0` (key VA `0x7071A964`). The selected
+loader at `0x702D7C2B` stores its unsigned 16-bit value at `cfg+0x11F0`; the
+save path is `0x702D7C4A..0x702D7C5D`, with serializer and incremental-update
+sites at `0x702D75DB..0x702D75EF` and `0x702D82A6..0x702D82BA`.
+Constructor/reset state is 128, but the selected loader does not guard a
+missing key: the accessor returns zero and the field becomes zero. Static
+control flow finds no Mode-1 render consumer; the value is effective in the
+separate Mode-3 thresholding route, which remains unclassified.
+
+A controlled 40×24 FilmType-1/FilmCurve-2/Gamma-2.2 campaign covered missing,
+explicit 0, explicit 128, and explicit 65535. The source SHA-256 values are
+respectively `5b1845dacb9694c4a0906c1a01e92d33da6c2f617493d2a8a3514db9c4a0b426`,
+`fe6ca42123e5937741be5c6a48856d0d1c2ae498d0ffc83b0bcc741f259f54df`,
+`d7807f1f6900fcebabef9d715504c396da3a78650b1f7ee9115d8e632ebf7fec`,
+and `f5d9e3e048fe14a0ed716ddfbbaf58edf469a4154ea47da6160c9c95225b5f14`.
+A transparent `THR1` state hook read back `0, 0, 128, 65535`, including the
+missing-key distinction. All four reference TIFFs are byte-identical at
+`b58cf80657d8e8dc65a3b57c4aae45eca40b8ff39d57499990c370a96bcf395e`;
+all RGB chains share `798cad33305b74924ae20017d0e5a836e28b5672ba64fbe6c2f5e2217ffbaa59`;
+all complete 3×16,384 serializer tables share
+`9f590679da58edf6fcfc2c7b130c181ac6001e275ebdf370292f3a992f5da743`.
+Every stage replay and final native comparison is 0/2,880 components.
+
+The deduplicated evidence and standard-library verifier are in
+`research/evidence/c519_threshold_v1/`. The CLI admits only explicit strict
+integer 128 on the isolated baseline Mode-1 cell because it is the value in
+all inspected genuine Superia records. Integer 0/65535, booleans, floats,
+cross-controls, other geometries, and Mode 3 remain fail-closed despite their
+Mode-1 output equality.
+
 ## Contrast and Brightness
 
 The scanner loader reads signed-byte `Contrast` into `cfg+0x4FE` and
