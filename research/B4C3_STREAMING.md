@@ -63,6 +63,13 @@ a 94-megapixel scanner frame. The band path recomputes overlaps and is roughly
 25 percent slower on the 1024 cells, but its working set no longer scales with
 image height.
 
+The parser now exposes an out-of-line B4C3 allocation as a read-only,
+big-endian file-backed array, and descriptor rebuilding keeps that byte-order
+view instead of coercing the complete plane to native endian. On the
+4,380,800-byte 1472x1472 test allocation, fresh-process peak-RSS growth fell
+from 8,781,824 bytes for the former eager conversion to 573,440 bytes for the
+file-backed parse. The complete frozen renderer matrix remains unchanged.
+
 ## Production boundary and remaining gate
 
 `flexcolor.scanner_mosaic_stream` exposes ordered corrected-X5 and RGB8 band
@@ -77,6 +84,5 @@ make a physical full-resolution B4C3 cell admissible. That still requires:
   the physical height;
 - zero-difference evidence for that genuine scanner-family cell and its tail
   width/correction grouping;
-- memory-mapping the B4C3 tag to remove the retained whole-file/raw copy; and
 - optimization of the scalar-heavy selector/demosaic loops. At the measured
   throughput, a 7912x11918 B4C3 render would still take on the order of hours.

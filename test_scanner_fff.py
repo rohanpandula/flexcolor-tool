@@ -22,6 +22,7 @@ import struct
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 import plistlib
@@ -29,8 +30,9 @@ import plistlib
 sys.path.insert(0, str(Path(__file__).parent))
 
 import numpy as np
+from flexcolor import scanner_render
 from flexcolor.scanner_fff import (
-    ScannerFFF, UnsupportedFFF, parse_c519, parse_b4c7, parse_c51a,
+    ScannerFFF, T_B4C3, UnsupportedFFF, parse_c519, parse_b4c7, parse_c51a,
     read_scanner_fff,
 )
 
@@ -510,6 +512,72 @@ class TestScannerFFF(unittest.TestCase):
             fff.active_mosaic_u16, self.expected["mosaic_u16"][2:-4, 1:-3])
         np.testing.assert_array_equal(
             fff.active_pixels_u14, self.expected["pixels_u14"][2:-4, 1:-3])
+
+    def test_b4c3_mosaic_is_a_lazy_read_only_big_endian_file_view(self):
+        """The full sample plane stays on disk and its active crop stays a view."""
+        path = Path(self.tmpdir) / "mapped-b4c3.fff"
+        mosaic = (np.arange(8 * 6, dtype=np.uint16).reshape(6, 8) * 257 + 2)
+        build_synthetic_fff(
+            path, width=8, height=6, margins=(1, 1, 2, 1), mosaic=mosaic,
+        )
+
+        fff = read_scanner_fff(path, load_ifd0_pixels=False)
+
+        self.assertIsNone(fff.data)
+        self.assertIsInstance(fff.mosaic_u16, np.memmap)
+        self.assertEqual(fff.mosaic_u16.dtype, np.dtype(">u2"))
+        self.assertFalse(fff.mosaic_u16.flags.writeable)
+        self.assertEqual(Path(fff.mosaic_u16.filename).resolve(), path.resolve())
+        self.assertIsInstance(fff.active_mosaic_u16, np.memmap)
+        self.assertTrue(np.shares_memory(fff.mosaic_u16, fff.active_mosaic_u16))
+        np.testing.assert_array_equal(fff.mosaic_u16, mosaic)
+        np.testing.assert_array_equal(fff.active_mosaic_u16, mosaic[1:-1, 1:-2])
+
+    def test_descriptor_rebuild_does_not_copy_the_mapped_b4c3_plane(self):
+        """Descriptor tiles read the mapped byte order without a full-plane cast."""
+        fff = read_scanner_fff(self.fff_path, load_ifd0_pixels=False)
+        original_asarray = np.asarray
+        mapped_coercions = []
+
+        def record_asarray(value, *args, **kwargs):
+            if value is fff.mosaic_u16:
+                mapped_coercions.append(
+                    kwargs.get("dtype", args[0] if args else None)
+                )
+            return original_asarray(value, *args, **kwargs)
+
+        with mock.patch.object(scanner_render.np, "asarray", record_asarray):
+            mapped = scanner_render.rebuild_native_descriptor(
+                fff.mosaic_u16, (20, 12, 1, 2, 3, 4),
+            )
+        eager = scanner_render.rebuild_native_descriptor(
+            self.expected["mosaic_u16"], (20, 12, 1, 2, 3, 4),
+        )
+
+        self.assertEqual(mapped_coercions, [None])
+        np.testing.assert_array_equal(mapped, eager)
+
+    def test_out_of_bounds_b4c3_allocation_remains_unavailable(self):
+        """An invalid contiguous span is not exposed as a partial mapping."""
+        path = Path(self.tmpdir) / "bad-b4c3-offset.fff"
+        build_synthetic_fff(path, width=20, height=12)
+        data = bytearray(path.read_bytes())
+        ifd_offset = struct.unpack_from(">I", data, 4)[0]
+        entry_count = struct.unpack_from(">H", data, ifd_offset)[0]
+        for index in range(entry_count):
+            entry_offset = ifd_offset + 2 + index * 12
+            if struct.unpack_from(">H", data, entry_offset)[0] == T_B4C3:
+                struct.pack_into(">I", data, entry_offset + 8, len(data) - 1)
+                break
+        else:
+            self.fail("synthetic IFD has no B4C3 tag")
+        path.write_bytes(data)
+
+        fff = read_scanner_fff(path, load_ifd0_pixels=False)
+
+        self.assertTrue(fff.has_b4c3_tag)
+        self.assertIsNone(fff.mosaic_u16)
+        self.assertIsNone(fff.active_mosaic_u16)
 
     def test_three_ifds(self):
         """File should have three IFDs."""

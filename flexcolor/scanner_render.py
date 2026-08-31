@@ -1428,7 +1428,9 @@ def rebuild_native_descriptor(
     descriptor = np.empty(
         (active_height + 32, active_width + 32), dtype=np.uint16,
     )
-    flat = np.asarray(full, dtype=np.uint16).reshape(-1)
+    # B4C3 is a read-only big-endian memmap. Keep this a view so bounded
+    # render bands page from the source file instead of copying the full plane.
+    flat = np.asarray(full).reshape(-1)
     for output_y, y in enumerate(range(
         top + active_y - 16,
         top + active_y + active_height + 16,

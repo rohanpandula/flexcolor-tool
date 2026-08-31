@@ -247,6 +247,8 @@ class ScannerFFF:
         thumbnail: parsed C51A record (or None)
         preview_rgb8: (H, W, 3) uint8 processed preview (IFD 1, or None)
         preview_rgb16: (H, W, 3) uint16 scanner preview (IFD 2, or None)
+        mosaic_u16: read-only, big-endian (H, W) uint16 B4C3 view. Genuine
+            out-of-line payloads are memory-mapped directly from ``path``.
     """
 
     def __init__(self, path, validate_14bit=True, load_ifd0_pixels=True):
@@ -488,14 +490,28 @@ class ScannerFFF:
         if T_B4C3 in tags:
             typ, count, raw = tags[T_B4C3]
             if typ == 3 and count == raw_width * raw_height:
-                mosaic_bytes = _read_tag_raw(data, (T_B4C3, typ, count, raw), order)
-                if len(mosaic_bytes) == count * 2:
-                    import numpy as np
-                    self.mosaic_u16 = np.frombuffer(mosaic_bytes, dtype=">u2").reshape(
-                        raw_height, raw_width).astype(np.uint16)
-                    if left + right < raw_width and top + bottom < raw_height:
-                        self.active_mosaic_u16 = self.mosaic_u16[
-                            top:raw_height - bottom, left:raw_width - right]
+                import numpy as np
+                mosaic_size = count * 2
+                if mosaic_size <= 4:
+                    mosaic_bytes = raw[:mosaic_size]
+                    self.mosaic_u16 = np.frombuffer(
+                        mosaic_bytes, dtype=">u2",
+                    ).reshape(raw_height, raw_width)
+                else:
+                    mosaic_offset = struct.unpack_from(">I", raw)[0]
+                    if mosaic_offset + mosaic_size <= len(data):
+                        self.mosaic_u16 = np.memmap(
+                            self.path,
+                            mode="r",
+                            dtype=">u2",
+                            offset=mosaic_offset,
+                            shape=(raw_height, raw_width),
+                        )
+                if (self.mosaic_u16 is not None
+                        and left + right < raw_width
+                        and top + bottom < raw_height):
+                    self.active_mosaic_u16 = self.mosaic_u16[
+                        top:raw_height - bottom, left:raw_width - right]
 
         # C51A — processed thumbnail
         self.thumbnail = None
