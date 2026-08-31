@@ -1064,22 +1064,44 @@ Radius 10 with the missing gate is active because native defaults
 and `523d393916dd9dc1f842637bf033c79bdb2b468d2188c769b097407495bfef63`.
 It differs from radius 1 in 279/2,880 final components with maximum absolute
 delta 33,340; the first captured difference is the post-demosaic stage,
-422/2,880 components with maximum absolute delta 2,590. The captured
-`0x705142CF` derived float is zero in every cell because global word
-`0x707B6B90` is one, so that branch is not the effective algorithm here. Exact
-support for active radius 10 requires recovery of the radius-fed
-`CNoiseReduction`/`CRGBNoiseReduction` path, including the virtual filter call
-at `0x7052DD42`, its `0x705ADE60` implementation variants, object construction,
-boundary handling, and rounding.
+422/2,880 components with maximum absolute delta 2,590. The effective object
+uses the `CGradient` vtable `0x7071A774`, slot 1 at `0x70579540`, with fields
+`+0x2c=0`, `+0x30=10`, and `+0x34=10`. It calls H1 at `0x70573180` and then H2
+at `0x70572B10`. The earlier candidate
+`CNoiseReduction`/`CRGBNoiseReduction` path at `0x7052DD42`/`0x705ADE60` is not
+the active algorithm for this cell.
+
+The native owner is `(4,4,44,28)`. A radius-derived 30-pixel expansion and
+four-pixel floor alignment produce the exact 102×86 logical descriptor
+`(-28,-28,74,58)`. Native pads only its right and bottom to a 104×88 slot;
+the returned 40×24 owner is `x[32:72), y[32:56)`. The recovered loader,
+AP/CGradient pre-state, H1, H2, post-H2 clamps, and crop reproduce the native
+route. This geometry is a captured cell, not a general radius or padding rule.
+
+The durable `research/evidence/c519_color_noise_radius_v3/` bundle contains
+the complete 88×512 working state around both calls and all four call-boundary
+records. Its uncompressed H1-pre, H1-mid, and H2-post SHA-256 values are
+`e31355b76935df48a4b6bca963898c447389405838eb037c3303e50cf2197bc3`,
+`ea08e9ca7f09987dfcc56684c3685c63e45c17ce9c33f8c16f807d2da0aa76dc`,
+and `9618de8ede2eb72c601b6acc91bec295a127b4987f55a16f147cb26752dd077d`.
+The manifest SHA-256 is
+`dfa648a5523429f6ed7a6ece7fe94216387eb7497c13e0e63aa4b10b87171b4d`.
+Offline replay is byte-exact across every captured plane: H1 changes 32,337
+bytes only in `+0x11c/+0x120`, and H2 changes 84,535 bytes only in
+`+0x100/+0x104/+0x108/+0x10c/+0x11c/+0x120`. Production X5 RGB14 and decoded
+RGB8 SHA-256 values are
+`edf776d357548e71a270d79595ca646f5ce2d919ffa0d8059030913e7e95e2cf`
+and `d75b14f5843a00d2429d69e769e0d26ef4882738a62480885aecbd976d2084e8`;
+`flexcolor compare` reports 0/2,880 differing RGB8 components with maximum
+delta zero.
 
 Admission is presence-sensitive and limited to strict integer radius 0 or 1
 with `ApplyCNFilter` absent, or strict integer radius 10 with the gate present
-and strict Boolean false, on the plain 40x24 FilmType-1, FilmCurve-2, Gamma-2.2
-baseline-control cell. Active radius 10, explicit true, alternate gate
+and strict Boolean false, on the plain 40×24 FilmType-1, FilmCurve-2, Gamma-2.2
+baseline-control cell. The same cell now also admits strict integer radius 10
+with `ApplyCNFilter` absent as the active route. Explicit true, alternate gate
 spellings, other radii or types, cross-combinations, and other geometries remain
-fail-closed. Independent replay of the package verifier was byte-identical to
-the frozen report at SHA-256
-`6cbcbb363fb8e8c7329853350cc5de086d110234711c87b0246fb3fbb0cd3067`.
+fail-closed.
 
 The controlled `Lightness=15` differential changes only that one field in the
 selected baseline record. Its source SHA-256 is

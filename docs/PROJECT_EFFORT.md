@@ -964,6 +964,7 @@ workspace:
 | --- | ---: | ---: |
 | 40×24 base, FilmCurve 4 / Gamma 2.0 | 0/2,880 | 0 |
 | 40×24 base, FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
+| 40×24 active ColorNoiseRadius 10 / missing ApplyCNFilter | 0/2,880 | 0 |
 | 40×24 base, FilmCurve 4 / Gamma 2.2 | 0/2,880 | 0 |
 | 40×24 base, FilmCurve 2 / Gamma 2.0 | 0/2,880 | 0 |
 | 40×24 base, FilmCurve 2 / Gamma 1.0 | 0/2,880 | 0 |
@@ -1022,6 +1023,21 @@ workspace:
 | 1026×1026 full-source color chart, FilmCurve 2 / Gamma 2.2 | 0/3,158,028 | 0 |
 | 1472×1472 full-source color chart, FilmCurve 2 / Gamma 2.2 | 0/6,500,352 | 0 |
 | 2048×2510 full-source color chart, FilmCurve 2 / Gamma 2.2 | 0/15,421,440 | 0 |
+
+The active ColorNoiseRadius cell uses the selected `CGradient` object state
+`+0x30=10/+0x34=10` and its exact H1/H2 passes. Its 102×86 logical descriptor
+is right/bottom padded to the captured 104×88 slot, then cropped to the 40×24
+owner. The durable full-state bundle is
+`research/evidence/c519_color_noise_radius_v3/`; its H1-pre, H1-mid, and H2-post
+uncompressed SHA-256 values are
+`e31355b76935df48a4b6bca963898c447389405838eb037c3303e50cf2197bc3`,
+`ea08e9ca7f09987dfcc56684c3685c63e45c17ce9c33f8c16f807d2da0aa76dc`,
+and `9618de8ede2eb72c601b6acc91bec295a127b4987f55a16f147cb26752dd077d`.
+Production X5 RGB14 and decoded RGB8 SHA-256 values are
+`edf776d357548e71a270d79595ca646f5ce2d919ffa0d8059030913e7e95e2cf`
+and `d75b14f5843a00d2429d69e769e0d26ef4882738a62480885aecbd976d2084e8`.
+Admission remains limited to strict integer radius 10 with an absent gate on
+the plain 40×24 FilmType-1/FilmCurve-2/Gamma-2.2 baseline-control cell.
 
 The controlled partial-width geometry matrix distinguishes forced-unaligned
 descriptor widths, odd/even active extents, all four global-correction

@@ -505,12 +505,21 @@ point the tools at your own FlexColor install.
   zero, alternate types/values, combinations, and geometries remains rejected.
   The isolated `ColorNoiseRadius` spellings integer 0 or 1 with
   `ApplyCNFilter` absent, and integer 10 with the gate present as strict Boolean
-  false, are native-identical no-ops on the same plain baseline cell. Their X5
-  RGB14 and RGB8 outputs match the baseline hashes exactly. Radius 10 with the
-  gate absent is active, changing 279/2,880 final components and first diverging
-  at the captured post-demosaic stage; it remains rejected pending recovery of
-  native `CNoiseReduction`/`CRGBNoiseReduction`. Other values, types, gate
-  spellings, combinations, and geometries also remain rejected.
+  false, are native-identical no-ops on the same plain baseline cell. Radius 10
+  with the gate absent is now exact through the selected `CGradient` route
+  (`+0x2c=0`, `+0x30=10`, `+0x34=10`), not the unrelated
+  `CNoiseReduction`/`CRGBNoiseReduction` path. Native expands the 40×24 owner
+  to a 102×86 logical descriptor, pads its right and bottom to a 104×88 slot,
+  and runs the recovered H1/H2 float32 passes before cropping the owner. The
+  offline full-state evidence is in
+  `research/evidence/c519_color_noise_radius_v3/`; Python produces X5 RGB14
+  SHA-256 `edf776d357548e71a270d79595ca646f5ce2d919ffa0d8059030913e7e95e2cf`
+  and decoded RGB8 SHA-256
+  `d75b14f5843a00d2429d69e769e0d26ef4882738a62480885aecbd976d2084e8`,
+  with `flexcolor compare` at 0/2,880 differences. This active admission is
+  restricted to strict integer radius 10, an absent gate, and the plain 40×24
+  FilmType-1/FilmCurve-2/Gamma-2.2 cell. Other values, types, gate spellings,
+  combinations, and geometries remain rejected.
   `Lightness=15` is
   independently exact on the same baseline cell through the recovered native
   16,384-entry point-curve generator and row transform at 0/2,880. Explicit

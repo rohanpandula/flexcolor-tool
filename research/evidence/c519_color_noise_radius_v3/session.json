@@ -1,0 +1,163 @@
+{
+  "acceptance": {
+    "complete_88_by_512_relevant_state": true,
+    "h1_and_h2_each_called_once_in_order": true,
+    "h1_immediate_pre_and_post_full_state": true,
+    "h2_immediate_pre_and_post_full_state": true,
+    "hooked_cnf1_invariants_byte_identical": true,
+    "hooked_cnf1_only_proven_pointer_fields_masked": true,
+    "hooked_rgb_chain_byte_identical": true,
+    "hooked_tiff_byte_identical": true,
+    "one_isolated_radius_ten_session": true,
+    "selected_route_0_10_10": true
+  },
+  "call_contract": {
+    "h1": {
+      "argument_fields": ["+0x70", "+0xf8", "+0x100", "+0x104", "+0x11c", "+0x120", 12, 104, 88, 512, 512],
+      "callsite": "0x70579b21",
+      "records": ["H1P3", "H1O3"],
+      "target": "0x70573180"
+    },
+    "h2": {
+      "argument_fields": [10, "+0x100", "+0x104", "+0x108", "+0x10c", "+0x11c", "+0x120", 12, 104, 88, 512, 512],
+      "callsite": "0x70579b65",
+      "records": ["H2P3", "H2O3"],
+      "target": "0x70572b10"
+    },
+    "record_bytes": 128,
+    "record_count": 4,
+    "vtable": "0x7071a774"
+  },
+  "captured_at": "2026-08-31T13:18:24-07:00",
+  "cnf1": {
+    "bytes": 40,
+    "masked_pointer_offsets": ["0x10", "0x14"],
+    "masked_semantic_sha256": "1d372ae7055282d075c4afaf1dfe516775a728767ede67d8ff796c4429e40b8e",
+    "process_pointer_values_omitted": true,
+    "selected_state": {
+      "global_word_0x707b6b90": 1,
+      "secondary_plus_0xc8": 0,
+      "settings_plus_0x121c": 10,
+      "settings_plus_0x1220": 1
+    },
+    "writer": {
+      "continuation": "0x705142f6",
+      "hook": "0x705142f0",
+      "pointer_provenance": {
+        "0x10": "saved EBP; dereferenced at +0x121c and +0x1220",
+        "0x14": "saved EDI; dereferenced at +0xc8"
+      },
+      "range": ["0x70aec680", "0x70aec754"],
+      "sha256": "ae9d87c62148518c604cbeae504d7c9b6222b3428b1f120662119fe70f259651"
+    }
+  },
+  "final_boundaries": {
+    "rgb_chain_sha256": "523d393916dd9dc1f842637bf033c79bdb2b468d2188c769b097407495bfef63",
+    "tiff_sha256": "424590fffced221511d5ec4ee7399f6ecaadcb01d38e097e101c03d09091439c"
+  },
+  "fixture": {
+    "active_size": [40, 24],
+    "apply_cn_filter": "missing; native default true",
+    "color_noise_radius": 10,
+    "embedded_source_path": "C:\\cnradius-v1.fff",
+    "name": "radius-ten.fff",
+    "sha256": "cee90750824c4e49c43c38df1d4e92fe022d7d92d632bc974c4a4e3074543c3a"
+  },
+  "floating_point": {
+    "fpcw": 639,
+    "mxcsr": 8096
+  },
+  "layout": {
+    "direction": {
+      "bytes": 90112,
+      "dtype": "uint16-le",
+      "field": "0x70",
+      "shape": [88, 512]
+    },
+    "float_planes": {
+      "bytes_each": 180224,
+      "dtype": "float32-le",
+      "fields": ["0xf8", "0x100", "0x104", "0x108", "0x10c", "0x11c", "0x120"],
+      "shape": [88, 512]
+    },
+    "fxsave_bytes": 512,
+    "object_bytes": 300,
+    "snapshot_bytes": 1352492
+  },
+  "native": {
+    "base_capture_dll_sha256": "5fcbe45fa4ea9251512c110c42b470aff51c415b26a72147500a66e7ab6a67d4",
+    "capture_dll_sha256": "57da370d820f10e7d60364d44e1feed5991985ff1751f146e3a008784a43c2e6",
+    "flexcolor_version": "4.8.9",
+    "platform": "PE32 x86",
+    "pristine_dll_sha256": "f6f226553c7c42c9614dc712b2641eab0a38050bbc666054830a92f4e5aa3c17",
+    "run_oracle_sha256": "904f421c069026c06e2d913d61b9f66ef3fbb1714207cf8efd4c43ec5bc99bd0",
+    "verify_capture_sha256": "45c5828c1f94cf3bb0a7e085dc9d5fb1f8a2bddbb194707206aa12c733b829df"
+  },
+  "restore_proof": {
+    "cleanup_status": 0,
+    "live_dll_sha256": "f6f226553c7c42c9614dc712b2641eab0a38050bbc666054830a92f4e5aa3c17",
+    "prefix_open": false,
+    "prehook_dll_sha256": "f6f226553c7c42c9614dc712b2641eab0a38050bbc666054830a92f4e5aa3c17",
+    "staged_artifacts_absent": true
+  },
+  "schema_version": 1,
+  "snapshots": {
+    "h1_mid": {
+      "block_sha256": {
+        "0x100": "2fd91f374633af3a4dbd3872a1fbd061824b324147d588d400c562abd244a9ec",
+        "0x104": "fca196c4a68f1c29f8f9d124905aaec6e56fe7d91dc44d9fdce3b11a5a927572",
+        "0x108": "6bfcee1fef2e5f296bf736c67f3293f21b922f6a5b7466fa2df6f0d2821b5ba1",
+        "0x10c": "eec83df67dab698bdf2f4a05ae203bb9cb8f60255f02f1fe692ae20ba1e267f1",
+        "0x11c": "16ce34d0d303244a199087fbb643e8c76db8c6004af20040a6d01ebe2a8fa300",
+        "0x120": "be6ac17ccc1065e5452b3495c8ce7a6ec014429583184cfa467bb6ee8448476c",
+        "0x70": "1353f942091f52a7495ce965d0f4fff788232915494a64e415a911b1673cf180",
+        "0xf8": "bcfa1be0cc7677201e4f80f0e49f9da93cedecbe616ede600490a04ae865d483"
+      }
+    },
+    "h1_pre": {
+      "block_sha256": {
+        "0x100": "2fd91f374633af3a4dbd3872a1fbd061824b324147d588d400c562abd244a9ec",
+        "0x104": "fca196c4a68f1c29f8f9d124905aaec6e56fe7d91dc44d9fdce3b11a5a927572",
+        "0x108": "6bfcee1fef2e5f296bf736c67f3293f21b922f6a5b7466fa2df6f0d2821b5ba1",
+        "0x10c": "eec83df67dab698bdf2f4a05ae203bb9cb8f60255f02f1fe692ae20ba1e267f1",
+        "0x11c": "379ff616146bf1b66ed72a6b770a9df854b4f9be9d0531af25f85a1dcfd67451",
+        "0x120": "04db6bc901fd5824d01b77b0923abf5d0a1b25c8bc32dcf1d569f2b5dfe609e3",
+        "0x70": "1353f942091f52a7495ce965d0f4fff788232915494a64e415a911b1673cf180",
+        "0xf8": "bcfa1be0cc7677201e4f80f0e49f9da93cedecbe616ede600490a04ae865d483"
+      }
+    },
+    "h2_post": {
+      "block_sha256": {
+        "0x100": "92c6602af90a87776de64e5e998d4f35d3a9e876af99fcbbe7feb5b3f9121888",
+        "0x104": "f2a0fa942e5adb96923c82fdbfc86c315b146633ea1fb6c8a8d8a07fd3af0bf5",
+        "0x108": "81e3645fde9d9241ff69e31fd7358aeb651972a39ad2e3f160f6df046ce46493",
+        "0x10c": "b62d8cd881136193483f03663fa9db2d91a344aab657c075d5833fe2c997ea75",
+        "0x11c": "b0cc96c02396e132bdd20f932a080b80b28fc040ace6871f9a434066891d9892",
+        "0x120": "8320ad307a91ccddb1a6152f5dac9b4c6ceab333b8d7d3c1e23512a0dd232007",
+        "0x70": "1353f942091f52a7495ce965d0f4fff788232915494a64e415a911b1673cf180",
+        "0xf8": "bcfa1be0cc7677201e4f80f0e49f9da93cedecbe616ede600490a04ae865d483"
+      }
+    }
+  },
+  "status": "exact selected +0x30/+0x34 ColorNoiseRadius full-state evidence",
+  "transitions": {
+    "h1_mid_to_h2_post": {
+      "changed_fields": {
+        "0x100": 6457,
+        "0x104": 6499,
+        "0x108": 17674,
+        "0x10c": 17805,
+        "0x11c": 14337,
+        "0x120": 21763
+      },
+      "different_bytes": 84535
+    },
+    "h1_pre_to_h1_mid": {
+      "changed_fields": {
+        "0x11c": 9901,
+        "0x120": 22436
+      },
+      "different_bytes": 32337
+    }
+  }
+}

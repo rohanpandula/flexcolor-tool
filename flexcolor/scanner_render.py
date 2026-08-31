@@ -109,6 +109,7 @@ _PROVEN_C519_COLOR_NOISE_SIGNATURES = frozenset({
     # Radius present, value, ApplyCNFilter present, value.
     (True, 0, False, None),
     (True, 1, False, None),
+    (True, 10, False, None),
     (True, 10, True, False),
 })
 _C519_PROFILE_FIELDS = (
@@ -1599,6 +1600,38 @@ def rebuild_native_descriptor(
     return np.asarray(pixels, dtype=np.uint16)
 
 
+def _rebuild_color_noise_radius10_descriptor(
+    full: np.ndarray,
+    geometry: tuple[int, int, int, int, int, int],
+) -> np.ndarray:
+    """Rebuild the captured 102x86 radius-10 descriptor from B4C3."""
+    if geometry != (48, 32, 4, 4, 4, 4):
+        fail("radius-10 color noise requires the proven 40x24 B4C3 cell")
+    full_w, full_h, left, top, right, bottom = geometry
+    active_bottom = full_h - bottom
+    flat = np.asarray(full).reshape(-1)
+    descriptor = np.empty((86, 102), dtype=np.uint16)
+    # Native expands the active (4,4)-(44,28) owner to the aligned logical
+    # rectangle (-28,-28)-(74,58).  Its asymmetric 32/30-pixel halo is then
+    # rounded by the slot helper, not by the loader below.
+    for output_y, y in enumerate(range(-28, 58)):
+        if y < top:
+            source_y = top + ((y - top) & 1)
+        elif y >= active_bottom:
+            source_y = active_bottom - 2 + ((y - active_bottom) & 1)
+        else:
+            source_y = y
+        for output_x, x in enumerate(range(-28, 74)):
+            source_x = left + (2 if (x - left) & 1 == 0 else 1) if x <= left else x
+            source_index = source_y * full_w + source_x
+            if not 0 <= source_index < flat.size:
+                fail("B4C3 allocation is too small for the radius-10 descriptor halo")
+            descriptor[output_y, output_x] = flat[source_index]
+    pixels = descriptor.tolist()
+    correct_pixel_plane(pixels)
+    return np.asarray(pixels, dtype=np.uint16)
+
+
 def pavgw(a: np.ndarray, b: np.ndarray) -> np.ndarray:
     return ((a.astype(np.uint32) + b.astype(np.uint32) + 1) >> 1).astype(np.uint16)
 
@@ -2172,7 +2205,7 @@ def replay_slot1_prefilter(
     return output
 
 
-def replay_f470(
+def _replay_f470_pre_clamp(
     y_plane: np.ndarray,
     chroma0_plane: np.ndarray,
     chroma1_plane: np.ndarray,
@@ -2182,7 +2215,7 @@ def replay_f470(
     directions: np.ndarray,
     width: int = WIDTH,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Replay 0x7056F470 and its two following 0x705721D0 clamps."""
+    """Replay 0x7056F470 before its two later 0x705721D0 clamps."""
     one, zero = np.float32(1), np.float32(0)
     height = y_plane.shape[0]
     core_end = min(width, STRIDE - 1)
@@ -2263,6 +2296,31 @@ def replay_f470(
     output0[core] = np.where(use_fallback, fallback0, guided0)
     output1[core] = np.where(use_fallback, fallback1, guided1)
     output_confidence[core] = confidence
+    return output0, output1, output_confidence
+
+
+def replay_f470(
+    y_plane: np.ndarray,
+    chroma0_plane: np.ndarray,
+    chroma1_plane: np.ndarray,
+    filtered_y: np.ndarray,
+    filtered0: np.ndarray,
+    filtered1: np.ndarray,
+    directions: np.ndarray,
+    width: int = WIDTH,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Replay 0x7056F470 and its two following 0x705721D0 clamps."""
+    output0, output1, output_confidence = _replay_f470_pre_clamp(
+        y_plane,
+        chroma0_plane,
+        chroma1_plane,
+        filtered_y,
+        filtered0,
+        filtered1,
+        directions,
+        width,
+    )
+    height = np.asarray(y_plane).shape[0]
     return (
         neighbor_clamp(output0, 12, height - 12, width),
         neighbor_clamp(output1, 12, height - 12, width),
@@ -2330,11 +2388,11 @@ def convert_slot1_planes(
 
 def planar_to_rgb(
     y_plane: np.ndarray, cr_plane: np.ndarray, cb_plane: np.ndarray,
-    width: int = WIDTH,
+    width: int = WIDTH, *, margin: int = 16,
 ) -> np.ndarray:
     """Replay 0x702EE81F..0x702EE909 for the active crop."""
     height = y_plane.shape[0]
-    crop = np.s_[16:height - 16, 16:width - 16]
+    crop = np.s_[margin:height - margin, margin:width - margin]
     y = np.asarray(y_plane, dtype=np.uint16)[crop].astype(np.int64)
     cr = np.asarray(cr_plane, dtype=np.int16)[crop].astype(np.int64)
     cb = np.asarray(cb_plane, dtype=np.int16)[crop].astype(np.int64)
@@ -3402,6 +3460,105 @@ def _render_descriptor_rgb16(
     return finish_demosaic(descriptor, f0, directions)
 
 
+def _render_color_noise_radius10_rgb16(
+    fff, geometry: tuple[int, int, int, int, int, int],
+) -> np.ndarray:
+    """Render the captured active radius-10 40x24 CGradient owner."""
+    from . import scanner_color_noise
+
+    logical = ap_filter(
+        _rebuild_color_noise_radius10_descriptor(fff.mosaic_u16, geometry)
+    )
+    if logical.shape != (
+        scanner_color_noise.LOGICAL_HEIGHT,
+        scanner_color_noise.LOGICAL_WIDTH,
+    ):
+        fail("radius-10 descriptor geometry drift")
+
+    # The helper rounds 102x86 to a 104x88 slot.  Native leaves the two tail
+    # rows/columns stale; deterministic zeroes reproduce every value observed
+    # by H1/H2 and keep those unowned cells from becoming an accidental input.
+    source = np.zeros(
+        (scanner_color_noise.CAPTURED_HEIGHT, STRIDE), dtype=np.uint16,
+    )
+    source[
+        :scanner_color_noise.LOGICAL_HEIGHT,
+        :scanner_color_noise.LOGICAL_WIDTH,
+    ] = np.maximum(logical, 1)
+    width = scanner_color_noise.CAPTURED_WIDTH
+    _, residual = replay_prefilters(source, width)
+    source_float = source.astype(np.float32)
+    horizontal, vertical = replay_e790(source_float, width)
+    compact = replay_f118(horizontal, vertical, width)
+    f0, directions = replay_selector(
+        source, residual, source_float, horizontal, vertical, compact, width,
+    )
+    diagonal0, diagonal1 = replay_diagonal_chroma(
+        f0, source_float, directions, width,
+    )
+    filled0 = replay_directional_fill(f0, diagonal0, directions, width)
+    filled1 = replay_directional_fill(f0, diagonal1, directions, width)
+    luminance, chroma0, chroma1 = replay_phase_conversion(
+        f0, filled0, filled1, width,
+    )
+    filtered_y = replay_slot1_prefilter(luminance, True, width)
+    filtered0 = replay_slot1_prefilter(chroma0, False, width)
+    filtered1 = replay_slot1_prefilter(chroma1, False, width)
+    chroma0, chroma1, amount = _replay_f470_pre_clamp(
+        luminance,
+        chroma0,
+        chroma1,
+        filtered_y,
+        filtered0,
+        filtered1,
+        directions,
+        width,
+    )
+
+    def full_slot(plane: np.ndarray, dtype: str) -> np.ndarray:
+        result = np.zeros(
+            (
+                scanner_color_noise.CAPTURED_FULL_ROWS,
+                scanner_color_noise.CAPTURED_STRIDE,
+            ),
+            dtype=dtype,
+        )
+        result[:scanner_color_noise.CAPTURED_HEIGHT] = plane
+        return result
+
+    direction_slot = full_slot(directions, "<u2")
+    luminance_slot = full_slot(luminance, "<f4")
+    chroma0_slot = full_slot(chroma0, "<f4")
+    chroma1_slot = full_slot(chroma1, "<f4")
+    scratch0_slot = full_slot(filtered0, "<f4")
+    scratch1_slot = full_slot(filtered1, "<f4")
+    amount_slot = full_slot(amount, "<f4")
+    work_slot = np.zeros_like(amount_slot)
+    scanner_color_noise.apply_color_noise_radius10(
+        direction_slot,
+        luminance_slot,
+        chroma0_slot,
+        chroma1_slot,
+        scratch0_slot,
+        scratch1_slot,
+        amount_slot,
+        work_slot,
+    )
+
+    height = scanner_color_noise.CAPTURED_HEIGHT
+    luminance = luminance_slot[:height]
+    chroma0 = neighbor_clamp(chroma0_slot[:height], 12, height - 12, width)
+    chroma1 = neighbor_clamp(chroma1_slot[:height], 12, height - 12, width)
+    rgb16 = planar_to_rgb(
+        *convert_slot1_planes(luminance, chroma0, chroma1, width),
+        width,
+        margin=32,
+    )
+    if rgb16.shape != (24, 40, 3):
+        fail(f"radius-10 owner geometry drift: {rgb16.shape}")
+    return rgb16
+
+
 def _correct_x5_rgb14(rgb16: np.ndarray, film_curve: int) -> np.ndarray:
     """Return the corrected X5 boundary in native-endian 14-bit codes."""
     return (correct_rgb16(rgb16, film_curve) >> 2).astype(np.uint16, copy=False)
@@ -3453,6 +3610,7 @@ def _render_geometry(
     output_dtype, pointer_output: str, exposure: float = 1.0,
     color_temperature: int | None = None,
     tint: float | None = None,
+    *, color_noise_radius: int | None = None,
 ) -> np.ndarray:
     """Run the shared exact B4C3 geometry and finish each native buffer."""
     full_w, full_h, left, top, right, bottom = geometry
@@ -3469,6 +3627,16 @@ def _render_geometry(
         (2048, 2510),
     }
     full1026 = (active_w, active_h) in ((1026, 1024), (1026, 1026))
+    if color_noise_radius is not None:
+        if (
+            color_noise_radius != 10
+            or (active_w, active_h) != (40, 24)
+            or exposure != 1.0
+            or color_temperature is not None
+            or tint is not None
+        ):
+            fail("active color noise requires the proven radius-10 40x24 cell")
+        return finish(_render_color_noise_radius10_rgb16(fff, geometry))
     if (
         not (full640 or full_tiled)
         and not width & 7
@@ -3578,6 +3746,12 @@ def render_x5_rgb14(fff) -> np.ndarray:
     exposure = correction.get("EV", 1.0)
     color_temperature = correction.get("ColorTemperature")
     tint = correction.get("Tint")
+    color_noise_radius = (
+        10
+        if correction.get("ColorNoiseRadius") == 10
+        and "ApplyCNFilter" not in correction
+        else None
+    )
 
     def finish(
         rgb16: np.ndarray, *, rows_per_call: int | None = None,
@@ -3590,7 +3764,7 @@ def render_x5_rgb14(fff) -> np.ndarray:
 
     return _render_geometry(
         fff, geometry, finish, np.uint16, "corrected X5 RGB14", exposure,
-        color_temperature, tint,
+        color_temperature, tint, color_noise_radius=color_noise_radius,
     )
 
 
@@ -3621,6 +3795,12 @@ def render_rgb8(fff) -> np.ndarray:
     exposure = correction.get("EV", 1.0)
     color_temperature = correction.get("ColorTemperature")
     tint = correction.get("Tint")
+    color_noise_radius = (
+        10
+        if correction.get("ColorNoiseRadius") == 10
+        and "ApplyCNFilter" not in correction
+        else None
+    )
     portra_gradations = (
         correction.get("ApplyCurves") is not False
         and _gradations_signature(correction.get("Gradations"))
@@ -3648,5 +3828,5 @@ def render_rgb8(fff) -> np.ndarray:
 
     return _render_geometry(
         fff, geometry, finish, np.uint8, "RGB8", exposure, color_temperature,
-        tint,
+        tint, color_noise_radius=color_noise_radius,
     )

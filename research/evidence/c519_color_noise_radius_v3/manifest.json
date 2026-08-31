@@ -1,0 +1,75 @@
+{
+  "bundle": "c519_color_noise_radius_v3",
+  "files": {
+    "README.md": {
+      "compression": "none",
+      "kind": "documentation",
+      "original_bytes": 1573,
+      "original_sha256": "4fb5dcd2240b5eeb4f7392ebba270aaffefa1fa55531937459c4374bba9329e9",
+      "stored_bytes": 1573,
+      "stored_sha256": "4fb5dcd2240b5eeb4f7392ebba270aaffefa1fa55531937459c4374bba9329e9"
+    },
+    "call_records.bin": {
+      "compression": "none",
+      "kind": "native_call_records",
+      "original_bytes": 512,
+      "original_name": "radius-ten-cn-sse2-call-v3.bin",
+      "original_sha256": "c580d37dc33db118117c5001ee1fdcc36efede7af278a15eb595ede3c183cd47",
+      "stored_bytes": 512,
+      "stored_sha256": "c580d37dc33db118117c5001ee1fdcc36efede7af278a15eb595ede3c183cd47"
+    },
+    "h1_mid.bin.gz": {
+      "compression": "gzip-n-9",
+      "kind": "native_full_state_snapshot",
+      "original_bytes": 1352492,
+      "original_name": "radius-ten-cn-sse2-h1-mid-v3.bin",
+      "original_sha256": "ea08e9ca7f09987dfcc56684c3685c63e45c17ce9c33f8c16f807d2da0aa76dc",
+      "stored_bytes": 84497,
+      "stored_sha256": "471285570c71019a5d053d50418c0aabead0e5de669f3e4571b2872a0a43622b"
+    },
+    "h1_pre.bin.gz": {
+      "compression": "gzip-n-9",
+      "kind": "native_full_state_snapshot",
+      "original_bytes": 1352492,
+      "original_name": "radius-ten-cn-sse2-h1-pre-v3.bin",
+      "original_sha256": "e31355b76935df48a4b6bca963898c447389405838eb037c3303e50cf2197bc3",
+      "stored_bytes": 70114,
+      "stored_sha256": "7bfc34c3bc4dd0d6da4c7adda29412d82bd3dee9360ad6593f4b9ec7011e8c02"
+    },
+    "h2_post.bin.gz": {
+      "compression": "gzip-n-9",
+      "kind": "native_full_state_snapshot",
+      "original_bytes": 1352492,
+      "original_name": "radius-ten-cn-sse2-h2-post-v3.bin",
+      "original_sha256": "9618de8ede2eb72c601b6acc91bec295a127b4987f55a16f147cb26752dd077d",
+      "stored_bytes": 104004,
+      "stored_sha256": "4ce1072f732afb97c16f176e7d85c9b2c0c2b4b55ade3568ae805c995ab18338"
+    },
+    "session.json": {
+      "compression": "none",
+      "kind": "sanitized_verification_metadata",
+      "original_bytes": 6418,
+      "original_sha256": "4e3aa1c14863f26889fc5b9d5e5d1c916d457021d74de550bf3d6216302cf8b9",
+      "stored_bytes": 6418,
+      "stored_sha256": "4e3aa1c14863f26889fc5b9d5e5d1c916d457021d74de550bf3d6216302cf8b9"
+    },
+    "verify.py": {
+      "compression": "none",
+      "kind": "offline_verifier_and_loader",
+      "original_bytes": 11312,
+      "original_sha256": "f1f6bba7070a74ae8d5469a4cb8545e95ab45142c31955809f82b9d9dc4a25e7",
+      "stored_bytes": 11312,
+      "stored_sha256": "f1f6bba7070a74ae8d5469a4cb8545e95ab45142c31955809f82b9d9dc4a25e7"
+    }
+  },
+  "provenance": {
+    "capture_package": "c519-color-noise-sse2-path-v2",
+    "captured_at": "2026-08-31T13:18:24-07:00",
+    "compression_command": "gzip -n -9 -c ORIGINAL > STORED",
+    "oracle_status": "exact selected +0x30/+0x34 ColorNoiseRadius full-state evidence",
+    "source_fixture": "radius-ten.fff",
+    "source_fixture_sha256": "cee90750824c4e49c43c38df1d4e92fe022d7d92d632bc974c4a4e3074543c3a",
+    "wine_required_for_offline_verification": false
+  },
+  "schema_version": 1
+}

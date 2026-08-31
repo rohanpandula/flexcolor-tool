@@ -2197,8 +2197,9 @@ def test_exact_render_matches_native_c519_color_noise_noop_cells(
     )
 
 
-def test_exact_render_rejects_active_c519_color_noise_radius(tmp_path):
+def test_exact_render_matches_native_active_c519_color_noise_radius(tmp_path):
     source = tmp_path / "active-color-noise.fff"
+    output = tmp_path / "actual.tif"
     fff = _build_c519_usm_fixture(source, {"ColorNoiseRadius": 10})
 
     # Controlled source SHA-256
@@ -2206,8 +2207,16 @@ def test_exact_render_rejects_active_c519_color_noise_radius(tmp_path):
     # Native TIFF 424590fffced221511d5ec4ee7399f6ecaadcb01d38e097e101c03d09091439c
     # differs from baseline in 279/2,880 components. Its first captured change
     # is post-demosaic: 422/2,880 components, maximum absolute delta 2,590.
-    with pytest.raises(scanner_render.UnsupportedFFF, match="C519 ImageCorrection"):
-        scanner_render.validate_supported(fff)
+    x5 = scanner_render.render_x5_rgb14(fff)
+    assert hashlib.sha256(x5.astype("<u2", copy=False).tobytes()).hexdigest() == (
+        "edf776d357548e71a270d79595ca646f5ce2d919ffa0d8059030913e7e95e2cf"
+    )
+    assert main(["fff", str(source), "-o", str(output)]) == 0
+    assert hashlib.sha256(
+        np.asarray(Image.open(output).convert("RGB")).tobytes()
+    ).hexdigest() == (
+        "d75b14f5843a00d2429d69e769e0d26ef4882738a62480885aecbd976d2084e8"
+    )
 
 
 @pytest.mark.parametrize(("changes", "dimensions"), (
