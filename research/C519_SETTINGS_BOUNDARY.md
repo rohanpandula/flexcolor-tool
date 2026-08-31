@@ -134,6 +134,42 @@ resource/IFD tail was appended. A preserved rerun proved the raster and capture
 boundaries, and the shared oracle runner now requires a complete TIFF's size
 and modification time to remain stable for two seconds before shutdown.
 
+Zero-based history index 17 is a separate exact Shadow-0 cell. Its surgical
+source has SHA-256
+`a662ce82eee5865778a94c44346c494cfa7d4c25d08e9f8f5b73d9fc494ed835`,
+non-pixel-envelope SHA-256
+`dce0d8d5c6c809be0ed386617edbd7c3be4ec41278deac969937d1cdaa1189af`,
+and selected-correction fingerprint
+`713bad6fca54c43d27fd472bb6e3f77215a7ad10864b484d7ef4117cb500c714`.
+It selects `Shadow=[0,0,0,0]`, Lightness 13, and the same enabled RGB
+USM-60 tuple used by index 18.
+
+The complete constructor capture is a distinct Mode-5 table: it differs from
+the Shadow-960 table in 39,066/49,152 words and from the FilmType-1 histogram
+candidate in 39,082/49,152 words. All three channels are identical. One
+captured channel has SHA-256
+`233eb0f779dccdbd0365337268cd6ee25d9de82cacb15c448ebf417aa6efe124`;
+repeating it across RGB gives
+`f563ef3f9f5ddfe4f6f4d5ed7e937f6b90baf6d6f4830eae355762a6e57dd1ed`.
+The runtime therefore stores one compressed channel and validates both hashes
+after expansion.
+
+The exact pipeline is source >> 2 → captured Shadow-0 table → Lightness 13 →
+RGB USM -60 → sequential binary64 RGB-to-gray. The resulting Gray14 SHA-256 is
+`b7b1191bb92c4cc6bfb0e5ea0a6e0b2d76b58fa5b0632f83d9ce18608d49e89f`;
+the native Gray16 words have SHA-256
+`0773b89aa6da4eb1453fb1b946580592153e3d2ff90a3ab601747e2dffb41cb5`.
+Replay differs in 0/16,897,460 gray pixels, maximum delta zero. Constructor-
+hooked and unhooked TIFFs are byte-identical at SHA-256
+`351883c0158b8b214720d3fff5db1bf2d5b65eae22f3c62c5b68f1c2472ca43e`;
+their direct comparison is also 0/16,897,460. The final repeated RGB8 stream
+has SHA-256
+`799539364f5dc2a1e89b0ef1e16aa379479a0204e4d5c0037cd41bbfcfc2fea7`
+and differs from native in 0/50,692,380 components. Admission requires the
+correction and description fingerprints, `CurrentIx == 17`, and the exact
+non-pixel envelope; the identical-correction history index 16 remains
+unadvertised because it has no independent native full-output oracle.
+
 Zero-based history index 18 is independently exact. A surgical source changes
 only the root `CurrentIx` bytes from `20` to `18`; its SHA-256 is
 `2758eba3c58c8e33d312c85d9c7e8436f4bd8c2f53368c01b475414f6b240ce0`.

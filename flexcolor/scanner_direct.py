@@ -14,7 +14,7 @@ import tempfile
 
 import numpy as np
 
-from ._scanner_bw_data import BW_DIRECT_LUT_B85
+from ._scanner_bw_data import BW_DIRECT_LUT_B85, BW_SHADOW0_DIRECT_LUT_B85
 from ._scanner_positive_data import (
     POSITIVE_DIRECT_LINEAR_MASTER_RGB_LUTS_B85,
     POSITIVE_DIRECT_RGB_LUTS_B85,
@@ -58,6 +58,12 @@ _BW_DIRECT_LUT_CHANNEL_SHA256 = (
 _BW_DIRECT_LUT_SHA256 = (
     "d63d2f13f99728e13adcdb5d6ea71b32bba46338d6c4c3a2abc5aa4da471dfab"
 )
+_BW_SHADOW0_DIRECT_LUT_CHANNEL_SHA256 = (
+    "233eb0f779dccdbd0365337268cd6ee25d9de82cacb15c448ebf417aa6efe124"
+)
+_BW_SHADOW0_DIRECT_LUT_SHA256 = (
+    "f563ef3f9f5ddfe4f6f4d5ed7e937f6b90baf6d6f4830eae355762a6e57dd1ed"
+)
 _LEGACY_NEGATIVE_DIRECT_CELL = (
     4877,
     4916,
@@ -96,6 +102,13 @@ _BW_DIRECT_USM_CELL = (
     138,
     "5a740d7df1c502a5b734b84c61b6f0aa4b635f8f2512680ccf0ce5743a051460",
 )
+_BW_SHADOW0_DIRECT_USM_CELL = (
+    3356,
+    5035,
+    3279,
+    138,
+    "713bad6fca54c43d27fd472bb6e3f77215a7ad10864b484d7ef4117cb500c714",
+)
 _BW_DIRECT_DESCRIPTION_SHA256 = (
     "84f05e16cf092b5b7bd0679d4454b4703266798401a578019d9b4a3a772beb11"
 )
@@ -104,6 +117,9 @@ _BW_DIRECT_ENVELOPE_SHA256 = (
 )
 _BW_DIRECT_USM_ENVELOPE_SHA256 = (
     "089b3e7eac1e29019ea4fac08d42ffa3ef3293026e431e363b5a6f9a07a8d499"
+)
+_BW_SHADOW0_DIRECT_USM_ENVELOPE_SHA256 = (
+    "dce0d8d5c6c809be0ed386617edbd7c3be4ec41278deac969937d1cdaa1189af"
 )
 _DIRECT_USM_TONE_SHA256 = (
     "54ce96e113f1483bbf53a4df544034f5bb57aa68a1eb5d6654df9ed57c5f6e9e"
@@ -168,6 +184,10 @@ _LEGACY_BW_CELL = _DirectCell(
 )
 _LEGACY_BW_USM_CELL = _DirectCell(
     "bw", True, usm_amount=-60, lightness=13,
+    allowed_low_bits=2, grayscale=True,
+)
+_LEGACY_BW_SHADOW0_USM_CELL = _DirectCell(
+    "bw-shadow0", True, usm_amount=-60, lightness=13,
     allowed_low_bits=2, grayscale=True,
 )
 _DIRECT_RGB_LUTS_B85 = (
@@ -591,22 +611,44 @@ def positive_direct_linear_master_rgb_luts() -> np.ndarray:
     return tables
 
 
-@cache
-def bw_direct_rgb_luts() -> np.ndarray:
-    """Return the captured legacy Mode-5 B&W channel tables."""
-    payload = lzma.decompress(base64.b85decode(BW_DIRECT_LUT_B85))
-    if hashlib.sha256(payload).hexdigest() != _BW_DIRECT_LUT_CHANNEL_SHA256:
+def _repeated_bw_rgb_luts(
+    encoded: bytes, channel_sha256: str, combined_sha256: str,
+) -> np.ndarray:
+    """Decode one captured Mode-5 channel and repeat it across RGB."""
+    payload = lzma.decompress(base64.b85decode(encoded))
+    if hashlib.sha256(payload).hexdigest() != channel_sha256:
         raise ValueError("B&W direct LUT payload failed SHA-256 validation")
     table = np.frombuffer(payload, dtype="<u2")
     if table.shape != (16384,):
         raise ValueError("B&W direct LUT payload has the wrong shape")
     tables = np.broadcast_to(table, (3, 16384))
-    if hashlib.sha256(tables.astype("<u2", copy=False).tobytes()).hexdigest() != (
-        _BW_DIRECT_LUT_SHA256
+    if (
+        hashlib.sha256(tables.astype("<u2", copy=False).tobytes()).hexdigest()
+        != combined_sha256
     ):
         raise ValueError("B&W direct RGB LUTs failed SHA-256 validation")
     tables.flags.writeable = False
     return tables
+
+
+@cache
+def bw_direct_rgb_luts() -> np.ndarray:
+    """Return the captured legacy Mode-5 Shadow-960 channel tables."""
+    return _repeated_bw_rgb_luts(
+        BW_DIRECT_LUT_B85,
+        _BW_DIRECT_LUT_CHANNEL_SHA256,
+        _BW_DIRECT_LUT_SHA256,
+    )
+
+
+@cache
+def bw_shadow0_direct_rgb_luts() -> np.ndarray:
+    """Return the captured legacy Mode-5 Shadow-0 channel tables."""
+    return _repeated_bw_rgb_luts(
+        BW_SHADOW0_DIRECT_LUT_B85,
+        _BW_SHADOW0_DIRECT_LUT_CHANNEL_SHA256,
+        _BW_SHADOW0_DIRECT_LUT_SHA256,
+    )
 
 
 @cache
@@ -914,20 +956,30 @@ def _validated_direct_cell(fff) -> _DirectCell:
             if cell == _POSITIVE_DIRECT_LINEAR_MASTER_CELL
             else _LEGACY_POSITIVE_CELL
         )
-    if legacy_bw and cell in (_BW_DIRECT_CELL, _BW_DIRECT_USM_CELL):
-        usm_cell = cell == _BW_DIRECT_USM_CELL
-        expected_envelope = (
-            _BW_DIRECT_USM_ENVELOPE_SHA256
-            if usm_cell
-            else _BW_DIRECT_ENVELOPE_SHA256
-        )
+    if legacy_bw and cell in (
+        _BW_DIRECT_CELL,
+        _BW_DIRECT_USM_CELL,
+        _BW_SHADOW0_DIRECT_USM_CELL,
+    ):
+        if cell == _BW_DIRECT_USM_CELL:
+            expected_envelope = _BW_DIRECT_USM_ENVELOPE_SHA256
+            expected_ix = 18
+            direct_cell = _LEGACY_BW_USM_CELL
+        elif cell == _BW_SHADOW0_DIRECT_USM_CELL:
+            expected_envelope = _BW_SHADOW0_DIRECT_USM_ENVELOPE_SHA256
+            expected_ix = 17
+            direct_cell = _LEGACY_BW_SHADOW0_USM_CELL
+        else:
+            expected_envelope = _BW_DIRECT_ENVELOPE_SHA256
+            expected_ix = None
+            direct_cell = _LEGACY_BW_CELL
         try:
             actual_envelope = _source_file_envelope_sha256(fff)
         except UnsupportedFFF as error:
             raise UnsupportedFFF("unsupported exact B&W source payload") from error
         if actual_envelope != expected_envelope:
             raise UnsupportedFFF("unsupported exact B&W source payload")
-        if usm_cell and getattr(fff, "current_ix", None) != 18:
+        if expected_ix is not None and getattr(fff, "current_ix", None) != expected_ix:
             raise UnsupportedFFF(
                 "unsupported exact direct-RGB C519 history index"
             )
@@ -939,7 +991,7 @@ def _validated_direct_cell(fff) -> _DirectCell:
             raise UnsupportedFFF(
                 "unsupported exact direct-RGB ImageDescription/rotation cell"
             )
-        return _LEGACY_BW_USM_CELL if usm_cell else _LEGACY_BW_CELL
+        return direct_cell
     raise UnsupportedFFF(
         "unsupported exact direct-RGB geometry/holder/C519 cell"
     )
@@ -1006,6 +1058,8 @@ def render_blocks(fff, rows_per_block: int = 64):
         tables = positive_direct_linear_master_rgb_luts()
     elif cell.lut_family == "bw":
         tables = bw_direct_rgb_luts()
+    elif cell.lut_family == "bw-shadow0":
+        tables = bw_shadow0_direct_rgb_luts()
     else:
         raise ValueError(f"unknown direct-RGB LUT family: {cell.lut_family!r}")
     try:
