@@ -198,7 +198,8 @@ point the tools at your own FlexColor install.
   (0/2,880 each), a high-entropy mosaic (0/2,880), an adversarial hot-pixel
   threshold sweep (0/2,880), a 42×26 unaligned-filter case (0/3,276), a
   phase-preserving odd 81×49 case (0/11,907), an odd-width 81×50 case
-  (0/12,150), a W116 83×51 case (0/12,699), a
+  (0/12,150), active 82×49 and 82×50 correction-tail controls
+  (0/12,054 and 0/12,300), a W116 83×51 case (0/12,699), a
   104×80 tiled chart (0/24,960), and a full-range random 104×80 mosaic
   (0/24,960), a 320×240 scanner gradient (0/230,400), and a genuine
   full-source 640×480 cell (0/921,600), and a 1024×1024 color chart
@@ -213,7 +214,7 @@ point the tools at your own FlexColor install.
   runtime dependency. Zeroing IFD0 RGB and preview data leaves the reference
   unchanged: B4C3 supplies the pixels, B4C7 supplies geometry, and the selected
   C519 `ImageCorrection` record controls the exact correction and serializer-tail
-  LUTs. The exact path admits only eleven oracle-proven active sizes, the native
+  LUTs. The exact path admits only thirteen oracle-proven active sizes, the native
   fixtures' X5/949 FilmCurve/Gamma tuples 0/2.2, 2/0.0, 2/1.0, 2/1.8, 2/2.0,
   2/2.1, 2/2.2, 2/2.4, 2/4.0, 4/2.0, and 4/2.2, and four-pixel margins;
   the four newly generated Gamma cells remain restricted to their native-proven

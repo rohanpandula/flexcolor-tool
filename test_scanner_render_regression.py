@@ -65,6 +65,19 @@ def test_non_green_uniform_zero_uses_native_unordered_acceptance():
     assert descriptor[3][3] == 1024
 
 
+def test_raw_color_correction_scalar_tail_matches_instruction_oracle():
+    # Final two inputs and outputs from native 0x704FCFB0, reached after the
+    # 4,016-pixel SSE2 prefix of the active 82x49 correction buffer.
+    source = np.array(
+        ((33467, 38179, 47839), (14588, 13774, 15007)), dtype=np.uint16,
+    )
+    expected = np.array(
+        ((54587, 60920, 64831), (41782, 39554, 44689)), dtype=np.uint16,
+    )
+
+    assert np.array_equal(scanner_render.correct_rgb16(source, 2), expected)
+
+
 @pytest.mark.parametrize("case", _SELECTOR_HASHES)
 def test_selector_matches_frozen_instruction_oracle(case):
     y, x = np.indices((56, 72), dtype=np.uint32)
@@ -193,6 +206,66 @@ def test_odd_width_even_height_matches_native_oracle(tmp_path):
     assert hashlib.sha256(pixels.tobytes()).hexdigest() == (
         "db3edc570bda104757d65f9d96e460d2c2a6466a5913e2d72b5dd921ca310f1b"
     )
+
+
+@pytest.mark.parametrize(
+    (
+        "active_height", "mosaic_sha256", "descriptor_sha256",
+        "output_sha256",
+    ),
+    (
+        # Geometry-only source 1f5f33390359b724ebd5c7299c1e90598bcf372ebbfd99b676cad11331036a1a;
+        # native TIFF 8918f26afc2db69ce62d602c1d3c2dacccaf0912146bdf249a88c16ee140c575.
+        (
+            49,
+            "a4e03188a3522f8c906d980667209fa1247ba68b6d4b15202f63ebd898f2e632",
+            "0986e80add71adac4fdec30d07f1d3957ad4499be6e577d0e535d163702f8511",
+            "88b9395c9af73a1f898fd0710278ddabdcc06f453ca59b005ad607a48d4fbdf1",
+        ),
+        # Geometry-only source 05d538c448ca1864482d0bca7b93992d546c76317abd86d9d1afbb96f1ed4f94;
+        # native TIFF 0f270b8f92ece3d3857edce20a2335b0ddbbf2a87124d416e95966d3166a3f4a.
+        (
+            50,
+            "6f0de31be21ddedfeab879bc5dbb5b71dc6e04a84231afca2ff2de6681738c2b",
+            "b599b0a99f3199f8e8bb2efdcd35d03361832098eaeb5d0877814ee39314647c",
+            "bcafa5f3ca4f88cf44428fd390f1f87a62bb3e46fdf5a51ef8f21bece7959f9d",
+        ),
+    ),
+)
+def test_active_82_global_correction_tail_matches_native_oracle(
+    tmp_path, active_height, mosaic_sha256, descriptor_sha256, output_sha256,
+):
+    source = tmp_path / f"active-82x{active_height}.fff"
+    output = tmp_path / "actual.tif"
+    raw_height, raw_width = active_height + 8, 90
+    y, x = np.indices((raw_height, raw_width), dtype=np.uint64)
+    mosaic = (
+        (36440 + x * 40503 + y * 27611 + x * y * 7919) & 0xFFFF
+    ).astype(np.uint16)
+    assert hashlib.sha256(mosaic.astype(">u2").tobytes()).hexdigest() == mosaic_sha256
+    build_synthetic_fff(
+        source,
+        width=raw_width,
+        height=raw_height,
+        margins=(4, 4, 4, 4),
+        mosaic=mosaic,
+        current_ix=1,
+        curve_gamma=(2, 2.2),
+    )
+
+    fff = read_scanner_fff(source, load_ifd0_pixels=False)
+    descriptor = scanner_render.rebuild_native_descriptor(
+        fff.mosaic_u16, validate_supported(fff),
+    )
+    assert descriptor.shape == (82, 114)
+    assert hashlib.sha256(
+        descriptor.astype("<u2", copy=False).tobytes(),
+    ).hexdigest() == descriptor_sha256
+
+    assert main(["fff", str(source), "-o", str(output)]) == 0
+    pixels = np.asarray(Image.open(output).convert("RGB"))
+    assert pixels.shape == (active_height, 82, 3)
+    assert hashlib.sha256(pixels.tobytes()).hexdigest() == output_sha256
 
 
 def test_w116_odd_geometry_matches_native_oracle(tmp_path):
@@ -418,7 +491,7 @@ def test_exact_renderer_rejects_unproven_configuration(tmp_path):
 
 @pytest.mark.parametrize(("width", "height"), (
     (50, 32),
-    (90, 57),  # 82x49: native comparison differs at two RGB8 components.
+    (90, 59),  # 82x51 remains unproven.
 ))
 def test_exact_renderer_rejects_unproven_active_size(tmp_path, width, height):
     source = tmp_path / f"unproven-size-{width}x{height}.fff"

@@ -718,6 +718,33 @@ the decoded output is exact at 0/11,907 components, SHA-256
 Whole-descriptor, overlapping-tail, and short-tail gradient layouts converge
 for this fixture, so it does not independently identify native gradient tiling.
 
+The adjacent active-82 controls pin the next boundary. Native assembles the
+tile demosaic outputs, crops to the true active extent, and calls
+`CRawColorCorrection` once over that row-major RGB buffer. The active 82×49
+source, SHA-256
+`1f5f33390359b724ebd5c7299c1e90598bcf372ebbfd99b676cad11331036a1a`,
+contains 4,018 pixels: native sends 4,016 through the four-lane SSE2 loop and
+the final two through scalar helper `0x704FCFB0`. Its native TIFF is
+`8918f26afc2db69ce62d602c1d3c2dacccaf0912146bdf249a88c16ee140c575`,
+and decoded RGB8 is now exact at 0/12,054 components, SHA-256
+`88b9395c9af73a1f898fd0710278ddabdcc06f453ca59b005ad607a48d4fbdf1`.
+The 82×50 control has 4,100 pixels, hence no scalar remainder; source
+`05d538c448ca1864482d0bca7b93992d546c76317abd86d9d1afbb96f1ed4f94`
+and native TIFF
+`0f270b8f92ece3d3857edce20a2335b0ddbbf2a87124d416e95966d3166a3f4a`
+agree at 0/12,300 components, decoded SHA-256
+`bcafa5f3ca4f88cf44428fd390f1f87a62bb3e46fdf5a51ef8f21bece7959f9d`.
+
+The scalar helper runs with x87 control word `0x027f`, so its significand is
+53-bit binary64 rather than 80-bit precision. Its instruction order, distinct
+saturation expression, four-tap interpolation, truncate-toward-zero `_ftol2`,
+and LUT0 lookup are ported exactly. Captured pre-LUT indices and LUT outputs
+both compare at 0/24,603 components over nine edge cases and 8,192 seeded
+random pixels. The tiled Python path now mirrors the native boundary: assemble
+raw demosaic RGB16, crop active pixels, correct the full buffer including its
+scalar remainder, then run C519 once. The existing full-source paths remain on
+their independently proven descriptor schedules.
+
 ### Native gradient demosaic and tail
 
 The large multi-pass `CGradientInterpolateSSE2` engine is implemented in
@@ -817,6 +844,8 @@ workspace:
 | 42×26 unaligned-filter fixture | 0/3,276 | 0 |
 | 81×49 phase-preserving odd geometry | 0/11,907 | 0 |
 | 81×50 odd-width geometry | 0/12,150 | 0 |
+| 82×49 two-pixel scalar correction tail | 0/12,054 | 0 |
+| 82×50 no-remainder correction control | 0/12,300 | 0 |
 | 83×51 W116 geometry | 0/12,699 | 0 |
 | 104×80 tiled chart | 0/24,960 | 0 |
 | 104×80 full-range random mosaic | 0/24,960 | 0 |

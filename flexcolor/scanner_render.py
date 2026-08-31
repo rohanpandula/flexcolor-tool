@@ -28,6 +28,8 @@ PROVEN_ACTIVE_SIZES = {
     (42, 26),
     (81, 49),
     (81, 50),
+    (82, 49),
+    (82, 50),
     (83, 51),
     (80, 48),
     (96, 80),
@@ -2022,8 +2024,8 @@ def decode_raw_rgb_luts(encoded: bytes, expected_sha256: str) -> np.ndarray:
     return lut
 
 
-def correct_x5_949(rgb16: np.ndarray, lut0: np.ndarray) -> np.ndarray:
-    """Replay native mode-0 CRawColorCorrection with exact float32 op ordering."""
+def _correct_x5_949_simd(rgb16: np.ndarray, lut0: np.ndarray) -> np.ndarray:
+    """Replay complete four-pixel native SSE2 correction groups."""
     original_shape = rgb16.shape
     pixels = np.asarray(rgb16, dtype=np.uint16).reshape(-1, 3).astype(np.float32)
     if pixels.shape[0] % 4:
@@ -2136,6 +2138,135 @@ def correct_x5_949(rgb16: np.ndarray, lut0: np.ndarray) -> np.ndarray:
         channel = np.maximum(np.minimum(channel, f(65535.0)), f(0.0))
         channels.append(lut0[np.rint(channel).astype(np.int32)])
     return np.stack(channels, axis=1).reshape(original_shape)
+
+
+def _correct_x5_949_scalar(rgb16: np.ndarray, lut0: np.ndarray) -> np.ndarray:
+    """Replay 0x704FCFB0 for the final one to three RGB pixels."""
+    source = np.asarray(rgb16, dtype=np.uint16).reshape(-1, 3)
+    output = np.empty_like(source)
+
+    # FPCW=0x027f gives this x87 path a 53-bit significand.  Keeping every
+    # operation in a separate Python float expression therefore reproduces
+    # its double-precision instruction boundaries on all supported hosts.
+    def add(a: float, b: float) -> float:
+        return float(a + b)
+
+    def sub(a: float, b: float) -> float:
+        return float(a - b)
+
+    def mul(a: float, b: float) -> float:
+        return float(a * b)
+
+    def div(a: float, b: float) -> float:
+        return float(a / b)
+
+    matrix = (
+        (_hf("0x1.e825ef3e40f7cp-5"), _hf("0x1.bd1982c6b9fb6p-1"), _hf("0x1.6b838eb96d7eep-4")),
+        (_hf("-0x1.d491c21cb610cp-7"), _hf("-0x1.167cc8bdf46cdp-1"), _hf("0x1.5a37a6bed3e26p-1")),
+        (_hf("0x1.37e7e1676de04p+0"), _hf("-0x1.f05b3c03efd75p-1"), _hf("-0x1.fd7e640c8396ep-3")),
+    )
+    threshold0 = _hf("0x1.1eb851eb851ecp-4")
+    threshold1 = _hf("0x1.47ae147ae147bp-8")
+    low = _hf("0x1.4500000000000p+9")
+    high = _hf("0x1.e460000000000p+13")
+    curve0 = _hf("-0x1.19b49d629e004p-31")
+    curve1 = _hf("0x1.0a818ea4bbd9ep-16")
+    curve2 = _hf("0x1.c0f7e3b761e23p-1")
+    curve3 = _hf("0x1.65b9c9cb4e792p-10")
+    x0, y0, scale = -13, -19, 20
+    x_limit, y_limit = 66.0, 53.0
+    inverse_scale = div(1.0, float(scale))
+    coefficients = (
+        (_hf("-0x1.f75104d551d69p-14"), _hf("0x1.66f9335d249e4p+0")),
+        (_hf("-0x1.61ecd4aa10e02p-2"), _hf("-0x1.6dd052934acb0p-1")),
+        (_hf("0x1.c56191148fda0p+0"), _hf("-0x1.3a92a30553261p-13")),
+    )
+    scaled_coefficients = tuple(
+        (mul(inverse_scale, first), mul(inverse_scale, second))
+        for first, second in coefficients
+    )
+
+    for pixel_index, pixel in enumerate(source):
+        red, green, blue = (float(value) for value in pixel)
+        mean = div(add(add(green, red), blue), 3.0)
+        spread = max(
+            abs(sub(red, mean)),
+            abs(sub(green, mean)),
+            abs(sub(blue, mean)),
+        )
+        q0, q1, q2 = (
+            add(add(mul(green, row[1]), mul(red, row[0])), mul(blue, row[2]))
+            for row in matrix
+        )
+        if q0 <= 0.0:
+            output[pixel_index] = 0
+            continue
+
+        if spread < mul(mean, threshold0):
+            saturation = div(
+                sub(div(spread, mean), threshold1),
+                sub(threshold0, threshold1),
+            )
+        else:
+            saturation = 1.0
+        if q0 < low:
+            cap = mul(q0, curve3)
+        elif q0 < high:
+            cap = mul(curve0, q0)
+            cap = mul(cap, q0)
+            cap = add(cap, mul(curve1, q0))
+            cap = add(cap, curve2)
+        else:
+            cap = 1.0
+        saturation = max(0.0, min(saturation, cap))
+
+        ratio = div(float(scale), q0)
+        u = min(max(sub(mul(ratio, q1), float(x0)), 0.0), x_limit)
+        v = min(max(sub(mul(ratio, q2), float(y0)), 0.0), y_limit)
+        iu, iv = math.trunc(u), math.trunc(v)
+        fu, fv = sub(u, float(iu)), sub(v, float(iv))
+
+        def interpolate(component: int) -> float:
+            corner00 = float((x0 + iu, y0 + iv)[component])
+            corner10 = float((x0 + iu + 1, y0 + iv)[component])
+            corner01 = float((x0 + iu, y0 + iv + 1)[component])
+            corner11 = float((x0 + iu + 1, y0 + iv + 1)[component])
+            bottom = add(mul(corner01, sub(1.0, fu)), mul(corner11, fu))
+            bottom = mul(bottom, fv)
+            top = add(mul(corner10, fu), mul(corner00, sub(1.0, fu)))
+            top = mul(top, sub(1.0, fv))
+            return add(top, bottom)
+
+        delta0 = mul(interpolate(0), saturation)
+        delta0 = mul(delta0, q0)
+        delta1 = mul(interpolate(1), saturation)
+        delta1 = mul(delta1, q0)
+        for channel, (first, second) in enumerate(scaled_coefficients):
+            value = mul(delta0, first)
+            value = add(value, q0)
+            value = add(value, mul(delta1, second))
+            index = min(max(math.trunc(value), 0), 65535)
+            output[pixel_index, channel] = lut0[index]
+    return output.reshape(np.asarray(rgb16).shape)
+
+
+def correct_x5_949(rgb16: np.ndarray, lut0: np.ndarray) -> np.ndarray:
+    """Replay native mode-0 CRawColorCorrection and its scalar remainder."""
+    source = np.asarray(rgb16, dtype=np.uint16)
+    pixels = source.reshape(-1, 3)
+    if np.asarray(lut0).shape != (65536,):
+        raise ValueError("LUT0 must contain exactly 65536 uint16 entries")
+    vector_count = pixels.shape[0] & ~3
+    output = np.empty_like(pixels)
+    if vector_count:
+        output[:vector_count] = _correct_x5_949_simd(
+            pixels[:vector_count], lut0,
+        )
+    if vector_count != pixels.shape[0]:
+        output[vector_count:] = _correct_x5_949_scalar(
+            pixels[vector_count:], lut0,
+        )
+    return output.reshape(source.shape)
 
 
 def finish_demosaic(
@@ -2758,6 +2889,21 @@ def finish_rgb8(
         saturation, color_corr, lightness, contrast, brightness, dot_color)
 
 
+def _render_descriptor_rgb16(descriptor: np.ndarray) -> np.ndarray:
+    """Render one CGradient descriptor through its raw demosaic boundary."""
+    height, width = descriptor.shape
+    source = np.zeros((height, STRIDE), dtype=np.uint16)
+    source[:, :width] = np.maximum(descriptor, 1)
+    _, residual = replay_prefilters(source, width)
+    source_float = source.astype(np.float32)
+    horizontal, vertical = replay_e790(source_float, width)
+    compact = replay_f118(horizontal, vertical, width)
+    f0, directions = replay_selector(
+        source, residual, source_float, horizontal, vertical, compact, width,
+    )
+    return finish_demosaic(descriptor, f0, directions)
+
+
 def _render_descriptor_rgb8(
     descriptor: np.ndarray,
     film_curve: int,
@@ -2772,20 +2918,10 @@ def _render_descriptor_rgb8(
     brightness: int = 0,
     dot_color: _DotColorSelection = None,
 ) -> np.ndarray:
-    height, width = descriptor.shape
-    source = np.zeros((height, STRIDE), dtype=np.uint16)
-    source[:, :width] = np.maximum(descriptor, 1)
-    _, residual = replay_prefilters(source, width)
-    source_float = source.astype(np.float32)
-    horizontal, vertical = replay_e790(source_float, width)
-    compact = replay_f118(horizontal, vertical, width)
-    f0, directions = replay_selector(
-        source, residual, source_float, horizontal, vertical, compact, width,
-    )
-    return finish_rgb8(
-        descriptor, f0, directions,
-        film_curve, gamma, film_type, portra_gradations, histogram_exposure,
-        saturation, color_corr, lightness, contrast, brightness, dot_color,
+    return rgb8_tail(
+        correct_rgb16(_render_descriptor_rgb16(descriptor), film_curve),
+        gamma, film_type, portra_gradations, histogram_exposure, saturation,
+        color_corr, lightness, contrast, brightness, dot_color,
     )
 
 
@@ -2807,19 +2943,24 @@ def _render_tiles(
     contrast: int = 0,
     brightness: int = 0,
     dot_color: _DotColorSelection = None,
+    output_shape: tuple[int, int] | None = None,
 ) -> np.ndarray:
-    output = np.empty((active_h, active_w, 3), dtype=np.uint8)
+    output = np.empty((active_h, active_w, 3), dtype=np.uint16)
     for y in _tile_starts(active_h, ACTIVE_HEIGHT):
         for x in _tile_starts(active_w, ACTIVE_WIDTH):
             output[y:y + ACTIVE_HEIGHT, x:x + ACTIVE_WIDTH] = (
-                _render_descriptor_rgb8(
+                _render_descriptor_rgb16(
                     descriptor[y:y + HEIGHT, x:x + WIDTH],
-                    film_curve, gamma, film_type, portra_gradations,
-                    histogram_exposure, saturation, color_corr, lightness,
-                    contrast, brightness, dot_color,
                 )
             )
-    return output
+    if output_shape is not None:
+        output_h, output_w = output_shape
+        output = output[:output_h, :output_w]
+    return rgb8_tail(
+        correct_rgb16(output, film_curve), gamma, film_type,
+        portra_gradations, histogram_exposure, saturation, color_corr,
+        lightness, contrast, brightness, dot_color,
+    )
 
 
 def render_rgb8(fff) -> np.ndarray:
@@ -2902,8 +3043,9 @@ def render_rgb8(fff) -> np.ndarray:
             film_curve, gamma, film_type,
             portra_gradations, histogram_exposure, saturation, color_corr,
             lightness, contrast, brightness, dot_color,
+            output_shape=(active_h, active_w),
         )
-        return rendered[:active_h, :active_w]
+        return rendered
 
     aligned_descriptor = ap_filter(reduce_aligned(descriptor))
     unaligned_descriptor = ap_filter(reduce_unaligned(descriptor))
@@ -2919,20 +3061,21 @@ def render_rgb8(fff) -> np.ndarray:
             film_curve, gamma, film_type, portra_gradations,
             histogram_exposure, saturation, color_corr, lightness,
             contrast, brightness, dot_color,
+            output_shape=(active_h, active_w),
         )
-        return rendered[:active_h, :active_w]
+        return rendered
     aligned = _render_tiles(
         aligned_descriptor, processing_w, processing_h,
         film_curve, gamma, film_type, portra_gradations, histogram_exposure,
         saturation, color_corr, lightness, contrast, brightness,
-        dot_color,
-    )[:active_h, :active_w]
+        dot_color, output_shape=(active_h, active_w),
+    )
     unaligned = _render_tiles(
         unaligned_descriptor, processing_w, processing_h,
         film_curve, gamma, film_type, portra_gradations, histogram_exposure,
         saturation, color_corr, lightness, contrast, brightness,
-        dot_color,
-    )[:active_h, :active_w]
+        dot_color, output_shape=(active_h, active_w),
+    )
     if not np.array_equal(aligned, unaligned):
         fail("native noise branches produce pointer-dependent RGB8 output")
     return aligned
