@@ -142,6 +142,17 @@ difference, maximum delta zero. The final decoded pixel SHA-256 is
 `cc191ebccdd77b2a361a6c7d5b71e88a0d6e483354cd9039b09c0b81f26fb717`;
 the corrected-X5 export remains in the original 4233×5269 source orientation.
 
+The public FlexColor 3.5.1 Mac `black&white.fff` is admitted as an exact-file
+Mode-5 cell at 3356×5035, 3279 PPI, holder 138. Native boundary captures prove
+that source and pre-LUT RGB14 are identical, the three channel tables are one
+captured table repeated, and binary-`10` low pairs are ignored. The exact tail
+is captured LUT → Lightness 13 → sequential binary64 RGB-to-gray weighting.
+That result already equals the post-ICC native Gray14 image: the decoded Python
+RGB8 output differs in 0/50,692,380 components, maximum delta zero. Admission
+also pins the complete source SHA-256 because the fixture exercises 16,325 of
+16,384 possible Gray14 codes; broader Mode-5 admission waits for a complete
+Gray-to-Gray transform capture.
+
 ## Why this is interesting
 
 The Flextight scanners have a beloved, distinctive "Flextight look" people

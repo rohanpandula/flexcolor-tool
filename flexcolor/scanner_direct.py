@@ -14,12 +14,13 @@ import tempfile
 
 import numpy as np
 
-from .inversion import apply_c519_post_lut_color_controls, map_rgb14_luts
+from ._scanner_bw_data import BW_DIRECT_LUT_B85
 from ._scanner_positive_data import (
     POSITIVE_DIRECT_RGB_LUTS_B85,
     POSITIVE_DIRECT_USM_GATE_B85,
     POSITIVE_DIRECT_USM_TONE_B85,
 )
+from .inversion import apply_c519_post_lut_color_controls, map_rgb14_luts
 from .scanner_fff import UnsupportedFFF
 
 
@@ -47,6 +48,12 @@ _POSITIVE_DIRECT_USM_TONE_SHA256 = (
 _POSITIVE_DIRECT_USM_GATE_SHA256 = (
     "ce0a37f660c1bb6ed8740765595f9eb1575179ee2a9b54372f1d8138db49fee7"
 )
+_BW_DIRECT_LUT_CHANNEL_SHA256 = (
+    "33649f9777f739754f754e9aa322906b76b577495963a55d01f4210a65a21e44"
+)
+_BW_DIRECT_LUT_SHA256 = (
+    "d63d2f13f99728e13adcdb5d6ea71b32bba46338d6c4c3a2abc5aa4da471dfab"
+)
 _LEGACY_NEGATIVE_DIRECT_CELL = (
     4877,
     4916,
@@ -63,6 +70,19 @@ _POSITIVE_DIRECT_CELL = (
 )
 _POSITIVE_DIRECT_DESCRIPTION_SHA256 = (
     "71647172750737c544f822cdf8305d06aa72458e0469a4391798d8f474693ff0"
+)
+_BW_DIRECT_CELL = (
+    3356,
+    5035,
+    3279,
+    138,
+    "e2be9c48847d51fe57347b8c19c829b77bdce2c1d48fb68f8a6d221d36d414d6",
+)
+_BW_DIRECT_DESCRIPTION_SHA256 = (
+    "84f05e16cf092b5b7bd0679d4454b4703266798401a578019d9b4a3a772beb11"
+)
+_BW_DIRECT_SOURCE_SHA256 = (
+    "c1d8c860377587e538d9dc1ab73fa1bce0bf52bc5467f13dae12dbf491c1af39"
 )
 _DIRECT_USM_TONE_SHA256 = (
     "54ce96e113f1483bbf53a4df544034f5bb57aa68a1eb5d6654df9ed57c5f6e9e"
@@ -106,6 +126,7 @@ class _DirectCell:
     lightness: int = 0
     allowed_low_bits: int = 0
     rotation_k: int = 0
+    grayscale: bool = False
 
 
 _MODERN_USM_OFF_CELL = _DirectCell("modern", False)
@@ -116,6 +137,9 @@ _LEGACY_NEGATIVE_CELL = _DirectCell(
 _LEGACY_POSITIVE_CELL = _DirectCell(
     "positive", True, usm_amount=50, usm_noise_limit=3,
     saturation=6, allowed_low_bits=2, rotation_k=1,
+)
+_LEGACY_BW_CELL = _DirectCell(
+    "bw", False, lightness=13, allowed_low_bits=2, grayscale=True,
 )
 _DIRECT_RGB_LUTS_B85 = (
     b"{Wp48S^xk9=GL@E0stWa8~^|S5YJf5;eY=>JY4{PkL&y$|M&mYfeN2=bA<XZ5vFL(R0`E(>MV=P;+2<v)PK86@i{2CTHc&<5{^0J"
@@ -522,6 +546,24 @@ def positive_direct_rgb_luts() -> np.ndarray:
 
 
 @cache
+def bw_direct_rgb_luts() -> np.ndarray:
+    """Return the captured legacy Mode-5 B&W channel tables."""
+    payload = lzma.decompress(base64.b85decode(BW_DIRECT_LUT_B85))
+    if hashlib.sha256(payload).hexdigest() != _BW_DIRECT_LUT_CHANNEL_SHA256:
+        raise ValueError("B&W direct LUT payload failed SHA-256 validation")
+    table = np.frombuffer(payload, dtype="<u2")
+    if table.shape != (16384,):
+        raise ValueError("B&W direct LUT payload has the wrong shape")
+    tables = np.broadcast_to(table, (3, 16384))
+    if hashlib.sha256(tables.astype("<u2", copy=False).tobytes()).hexdigest() != (
+        _BW_DIRECT_LUT_SHA256
+    ):
+        raise ValueError("B&W direct RGB LUTs failed SHA-256 validation")
+    tables.flags.writeable = False
+    return tables
+
+
+@cache
 def direct_usm_tone_lut(amount: int = 250) -> np.ndarray:
     """Return native's reversed USM tone table for one signed amount."""
     if type(amount) is not int:
@@ -679,6 +721,48 @@ def _apply_usm_rgb14_rows(
     return corrected.astype(np.uint16)
 
 
+def _rgb14_to_gray14(rgb14: np.ndarray) -> np.ndarray:
+    """Replay native's x87 RGB-to-gray conversion for the admitted B&W cell."""
+    source = np.asarray(rgb14)
+    if source.ndim != 3 or source.shape[2] != 3:
+        raise ValueError(f"RGB14 source shape must be HxWx3, got {source.shape}")
+    if source.dtype.kind not in "ui":
+        raise ValueError("RGB14 source must use an integer dtype")
+    if source.size and (int(source.min()) < 0 or int(source.max()) > 16383):
+        raise ValueError("RGB14 source is outside [0, 16383]")
+    widened = source.astype(np.float64)
+    gray = np.trunc(
+        (widened[..., 1] * 0.7154 + widened[..., 0] * 0.2125)
+        + widened[..., 2] * 0.0721
+    ).astype(np.int32)
+    return np.minimum(gray, 16383).astype(np.uint16)
+
+
+@cache
+def _path_sha256(path: Path, size: int, mtime_ns: int) -> str:
+    """Hash one stable path/stat tuple for exact-file admission."""
+    digest = hashlib.sha256()
+    with path.open("rb") as source:
+        for chunk in iter(lambda: source.read(1024 * 1024), b""):
+            digest.update(chunk)
+    current = path.stat()
+    if (current.st_size, current.st_mtime_ns) != (size, mtime_ns):
+        raise UnsupportedFFF("exact direct-RGB source changed while hashing")
+    return digest.hexdigest()
+
+
+def _source_file_sha256(fff) -> str:
+    """Hash an exact-file admission while reusing stable source evidence."""
+    path = getattr(fff, "path", None)
+    if not isinstance(path, Path):
+        raise UnsupportedFFF("exact direct-RGB cell requires a source path")
+    try:
+        stat = path.stat()
+        return _path_sha256(path, stat.st_size, stat.st_mtime_ns)
+    except OSError as error:
+        raise UnsupportedFFF(f"cannot hash exact direct-RGB source: {error}") from error
+
+
 def _validated_direct_cell(fff) -> _DirectCell:
     """Return the complete processing contract for one admitted direct cell."""
     if getattr(fff, "has_b4c3_tag", False):
@@ -706,13 +790,18 @@ def _validated_direct_cell(fff) -> _DirectCell:
         and acquisition.get("fx_id") == "FX02111002"
         and acquisition.get("software") == "3.9.3 Mac"
     )
-    if not (modern or legacy):
+    legacy_bw = (
+        acquisition.get("payload_length") == 49
+        and acquisition.get("fx_id") == "FX02111002"
+        and acquisition.get("software") == "3.5.1 Mac"
+    )
+    if not (modern or legacy or legacy_bw):
         raise UnsupportedFFF("unsupported direct-RGB acquisition cell")
     correction = (fff.settings or {}).get("ImageCorrection")
     if not isinstance(correction, dict):
         raise UnsupportedFFF(
-            "unsupported direct-RGB C519 settings; only exact captured "
-            "ApplyUSM=true/false cells are admitted"
+            "unsupported direct-RGB C519 settings; only exact captured cells "
+            "are admitted"
         )
     fingerprint = correction_fingerprint(correction)
     cell = (
@@ -737,6 +826,18 @@ def _validated_direct_cell(fff) -> _DirectCell:
                 "unsupported exact direct-RGB ImageDescription/rotation cell"
             )
         return _LEGACY_POSITIVE_CELL
+    if legacy_bw and cell == _BW_DIRECT_CELL:
+        if _source_file_sha256(fff) != _BW_DIRECT_SOURCE_SHA256:
+            raise UnsupportedFFF("unsupported exact B&W source payload")
+        description = (fff.settings or {}).get("ImageDescription")
+        if (
+            not isinstance(description, dict)
+            or correction_fingerprint(description) != _BW_DIRECT_DESCRIPTION_SHA256
+        ):
+            raise UnsupportedFFF(
+                "unsupported exact direct-RGB ImageDescription/rotation cell"
+            )
+        return _LEGACY_BW_CELL
     raise UnsupportedFFF(
         "unsupported exact direct-RGB geometry/holder/C519 cell"
     )
@@ -799,6 +900,8 @@ def render_blocks(fff, rows_per_block: int = 64):
         tables = legacy_direct_rgb_luts()
     elif cell.lut_family == "positive":
         tables = positive_direct_rgb_luts()
+    elif cell.lut_family == "bw":
+        tables = bw_direct_rgb_luts()
     else:
         raise ValueError(f"unknown direct-RGB LUT family: {cell.lut_family!r}")
     try:
@@ -824,6 +927,9 @@ def render_blocks(fff, rows_per_block: int = 64):
                     saturation=cell.saturation,
                     lightness=cell.lightness,
                 )
+            if cell.grayscale:
+                gray = _rgb14_to_gray14(mapped)
+                mapped = np.repeat(gray[..., None], 3, axis=2)
             if cell.apply_usm:
                 mapped = _apply_usm_rgb14_rows(
                     mapped,

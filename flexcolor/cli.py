@@ -522,11 +522,15 @@ def main(argv=None):
 
     elif args.cmd == "compare":
         import numpy as np
-        actual, actual_shift = _decoded_rgb8_source(args.actual)
-        reference, reference_shift = _decoded_rgb8_source(args.reference)
-        if actual.shape != reference.shape:
-            print(f"exact: no (dimensions {actual.shape[1]}x{actual.shape[0]} != "
-                  f"{reference.shape[1]}x{reference.shape[0]})")
+        actual, actual_shift, actual_gray = _decoded_rgb8_source(args.actual)
+        reference, reference_shift, reference_gray = _decoded_rgb8_source(
+            args.reference
+        )
+        actual_shape = actual.shape + ((3,) if actual_gray else ())
+        reference_shape = reference.shape + ((3,) if reference_gray else ())
+        if actual_shape != reference_shape:
+            print(f"exact: no (dimensions {actual_shape[1]}x{actual_shape[0]} != "
+                  f"{reference_shape[1]}x{reference_shape[0]})")
             return 1
         differing = 0
         maximum = 0
@@ -538,6 +542,10 @@ def main(argv=None):
                 actual_block = (actual_block >> actual_shift).astype(np.uint8)
             if reference_shift:
                 reference_block = (reference_block >> reference_shift).astype(np.uint8)
+            if actual_gray:
+                actual_block = np.repeat(actual_block[..., None], 3, axis=2)
+            if reference_gray:
+                reference_block = np.repeat(reference_block[..., None], 3, axis=2)
             delta = np.abs(
                 actual_block.astype(np.int16)
                 - reference_block.astype(np.int16)
@@ -545,7 +553,7 @@ def main(argv=None):
             differing += int(np.count_nonzero(delta))
             if delta.size:
                 maximum = max(maximum, int(delta.max()))
-        component_count = int(np.prod(actual.shape))
+        component_count = int(np.prod(actual_shape))
         print(f"exact: {'yes' if differing == 0 else 'no'}")
         print(f"differing components: {differing}/{component_count}")
         print(f"maximum delta: {maximum}")
@@ -562,20 +570,25 @@ def _p(d):
 
 
 def _decoded_rgb8_source(path):
-    """Return an RGB image plus the shift needed to match Pillow RGB8 decode."""
+    """Return pixels, high-bit shift, and whether gray must expand to RGB."""
     import numpy as np
 
     try:
         import tifffile
         pixels = tifffile.memmap(path)
+        if pixels.ndim == 2 and pixels.dtype.kind == "u":
+            if pixels.dtype.itemsize == 1:
+                return pixels, 0, True
+            if pixels.dtype.itemsize == 2:
+                return pixels, 8, True
         if pixels.ndim == 3 and pixels.shape[2] == 3:
             if pixels.dtype.kind == "u" and pixels.dtype.itemsize == 1:
-                return pixels, 0
+                return pixels, 0, False
             if pixels.dtype.kind == "u" and pixels.dtype.itemsize == 2:
-                return pixels, 8
+                return pixels, 8, False
     except (ImportError, IndexError, OSError, TypeError, ValueError):
         pass
 
     from PIL import Image
     with Image.open(path) as image:
-        return np.asarray(image.convert("RGB")).copy(), 0
+        return np.asarray(image.convert("RGB")).copy(), 0, False

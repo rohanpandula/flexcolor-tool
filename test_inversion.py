@@ -6,6 +6,7 @@ import pytest
 
 from flexcolor.inversion import (
     LIGHTNESS_8_LUT_SHA256,
+    LIGHTNESS_13_LUT_SHA256,
     LIGHTNESS_15_LUT_SHA256,
     LinearRGB,
     X5Calibration,
@@ -37,6 +38,7 @@ def test_map_rgb14_luts_preserves_channel_order_and_exact_values():
 
 @pytest.mark.parametrize(("lightness", "expected_sha256"), (
     (8, LIGHTNESS_8_LUT_SHA256),
+    (13, LIGHTNESS_13_LUT_SHA256),
     (15, LIGHTNESS_15_LUT_SHA256),
 ))
 def test_c519_lightness_luts_match_proven_native_hashes(
@@ -78,6 +80,11 @@ def test_c519_lightness_rejects_unproven_values(lightness):
         {"lightness": 8},
         [[[10343, 5343, 1343], [1343, 10343, 5343], [5343, 1343, 10343],
           [4432, 4432, 4432]]],
+    ),
+    (
+        {"lightness": 13},
+        [[[10550, 5550, 1550], [1550, 10550, 5550], [5550, 1550, 10550],
+          [4691, 4691, 4691]]],
     ),
     (
         {"lightness": 15},

@@ -658,6 +658,19 @@ native image in 0/66,911,031 components with maximum delta zero. The final
 pixel SHA-256 is
 `cc191ebccdd77b2a361a6c7d5b71e88a0d6e483354cd9039b09c0b81f26fb717`.
 
+The public 3.5.1 Mac Mode-5 B&W file is now admitted too, conservatively as an
+exact-source cell. Isolated oracle sessions prove `word >> 2` normalization,
+zero sensitivity to binary-`10` low pairs, no source-to-pre-LUT correction,
+and one identical captured LUT in all three channels. The existing native
+Lightness generator extended to value 13, followed by the disassembled
+sequential binary64 luma conversion, reproduces the final native Gray14 SHA
+`16456c1ca92839355abb10c2a8d4a1a395139726d667a4414adf599965093afb`.
+The Gray-to-Gray ICC call is identity for all 16,325 exercised codes. Python
+and native compare at 0/50,692,380 decoded RGB8 components, maximum delta zero.
+The complete source hash remains part of admission because 59 possible Gray14
+codes were not exercised; a full transform capture is required before broader
+Mode-5 inputs can be advertised.
+
 The RawPy contract disables camera/automatic white balance, the camera color
 matrix, nonlinear gamma, auto-brightening, and orientation changes. It scales
 the black-subtracted camera values by their measured sensor range. On the local

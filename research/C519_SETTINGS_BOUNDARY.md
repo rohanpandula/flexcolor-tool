@@ -77,6 +77,58 @@ Admission remains limited to this exact acquisition, geometry, and correction
 fingerprint. The oracle was used only to recover and verify immutable tables;
 the runtime is pure Python.
 
+### Public 3.5.1 Mode-5 B&W cell
+
+The public `black&white.fff` is exact at 3356x5035, 3279 PPI, holder 138, on
+scanner `FX02111002`. Its source SHA-256 is
+`c1d8c860377587e538d9dc1ab73fa1bce0bf52bc5467f13dae12dbf491c1af39`;
+the selected correction and description fingerprints are
+`e2be9c48847d51fe57347b8c19c829b77bdce2c1d48fb68f8a6d221d36d414d6`
+and
+`84f05e16cf092b5b7bd0679d4454b4703266798401a578019d9b4a3a772beb11`.
+
+Four isolated native sessions established the boundaries. Source RGB14 and
+pre-LUT RGB14 are byte-identical, SHA-256
+`913b1e09c0b03704816407c91c821827a2ace5dc269aade39d87cc93460b188e`.
+Replacing every zero low pair with binary `10` changes 0/16,897,460 native
+gray pixels, maximum difference zero. The three captured LUTs are identical;
+their channel SHA-256 is
+`33649f9777f739754f754e9aa322906b76b577495963a55d01f4210a65a21e44`
+and their combined SHA-256 is
+`d63d2f13f99728e13adcdb5d6ea71b32bba46338d6c4c3a2abc5aa4da471dfab`.
+
+The complete exact tail is:
+
+```text
+source word >> 2
+-> captured channel LUT
+-> native Lightness 13 curve
+-> trunc((G * 0.7154 + R * 0.2125) + B * 0.0721)
+-> Gray14 << 2 in the native TIFF
+```
+
+The generated Lightness-13 LUT SHA-256 is
+`b21ab4ec8fa860e1e2082c671323f9d4d3ebbcc26a8201893b66639b292826b0`.
+Sequential binary64 operations are required: an integer 2125/7154/721
+shortcut differs by one at 38 fixture pixels. The computed pre-ICC Gray14 and
+native final Gray14 share SHA-256
+`16456c1ca92839355abb10c2a8d4a1a395139726d667a4414adf599965093afb`,
+with 0/16,897,460 differences. Thus the Gray-to-Gray ICC stage is identity for
+all 16,325 exercised input codes. The adapter pins the complete source file
+because 59 Gray14 codes remain unexercised; it does not generalize that
+identity beyond the captured fixture.
+
+The final pure-Python/native decoded RGB8 comparison is 0/50,692,380
+components with maximum delta zero. The successful oracle cleanup restored
+both live and prehook DLLs to
+`f6f226553c7c42c9614dc712b2641eab0a38050bbc666054830a92f4e5aa3c17`,
+left zero prefix processes, removed all staged files, and released the lock.
+The first split run failed closed at status 44 because the old runner killed
+FlexColor as soon as Pillow could load the pixel strip, before a 472-byte
+resource/IFD tail was appended. A preserved rerun proved the raster and capture
+boundaries, and the shared oracle runner now requires a complete TIFF's size
+and modification time to remain stable for two seconds before shutdown.
+
 ### Public 3.9.3 positive cell
 
 The public `color_positive.fff` is independently exact at 4233x5269, 1097

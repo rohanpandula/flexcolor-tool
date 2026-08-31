@@ -83,6 +83,24 @@ def test_compare_streams_contiguous_uint16_tiff_as_decoded_rgb8(
     assert "differing components: 0/2310" in capsys.readouterr().out
 
 
+def test_compare_streams_uint16_gray_tiff_as_decoded_rgb8(tmp_path, capsys):
+    gray = np.arange(70 * 11, dtype=np.uint16).reshape(70, 11) % 256
+    actual = tmp_path / "actual-rgb.tif"
+    reference = tmp_path / "reference-gray16.tif"
+    tifffile.imwrite(
+        actual,
+        np.repeat(gray.astype(np.uint8)[..., None], 3, axis=2),
+        photometric="rgb",
+        metadata=None,
+    )
+    tifffile.imwrite(
+        reference, gray << 8, photometric="minisblack", metadata=None,
+    )
+
+    assert main(["compare", str(actual), str(reference)]) == 0
+    assert "differing components: 0/2310" in capsys.readouterr().out
+
+
 def test_invert_linear_tiff_uses_shared_tail_without_false_color_tag(
     tmp_path, capsys,
 ):

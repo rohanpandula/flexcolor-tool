@@ -22,11 +22,15 @@ _LIGHTNESS_KNOTS = (0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0)
 LIGHTNESS_8_LUT_SHA256 = (
     "19a7f04ad319a205bc62774abf86f910fc6f6f04d7a5d8557aa01dba918c68cd"
 )
+LIGHTNESS_13_LUT_SHA256 = (
+    "b21ab4ec8fa860e1e2082c671323f9d4d3ebbcc26a8201893b66639b292826b0"
+)
 LIGHTNESS_15_LUT_SHA256 = (
     "c55ef08aa7272eb53852674ffc738194b9c1414283ab49458b2badcca83adf09"
 )
 _LIGHTNESS_LUT_SHA256 = {
     8: LIGHTNESS_8_LUT_SHA256,
+    13: LIGHTNESS_13_LUT_SHA256,
     15: LIGHTNESS_15_LUT_SHA256,
 }
 X5_CALIBRATION_SCHEMA = "flexcolor-camera-to-x5-density"
@@ -576,7 +580,7 @@ def apply_c519_post_lut_color_controls(
             raise ValueError("unsupported ColorCorr")
     if saturation and color_corr is not None:
         raise ValueError("unsupported combined Saturation and ColorCorr")
-    if type(lightness) is not int or lightness not in (0, 8, 15):
+    if type(lightness) is not int or lightness not in (0, 8, 13, 15):
         raise ValueError(f"unsupported Lightness: {lightness}")
     proven_combination = (
         saturation == 15 and color_corr is None and lightness == 8

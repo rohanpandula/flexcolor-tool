@@ -149,8 +149,20 @@ def output_complete():
         return False
 
 
+def advance_output_settle(previous, unchanged_since, current, now, seconds):
+    """Require a complete TIFF signature to stop changing before acceptance."""
+    if current is None:
+        return None, None, False
+    if current != previous:
+        return current, now, seconds <= 0
+    return current, unchanged_since, now - unchanged_since >= seconds
+
+
 def main():
     timeout = int(os.environ.get("FC_RUN_TIMEOUT", "90"))
+    output_settle_seconds = float(os.environ.get("FC_OUTPUT_SETTLE_SECONDS", "2"))
+    if output_settle_seconds < 0:
+        raise SystemExit("FC_OUTPUT_SETTLE_SECONDS must be nonnegative")
     kill_all()
     for path in (OUTPUT, RGB_CHAIN, HOTPIX_CHAIN, FILTER_CHAIN, RAW_CORRECTION_STATE, SATURATION_STATE, LIGHTNESS_STATE, *GRADIENT_STATES, GRADIENT_7E60, *LINKED_CHAINS, *MARKERS.values(), SERVER_LOG, PROCESS_LOG, BOM_LOG, *large_alloc_logs(), *bounds_logs(), *strip_count_logs(), *rgb_chain_logs()):
         try:
@@ -178,6 +190,8 @@ def main():
     output_seen = False
     session = None
     sent_at = None
+    complete_signature = None
+    complete_unchanged_since = None
     try:
         while time.time() - started < timeout:
             try:
@@ -222,7 +236,20 @@ def main():
             if os.path.exists(OUTPUT):
                 output_seen = True
                 if output_complete():
-                    break
+                    status = os.stat(OUTPUT)
+                    complete_signature, complete_unchanged_since, settled = (
+                        advance_output_settle(
+                            complete_signature,
+                            complete_unchanged_since,
+                            (status.st_size, status.st_mtime_ns),
+                            time.monotonic(),
+                            output_settle_seconds,
+                        )
+                    )
+                    if settled:
+                        break
+                else:
+                    complete_signature = complete_unchanged_since = None
             if EXPECTED_STRIP_COUNT and strip_count_logs():
                 break
             if sent_at is not None and not os.path.exists(MARKERS["e"]) and time.time() - sent_at > 12:

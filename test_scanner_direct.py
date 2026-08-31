@@ -9,6 +9,8 @@ import pytest
 from flexcolor import scanner_direct
 from flexcolor.scanner_direct import (
     _apply_usm_rgb14_rows,
+    _rgb14_to_gray14,
+    bw_direct_rgb_luts,
     direct_rgb_luts,
     direct_usm_tone_lut,
     iter_x5_rgb14,
@@ -61,6 +63,22 @@ _POSITIVE_PUBLIC_SOURCE_ORIENTED_RGB8_SHA256 = (
 )
 _POSITIVE_PUBLIC_NATIVE_PIXEL_SHA256 = (
     "cc191ebccdd77b2a361a6c7d5b71e88a0d6e483354cd9039b09c0b81f26fb717"
+)
+_BW_PUBLIC_SOURCE = Path("/private/tmp/3f-public-samples/black&white.fff")
+_BW_PUBLIC_SOURCE_SHA256 = (
+    "c1d8c860377587e538d9dc1ab73fa1bce0bf52bc5467f13dae12dbf491c1af39"
+)
+_BW_PUBLIC_NATIVE = Path(
+    "/private/tmp/public-3f-bw-gray-boundary-v2/native-original.tif"
+)
+_BW_PUBLIC_NATIVE_SHA256 = (
+    "8b77a7c16da3d1132dd26743215040d89407894c1163980004599b835e5dd2a9"
+)
+_BW_PUBLIC_X5_SHA256 = (
+    "913b1e09c0b03704816407c91c821827a2ace5dc269aade39d87cc93460b188e"
+)
+_BW_PUBLIC_RGB8_SHA256 = (
+    "f26e6e32120a997681585e7326c86f84f4b6969cc36c4a4492f62606fdc5cda3"
 )
 _USM_OFF_NATIVE_RGB8_SHA256 = (
     "a5645768e5bb4cebb463ac363f5cfbe571d6af675f1e14ccb6cc8aef3cf2eda3"
@@ -356,6 +374,36 @@ def test_positive_direct_capture_assets_have_durable_native_hashes():
     assert np.all(gate[192:] == 255)
 
 
+def test_bw_direct_capture_asset_has_durable_native_hashes():
+    tables = bw_direct_rgb_luts()
+    payload = tables.astype("<u2", copy=False).tobytes()
+
+    assert tables.shape == (3, 16384)
+    assert tables.dtype == np.dtype("uint16")
+    assert not tables.flags.writeable
+    assert np.array_equal(tables[0], tables[1])
+    assert np.array_equal(tables[1], tables[2])
+    assert hashlib.sha256(payload).hexdigest() == (
+        "d63d2f13f99728e13adcdb5d6ea71b32bba46338d6c4c3a2abc5aa4da471dfab"
+    )
+    assert tuple(
+        hashlib.sha256(payload[channel * 32768:(channel + 1) * 32768]).hexdigest()
+        for channel in range(3)
+    ) == (
+        "33649f9777f739754f754e9aa322906b76b577495963a55d01f4210a65a21e44",
+        "33649f9777f739754f754e9aa322906b76b577495963a55d01f4210a65a21e44",
+        "33649f9777f739754f754e9aa322906b76b577495963a55d01f4210a65a21e44",
+    )
+
+
+def test_bw_rgb_to_gray_preserves_native_binary64_weighting():
+    source = np.array([[[1771, 1719, 1219]]], dtype=np.uint16)
+
+    np.testing.assert_array_equal(
+        _rgb14_to_gray14(source), np.array([[1693]], dtype=np.uint16),
+    )
+
+
 def _legacy_direct_stub():
     width, height = 4877, 4916
     return SimpleNamespace(
@@ -610,6 +658,105 @@ def test_rotated_direct_write_preserves_destination_on_stream_failure(
         write_rgb8(fff, destination, rows_per_block=1)
     assert destination.read_bytes() == b"preserved"
     assert list(tmp_path.glob(f".{destination.name}.*.tmp.tif")) == []
+
+
+def test_public_bw_x5_boundary_matches_captured_source_rgb14():
+    if not _BW_PUBLIC_SOURCE.is_file():
+        pytest.skip("public FlexColor 3.5.1 B&W fixture is not installed")
+    source_digest = hashlib.sha256()
+    with _BW_PUBLIC_SOURCE.open("rb") as source:
+        for chunk in iter(lambda: source.read(1024 * 1024), b""):
+            source_digest.update(chunk)
+    assert source_digest.hexdigest() == _BW_PUBLIC_SOURCE_SHA256
+    fff = read_scanner_fff(_BW_PUBLIC_SOURCE, load_ifd0_pixels=False)
+
+    assert validate_supported(fff) is False
+    decoded_digest = hashlib.sha256()
+    rows = 0
+    for block in iter_x5_rgb14(fff, rows_per_block=64):
+        decoded_digest.update(block.astype("<u2", copy=False).tobytes())
+        rows += len(block)
+
+    assert rows == 5035
+    assert decoded_digest.hexdigest() == _BW_PUBLIC_X5_SHA256
+
+
+def test_public_bw_rgb8_stream_is_block_invariant():
+    if not _BW_PUBLIC_SOURCE.is_file():
+        pytest.skip("public FlexColor 3.5.1 B&W fixture is not installed")
+    fff = read_scanner_fff(_BW_PUBLIC_SOURCE, load_ifd0_pixels=False)
+
+    for rows_per_block in (17, 64, 257):
+        decoded_digest = hashlib.sha256()
+        rows = 0
+        for block in render_blocks(fff, rows_per_block=rows_per_block):
+            decoded_digest.update(block.tobytes())
+            rows += len(block)
+        assert rows == 5035
+        assert decoded_digest.hexdigest() == _BW_PUBLIC_RGB8_SHA256
+
+
+def test_public_bw_tiff_matches_native_decoded_rgb8_zero_tolerance(tmp_path):
+    if not _BW_PUBLIC_SOURCE.is_file() or not _BW_PUBLIC_NATIVE.is_file():
+        pytest.skip("public B&W source/native evidence is not installed")
+    import tifffile
+
+    assert hashlib.sha256(_BW_PUBLIC_NATIVE.read_bytes()).hexdigest() == (
+        _BW_PUBLIC_NATIVE_SHA256
+    )
+    fff = read_scanner_fff(_BW_PUBLIC_SOURCE, load_ifd0_pixels=False)
+    output = tmp_path / "bw-exact.tif"
+
+    assert write_rgb8(fff, output, rows_per_block=257) == (3356, 5035)
+    actual = tifffile.memmap(output)
+    native = tifffile.memmap(_BW_PUBLIC_NATIVE)
+    assert actual.shape == (5035, 3356, 3)
+    assert native.shape == (5035, 3356)
+    actual_digest = hashlib.sha256()
+    different = 0
+    for start in range(0, 5035, 64):
+        block = np.asarray(actual[start:start + 64])
+        reference = np.repeat(
+            (np.asarray(native[start:start + 64], dtype=np.uint16) >> 8)[..., None],
+            3,
+            axis=2,
+        ).astype(np.uint8)
+        actual_digest.update(np.ascontiguousarray(block).tobytes())
+        different += int(np.count_nonzero(block != reference))
+    assert actual_digest.hexdigest() == _BW_PUBLIC_RGB8_SHA256
+    assert different == 0
+
+
+@pytest.mark.parametrize(("scope", "field", "value", "message"), (
+    ("description", "Rotation", 90, "ImageDescription/rotation cell"),
+    ("acquisition", "frame_holder", 101, "geometry/holder/C519 cell"),
+    ("correction", "Lightness", 12, "geometry/holder/C519 cell"),
+))
+def test_public_bw_rejects_unproven_metadata(scope, field, value, message):
+    if not _BW_PUBLIC_SOURCE.is_file():
+        pytest.skip("public FlexColor 3.5.1 B&W fixture is not installed")
+    fff = read_scanner_fff(_BW_PUBLIC_SOURCE, load_ifd0_pixels=False)
+    if scope == "description":
+        fff.settings["ImageDescription"][field] = value
+    elif scope == "correction":
+        fff.settings["ImageCorrection"][field] = value
+    else:
+        fff.acquisition[field] = value
+
+    with pytest.raises(UnsupportedFFF, match=message):
+        validate_supported(fff)
+
+
+def test_public_bw_rejects_an_unpinned_source_payload(tmp_path):
+    if not _BW_PUBLIC_SOURCE.is_file():
+        pytest.skip("public FlexColor 3.5.1 B&W fixture is not installed")
+    fff = read_scanner_fff(_BW_PUBLIC_SOURCE, load_ifd0_pixels=False)
+    replacement = tmp_path / "different.fff"
+    replacement.write_bytes(b"not the admitted source")
+    fff.path = replacement
+
+    with pytest.raises(UnsupportedFFF, match="exact B&W source payload"):
+        validate_supported(fff)
 
 
 def test_direct_usm_tone_lut_has_durable_native_hash():
