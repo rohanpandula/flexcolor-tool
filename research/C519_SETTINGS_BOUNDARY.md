@@ -63,11 +63,21 @@ components, maximum delta zero:
 | `ApplyCurves` | `c382b5d36d44304caad5dc508227d40a8f9d528b9ef16aeb4798c3140cbc1310` | `70fd7593e0c3925ca0149f0184a3c262b64372fda4bb5fa3575c841750d1a808` |
 
 These are whole-record admissions, not claims that the gates are generally
-inactive. The paired `ApplyHistogram=false` source
-`96848d1545cef7bfe4d46db0cd98a5f9f1e8630117261f31d03c92e06c59c8a5`
-selects a different native table: replay with the original captured table
-differs in 6,641,225/7,807,800 components, maximum delta 44, and therefore
-remains rejected.
+inactive. `ApplyHistogram=false` does select a different table: replay with the
+original captured table differs in 6,641,225/7,807,800 components, maximum
+delta 44. The selected table is the already native-proven plain Gamma-2.0 C519
+table, generated in the shared color engine with SHA-256
+`ef4730daa2c9354b5651d94e30a58e849925d14a86d98a44996f0b83d1c67532`.
+Using that table makes both preserved Histogram-off records exact:
+
+| ApplyUSM | source SHA-256 | selected-correction fingerprint | native RGB8 SHA-256 |
+|---|---|---|---|
+| true | `96848d1545cef7bfe4d46db0cd98a5f9f1e8630117261f31d03c92e06c59c8a5` | `533352cb9bcdf6bbcf6bfd6fd7c3fb01bf12e093fea300f6c31c9d19a90768d1` | `0ec851d6951240cc9ec9e9528b10ccb50a45e8fa7d593c3a62c57532a6e992f3` |
+| false | `24ed74e7467add6a45ed112d205ece8074be429c171ad4c4a173373accc53b8d` | `a1da0312fabd9bd64c120f9514c130438e6318df6580d16590ef987f4d20110e` | `fe72f29543d0b960a1650d7e1bb82b6e70838c1959f93487b84ef19a36cb1011` |
+
+Each Python/native comparison is 0/7,807,800, maximum delta zero. Admission is
+again limited to the two complete base-record fingerprints and does not extend
+Histogram-off support to unverified direct-RGB settings or acquisitions.
 
 ## Legacy 3.9.3 Mac direct-RGB cell
 

@@ -306,6 +306,20 @@ _SUPERIA_NOOP_GATE_CELLS = (
         "70fd7593e0c3925ca0149f0184a3c262b64372fda4bb5fa3575c841750d1a808",
     ),
 )
+_SUPERIA_HISTOGRAM_OFF_CELLS = (
+    (
+        True,
+        "96848d1545cef7bfe4d46db0cd98a5f9f1e8630117261f31d03c92e06c59c8a5",
+        "533352cb9bcdf6bbcf6bfd6fd7c3fb01bf12e093fea300f6c31c9d19a90768d1",
+        "0ec851d6951240cc9ec9e9528b10ccb50a45e8fa7d593c3a62c57532a6e992f3",
+    ),
+    (
+        False,
+        "24ed74e7467add6a45ed112d205ece8074be429c171ad4c4a173373accc53b8d",
+        "a1da0312fabd9bd64c120f9514c130438e6318df6580d16590ef987f4d20110e",
+        "fe72f29543d0b960a1650d7e1bb82b6e70838c1959f93487b84ef19a36cb1011",
+    ),
+)
 _F06_SOURCE = Path(
     "/Users/rohan/Downloads/20200606-01-01-Superia800/"
     "20200606-01-01-06-Superia800-F06-2000PPI.fff"
@@ -2146,6 +2160,45 @@ def test_genuine_direct_noop_policy_gate_matches_native_zero_tolerance(
 
     assert components == 7_807_800
     assert output_hash.hexdigest() == _USM_ON_NATIVE_RGB8_SHA256
+
+
+@pytest.mark.parametrize(
+    ("apply_usm", "source_sha256", "fingerprint", "native_rgb8_sha256"),
+    _SUPERIA_HISTOGRAM_OFF_CELLS,
+    ids=("usm-on", "usm-off"),
+)
+def test_genuine_direct_histogram_off_matches_native_zero_tolerance(
+    tmp_path,
+    apply_usm,
+    source_sha256,
+    fingerprint,
+    native_rgb8_sha256,
+):
+    if not _GENUINE_SOURCE.is_file():
+        pytest.skip("genuine Superia direct-RGB corpus is not installed")
+    data = _GENUINE_SOURCE.read_bytes()
+    assert hashlib.sha256(data).hexdigest() == _GENUINE_SOURCE_SHA256
+    settings = read_c519(data)
+    correction = settings["ImageSettings"][settings["CurrentIx"]]["ImageCorrection"]
+    correction["ApplyHistogram"] = False
+    correction["ApplyUSM"] = apply_usm
+    variant = tmp_path / f"superia-histogram-off-usm-{apply_usm}.fff"
+    variant.write_bytes(replace_c519(data, settings))
+    assert hashlib.sha256(variant.read_bytes()).hexdigest() == source_sha256
+
+    fff = read_scanner_fff(variant, load_ifd0_pixels=False)
+    assert scanner_direct.correction_fingerprint(
+        fff.settings["ImageCorrection"]
+    ) == fingerprint
+    assert validate_supported(fff) is apply_usm
+    output_hash = hashlib.sha256()
+    components = 0
+    for block in render_blocks(fff):
+        output_hash.update(block.tobytes())
+        components += block.size
+
+    assert components == 7_807_800
+    assert output_hash.hexdigest() == native_rgb8_sha256
 
 
 def test_genuine_direct_x5_boundary_is_block_invariant():

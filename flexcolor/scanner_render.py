@@ -22,6 +22,7 @@ from .scanner_fff import (
     UnsupportedFFF,
 )
 from .inversion import (
+    C519_PLAIN_RGB_LUT_SHA256 as RGB_LUT_SHA256,
     # Retain the established scanner_render compatibility re-exports.
     LIGHTNESS_8_LUT_SHA256,  # noqa: F401
     LIGHTNESS_15_LUT_SHA256,  # noqa: F401
@@ -37,6 +38,7 @@ from .inversion import (
     _compile_c519_color_controls,  # noqa: F401
     apply_c519_post_lut_color_controls,  # noqa: F401
     apply_c519_rgb14_tail,
+    c519_plain_rgb_luts as _build_c519_plain_rgb_luts,
     c519_lightness_lut,  # noqa: F401
     map_rgb14_luts,  # noqa: F401
 )
@@ -2550,16 +2552,6 @@ def planar_to_rgb(
 
 LUT0_SHA256 = "7fcc155dd18bac34dc0ccaa1298282e568cfa14c1aec1f9dd9624bcafe42f8b4"
 FILM_CURVE_2_LUT0_SHA256 = "3a240ab6ed68539119cf1712028d21efa7ce81070faef5eb1dda935ff5734b2d"
-RGB_LUT_SHA256 = {
-    0.0: "ea3b3341939865b74a3b25ca0f1cb20b937809fa0179eb3bc03ecd99e8814a0f",
-    1.0: "063985e9c34f85d96d98bb82a4f5f841656f621e9528ea48e1cd8c5a291aa95c",
-    1.8: "f797ea159c534dd7802b2ea5c6c49990373a4a783a94e689e52f5d32e9549308",
-    2.0: "ef4730daa2c9354b5651d94e30a58e849925d14a86d98a44996f0b83d1c67532",
-    2.1: "7c54f64cf2f5759fa7e9e1d19d81fd84d65c143ad69b38368fb9ed9007cfff29",
-    2.2: "9f590679da58edf6fcfc2c7b130c181ac6001e275ebdf370292f3a992f5da743",
-    2.4: "7f86ebb69e2f16d4f70674663d196aa86cff4cc70684870b3f4cd92fcf9437a1",
-    4.0: "3c0dbd6a41aa0d0f7ee0087244fd68b0461a63b81244ba87695141b0ee29e52c",
-}
 FILMTYPE_2_GAMMA_2_2_RGB_LUT_SHA256 = (
     "92d443c1030d298f672d4fc07b87ded000e1921d5e7c243723addc2893d10c15"
 )
@@ -3167,33 +3159,6 @@ def correct_rgb16(
         stop = min(start + rows_per_call, source.shape[0])
         output[start:stop] = correct_x5_949(source[start:stop], lut0)
     return output
-
-
-@cache
-def _build_c519_plain_rgb_luts(gamma: float) -> np.ndarray:
-    """Generate a proven plain FilmType-1 serializer table exactly."""
-    if gamma not in _PROVEN_GENERATED_GAMMAS:
-        raise ValueError(f"unsupported generated Gamma: {gamma}")
-
-    outer_negative = _c519_outer_negative_lut()
-    standard_gamma = _c519_gamma_lut(gamma)
-    global_negative = _c519_single_point_lut(*_C519_GLOBAL_NEGATIVE_POINT)
-    lookup = standard_gamma[outer_negative]
-
-    tables = []
-    for channel_point in _C519_CHANNEL_NEGATIVE_POINTS:
-        channel_negative = _c519_single_point_lut(*channel_point)
-        downstream = channel_negative[global_negative]
-        tables.append(_c519_limit_rising_slope(downstream[lookup]))
-
-    result = np.stack(tables)
-    digest = hashlib.sha256(
-        result.astype("<u2", copy=False).tobytes()
-    ).hexdigest()
-    if digest != RGB_LUT_SHA256[gamma]:
-        raise ValueError(f"bad generated Gamma {gamma:g} RGB LUT sha256: {digest}")
-    result.flags.writeable = False
-    return result
 
 
 @cache

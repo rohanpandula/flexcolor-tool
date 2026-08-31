@@ -29,6 +29,7 @@ from .inversion import (
     _c519_single_point_lut,
     apply_c519_post_lut_color_controls,  # noqa: F401
     apply_c519_rgb14_tail,
+    c519_plain_rgb_luts,
     map_rgb14_luts,  # noqa: F401
 )
 from .scanner_fff import UnsupportedFFF
@@ -54,6 +55,12 @@ _DIRECT_SLIDERS_OFF_CORRECTION_SHA256 = (
 )
 _DIRECT_CURVES_OFF_CORRECTION_SHA256 = (
     "70fd7593e0c3925ca0149f0184a3c262b64372fda4bb5fa3575c841750d1a808"
+)
+_DIRECT_HISTOGRAM_OFF_CORRECTION_SHA256 = (
+    "533352cb9bcdf6bbcf6bfd6fd7c3fb01bf12e093fea300f6c31c9d19a90768d1"
+)
+_DIRECT_HISTOGRAM_USM_OFF_CORRECTION_SHA256 = (
+    "a1da0312fabd9bd64c120f9514c130438e6318df6580d16590ef987f4d20110e"
 )
 _DIRECT_LUT_SHA256 = (
     "24bc416c50a954398bc41db178ea8f61e67e38a8e2d39d97857098eb44a71599"
@@ -244,6 +251,10 @@ _DIRECT_CELLS = {
     (7845, 11681, 8000, 60, _DIRECT_USM_ON_CORRECTION_SHA256): True,
     (7912, 11918, 8000, 59, _DIRECT_USM_ON_CORRECTION_SHA256): True,
 }
+_DIRECT_PLAIN_GAMMA20_CELLS = {
+    (1859, 1400, 2000, 59, _DIRECT_HISTOGRAM_OFF_CORRECTION_SHA256): True,
+    (1859, 1400, 2000, 59, _DIRECT_HISTOGRAM_USM_OFF_CORRECTION_SHA256): False,
+}
 _USM_WING = 3678
 _USM_CENTER = 10000
 _USM_WEIGHT_SUM = 17356
@@ -264,6 +275,10 @@ class _DirectCell:
 
 _MODERN_USM_OFF_CELL = _DirectCell("modern", False)
 _MODERN_USM_ON_CELL = _DirectCell("modern", True, usm_amount=250)
+_MODERN_PLAIN_GAMMA20_USM_OFF_CELL = _DirectCell("modern-plain-gamma20", False)
+_MODERN_PLAIN_GAMMA20_USM_ON_CELL = _DirectCell(
+    "modern-plain-gamma20", True, usm_amount=250,
+)
 _LEGACY_NEGATIVE_CELL = _DirectCell(
     "legacy", True, usm_amount=-60, saturation=15, lightness=8,
 )
@@ -1157,6 +1172,12 @@ def _validated_direct_cell(fff) -> _DirectCell:
         acquisition.get("frame_holder"),
         fingerprint,
     )
+    if modern and cell in _DIRECT_PLAIN_GAMMA20_CELLS:
+        return (
+            _MODERN_PLAIN_GAMMA20_USM_ON_CELL
+            if _DIRECT_PLAIN_GAMMA20_CELLS[cell]
+            else _MODERN_PLAIN_GAMMA20_USM_OFF_CELL
+        )
     if modern and cell in _DIRECT_CELLS:
         return _MODERN_USM_ON_CELL if _DIRECT_CELLS[cell] else _MODERN_USM_OFF_CELL
     if legacy and cell == _LEGACY_NEGATIVE_DIRECT_CELL:
@@ -1302,6 +1323,8 @@ def render_blocks(fff, rows_per_block: int = 64):
     source = fff.mapped_ifd0_u16()
     if cell.lut_family == "modern":
         tables = direct_rgb_luts()
+    elif cell.lut_family == "modern-plain-gamma20":
+        tables = c519_plain_rgb_luts(2.0)
     elif cell.lut_family == "legacy":
         tables = legacy_direct_rgb_luts()
     elif cell.lut_family == "positive":

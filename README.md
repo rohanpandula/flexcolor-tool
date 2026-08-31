@@ -176,9 +176,10 @@ Python/native comparison is also 0/7,807,800 with maximum delta zero. This does
 not generalize `LensCorrection` to other records. Four further one-field base
 records set `ApplyCNFilter`, `ApplyCC`, `ApplySliders`, or `ApplyCurves` from
 true to false; each complete fingerprint is independently admitted at
-0/7,807,800, maximum delta zero. The corresponding `ApplyHistogram=false`
-record is not admitted because it changes the native color table. Every other
-direct-RGB scanner, geometry, or settings
+0/7,807,800, maximum delta zero. `ApplyHistogram=false` selects the shared,
+exactly generated plain Gamma-2.0 C519 table; both its USM-on record and the
+USM-off cross-pair match native at 0/7,807,800. Every other direct-RGB scanner,
+geometry, or settings
 combination remains rejected until it has native evidence. `flexcolor compare`
 streams contiguous RGB TIFFs, so full-resolution zero-tolerance checks do not
 allocate both images in memory. A measured 7739×11801, 8000-PPI Superia frame
