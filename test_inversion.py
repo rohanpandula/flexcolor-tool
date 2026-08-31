@@ -9,9 +9,11 @@ from flexcolor.inversion import (
     X5_CALIBRATION_SCHEMA,
     calibrate_film_base,
     camera_to_x5_rgb14,
+    fit_x5_calibration,
     load_x5_calibration,
     map_rgb14_luts,
     render_linear_rgb8,
+    save_x5_calibration,
 )
 
 
@@ -217,3 +219,136 @@ def test_x5_calibration_json_loads_versioned_zero_intercept_model(tmp_path):
     np.testing.assert_array_equal(
         calibration.x5_clear_base_rgb14, (12000, 8000, 4000),
     )
+
+
+def test_x5_calibration_json_saves_exact_schema_and_round_trips(tmp_path):
+    calibration = _identity_x5_calibration()
+    path = tmp_path / "calibration.json"
+
+    save_x5_calibration(path, calibration)
+
+    assert json.loads(path.read_text(encoding="utf-8")) == _calibration_document()
+    loaded = load_x5_calibration(path)
+    np.testing.assert_array_equal(
+        loaded.density_matrix, calibration.density_matrix,
+    )
+    np.testing.assert_array_equal(
+        loaded.x5_clear_base_rgb14, calibration.x5_clear_base_rgb14,
+    )
+
+
+def test_fit_x5_calibration_recovers_matrix_orientation_and_round_trips():
+    camera_base = np.array([0.8, 0.7, 0.9])
+    x5_base = np.array([16000, 14000, 12000], dtype=np.uint16)
+    expected_matrix = np.array([
+        [0.0, 1.25, 0.0],
+        [0.0, 0.0, 0.8],
+        [1.1, 0.0, 0.0],
+    ])
+    x5_samples = np.array([
+        [8000, 14000, 12000],
+        [16000, 7000, 12000],
+        [16000, 14000, 6000],
+        [8000, 7000, 6000],
+        [4000, 14000, 3000],
+        [16000, 3500, 1500],
+    ], dtype=np.uint16)
+    density_x5 = -np.log10(x5_samples / x5_base)
+    density_camera = density_x5 @ np.linalg.inv(expected_matrix).T
+    camera_samples = camera_base * np.power(10.0, -density_camera)
+
+    fit = fit_x5_calibration(
+        camera_samples, x5_samples, camera_base, x5_base,
+    )
+
+    assert fit.sample_count == len(camera_samples)
+    assert fit.density_rmse < 1e-14
+    assert fit.density_max_abs_error < 1e-14
+    np.testing.assert_allclose(
+        fit.calibration.density_matrix, expected_matrix, rtol=0, atol=1e-13,
+    )
+    np.testing.assert_array_equal(
+        camera_to_x5_rgb14(
+            camera_samples.reshape(1, -1, 3), camera_base, fit.calibration,
+        ),
+        x5_samples.reshape(1, -1, 3),
+    )
+
+
+def test_fit_x5_calibration_recovers_a_noisy_synthetic_model():
+    rng = np.random.default_rng(731)
+    camera_base = np.array([0.82, 0.71, 0.93])
+    x5_base = np.array([15500, 14300, 13100], dtype=np.uint16)
+    expected_matrix = np.array([
+        [1.05, 0.08, 0.03],
+        [0.04, 0.92, 0.11],
+        [0.12, 0.02, 1.08],
+    ])
+    density_camera = rng.uniform(0.04, 1.0, size=(80, 3))
+    density_x5 = (
+        density_camera @ expected_matrix.T
+        + rng.normal(0.0, 0.002, size=(80, 3))
+    )
+    camera_samples = camera_base * np.power(10.0, -density_camera)
+    x5_samples = np.rint(
+        x5_base * np.power(10.0, -density_x5)
+    ).astype(np.uint16)
+
+    fit = fit_x5_calibration(
+        camera_samples, x5_samples, camera_base, x5_base,
+    )
+
+    np.testing.assert_allclose(
+        fit.calibration.density_matrix, expected_matrix, rtol=0, atol=0.003,
+    )
+    assert 0 < fit.density_rmse < 0.004
+    assert fit.density_rmse <= fit.density_max_abs_error < 0.01
+
+
+def _valid_x5_fit_inputs():
+    camera_base = np.array([0.8, 0.7, 0.9])
+    x5_base = np.array([12000, 11000, 10000], dtype=np.uint16)
+    density = np.array([
+        [0.1, 0.2, 0.3],
+        [0.4, 0.1, 0.2],
+        [0.2, 0.5, 0.1],
+        [0.3, 0.3, 0.4],
+    ])
+    camera = camera_base * np.power(10.0, -density)
+    x5 = np.rint(x5_base * np.power(10.0, -density)).astype(np.uint16)
+    return camera, x5, camera_base, x5_base
+
+
+@pytest.mark.parametrize(
+    ("invalidate", "message"),
+    [
+        (lambda camera, x5, camera_base, x5_base:
+            (camera[:, :2], x5, camera_base, x5_base), "Nx3"),
+        (lambda camera, x5, camera_base, x5_base:
+            (camera, x5[:-1], camera_base, x5_base), "paired one-to-one"),
+        (lambda camera, x5, camera_base, x5_base:
+            (camera[:2], x5[:2], camera_base, x5_base), "at least three"),
+        (lambda camera, x5, camera_base, x5_base:
+            (np.full_like(camera, np.nan), x5, camera_base, x5_base), "finite"),
+        (lambda camera, x5, camera_base, x5_base:
+            (camera, np.full_like(x5, np.nan, dtype=float), camera_base, x5_base),
+            "integer codes"),
+        (lambda camera, x5, camera_base, x5_base:
+            (camera, x5, [0.8, np.nan, 0.9], x5_base), "camera film base"),
+        (lambda camera, x5, camera_base, x5_base:
+            (camera, x5, camera_base, [12000, 11000.5, 10000]),
+            "X5 clear base"),
+        (lambda camera, x5, camera_base, x5_base:
+            (np.vstack((camera_base * 1.01, camera[1:])), x5,
+             camera_base, x5_base), "exceed the camera film base"),
+        (lambda camera, x5, camera_base, x5_base:
+            (camera, np.vstack((x5_base + (1, 0, 0), x5[1:])),
+             camera_base, x5_base), "exceed the X5 clear base"),
+        (lambda camera, x5, camera_base, x5_base:
+            (np.broadcast_to(camera_base * 0.5, camera.shape), x5,
+             camera_base, x5_base), "rank 3"),
+    ],
+)
+def test_fit_x5_calibration_fails_closed(invalidate, message):
+    with pytest.raises(ValueError, match=message):
+        fit_x5_calibration(*invalidate(*_valid_x5_fit_inputs()))

@@ -66,6 +66,108 @@ class X5Calibration:
         object.__setattr__(self, "x5_clear_base_rgb14", base)
 
 
+@dataclass(frozen=True)
+class X5CalibrationFit:
+    """A fitted calibration and its residual error in optical density."""
+
+    calibration: X5Calibration
+    sample_count: int
+    density_rmse: float
+    density_max_abs_error: float
+
+
+def fit_x5_calibration(
+    camera_linear_rgb: Sequence[Sequence[float]],
+    corrected_x5_rgb14: Sequence[Sequence[int]],
+    camera_film_base_rgb: Sequence[float],
+    x5_clear_base_rgb14: Sequence[int],
+) -> X5CalibrationFit:
+    """Fit the zero-intercept camera-density to corrected-X5 transform."""
+    try:
+        camera = np.asarray(camera_linear_rgb, dtype=np.float64)
+    except (TypeError, ValueError) as error:
+        raise ValueError("camera calibration samples must be a numeric Nx3 array") from error
+    try:
+        x5 = np.asarray(corrected_x5_rgb14, dtype=np.float64)
+    except (TypeError, ValueError) as error:
+        raise ValueError("corrected X5 samples must be a numeric Nx3 array") from error
+    try:
+        camera_base = np.asarray(camera_film_base_rgb, dtype=np.float64)
+    except (TypeError, ValueError) as error:
+        raise ValueError("camera film base must contain three numeric values") from error
+    try:
+        x5_base = np.asarray(x5_clear_base_rgb14, dtype=np.float64)
+    except (TypeError, ValueError) as error:
+        raise ValueError("X5 clear base must contain three integer RGB14 codes") from error
+
+    if camera.ndim != 2 or camera.shape[1] != 3:
+        raise ValueError(f"camera calibration samples must be Nx3, got {camera.shape}")
+    if x5.ndim != 2 or x5.shape[1] != 3:
+        raise ValueError(f"corrected X5 samples must be Nx3, got {x5.shape}")
+    if camera.shape[0] != x5.shape[0]:
+        raise ValueError("camera and corrected X5 samples must be paired one-to-one")
+    if camera.shape[0] < 3:
+        raise ValueError("at least three paired calibration samples are required")
+    if (
+        camera_base.shape != (3,)
+        or not np.all(np.isfinite(camera_base))
+        or np.any(camera_base <= 0)
+        or np.any(camera_base > 1)
+    ):
+        raise ValueError("camera film base must contain three finite values in (0, 1]")
+    if (
+        x5_base.shape != (3,)
+        or not np.all(np.isfinite(x5_base))
+        or np.any(x5_base < 1)
+        or np.any(x5_base > MAX_RGB14)
+        or not np.array_equal(x5_base, np.rint(x5_base))
+    ):
+        raise ValueError("X5 clear base must contain three integer codes in [1, 16383]")
+    if (
+        not np.all(np.isfinite(camera))
+        or np.any(camera <= 0)
+        or np.any(camera > 1)
+    ):
+        raise ValueError("camera calibration samples must be finite values in (0, 1]")
+    if (
+        not np.all(np.isfinite(x5))
+        or np.any(x5 < 1)
+        or np.any(x5 > MAX_RGB14)
+        or not np.array_equal(x5, np.rint(x5))
+    ):
+        raise ValueError(
+            "corrected X5 samples must be integer codes in [1, 16383]"
+        )
+    if np.any(camera > camera_base):
+        raise ValueError("camera calibration samples must not exceed the camera film base")
+    if np.any(x5 > x5_base):
+        raise ValueError("corrected X5 samples must not exceed the X5 clear base")
+
+    density_camera = -np.log10(camera / camera_base)
+    density_x5 = -np.log10(x5 / x5_base)
+    try:
+        coefficients, _, rank, _ = np.linalg.lstsq(
+            density_camera, density_x5, rcond=None,
+        )
+    except np.linalg.LinAlgError as error:
+        raise ValueError("could not fit the X5 density calibration") from error
+    if rank != 3:
+        raise ValueError("camera density calibration samples must have rank 3")
+
+    calibration = X5Calibration(
+        version=X5_CALIBRATION_VERSION,
+        density_matrix=coefficients.T,
+        x5_clear_base_rgb14=x5_base,
+    )
+    residual = density_x5 - density_camera @ calibration.density_matrix.T
+    return X5CalibrationFit(
+        calibration=calibration,
+        sample_count=camera.shape[0],
+        density_rmse=float(np.sqrt(np.mean(np.square(residual)))),
+        density_max_abs_error=float(np.max(np.abs(residual))),
+    )
+
+
 def load_x5_calibration(path: str | Path) -> X5Calibration:
     """Load the exact version-1 JSON calibration schema, rejecting extensions."""
     path = Path(path)
@@ -96,6 +198,26 @@ def load_x5_calibration(path: str | Path) -> X5Calibration:
         density_matrix=document["density_matrix"],
         x5_clear_base_rgb14=document["x5_clear_base_rgb14"],
     )
+
+
+def save_x5_calibration(
+    path: str | Path,
+    calibration: X5Calibration,
+) -> None:
+    """Write the exact version-1 JSON calibration schema."""
+    if not isinstance(calibration, X5Calibration):
+        raise TypeError("calibration must be an X5Calibration")
+    document = {
+        "schema": X5_CALIBRATION_SCHEMA,
+        "version": calibration.version,
+        "density_matrix": calibration.density_matrix.tolist(),
+        "x5_clear_base_rgb14": calibration.x5_clear_base_rgb14.tolist(),
+    }
+    path = Path(path)
+    try:
+        path.write_text(json.dumps(document, indent=2) + "\n", encoding="utf-8")
+    except (OSError, UnicodeError) as error:
+        raise ValueError(f"cannot write X5 calibration {path}: {error}") from error
 
 
 @dataclass(frozen=True)
