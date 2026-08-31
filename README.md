@@ -51,13 +51,16 @@ base options and never use that whole-frame heuristic.
 Camera transmission is not already in the Flextight X5 corrected-RGB
 coordinate system. `--x5-calibration camera-to-x5.json` supplies a versioned,
 measured zero-intercept 3x3 density transform plus the corresponding clear-base
-X5 RGB14 codes. Schema version 2 also binds the model to its source adapter
-space and, for RGB-light captures, to the `demosaic` or `cfa` extraction method;
-a model from another basis is rejected before inversion. Without that file, the
-CLI labels the result an uncalibrated preview and does not claim color accuracy.
-A linear TIFF/DNG that already contains corrected X5 RGB14 codes can declare
-that boundary explicitly with `--input-space scanner-x5-rgb14`; film-base
-normalization is then bypassed.
+X5 RGB14 codes. Schema version 3 binds the model to its source space and
+adapter, RAW camera model, preprocessing revision (including RawPy/LibRaw and,
+for RGB-light registration, OpenCV versions), and the `demosaic` or `cfa`
+extraction method. A model from another basis is rejected before inversion.
+The calibration file still identifies the physical camera/lighting setup by
+operator choice; a future multi-rig workflow needs an explicit user-supplied
+rig identifier. Without a calibration file, the CLI labels the result an
+uncalibrated preview and does not claim color accuracy. A linear TIFF/DNG that
+already contains corrected X5 RGB14 codes can declare that boundary explicitly
+with `--input-space scanner-x5-rgb14`; film-base normalization is then bypassed.
 
 Direct RGB16 scanner support admits all 21 genuine files in the available
 Superia corpus from scanner `FX04096013`: the base frame, both three-frame
@@ -242,6 +245,11 @@ point the tools at your own FlexColor install.
   matches at 0/2,880 with the captured payload at stored Gamma 2.1 or 2.2, and
   without the payload at stored Gamma 2.2. Other histogram values, cross-pairs,
   partial payloads, and uncaptured explicit toggle combinations remain rejected.
+  Isolated `AutoShadow` or `AutoHighlight` values 0 and 25 are native-identical
+  to the missing-field baseline when the separate scan preference `AutoLevels`
+  is off. Only those four exact source spellings on the baseline 40×24 cell are
+  admitted; combined auto fields, other values/settings, and `AutoLevels` itself
+  remain rejected.
   `Lightness=15` is
   independently exact on the same baseline cell through the recovered native
   16,384-entry point-curve generator and row transform at 0/2,880. Explicit

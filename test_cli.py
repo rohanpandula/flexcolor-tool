@@ -1,4 +1,5 @@
 import base64
+from copy import deepcopy
 import hashlib
 import json
 import lzma
@@ -145,10 +146,13 @@ def test_invert_uses_versioned_x5_density_calibration(tmp_path, capsys):
     tifffile.imwrite(source, values, photometric="rgb", metadata=None)
     calibration.write_text(json.dumps({
         "schema": "flexcolor-camera-to-x5-density",
-        "version": 2,
+        "version": 3,
         "density_matrix": [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
         "x5_clear_base_rgb14": [12000, 8000, 4000],
         "source_space": "linear-rgb",
+        "source_adapter": "linear-tiff",
+        "camera_model": None,
+        "preprocessing_revision": "linear-tiff-v1",
         "raw_method": None,
     }), encoding="utf-8")
 
@@ -167,7 +171,7 @@ def test_invert_uses_versioned_x5_density_calibration(tmp_path, capsys):
     with Image.open(output) as image:
         np.testing.assert_array_equal(np.asarray(image), expected)
     stdout = capsys.readouterr().out
-    assert f"X5 calibration: {calibration} (schema version 2)" in stdout
+    assert f"X5 calibration: {calibration} (schema version 3)" in stdout
     assert "uncalibrated preview" not in stdout
 
 
@@ -800,6 +804,93 @@ def test_exact_render_matches_native_controlled_histogram_cells(
     source.write_bytes(replace_c519(data, settings))
     with pytest.raises(SystemExit, match="unsupported exact scanner render"):
         main(["fff", str(source), "-o", str(output)])
+
+
+# Native AutoLevels-off oracle source SHA-256 values, each made from source
+# 5b1845dacb9694c4a0906c1a01e92d33da6c2f617493d2a8a3514db9c4a0b426
+# by adding only the named key to selected C519 record 1:
+#   AutoShadow=0:    7c66d2f3cccc84559abd0506d4f7bfab379a6c62a61fb11c862f761fdc89e361
+#   AutoShadow=25:   1660d7bee2ea43b76899e18b22f869ee4bffad32f9daeebcf1081c2251d91985
+#   AutoHighlight=0: ffb60d80d065bc8f52ccebb6ff4a870b1575716c0c79b8094a80bc2670763d57
+#   AutoHighlight=25: 848b36933878dff25099cb0e05bbac23f687437ff606bac9a42b4b9639504297
+# All four yielded the baseline 9f590679... RGB-LUT capture and b58cf806...
+# native TIFF byte hash.
+@pytest.mark.parametrize(("field", "value"), (
+    ("AutoShadow", 0),
+    ("AutoShadow", 25),
+    ("AutoHighlight", 0),
+    ("AutoHighlight", 25),
+))
+def test_exact_render_accepts_native_auto_levels_off_inert_spelling(
+    tmp_path, field, value,
+):
+    source = tmp_path / f"{field}-{value}.fff"
+    output = tmp_path / "actual.tif"
+    build_synthetic_fff(
+        source, width=48, height=32, margins=(4, 4, 4, 4),
+        mosaic=_oracle(_ORACLE_MOSAIC_XZ, "<u2", (32, 48)),
+        current_ix=1, curve_gamma=(2, 2.2),
+    )
+    data = source.read_bytes()
+    original_settings = read_c519(data)
+    settings = deepcopy(original_settings)
+    correction = settings["ImageSettings"][settings["CurrentIx"]]["ImageCorrection"]
+    correction[field] = value
+    source.write_bytes(replace_c519(data, settings))
+    expected_settings = deepcopy(original_settings)
+    expected_settings["ImageSettings"][settings["CurrentIx"]]["ImageCorrection"][
+        field
+    ] = value
+    assert read_c519(source.read_bytes()) == expected_settings
+
+    assert main(["fff", str(source), "-o", str(output)]) == 0
+    pixels = np.asarray(Image.open(output).convert("RGB"))
+    assert hashlib.sha256(pixels.tobytes()).hexdigest() == (
+        "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c"
+    )
+
+
+@pytest.mark.parametrize(("changes", "dimensions"), (
+    ({"AutoShadow": True}, (48, 32)),
+    ({"AutoShadow": -2}, (48, 32)),
+    ({"AutoShadow": 24}, (48, 32)),
+    ({"AutoHighlight": True}, (48, 32)),
+    ({"AutoHighlight": -2}, (48, 32)),
+    ({"AutoHighlight": 24}, (48, 32)),
+    ({"AutoShadow": 0, "AutoHighlight": 0}, (48, 32)),
+    ({"AutoShadow": 25, "Gamma": 2.1}, (48, 32)),
+    ({"AutoHighlight": 25, "Convert": True}, (48, 32)),
+    ({"AutoShadow": 25, "Contrast": 10}, (48, 32)),
+    ({
+        "AutoHighlight": 25,
+        "Shadow": [0, 0, 0, 0],
+        "Gray": [128, 128, 128, 128],
+        "Highlight": [16383, 16383, 16383, 16383],
+    }, (48, 32)),
+    ({"AutoShadow": 25}, (50, 34)),
+))
+def test_exact_render_rejects_unproven_auto_levels_cells(
+    tmp_path, changes, dimensions,
+):
+    width, height = dimensions
+    source = tmp_path / "unsupported-auto-levels.fff"
+    mosaic = (
+        _oracle(_ORACLE_MOSAIC_XZ, "<u2", (32, 48))
+        if dimensions == (48, 32)
+        else np.arange(width * height, dtype=np.uint16).reshape(height, width)
+    )
+    build_synthetic_fff(
+        source, width=width, height=height, margins=(4, 4, 4, 4),
+        mosaic=mosaic, current_ix=1, curve_gamma=(2, 2.2),
+    )
+    data = source.read_bytes()
+    settings = read_c519(data)
+    correction = settings["ImageSettings"][settings["CurrentIx"]]["ImageCorrection"]
+    correction.update(changes)
+    source.write_bytes(replace_c519(data, settings))
+
+    with pytest.raises(SystemExit, match="unsupported exact scanner render"):
+        main(["fff", str(source), "-o", str(tmp_path / "actual.tif")])
 
 
 def test_histogram_lut_generator_matches_complete_native_capture():

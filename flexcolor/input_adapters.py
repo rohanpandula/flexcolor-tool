@@ -14,6 +14,9 @@ from .inversion import LinearRGB
 
 _AXES = ("r", "g", "b")
 _AXIS_ORDERS = frozenset("".join(order) for order in itertools.permutations(_AXES))
+_RAW_LINEAR_PREPROCESSING_VERSION = 1
+_RGB_LIGHT_PREPROCESSING_VERSION = 1
+_LINEAR_TIFF_PREPROCESSING_REVISION = "linear-tiff-v1"
 _UNHANDLED_LINEAR_TIFF_TAGS = {
     301: "TransferFunction",
     34675: "InterColorProfile",
@@ -22,6 +25,66 @@ _UNHANDLED_LINEAR_TIFF_TAGS = {
     50712: "LinearizationTable",
     50940: "ProfileToneCurve",
 }
+
+
+def _tag_text(tags, code):
+    tag = tags.get(code)
+    if tag is None:
+        return None
+    value = tag.value
+    if isinstance(value, bytes):
+        value = value.decode("utf-8", errors="strict")
+    value = " ".join(str(value).split())
+    return value or None
+
+
+def _raw_camera_model(path):
+    """Read a stable camera identity from the TIFF-family RAW container."""
+    try:
+        import tifffile
+    except ImportError as error:
+        raise ImportError("Sony/DNG input needs tifffile for camera provenance") from error
+    try:
+        with tifffile.TiffFile(path) as tiff:
+            tags = tiff.pages[0].tags
+            unique = _tag_text(tags, 50708)  # DNG UniqueCameraModel
+            make = _tag_text(tags, 271)
+            model = _tag_text(tags, 272)
+    except (OSError, UnicodeError, ValueError) as error:
+        raise ValueError("RAW does not expose readable camera-model provenance") from error
+    identity = unique or model
+    if identity and make and not identity.casefold().startswith(make.casefold()):
+        identity = f"{make} {identity}"
+    if not identity:
+        raise ValueError("RAW does not expose camera-model provenance")
+    return identity.casefold()
+
+
+def _raw_preprocessing_revision(rawpy_module, adapter, cv2_module=None):
+    """Bind calibration to this adapter contract and its decoder implementation."""
+    rawpy_version = getattr(rawpy_module, "__version__", None)
+    libraw_version = getattr(rawpy_module, "libraw_version", None)
+    if not isinstance(rawpy_version, str) or not rawpy_version or not libraw_version:
+        raise ValueError("rawpy does not expose decoder-version provenance")
+    decoder = f"rawpy-{rawpy_version}/libraw-{'.'.join(map(str, libraw_version))}"
+    if adapter == "rawpy-linear":
+        version = _RAW_LINEAR_PREPROCESSING_VERSION
+    elif adapter == "sony-rgb-lights":
+        if cv2_module is None:
+            try:
+                import cv2 as cv2_module
+            except ImportError as error:
+                raise ImportError(
+                    "RGB-light registration needs opencv-python"
+                ) from error
+        cv2_version = getattr(cv2_module, "__version__", None)
+        if not isinstance(cv2_version, str) or not cv2_version:
+            raise ValueError("opencv does not expose registration-version provenance")
+        version = _RGB_LIGHT_PREPROCESSING_VERSION
+        decoder += f"/opencv-{cv2_version}"
+    else:
+        raise ValueError(f"unknown RAW preprocessing adapter {adapter!r}")
+    return f"{adapter}-v{version}/{decoder}"
 
 
 def _layout_from_pattern(pattern, color_desc):
@@ -119,7 +182,8 @@ def _linear_postprocess_kwargs(rawpy_module, white_level, black_level=0):
         "use_camera_wb": False,
         "use_auto_wb": False,
         "user_flip": 0,
-        # LibRaw applies user_sat after black subtraction.
+        # LibRaw applies user_sat after black subtraction. Its scale step is
+        # intentional: this maps (raw - black) / (white - black) onto uint16.
         "user_sat": int(white_level - black_level),
         "gamma": (1, 1),
         "no_auto_bright": True,
@@ -153,6 +217,10 @@ def _raw_summary(path):
         import rawpy
     except ImportError as error:
         raise ImportError("Sony/DNG input needs rawpy") from error
+    camera_model = _raw_camera_model(path)
+    preprocessing_revision = _raw_preprocessing_revision(
+        rawpy, "sony-rgb-lights",
+    )
     with rawpy.imread(str(path)) as raw:
         crop = _crop_geometry(raw)
         layout = _raw_layout(raw, crop)
@@ -182,6 +250,8 @@ def _raw_summary(path):
         ratio = ranked[0] / max(ranked[1], 1e-12) if ranked[0] > 0 else 0.0
         return {
             "path": str(Path(path)),
+            "camera_model": camera_model,
+            "preprocessing_revision": preprocessing_revision,
             "raw_shape": tuple(raw.raw_image.shape),
             "crop": crop,
             "pattern": layout["pattern"],
@@ -218,7 +288,10 @@ def _assign_rgb_lights(paths, axis_order, min_dominance_ratio):
     summaries = tuple(_raw_summary(path) for path in resolved)
     first = summaries[0]
     for summary in summaries[1:]:
-        for key in ("raw_shape", "crop", "pattern", "color_desc", "black", "white"):
+        for key in (
+            "camera_model", "preprocessing_revision", "raw_shape", "crop",
+            "pattern", "color_desc", "black", "white",
+        ):
             if summary[key] != first[key]:
                 raise ValueError(f"RGB-light RAW capture mismatch in {key}")
     return _assign_axis_summaries(summaries, axis_order, min_dominance_ratio), summaries
@@ -344,6 +417,8 @@ def load_rgb_light_stack(
         space="camera-isolated",
         metadata={
             "adapter": "sony-rgb-lights",
+            "camera_model": summaries[0]["camera_model"],
+            "preprocessing_revision": summaries[0]["preprocessing_revision"],
             "method": method,
             "axis_assignment": {axis: assigned[axis]["path"] for axis in _AXES},
             "dominance_ratio": {
@@ -364,6 +439,8 @@ def load_raw_linear(path: str | Path) -> LinearRGB:
     except ImportError as error:
         raise ImportError("Sony/DNG input needs rawpy") from error
     path = Path(path)
+    camera_model = _raw_camera_model(path)
+    preprocessing_revision = _raw_preprocessing_revision(rawpy, "rawpy-linear")
     with rawpy.imread(str(path)) as raw:
         crop = _crop_geometry(raw)
         black, white = _raw_levels(raw)
@@ -383,7 +460,13 @@ def load_raw_linear(path: str | Path) -> LinearRGB:
     return LinearRGB(
         pixels,
         space="camera-native",
-        metadata={"adapter": "rawpy-linear", "path": str(path), "icc_profile": None},
+        metadata={
+            "adapter": "rawpy-linear",
+            "camera_model": camera_model,
+            "preprocessing_revision": preprocessing_revision,
+            "path": str(path),
+            "icc_profile": None,
+        },
     )
 
 
@@ -440,6 +523,7 @@ def load_linear_tiff(
         space=space,
         metadata={
             "adapter": "linear-tiff",
+            "preprocessing_revision": _LINEAR_TIFF_PREPROCESSING_REVISION,
             "path": str(path),
             "declared_space": space,
             "sample_encoding": (

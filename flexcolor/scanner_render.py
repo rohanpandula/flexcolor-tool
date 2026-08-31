@@ -673,6 +673,10 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         lightness = correction.pop("Lightness", None)
         has_color_corr = "ColorCorr" in correction
         color_corr = correction.pop("ColorCorr", None)
+        has_auto_shadow = "AutoShadow" in correction
+        auto_shadow = correction.pop("AutoShadow", None)
+        has_auto_highlight = "AutoHighlight" in correction
+        auto_highlight = correction.pop("AutoHighlight", None)
         film_type = correction.pop("FilmType", None)
         has_gradations = "Gradations" in correction
         gradations = correction.pop("Gradations", None)
@@ -708,6 +712,10 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         lightness = None
         has_color_corr = False
         color_corr = None
+        has_auto_shadow = False
+        auto_shadow = None
+        has_auto_highlight = False
+        auto_highlight = None
         film_type = None
         has_gradations = False
         gradations = None
@@ -796,6 +804,17 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
                 or len(color_corr) != 36
                 or any(type(value) is not int for value in color_corr)
                 or tuple(color_corr) != _COLOR_CORR_RED_100
+            )
+        )
+        or (
+            has_auto_shadow
+            and (type(auto_shadow) is not int or auto_shadow not in (0, 25))
+        )
+        or (
+            has_auto_highlight
+            and (
+                type(auto_highlight) is not int
+                or auto_highlight not in (0, 25)
             )
         )
         or (
@@ -991,6 +1010,33 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         and not has_histogram
     ):
         fail("exact Lightness differential requires the proven 40x24 C519 cell")
+    # Native AutoLevels-off captures prove only these isolated source spellings;
+    # they do not alter the selected plain Gamma table in that execution cell.
+    if (has_auto_shadow or has_auto_highlight) and not (
+        has_auto_shadow != has_auto_highlight
+        and (active_w, active_h) == (40, 24)
+        and curve_gamma == (2, 2.2)
+        and film_type == 1
+        and baseline_controls
+        and not any((
+            has_apply_sliders,
+            has_apply_curves,
+            has_apply_histogram,
+            has_apply_cc,
+            has_contrast,
+            has_brightness,
+            has_endpoints,
+            has_saturation,
+            has_lightness,
+            has_color_corr,
+            has_gradations,
+            has_histogram,
+        ))
+    ):
+        fail(
+            "exact AutoShadow/AutoHighlight spelling requires the proven "
+            "AutoLevels-off 40x24 C519 cell"
+        )
     return geometry
 
 

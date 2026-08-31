@@ -623,6 +623,32 @@ Wine as a deployable component.
 This section is intentionally separated from the 25-commit ledger. It records
 work present in the current checkout but not yet represented by a final commit.
 
+### Diavert/Inversa adapter boundary
+
+The camera and scanner entry points now meet at an explicit corrected-X5 RGB14
+boundary before the shared channel-specific C519 tail tables. Sony ARW/DNG,
+linear RGB TIFF, and registered three-frame RGB-light captures produce a
+`LinearRGB` object with a named signal space; input already containing corrected
+X5 RGB14 codes can declare that boundary and bypass camera calibration.
+
+The RawPy contract disables camera/automatic white balance, the camera color
+matrix, nonlinear gamma, auto-brightening, and orientation changes. It scales
+the black-subtracted camera values by their measured sensor range. On the local
+Sony ILCE-7CR evidence, output/source medians at native color sites are within
+0.04 percent and mean absolute error is at most 7.7e-6; disabling RawPy's scale
+step instead leaves only about 22.7 percent of the correct response. RGB-light
+files are assigned by their measured camera-native dominant channel rather than
+filename order, registered, and normalized with an explicit clear-film patch or
+three measured film-base values.
+
+Camera transmission is converted to corrected X5 density through a fitted
+zero-intercept 3x3 model. Calibration schema version 3 fails closed across
+source space/adapter, RAW camera model, adapter revision, RawPy/LibRaw versions,
+OpenCV registration version, and RGB-light extraction method. The remaining
+color-accuracy dependency is a same-negative camera/X5 measurement plus clear
+film base for the physical camera/lighting rig. Without that evidence the CLI
+labels its result an uncalibrated preview and makes no color-accuracy claim.
+
 ### B4C3 and native preprocessing
 
 - B4C3 is the rendering source. Zeroing IFD0 RGB and preview data leaves native
@@ -872,6 +898,18 @@ Applying each 98,304-byte table to the unchanged serializer-entry buffer matches
 native, and all decoded CLI outputs compare at 0/2,880. Admission remains
 restricted to those exact native-proven payload/settings pairs; other values,
 partial payloads, and cross-combinations fail closed.
+
+Four controlled auto-level spellings are also classified. Adding only
+`AutoShadow=0`, `AutoShadow=25`, `AutoHighlight=0`, or `AutoHighlight=25` to the
+selected baseline record leaves both the 98,304-byte serializer table (SHA-256
+`9f590679da58edf6fcfc2c7b130c181ac6001e275ebdf370292f3a992f5da743`)
+and native TIFF (SHA-256
+`b58cf80657d8e8dc65a3b57c4aae45eca40b8ff39d57499990c370a96bcf395e`)
+byte-identical to the missing-field baseline. Static control flow explains the
+result: the parsed values are consumed only when the separate scan-preference
+state `AutoLevels` is true, while the reference render context has it false.
+The CLI admits only one of those fields at a time on the proven 40×24 baseline
+cell. Other values, pairs, combinations, and `AutoLevels` itself fail closed.
 
 The controlled `Lightness=15` differential is a later in-place row stage at
 `0x702F4364 -> 0x702D4720`. The native C519 loader stores explicit

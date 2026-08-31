@@ -8,6 +8,8 @@ from flexcolor.input_adapters import (
     _assign_axis_summaries,
     _layout_from_pattern,
     _linear_postprocess_kwargs,
+    _raw_camera_model,
+    _raw_preprocessing_revision,
     load_linear_tiff,
 )
 
@@ -47,6 +49,40 @@ def test_narrowband_raw_decode_never_applies_prophoto_or_white_balance():
     assert kwargs["user_sat"] == 15360 - 512
 
 
+def test_raw_preprocessing_revision_binds_adapter_and_decoder_versions():
+    fake_rawpy = SimpleNamespace(
+        __version__="0.27.0",
+        libraw_version=(0, 22, 1),
+    )
+    fake_cv2 = SimpleNamespace(__version__="4.13.0")
+
+    assert _raw_preprocessing_revision(fake_rawpy, "rawpy-linear") == (
+        "rawpy-linear-v1/rawpy-0.27.0/libraw-0.22.1"
+    )
+    assert _raw_preprocessing_revision(
+        fake_rawpy, "sony-rgb-lights", fake_cv2,
+    ) == (
+        "sony-rgb-lights-v1/rawpy-0.27.0/libraw-0.22.1/opencv-4.13.0"
+    )
+
+
+@pytest.mark.parametrize(
+    ("tags", "expected"),
+    [
+        ([(271, "s", 0, "SONY", False), (272, "s", 0, "ILCE-7CR", False)],
+         "sony ilce-7cr"),
+        ([(50708, "s", 0, "Sony ILCE-7CR", False)], "sony ilce-7cr"),
+    ],
+)
+def test_raw_camera_model_uses_arw_or_dng_identity(tmp_path, tags, expected):
+    path = tmp_path / "camera-identity.tif"
+    tifffile.imwrite(
+        path, np.zeros((2, 2), np.uint16), metadata=None, extratags=tags,
+    )
+
+    assert _raw_camera_model(path) == expected
+
+
 def test_rgb_light_assignment_uses_unique_dominant_native_axes():
     summaries = [
         {"path": "green.arw", "dominant_axis": "g", "dominance_ratio": 4.1},
@@ -71,6 +107,8 @@ def test_linear_tiff_adapter_preserves_rgb_order_and_linear_values(tmp_path):
     loaded = load_linear_tiff(path)
 
     assert loaded.space == "linear-rgb"
+    assert loaded.metadata["adapter"] == "linear-tiff"
+    assert loaded.metadata["preprocessing_revision"] == "linear-tiff-v1"
     np.testing.assert_allclose(loaded.pixels, values / 65535.0, rtol=0, atol=1e-7)
 
 
