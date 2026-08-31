@@ -406,7 +406,9 @@ Applying that table to the unchanged serializer-entry buffer reproduces the
 native RGB8 at 0/2,880, and the pure-Python CLI comparison is also 0/2,880.
 Static analysis places the `Gray` single-point setup at `0x702D4840`, the
 shadow/highlight curve update at `0x70268080`, and final per-channel table
-assembly at `0x702D4A20`; a general exact table generator remains unresolved.
+assembly at `0x702D4A20`. The recovered exact generator reproduces this table
+and the identity, isolated-Gray, isolated-Shadow/Highlight, and combined
+Gamma-1.8 captures word-for-word.
 The later row call at `0x702F4364 -> 0x702D4720` is instead the separate
 `Lightness` slider stage. It requires positive signed `cfg+0x96C` and
 `ApplySliders` at `cfg+0x1218`; `Lightness` remains zero here, so this
@@ -437,6 +439,44 @@ Both produce the identical native TIFF and decoded RGB8 hashes above, and both
 pure-Python comparisons are 0/2,880. The CLI admits exactly these three proven
 false-switch cells and treats their stored Gamma as native's captured Gamma-2.0
 default. Other cross-pairs, explicit toggle values, and cells remain
+fail-closed.
+
+The C519 loader reads `DotColor` as 14 integers, copies their low bytes into
+`cfg+0x4FF`, and writes the same fixed-length shape. Constructor/reset flow
+establishes the effective missing-key default as
+`[0, 0, 0, 0, 0, 0, 0, 255, 255, 255, 255, 255, 255, 255]`. The controlled
+explicit-default source has SHA-256
+`f8a3937b50b3c3a94af323459b8d6d760d165f173e4a24edf979762f8a1d9e6d`;
+native returns the field-absent table, TIFF, and decoded RGB8 SHA-256 values
+`9f590679da58edf6fcfc2c7b130c181ac6001e275ebdf370292f3a992f5da743`,
+`b58cf80657d8e8dc65a3b57c4aae45eca40b8ff39d57499990c370a96bcf395e`,
+and `200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c`.
+Its decoded comparison against the missing-field baseline is 0/2,880.
+
+The controlled non-default source changes only the selected record to
+`DotColor=[25, 25, 25, 25, 25, 25, 25, 230, 230, 230, 230, 230, 230, 230]`.
+Its source SHA-256 is
+`859f44ef4832b72670f867befdbf0ea16eea14728c1fbc05abc37c6d52e7061d`;
+both DotColor sources retain outside-C519 SHA-256
+`63cdd8746c8f687de7d2a22d374e4e83ca9257ab0b94dade2350f4b8b9b3b258`.
+Native produces complete 3×16,384 table, TIFF, and decoded RGB8 SHA-256 values
+`9dcdf2d5b0881d3a649e7c30942091a0c35bb3887ff43808671f70d64660250e`,
+`82a21048678762e5e31906eb518a3b4b76abc1fc7c601911a3fa8b7ee19820c4`,
+and `e5241758e2e65d5b482611e1e95196ad30be329fbe4e97a5367032608f044a49`.
+It differs from baseline in 2,877/2,880 decoded components with maximum delta
+25; the Python table generator matches all 98,304 captured bytes, and the CLI
+matches native at 0/2,880.
+
+Static control flow explains the effect. `0x70268080`, gated by
+`ApplyHistogram` at `cfg+0x121A`, converts each selected low/high byte to
+`floor(value*16383/255)` and installs it as a `CHighShadowCurve` output
+endpoint. The uniform 25/230 vector therefore selects low 1606, high 14776,
+and interior float32 scale `13170/16383`; the exact high endpoint takes the
+separate branch at `0x70267772`. A missing `ApplyHistogram` key defaults true,
+so no second activating field is required. The CLI admits only the explicit
+default and uniform 25/230 vectors as isolated fields on the baseline 40×24
+FilmType-1, FilmCurve-2, Gamma-2.2 cell. Other vectors, combinations, geometry,
+and either vector paired with explicit `ApplyHistogram=false` remain
 fail-closed.
 
 The controlled `Lightness=15` differential changes only that one field in the

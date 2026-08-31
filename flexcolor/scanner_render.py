@@ -95,6 +95,14 @@ _PROVEN_C519_HISTOGRAM_CELLS = frozenset({
     ((2, 2.2), _PORTRA_160_NC_HISTOGRAM),
 })
 _HistogramSelection = bool | tuple[tuple[int, int, int, int], ...]
+_DEFAULT_DOT_COLOR = (0,) * 7 + (255,) * 7
+_DOT_COLOR_25_230 = (25,) * 7 + (230,) * 7
+_DotColorSelection = tuple[int, ...] | None
+DOT_COLOR_RGB_LUT_SHA256 = {
+    _DOT_COLOR_25_230: (
+        "9dcdf2d5b0881d3a649e7c30942091a0c35bb3887ff43808671f70d64660250e"
+    ),
+}
 _COLOR_CORR_RED_100 = (100,) + (0,) * 35
 _LIGHTNESS_WEIGHT_PER_MILLE = 333
 _LIGHTNESS_KNOTS = (0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0)
@@ -677,6 +685,8 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         auto_shadow = correction.pop("AutoShadow", None)
         has_auto_highlight = "AutoHighlight" in correction
         auto_highlight = correction.pop("AutoHighlight", None)
+        has_dot_color = "DotColor" in correction
+        dot_color = correction.pop("DotColor", None)
         film_type = correction.pop("FilmType", None)
         has_gradations = "Gradations" in correction
         gradations = correction.pop("Gradations", None)
@@ -716,6 +726,8 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         auto_shadow = None
         has_auto_highlight = False
         auto_highlight = None
+        has_dot_color = False
+        dot_color = None
         film_type = None
         has_gradations = False
         gradations = None
@@ -736,6 +748,13 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         has_histogram
         and (curve_gamma, histogram_signature) in _PROVEN_C519_HISTOGRAM_CELLS
     )
+    dot_color_signature = None
+    if (
+        type(dot_color) is list
+        and len(dot_color) == 14
+        and all(type(value) is int for value in dot_color)
+    ):
+        dot_color_signature = tuple(dot_color)
     disabled_histogram_cell = (
         has_histogram
         and has_apply_histogram
@@ -816,6 +835,10 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
                 type(auto_highlight) is not int
                 or auto_highlight not in (0, 25)
             )
+        )
+        or (
+            has_dot_color
+            and dot_color_signature not in (_DEFAULT_DOT_COLOR, _DOT_COLOR_25_230)
         )
         or (
             has_gradations
@@ -1037,6 +1060,29 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
             "exact AutoShadow/AutoHighlight spelling requires the proven "
             "AutoLevels-off 40x24 C519 cell"
         )
+    if has_dot_color and not (
+        (active_w, active_h) == (40, 24)
+        and curve_gamma == (2, 2.2)
+        and film_type == 1
+        and baseline_controls
+        and not any((
+            has_apply_sliders,
+            has_apply_curves,
+            has_apply_histogram,
+            has_apply_cc,
+            has_contrast,
+            has_brightness,
+            has_endpoints,
+            has_saturation,
+            has_lightness,
+            has_color_corr,
+            has_auto_shadow,
+            has_auto_highlight,
+            has_gradations,
+            has_histogram,
+        ))
+    ):
+        fail("exact DotColor differential requires the proven 40x24 C519 cell")
     return geometry
 
 
@@ -2324,6 +2370,64 @@ def _build_c519_histogram_rgb_luts(
     return result
 
 
+def _c519_dot_color_output(
+    child: np.ndarray,
+    highshadow_source: np.ndarray,
+    low_byte: int,
+    high_byte: int,
+) -> np.ndarray:
+    """Apply CHighShadow's output endpoints for the default input range."""
+    low = low_byte * 0x3FFF // 255
+    high = high_byte * 0x3FFF // 255
+    scale = np.float32((high - low) / 16383.0)
+    result = _c519_truncate_u14(
+        child.astype(np.float64) * np.float64(scale) + low
+    )
+    # 0x70267772 takes the endpoint-mode branch before evaluating the child.
+    result[highshadow_source >= 0x3FFF] = high
+    return result
+
+
+@cache
+def _build_c519_dot_color_rgb_luts(
+    gamma: float,
+    dot_color: tuple[int, ...],
+) -> np.ndarray:
+    """Generate the native-proven isolated DotColor serializer table."""
+    expected_sha256 = DOT_COLOR_RGB_LUT_SHA256.get(dot_color)
+    if gamma != 2.2 or expected_sha256 is None:
+        raise ValueError("unsupported DotColor/Gamma cell")
+
+    outer_negative = _c519_outer_negative_lut()
+    standard_gamma = _c519_gamma_lut(gamma)
+    global_negative = _c519_single_point_lut(*_C519_GLOBAL_NEGATIVE_POINT)
+    normalized = _c519_highshadow_input(outer_negative, 0, 0x3FFF)
+
+    tables = []
+    for channel, channel_point in enumerate(_C519_CHANNEL_NEGATIVE_POINTS):
+        channel_negative = _c519_single_point_lut(*channel_point)
+        downstream = channel_negative[global_negative]
+        nested = downstream[standard_gamma[normalized]]
+        gray_curve = _c519_single_point_lut(128, 128)
+        child = gray_curve[nested]
+        mapped = _c519_dot_color_output(
+            child,
+            outer_negative,
+            dot_color[channel + 1],
+            dot_color[channel + 8],
+        )
+        tables.append(_c519_limit_rising_slope(mapped))
+
+    result = np.stack(tables)
+    digest = hashlib.sha256(
+        result.astype("<u2", copy=False).tobytes()
+    ).hexdigest()
+    if digest != expected_sha256:
+        raise ValueError(f"bad DotColor RGB LUT sha256: {digest}")
+    result.flags.writeable = False
+    return result
+
+
 def _build_c519_histogram_exposure_rgb_luts() -> np.ndarray:
     """Compatibility wrapper for the original admitted Portra capture."""
     return _build_c519_histogram_rgb_luts(2.2, _PORTRA_160_NC_HISTOGRAM)
@@ -2379,8 +2483,22 @@ def c519_rgb_luts(
     histogram_exposure: _HistogramSelection = False,
     contrast: int = 0,
     brightness: int = 0,
+    dot_color: _DotColorSelection = None,
 ) -> np.ndarray:
     """Return the selected exact native three-channel serializer LUTs."""
+    if dot_color is not None:
+        if (
+            type(dot_color) is not tuple
+            or (film_type, gamma) != (1, 2.2)
+            or portra_gradations
+            or histogram_exposure
+            or contrast
+            or brightness
+        ):
+            raise ValueError("unsupported combined DotColor controls")
+        if dot_color == _DEFAULT_DOT_COLOR:
+            return _build_c519_plain_rgb_luts(gamma)
+        return _build_c519_dot_color_rgb_luts(gamma, dot_color)
     if contrast or brightness:
         if (
             (film_type, gamma) != (1, 2.2)
@@ -2569,9 +2687,14 @@ def rgb8_tail(
     lightness: int = 0,
     contrast: int = 0,
     brightness: int = 0,
+    dot_color: _DotColorSelection = None,
 ) -> np.ndarray:
     """Apply the proven native RGB16-to-RGB8 serializer tail."""
     source = np.asarray(corrected_rgb16, dtype=np.uint16)
+    if dot_color is not None and (
+        saturation or color_corr is not None or lightness
+    ):
+        raise ValueError("unsupported combined DotColor controls")
     if (contrast or brightness) and (
         portra_gradations
         or histogram_exposure
@@ -2584,7 +2707,7 @@ def rgb8_tail(
         source >> 2,
         c519_rgb_luts(
             gamma, film_type, portra_gradations, histogram_exposure,
-            contrast, brightness,
+            contrast, brightness, dot_color,
         ),
     )
     if saturation not in (0, 15):
@@ -2626,12 +2749,13 @@ def finish_rgb8(
     lightness: int = 0,
     contrast: int = 0,
     brightness: int = 0,
+    dot_color: _DotColorSelection = None,
 ) -> np.ndarray:
     """Finish demosaic, correction, and RGB8 encoding after the selector."""
     return rgb8_tail(correct_rgb16(finish_demosaic(
         descriptor, f0, packed_directions,
     ), film_curve), gamma, film_type, portra_gradations, histogram_exposure,
-        saturation, color_corr, lightness, contrast, brightness)
+        saturation, color_corr, lightness, contrast, brightness, dot_color)
 
 
 def _render_descriptor_rgb8(
@@ -2646,6 +2770,7 @@ def _render_descriptor_rgb8(
     lightness: int = 0,
     contrast: int = 0,
     brightness: int = 0,
+    dot_color: _DotColorSelection = None,
 ) -> np.ndarray:
     height, width = descriptor.shape
     source = np.zeros((height, STRIDE), dtype=np.uint16)
@@ -2660,7 +2785,7 @@ def _render_descriptor_rgb8(
     return finish_rgb8(
         descriptor, f0, directions,
         film_curve, gamma, film_type, portra_gradations, histogram_exposure,
-        saturation, color_corr, lightness, contrast, brightness,
+        saturation, color_corr, lightness, contrast, brightness, dot_color,
     )
 
 
@@ -2681,6 +2806,7 @@ def _render_tiles(
     lightness: int = 0,
     contrast: int = 0,
     brightness: int = 0,
+    dot_color: _DotColorSelection = None,
 ) -> np.ndarray:
     output = np.empty((active_h, active_w, 3), dtype=np.uint8)
     for y in _tile_starts(active_h, ACTIVE_HEIGHT):
@@ -2690,7 +2816,7 @@ def _render_tiles(
                     descriptor[y:y + HEIGHT, x:x + WIDTH],
                     film_curve, gamma, film_type, portra_gradations,
                     histogram_exposure, saturation, color_corr, lightness,
-                    contrast, brightness,
+                    contrast, brightness, dot_color,
                 )
             )
     return output
@@ -2711,6 +2837,9 @@ def render_rgb8(fff) -> np.ndarray:
     lightness = correction.get("Lightness", 0)
     contrast = correction.get("Contrast", 0)
     brightness = correction.get("Brightness", 0)
+    dot_color = (
+        tuple(correction["DotColor"]) if "DotColor" in correction else None
+    )
     portra_gradations = (
         correction.get("ApplyCurves") is not False
         and _gradations_signature(correction.get("Gradations"))
@@ -2750,7 +2879,7 @@ def render_rgb8(fff) -> np.ndarray:
                 rendered = _render_descriptor_rgb8(
                     descriptor[:, x:x + 352], film_curve, gamma, film_type,
                     portra_gradations, histogram_exposure, saturation, color_corr,
-                    lightness, contrast, brightness,
+                    lightness, contrast, brightness, dot_color,
                 )
                 output[y:y + kept_height, x:x + 320] = rendered[:kept_height]
         return output
@@ -2764,7 +2893,7 @@ def render_rgb8(fff) -> np.ndarray:
             output[:, x:x + tile_w - 32] = _render_descriptor_rgb8(
                 descriptor[:, x:x + tile_w], film_curve, gamma, film_type,
                 portra_gradations, histogram_exposure, saturation, color_corr,
-                lightness, contrast, brightness,
+                lightness, contrast, brightness, dot_color,
             )
         return output
     if width & 7:
@@ -2772,7 +2901,7 @@ def render_rgb8(fff) -> np.ndarray:
             ap_filter(reduce_unaligned(descriptor)), processing_w, processing_h,
             film_curve, gamma, film_type,
             portra_gradations, histogram_exposure, saturation, color_corr,
-            lightness, contrast, brightness,
+            lightness, contrast, brightness, dot_color,
         )
         return rendered[:active_h, :active_w]
 
@@ -2783,24 +2912,26 @@ def render_rgb8(fff) -> np.ndarray:
             return _render_descriptor_rgb8(
                 aligned_descriptor, film_curve, gamma, film_type,
                 portra_gradations, histogram_exposure, saturation, color_corr,
-                lightness, contrast, brightness,
+                lightness, contrast, brightness, dot_color,
             )
         rendered = _render_tiles(
             aligned_descriptor, processing_w, processing_h,
             film_curve, gamma, film_type, portra_gradations,
             histogram_exposure, saturation, color_corr, lightness,
-            contrast, brightness,
+            contrast, brightness, dot_color,
         )
         return rendered[:active_h, :active_w]
     aligned = _render_tiles(
         aligned_descriptor, processing_w, processing_h,
         film_curve, gamma, film_type, portra_gradations, histogram_exposure,
         saturation, color_corr, lightness, contrast, brightness,
+        dot_color,
     )[:active_h, :active_w]
     unaligned = _render_tiles(
         unaligned_descriptor, processing_w, processing_h,
         film_curve, gamma, film_type, portra_gradations, histogram_exposure,
         saturation, color_corr, lightness, contrast, brightness,
+        dot_color,
     )[:active_h, :active_w]
     if not np.array_equal(aligned, unaligned):
         fail("native noise branches produce pointer-dependent RGB8 output")

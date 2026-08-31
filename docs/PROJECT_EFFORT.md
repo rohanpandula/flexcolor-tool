@@ -801,6 +801,8 @@ workspace:
 | 40×24 isolated Gray histogram differential / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
 | 40×24 isolated Shadow/Highlight differential / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
 | 40×24 combined histogram differential / FilmCurve 2 / Gamma 1.8 | 0/2,880 | 0 |
+| 40×24 explicit DotColor default / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
+| 40×24 DotColor 25/230 differential / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
 | 40×24 Lightness 15 differential / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
 | 40×24 ApplySliders true differential / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
 | 40×24 ApplySliders true + Lightness 15 / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
@@ -898,6 +900,30 @@ Applying each 98,304-byte table to the unchanged serializer-entry buffer matches
 native, and all decoded CLI outputs compare at 0/2,880. Admission remains
 restricted to those exact native-proven payload/settings pairs; other values,
 partial payloads, and cross-combinations fail closed.
+
+`DotColor` is a 14-integer field stored as high/shadow output-endpoint bytes.
+Its effective missing-key default is
+`[0, 0, 0, 0, 0, 0, 0, 255, 255, 255, 255, 255, 255, 255]`. An
+explicit-default source
+(`f8a3937b50b3c3a94af323459b8d6d760d165f173e4a24edf979762f8a1d9e6d`)
+retains the baseline native table, TIFF, and decoded RGB8 SHA-256 values
+`9f590679da58edf6fcfc2c7b130c181ac6001e275ebdf370292f3a992f5da743`,
+`b58cf80657d8e8dc65a3b57c4aae45eca40b8ff39d57499990c370a96bcf395e`,
+and `200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c`.
+The controlled uniform 25/230 source
+(`859f44ef4832b72670f867befdbf0ea16eea14728c1fbc05abc37c6d52e7061d`)
+selects a table with SHA-256
+`9dcdf2d5b0881d3a649e7c30942091a0c35bb3887ff43808671f70d64660250e`;
+native TIFF and decoded RGB8 SHA-256 values are respectively
+`82a21048678762e5e31906eb518a3b4b76abc1fc7c601911a3fa8b7ee19820c4`
+and `e5241758e2e65d5b482611e1e95196ad30be329fbe4e97a5367032608f044a49`.
+It differs from baseline in 2,877/2,880 components with maximum delta 25, and
+the Python generator matches all 98,304 native table bytes before the CLI
+matches native at 0/2,880. Both sources retain outside-C519 SHA-256
+`63cdd8746c8f687de7d2a22d374e4e83ca9257ab0b94dade2350f4b8b9b3b258`.
+Admission is limited to either exact isolated vector on the baseline 40×24
+FilmType-1, FilmCurve-2, Gamma-2.2 cell; other vectors, combinations, and the
+same vectors under the `ApplyHistogram=false` gate state fail closed.
 
 Four controlled auto-level spellings are also classified. Adding only
 `AutoShadow=0`, `AutoShadow=25`, `AutoHighlight=0`, or `AutoHighlight=25` to the

@@ -245,6 +245,16 @@ point the tools at your own FlexColor install.
   matches at 0/2,880 with the captured payload at stored Gamma 2.1 or 2.2, and
   without the payload at stored Gamma 2.2. Other histogram values, cross-pairs,
   partial payloads, and uncaptured explicit toggle combinations remain rejected.
+  `DotColor` has the exact 14-value default `[0, 0, 0, 0, 0, 0, 0, 255,
+  255, 255, 255, 255, 255, 255]`; spelling that default explicitly is
+  native-identical to the missing field. The isolated uniform differential
+  `[25, 25, 25, 25, 25, 25, 25, 230, 230, 230, 230, 230, 230, 230]` is exact
+  through the recovered high/shadow output-endpoint generator: its complete
+  native 3×16,384 table has SHA-256
+  `9dcdf2d5b0881d3a649e7c30942091a0c35bb3887ff43808671f70d64660250e`,
+  and the CLI matches native at 0/2,880. Only those two isolated vectors on the
+  baseline 40×24 cell are admitted; other values, combinations, and either
+  vector paired with explicit `ApplyHistogram=false` remain rejected.
   Isolated `AutoShadow` or `AutoHighlight` values 0 and 25 are native-identical
   to the missing-field baseline when the separate scan preference `AutoLevels`
   is off. Only those four exact source spellings on the baseline 40×24 cell are

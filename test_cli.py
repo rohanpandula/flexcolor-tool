@@ -893,6 +893,93 @@ def test_exact_render_rejects_unproven_auto_levels_cells(
         main(["fff", str(source), "-o", str(tmp_path / "actual.tif")])
 
 
+# Native source provenance, each made from baseline source
+# 5b1845dacb9694c4a0906c1a01e92d33da6c2f617493d2a8a3514db9c4a0b426
+# by adding only DotColor to selected C519 record 1:
+#   [0]*7+[255]*7:   f8a3937b50b3c3a94af323459b8d6d760d165f173e4a24edf979762f8a1d9e6d
+#   [25]*7+[230]*7: 859f44ef4832b72670f867befdbf0ea16eea14728c1fbc05abc37c6d52e7061d
+# Native LUT/TIFF/RGB8 hashes respectively were baseline 9f590679... /
+# b58cf806... / 200850a8... for explicit defaults and 9dcdf2d5... /
+# 82a21048... / e5241758... for the active differential.
+@pytest.mark.parametrize(("dot_color", "lut_sha256", "rgb8_sha256"), (
+    (
+        [0] * 7 + [255] * 7,
+        "9f590679da58edf6fcfc2c7b130c181ac6001e275ebdf370292f3a992f5da743",
+        "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c",
+    ),
+    (
+        [25] * 7 + [230] * 7,
+        "9dcdf2d5b0881d3a649e7c30942091a0c35bb3887ff43808671f70d64660250e",
+        "e5241758e2e65d5b482611e1e95196ad30be329fbe4e97a5367032608f044a49",
+    ),
+))
+def test_exact_render_matches_native_dot_color_cells(
+    tmp_path, dot_color, lut_sha256, rgb8_sha256,
+):
+    source = tmp_path / "dot-color.fff"
+    output = tmp_path / "actual.tif"
+    build_synthetic_fff(
+        source, width=48, height=32, margins=(4, 4, 4, 4),
+        mosaic=_oracle(_ORACLE_MOSAIC_XZ, "<u2", (32, 48)),
+        current_ix=1, curve_gamma=(2, 2.2),
+    )
+    data = source.read_bytes()
+    original_settings = read_c519(data)
+    settings = deepcopy(original_settings)
+    correction = settings["ImageSettings"][settings["CurrentIx"]]["ImageCorrection"]
+    correction["DotColor"] = dot_color
+    source.write_bytes(replace_c519(data, settings))
+    expected_settings = deepcopy(original_settings)
+    expected_settings["ImageSettings"][settings["CurrentIx"]]["ImageCorrection"][
+        "DotColor"
+    ] = dot_color
+    assert read_c519(source.read_bytes()) == expected_settings
+
+    tables = c519_rgb_luts(
+        gamma=2.2, film_type=1, dot_color=tuple(dot_color),
+    )
+    assert hashlib.sha256(
+        tables.astype("<u2", copy=False).tobytes()
+    ).hexdigest() == lut_sha256
+    assert main(["fff", str(source), "-o", str(output)]) == 0
+    pixels = np.asarray(Image.open(output).convert("RGB"))
+    assert hashlib.sha256(pixels.tobytes()).hexdigest() == rgb8_sha256
+
+
+@pytest.mark.parametrize(("changes", "dimensions"), (
+    ({"DotColor": [25] * 7 + [230] * 6}, (48, 32)),
+    ({"DotColor": [25] * 7 + [True] + [230] * 6}, (48, 32)),
+    ({"DotColor": [25] * 7 + [229] * 7}, (48, 32)),
+    ({"DotColor": [25] * 7 + [230] * 7, "Gamma": 2.1}, (48, 32)),
+    ({"DotColor": [25] * 7 + [230] * 7, "ApplyHistogram": False}, (48, 32)),
+    ({"DotColor": [25] * 7 + [230] * 7, "Contrast": 10}, (48, 32)),
+    ({"DotColor": [0] * 7 + [255] * 7, "AutoShadow": 0}, (48, 32)),
+    ({"DotColor": [25] * 7 + [230] * 7}, (50, 34)),
+))
+def test_exact_render_rejects_unproven_dot_color_cells(
+    tmp_path, changes, dimensions,
+):
+    width, height = dimensions
+    source = tmp_path / "unsupported-dot-color.fff"
+    mosaic = (
+        _oracle(_ORACLE_MOSAIC_XZ, "<u2", (32, 48))
+        if dimensions == (48, 32)
+        else np.arange(width * height, dtype=np.uint16).reshape(height, width)
+    )
+    build_synthetic_fff(
+        source, width=width, height=height, margins=(4, 4, 4, 4),
+        mosaic=mosaic, current_ix=1, curve_gamma=(2, 2.2),
+    )
+    data = source.read_bytes()
+    settings = read_c519(data)
+    correction = settings["ImageSettings"][settings["CurrentIx"]]["ImageCorrection"]
+    correction.update(changes)
+    source.write_bytes(replace_c519(data, settings))
+
+    with pytest.raises(SystemExit, match="unsupported exact scanner render"):
+        main(["fff", str(source), "-o", str(tmp_path / "actual.tif")])
+
+
 def test_histogram_lut_generator_matches_complete_native_capture():
     generated = scanner_render._build_c519_histogram_exposure_rgb_luts()
     captured = scanner_render.decode_rgb_luts(
