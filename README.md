@@ -17,6 +17,7 @@ python -m flexcolor fff      scan.fff --bits 8 -o scan.tif
 python -m flexcolor fff      scan.fff --x5-out scan-x5-rgb14.tif
 python -m flexcolor invert   scan-x5-rgb14.tif --input-space scanner-x5-rgb14 -o alternate.tif
 python -m flexcolor invert   linear-negative.tif --input-space linear-rgb -o positive.tif --base-rect X Y W H
+python -m flexcolor invert   linear-negative.tif --input-space linear-rgb --film-base R G B --preview-x5-clear-base 10640 7131 5184 -o base-anchored-preview.tif
 python -m flexcolor calibrate-x5 paired-measurements.json -o camera-to-x5.json
 python -m flexcolor compare  cli.tif flexcolor-reference.tif
 ```
@@ -75,6 +76,15 @@ Without an X5 calibration, omitting both fails closed. `--uncalibrated-preview`
 explicitly opts into a 99.9th-percentile whole-frame estimate for rough
 inspection only. Calibrated runs require one of the measured base options and
 never use that whole-frame heuristic.
+
+When measured camera and X5 clear-film bases exist but paired scene samples do
+not, `--preview-x5-clear-base R14 G14 B14` offers an explicitly uncalibrated,
+base-anchored preview. It requires `--film-base` or `--base-rect`, applies an
+identity density mapping, and never falls back to whole-frame estimation. For
+the current Superia base scan, the measured example is `10640 7131 5184`;
+these values are caller data, not built-in defaults. This can reduce a global
+cast for inspection, but calibrated color still requires at least three paired,
+rank-3 camera/X5 samples and `--x5-calibration`.
 
 Camera transmission is not already in the Flextight X5 corrected-RGB
 coordinate system. `--x5-calibration camera-to-x5.json` supplies a versioned,

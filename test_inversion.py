@@ -262,6 +262,88 @@ def test_identity_density_calibration_maps_clear_base_and_transmission_exactly()
     np.testing.assert_array_equal(rgb14[0, 1], (6000, 2000, 500))
 
 
+def test_base_anchored_preview_uses_an_identity_density_endpoint():
+    film_base = np.array([0.10, 0.15, 0.24], dtype=np.float32)
+    transmission = np.array(
+        [[[1.0, 1.0, 1.0], [0.5, 0.25, 0.125]]], dtype=np.float32,
+    )
+    source = LinearRGB(
+        transmission * film_base,
+        space="camera-native",
+        metadata={"adapter": "test"},
+    )
+    endpoint = np.array([12000, 8000, 4000])
+    ramp = np.arange(16384, dtype=np.uint16)
+
+    rendered, used_base = render_linear_rgb8(
+        source,
+        np.stack((ramp, ramp, ramp)),
+        film_base=film_base,
+        preview_x5_clear_base=endpoint,
+    )
+
+    expected_rgb14 = np.rint(transmission * endpoint).astype(np.uint16)
+    np.testing.assert_array_equal(rendered, expected_rgb14 >> 6)
+    np.testing.assert_array_equal(used_base, film_base)
+
+
+@pytest.mark.parametrize(
+    "endpoint",
+    ((1, 2), (1, 2, np.nan), (-1, 2, 3), (0, 1, 16384)),
+)
+def test_base_anchored_preview_rejects_invalid_x5_endpoints(endpoint):
+    source = LinearRGB(
+        np.ones((1, 1, 3), dtype=np.float32),
+        space="camera-native",
+        metadata={"adapter": "test"},
+    )
+    ramp = np.arange(16384, dtype=np.uint16)
+
+    with pytest.raises(ValueError, match=r"three finite values in \[0, 16383\]"):
+        render_linear_rgb8(
+            source,
+            np.stack((ramp, ramp, ramp)),
+            film_base=(1, 1, 1),
+            preview_x5_clear_base=endpoint,
+        )
+
+
+def test_base_anchored_preview_requires_camera_input_and_measured_base():
+    ramp = np.arange(16384, dtype=np.uint16)
+    luts = np.stack((ramp, ramp, ramp))
+    camera = LinearRGB(
+        np.ones((1, 1, 3), dtype=np.float32),
+        space="camera-native",
+        metadata={"adapter": "test"},
+    )
+
+    with pytest.raises(ValueError, match="explicit measured film base"):
+        render_linear_rgb8(
+            camera,
+            luts,
+            preview_x5_clear_base=(12000, 8000, 4000),
+            allow_uncalibrated_preview=True,
+        )
+    with pytest.raises(ValueError, match="mutually exclusive"):
+        render_linear_rgb8(
+            camera,
+            luts,
+            film_base=(1, 1, 1),
+            preview_x5_clear_base=(12000, 8000, 4000),
+            x5_calibration=_identity_x5_calibration(),
+        )
+
+    corrected_x5 = LinearRGB(
+        camera.pixels, space="scanner-x5-rgb14", metadata={"adapter": "test"},
+    )
+    with pytest.raises(ValueError, match="already-corrected X5 input"):
+        render_linear_rgb8(
+            corrected_x5,
+            luts,
+            preview_x5_clear_base=(12000, 8000, 4000),
+        )
+
+
 def test_density_matrix_rows_map_source_density_into_x5_channels():
     calibration = X5Calibration(
         version=4,

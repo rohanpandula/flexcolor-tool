@@ -131,6 +131,71 @@ def test_invert_linear_tiff_uses_shared_tail_without_false_color_tag(
     assert "uncalibrated preview: no camera-to-X5 transform" in stdout
 
 
+def test_invert_base_anchored_x5_preview_is_explicit_and_exact(tmp_path, capsys):
+    source = tmp_path / "linear-negative.tif"
+    output = tmp_path / "base-anchored-preview.tif"
+    values = np.array(
+        [[[65535, 65535, 65535], [32768, 16384, 8192]]], dtype=np.uint16,
+    )
+    tifffile.imwrite(source, values, photometric="rgb", metadata=None)
+
+    assert main([
+        "invert", str(source), "-o", str(output),
+        "--input-space", "linear-rgb",
+        "--film-base", "1", "1", "1",
+        "--preview-x5-clear-base", "12000", "8000", "4000",
+    ]) == 0
+
+    transmission = values.astype(np.float32) / 65535.0
+    endpoint = np.asarray([12000, 8000, 4000])
+    rgb14 = np.rint(transmission * endpoint).astype(np.uint16)
+    tables = c519_rgb_luts(2.0, 1)
+    expected = (tables[np.arange(3), rgb14] >> 6).astype(np.uint8)
+    with Image.open(output) as image:
+        np.testing.assert_array_equal(np.asarray(image), expected)
+    stdout = capsys.readouterr().out
+    assert "uncalibrated base-anchored X5 preview RGB8" in stdout
+    assert "uncalibrated base-anchored preview: identity density mapping" in stdout
+    assert "preview X5 clear base RGB14: [12000.0, 8000.0, 4000.0]" in stdout
+    assert "calibrated color still requires paired rank-3 camera/X5 samples" in stdout
+
+
+def test_invert_base_anchored_x5_preview_fails_closed(tmp_path):
+    common = [
+        "invert", str(tmp_path / "unused.tif"),
+        "-o", str(tmp_path / "unused-output.tif"),
+        "--preview-x5-clear-base", "12000", "8000", "4000",
+    ]
+
+    with pytest.raises(SystemExit, match="requires --film-base or --base-rect"):
+        main(common)
+    with pytest.raises(SystemExit, match="cannot be combined with --x5-calibration"):
+        main([
+            *common, "--film-base", "1", "1", "1",
+            "--x5-calibration", str(tmp_path / "unused.json"),
+        ])
+    with pytest.raises(SystemExit, match="applies only to camera/linear input"):
+        main([
+            *common, "--film-base", "1", "1", "1",
+            "--input-space", "scanner-x5-rgb14",
+        ])
+
+
+@pytest.mark.parametrize(
+    "endpoint", (("nan", "1", "1"), ("-1", "1", "1"), ("0", "1", "16384")),
+)
+def test_invert_base_anchored_x5_preview_rejects_invalid_endpoint(
+    tmp_path, endpoint,
+):
+    with pytest.raises(SystemExit, match=r"three finite values in \[0, 16383\]"):
+        main([
+            "invert", str(tmp_path / "unused.tif"),
+            "-o", str(tmp_path / "unused-output.tif"),
+            "--film-base", "1", "1", "1",
+            "--preview-x5-clear-base", *endpoint,
+        ])
+
+
 def test_invert_requires_explicit_linear_tiff_space(tmp_path):
     source = tmp_path / "undeclared.tif"
     tifffile.imwrite(

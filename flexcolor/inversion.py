@@ -808,6 +808,7 @@ def render_linear_rgb8(
     film_base_rect: tuple[int, int, int, int] | None = None,
     film_base_percentile: float = 99.9,
     x5_calibration: X5Calibration | None = None,
+    preview_x5_clear_base: Sequence[float] | None = None,
     rig_id: str | None = None,
     allow_uncalibrated_preview: bool = False,
     saturation: int = 0,
@@ -817,9 +818,34 @@ def render_linear_rgb8(
     """Reach corrected X5 RGB14, then apply the exact shared C519 LUT tail."""
     if x5_calibration is None and rig_id is not None:
         raise ValueError("rig ID applies only with an X5 calibration")
+    if x5_calibration is not None and preview_x5_clear_base is not None:
+        raise ValueError(
+            "X5 calibration and preview X5 clear base are mutually exclusive"
+        )
+    preview_base = None
+    if preview_x5_clear_base is not None:
+        try:
+            preview_base = np.asarray(preview_x5_clear_base, dtype=np.float64)
+        except (TypeError, ValueError) as error:
+            raise ValueError(
+                "preview X5 clear base must contain three numeric values"
+            ) from error
+        if (
+            preview_base.shape != (3,)
+            or not np.all(np.isfinite(preview_base))
+            or np.any(preview_base < 0)
+            or np.any(preview_base > MAX_RGB14)
+        ):
+            raise ValueError(
+                "preview X5 clear base must contain three finite values in [0, 16383]"
+            )
     if source.space == "scanner-x5-rgb14":
         if x5_calibration is not None:
             raise ValueError("already-corrected X5 input cannot take an X5 calibration")
+        if preview_base is not None:
+            raise ValueError(
+                "already-corrected X5 input cannot take a preview X5 clear base"
+            )
         if film_base is not None or film_base_rect is not None:
             raise ValueError("already-corrected X5 input cannot take film-base options")
         rgb14 = np.rint(source.pixels * MAX_RGB14).astype(np.uint16)
@@ -914,6 +940,14 @@ def render_linear_rgb8(
     ):
         raise ValueError("X5 calibration requires an explicit measured film base")
     if (
+        preview_base is not None
+        and film_base is None
+        and film_base_rect is None
+    ):
+        raise ValueError(
+            "base-anchored X5 preview requires an explicit measured film base"
+        )
+    if (
         film_base is None
         and film_base_rect is None
         and not allow_uncalibrated_preview
@@ -932,13 +966,14 @@ def render_linear_rgb8(
             percentile=film_base_percentile,
         )
     )
-    if x5_calibration is None:
+    if x5_calibration is not None:
+        rgb14 = camera_to_x5_rgb14(source.pixels, base, x5_calibration)
+    else:
         # Compatibility preview only: neutral base-relative transmission is not
         # the corrected X5 coordinate expected by the C519 serializer tables.
         calibrated = calibrate_film_base(source.pixels, base)
-        rgb14 = np.rint(calibrated * MAX_RGB14).astype(np.uint16)
-    else:
-        rgb14 = camera_to_x5_rgb14(source.pixels, base, x5_calibration)
+        endpoint = MAX_RGB14 if preview_base is None else preview_base
+        rgb14 = np.rint(calibrated * endpoint).astype(np.uint16)
     encoded = map_rgb14_luts(rgb14, luts)
     encoded = apply_c519_post_lut_color_controls(
         encoded,

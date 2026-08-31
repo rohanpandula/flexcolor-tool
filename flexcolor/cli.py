@@ -49,6 +49,11 @@ def main(argv=None):
                           help="declared TIFF/DNG space; scanner-x5-rgb14 bypasses calibration")
     p_invert.add_argument("--x5-calibration", metavar="FILE",
                           help="versioned camera-density to corrected-X5 JSON model")
+    p_invert.add_argument(
+        "--preview-x5-clear-base", nargs=3, type=float,
+        metavar=("R14", "G14", "B14"),
+        help="uncalibrated identity-density preview anchored to measured X5 base",
+    )
     p_invert.add_argument("--rig-id",
                           help="physical rig ID required by the X5 calibration")
     p_invert.add_argument(
@@ -200,6 +205,29 @@ def main(argv=None):
         from PIL import Image
         import numpy as np
 
+        if args.preview_x5_clear_base is not None and not all(
+            0 <= value <= 16383 for value in args.preview_x5_clear_base
+        ):
+            sys.exit(
+                "--preview-x5-clear-base requires three finite values in [0, 16383]"
+            )
+        if args.preview_x5_clear_base is not None and args.x5_calibration:
+            sys.exit(
+                "--preview-x5-clear-base cannot be combined with --x5-calibration"
+            )
+        if (
+            args.preview_x5_clear_base is not None
+            and args.input_space == "scanner-x5-rgb14"
+        ):
+            sys.exit("--preview-x5-clear-base applies only to camera/linear input")
+        if (
+            args.preview_x5_clear_base is not None
+            and args.film_base is None
+            and args.base_rect is None
+        ):
+            sys.exit(
+                "--preview-x5-clear-base requires --film-base or --base-rect"
+            )
         if args.x5_calibration and (
             args.rig_id is None or not args.rig_id.strip()
         ):
@@ -335,6 +363,7 @@ def main(argv=None):
                 film_base_rect=(tuple(args.base_rect) if args.base_rect else None),
                 film_base_percentile=args.base_percentile,
                 x5_calibration=calibration,
+                preview_x5_clear_base=args.preview_x5_clear_base,
                 rig_id=args.rig_id,
                 allow_uncalibrated_preview=args.uncalibrated_preview,
             )
@@ -343,11 +372,12 @@ def main(argv=None):
         if args.rotate:
             pixels = np.rot90(pixels, args.rotate // 90)
         Image.fromarray(pixels, "RGB").save(args.out)
-        output_kind = (
-            "uncalibrated FlexColor-tail preview RGB8"
-            if source.space != "scanner-x5-rgb14" and calibration is None
-            else "FlexColor-tail RGB8"
-        )
+        if args.preview_x5_clear_base is not None:
+            output_kind = "uncalibrated base-anchored X5 preview RGB8"
+        elif source.space != "scanner-x5-rgb14" and calibration is None:
+            output_kind = "uncalibrated FlexColor-tail preview RGB8"
+        else:
+            output_kind = "FlexColor-tail RGB8"
         print(f"wrote {args.out} ({pixels.shape[1]}x{pixels.shape[0]}, {output_kind})")
         print("input space:", source.space)
         if film_base is not None:
@@ -360,6 +390,10 @@ def main(argv=None):
                 f"(schema version {calibration.version})"
             )
             print(f"rig ID: {calibration.rig_id}")
+        elif args.preview_x5_clear_base is not None:
+            print("uncalibrated base-anchored preview: identity density mapping")
+            print("preview X5 clear base RGB14:", args.preview_x5_clear_base)
+            print("calibrated color still requires paired rank-3 camera/X5 samples")
         else:
             print("uncalibrated preview: no camera-to-X5 transform")
         assignment = source.metadata.get("axis_assignment")
