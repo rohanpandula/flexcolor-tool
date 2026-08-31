@@ -36,6 +36,20 @@ TIFF at 0/7,807,800 components, maximum delta zero; its decoded RGB8 SHA-256 is
 `78eb01ea24a7d439d4013a40172d23e88278707e29db253813fbeac6b98e07fc`.
 Unlisted USM fields, dimensions, and acquisition cells remain rejected.
 
+One controlled base-frame variant changes only `LensCorrection` from 7 to
+integer 0. Its source SHA-256 is
+`cb1ded71a447dcb52e8f7736e4e89df688306c462556288c68a008e3b42b5ba4`,
+selected-correction fingerprint is
+`f5aed345dc43c22def0f33c09a0fdbe4a665aa3bb993c8a921b11d9da5c251a4`,
+and outside-C519 SHA-256 remains
+`e1ba4147cea186d273f7bb6254fec8fb32a450579d137d55acce4175b8d2094a`.
+Its native TIFF and Python output differ in 0/7,807,800 decoded RGB8
+components, maximum delta zero, with shared pixel SHA-256
+`78eb01ea24a7d439d4013a40172d23e88278707e29db253813fbeac6b98e07fc`.
+The direct adapter admits that complete fingerprint only at the original
+1859x1400, 2000-PPI, holder-59 acquisition. No other LensCorrection value,
+geometry, or record is inferred from this cell.
+
 ## Legacy 3.9.3 Mac direct-RGB cell
 
 The public `color_negative.fff` provides an independent older scanner family:

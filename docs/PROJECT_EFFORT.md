@@ -653,6 +653,16 @@ the selected Gamma-2.2 tail through that shared engine reproduces the exact
 scanner RGB8 output. These codes are X5 device-space transmission values, not
 sRGB or a standard scene-linear space.
 
+The genuine Superia base record also has a controlled whole-record admission
+for `LensCorrection=0`, changed from the original value 7. Its deterministic
+source SHA-256 is
+`cb1ded71a447dcb52e8f7736e4e89df688306c462556288c68a008e3b42b5ba4`
+and selected-correction fingerprint is
+`f5aed345dc43c22def0f33c09a0fdbe4a665aa3bb993c8a921b11d9da5c251a4`.
+Python and native output differ in 0/7,807,800 RGB8 components, maximum delta
+zero. The admission is limited to that complete 1859x1400, 2000-PPI, holder-59
+record fingerprint; it does not infer general `LensCorrection` behavior.
+
 A public-CLI profile of the smallest genuine 8000-PPI Superia frame
 (`7739×11801`, 91,327,939 pixels) completed in 3.834 seconds at 646.1 MiB peak
 RSS. Its output compared with the native reference at 0/273,983,817 decoded

@@ -170,7 +170,11 @@ strips, and the individual F01-F06 frames at their available 2000, 4000, and
 `ApplyUSM=true` file and its controlled `ApplyUSM=false` differential both
 match native output at zero tolerance; every corpus file is admitted only with
 its original `ApplyUSM=true` record after its own zero-difference decoded-RGB8
-native comparison. Every other direct-RGB scanner, geometry, or settings
+native comparison. A second controlled base-frame record changing only
+`LensCorrection` from 7 to 0 is admitted by its complete C519 fingerprint; its
+Python/native comparison is also 0/7,807,800 with maximum delta zero. This does
+not generalize `LensCorrection` to other records. Every other direct-RGB
+scanner, geometry, or settings
 combination remains rejected until it has native evidence. `flexcolor compare`
 streams contiguous RGB TIFFs, so full-resolution zero-tolerance checks do not
 allocate both images in memory. A measured 7739×11801, 8000-PPI Superia frame

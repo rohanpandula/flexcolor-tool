@@ -2063,6 +2063,34 @@ def test_genuine_direct_rgb_usm_on_matches_native_zero_tolerance(tmp_path):
     )
 
 
+def test_genuine_direct_lens_correction_zero_matches_native_zero_tolerance(
+    tmp_path,
+):
+    if not _GENUINE_SOURCE.is_file():
+        pytest.skip("genuine Superia direct-RGB corpus is not installed")
+    data = _GENUINE_SOURCE.read_bytes()
+    assert hashlib.sha256(data).hexdigest() == _GENUINE_SOURCE_SHA256
+    settings = read_c519(data)
+    correction = settings["ImageSettings"][settings["CurrentIx"]]["ImageCorrection"]
+    correction["LensCorrection"] = 0
+    variant = tmp_path / "superia-lens-correction-zero.fff"
+    variant.write_bytes(replace_c519(data, settings))
+    assert hashlib.sha256(variant.read_bytes()).hexdigest() == (
+        "cb1ded71a447dcb52e8f7736e4e89df688306c462556288c68a008e3b42b5ba4"
+    )
+
+    fff = read_scanner_fff(variant, load_ifd0_pixels=False)
+    assert validate_supported(fff) is True
+    output_hash = hashlib.sha256()
+    components = 0
+    for block in render_blocks(fff):
+        output_hash.update(block.tobytes())
+        components += block.size
+
+    assert components == 7_807_800
+    assert output_hash.hexdigest() == _USM_ON_NATIVE_RGB8_SHA256
+
+
 def test_genuine_direct_x5_boundary_is_block_invariant():
     if not _GENUINE_SOURCE.is_file():
         pytest.skip("genuine Superia direct-RGB corpus is not installed")
