@@ -19,11 +19,27 @@ _RGB_LIGHT_PREPROCESSING_VERSION = 2
 _LINEAR_TIFF_PREPROCESSING_REVISION = "linear-tiff-v1"
 _UNHANDLED_LINEAR_TIFF_TAGS = {
     301: "TransferFunction",
+    318: "WhitePoint",
+    319: "PrimaryChromaticities",
     34675: "InterColorProfile",
     40961: "ColorSpace",
     42240: "Gamma",
     50712: "LinearizationTable",
+    50721: "ColorMatrix1",
+    50722: "ColorMatrix2",
+    50723: "CameraCalibration1",
+    50724: "CameraCalibration2",
+    50725: "ReductionMatrix1",
+    50726: "ReductionMatrix2",
+    50727: "AnalogBalance",
+    50728: "AsShotNeutral",
+    50729: "AsShotWhiteXY",
     50940: "ProfileToneCurve",
+    50964: "ForwardMatrix1",
+    50965: "ForwardMatrix2",
+    51008: "OpcodeList1",
+    51009: "OpcodeList2",
+    51022: "OpcodeList3",
 }
 
 
@@ -518,6 +534,11 @@ def load_linear_tiff(
         if page.photometric != tifffile.PHOTOMETRIC.RGB:
             raise ValueError(
                 "linear TIFF must declare RGB PhotometricInterpretation"
+            )
+        orientation = page.tags.get(274)
+        if orientation is not None and int(orientation.value) != 1:
+            raise ValueError(
+                "linear TIFF Orientation must be 1; rotated metadata is unsupported"
             )
         unhandled = [
             name for code, name in _UNHANDLED_LINEAR_TIFF_TAGS.items()

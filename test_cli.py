@@ -184,6 +184,19 @@ def test_invert_cli_rejects_unproven_gamma_choice(tmp_path, capsys, gamma):
     assert "invalid choice" in capsys.readouterr().err
 
 
+def test_invert_binds_the_explicit_rig_id_to_an_x5_calibration(tmp_path):
+    common = [
+        "invert", str(tmp_path / "unused.tif"),
+        "-o", str(tmp_path / "unused-output.tif"),
+        "--film-base", "1", "1", "1",
+    ]
+
+    with pytest.raises(SystemExit, match="requires a nonempty --rig-id"):
+        main([*common, "--x5-calibration", str(tmp_path / "model.json")])
+    with pytest.raises(SystemExit, match="--rig-id requires --x5-calibration"):
+        main([*common, "--rig-id", "a7cr-copy-stand-flash-v1"])
+
+
 def test_invert_uses_versioned_x5_density_calibration(tmp_path, capsys):
     source = tmp_path / "linear-negative.tif"
     calibration = tmp_path / "camera-to-x5.json"
@@ -194,9 +207,10 @@ def test_invert_uses_versioned_x5_density_calibration(tmp_path, capsys):
     tifffile.imwrite(source, values, photometric="rgb", metadata=None)
     calibration.write_text(json.dumps({
         "schema": "flexcolor-camera-to-x5-density",
-        "version": 3,
+        "version": 4,
         "density_matrix": [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
         "x5_clear_base_rgb14": [12000, 8000, 4000],
+        "rig_id": "a7cr-copy-stand-flash-v1",
         "source_space": "linear-rgb",
         "source_adapter": "linear-tiff",
         "camera_model": None,
@@ -204,12 +218,17 @@ def test_invert_uses_versioned_x5_density_calibration(tmp_path, capsys):
         "raw_method": None,
     }), encoding="utf-8")
 
-    assert main([
+    args = [
         "invert", str(source), "-o", str(output),
         "--input-space", "linear-rgb",
         "--film-base", "1", "1", "1",
         "--x5-calibration", str(calibration),
-    ]) == 0
+    ]
+    with pytest.raises(SystemExit, match="does not match caller rig ID"):
+        main([*args, "--rig-id", "different-flashlight"])
+    assert not output.exists()
+
+    assert main([*args, "--rig-id", "a7cr-copy-stand-flash-v1"]) == 0
 
     transmission = values.astype(np.float32) / 65535.0
     base = np.asarray([12000, 8000, 4000], dtype=np.float64)
@@ -219,7 +238,8 @@ def test_invert_uses_versioned_x5_density_calibration(tmp_path, capsys):
     with Image.open(output) as image:
         np.testing.assert_array_equal(np.asarray(image), expected)
     stdout = capsys.readouterr().out
-    assert f"X5 calibration: {calibration} (schema version 3)" in stdout
+    assert f"X5 calibration: {calibration} (schema version 4)" in stdout
+    assert "rig ID: a7cr-copy-stand-flash-v1" in stdout
     assert "uncalibrated preview" not in stdout
 
 
@@ -234,11 +254,12 @@ def _x5_measurement_document():
     ])
     return {
         "schema": "flexcolor-camera-to-x5-measurements",
-        "version": 1,
+        "version": 2,
         "camera_linear_rgb": (camera_base * transmission).tolist(),
         "corrected_x5_rgb14": (x5_base * transmission).astype(int).tolist(),
         "camera_film_base_rgb": camera_base.tolist(),
         "x5_clear_base_rgb14": x5_base.tolist(),
+        "rig_id": "a7cr-copy-stand-flash-v1",
         "source_space": "camera-native",
         "source_adapter": "rawpy-linear",
         "camera_model": "sony ilce-7cr",
@@ -264,15 +285,17 @@ def test_calibrate_x5_cli_fits_strict_measurements_and_reports_metrics(
     assert set(artifact) == {
         "schema", "version", "density_matrix", "x5_clear_base_rgb14",
         "source_space", "source_adapter", "camera_model",
-        "preprocessing_revision", "raw_method",
+        "preprocessing_revision", "raw_method", "rig_id",
     }
     assert artifact["schema"] == "flexcolor-camera-to-x5-density"
-    assert artifact["version"] == 3
+    assert artifact["version"] == 4
+    assert artifact["rig_id"] == "a7cr-copy-stand-flash-v1"
     np.testing.assert_allclose(artifact["density_matrix"], np.eye(3), atol=1e-14)
     assert artifact["x5_clear_base_rgb14"] == [12000, 10000, 8000]
     assert artifact["source_adapter"] == "rawpy-linear"
     stdout = capsys.readouterr().out
-    assert "X5 calibration schema version 3" in stdout
+    assert "X5 calibration schema version 4" in stdout
+    assert "rig ID: a7cr-copy-stand-flash-v1" in stdout
     assert "paired samples: 4" in stdout
     assert "density RMSE:" in stdout
     assert "density max abs error:" in stdout
@@ -281,12 +304,15 @@ def test_calibrate_x5_cli_fits_strict_measurements_and_reports_metrics(
 @pytest.mark.parametrize(
     ("change", "message"),
     [
-        (lambda document: document.update(version=2), "version must be 1"),
+        (lambda document: document.update(version=1), "version must be 2"),
         (lambda document: document.update(extra=True), r"unknown \['extra'\]"),
         (lambda document: document.pop("source_adapter"),
          r"missing \['source_adapter'\]"),
         (lambda document: document.update(source_adapter=""),
          "source_adapter must be a nonempty string"),
+        (lambda document: document.pop("rig_id"), r"missing \['rig_id'\]"),
+        (lambda document: document.update(rig_id=""),
+         "rig_id must be a nonempty string"),
         (lambda document: document.update(
             corrected_x5_rgb14=document["corrected_x5_rgb14"][:-1],
         ), "paired one-to-one"),
@@ -320,6 +346,7 @@ def test_invert_x5_calibration_rejects_whole_frame_base_fallback(tmp_path):
             "invert", str(source), "-o", str(output),
             "--input-space", "linear-rgb",
             "--x5-calibration", str(tmp_path / "unused.json"),
+            "--rig-id", "a7cr-copy-stand-flash-v1",
         ])
     assert not output.exists()
 

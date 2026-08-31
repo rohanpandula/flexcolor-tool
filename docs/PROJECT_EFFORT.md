@@ -658,12 +658,16 @@ filename order, registered, and normalized with an explicit clear-film patch or
 three measured film-base values.
 
 Camera transmission is converted to corrected X5 density through a fitted
-zero-intercept 3x3 model. Calibration schema version 3 fails closed across
-source space/adapter, RAW camera model, adapter revision, RawPy/LibRaw versions,
-OpenCV registration version, and RGB-light extraction method. The remaining
-color-accuracy dependency is a same-negative camera/X5 measurement plus clear
-film base for the physical camera/lighting rig. Without that evidence the CLI
-labels its result an uncalibrated preview and makes no color-accuracy claim.
+zero-intercept 3x3 model. Calibration schema version 4 fails closed across a
+required physical `rig_id`, source space/adapter, RAW camera model, adapter
+revision, RawPy/LibRaw versions, OpenCV registration version, and RGB-light
+extraction method. The caller must supply the same rig ID at inversion time;
+schemas 1 through 3 are rejected because they cannot provide the complete
+binding. Whole-frame percentile base estimation now also requires explicit
+uncalibrated-preview opt-in. The remaining color-accuracy dependency is a
+same-negative camera/X5 measurement plus clear film base for that physical
+camera/lighting rig. Without that evidence the CLI labels its result an
+uncalibrated preview and makes no color-accuracy claim.
 
 ### B4C3 and native preprocessing
 

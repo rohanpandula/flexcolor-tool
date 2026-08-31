@@ -79,6 +79,7 @@ def _identity_x5_calibration(
     camera_model="sony ilce-7cr",
     preprocessing_revision="test-preprocessing-v1",
     raw_method=None,
+    rig_id="a7cr-copy-stand-flash-v1",
 ):
     if source_adapter is None:
         source_adapter = {
@@ -89,9 +90,10 @@ def _identity_x5_calibration(
     if source_space == "linear-rgb":
         camera_model = None
     return X5Calibration(
-        version=3,
+        version=4,
         density_matrix=np.eye(3),
         x5_clear_base_rgb14=np.asarray(base),
+        rig_id=rig_id,
         source_space=source_space,
         source_adapter=source_adapter,
         camera_model=camera_model,
@@ -117,13 +119,14 @@ def test_identity_density_calibration_maps_clear_base_and_transmission_exactly()
 
 def test_density_matrix_rows_map_source_density_into_x5_channels():
     calibration = X5Calibration(
-        version=3,
+        version=4,
         density_matrix=np.array([
             [0, 1, 0],
             [0, 0, 1],
             [1, 0, 0],
         ]),
         x5_clear_base_rgb14=np.array([12000, 8000, 4000]),
+        rig_id="a7cr-copy-stand-flash-v1",
         source_space="camera-native",
         source_adapter="rawpy-linear",
         camera_model="sony ilce-7cr",
@@ -174,6 +177,7 @@ def test_x5_calibration_requires_an_explicit_measured_film_base(allow_preview):
         render_linear_rgb8(
             source, np.stack((ramp, ramp, ramp)),
             x5_calibration=_identity_x5_calibration(),
+            rig_id="a7cr-copy-stand-flash-v1",
             allow_uncalibrated_preview=allow_preview,
         )
 
@@ -213,6 +217,7 @@ def test_x5_calibration_rejects_a_different_input_space():
             np.stack((ramp, ramp, ramp)),
             film_base=(1, 1, 1),
             x5_calibration=_identity_x5_calibration(source_space="camera-native"),
+            rig_id="a7cr-copy-stand-flash-v1",
         )
 
 
@@ -238,6 +243,7 @@ def test_camera_isolated_calibration_requires_the_same_raw_method():
             x5_calibration=_identity_x5_calibration(
                 source_space="camera-isolated", raw_method="demosaic",
             ),
+            rig_id="a7cr-copy-stand-flash-v1",
         )
 
     rendered, _ = render_linear_rgb8(
@@ -247,6 +253,7 @@ def test_camera_isolated_calibration_requires_the_same_raw_method():
         x5_calibration=_identity_x5_calibration(
             source_space="camera-isolated", raw_method="cfa",
         ),
+        rig_id="a7cr-copy-stand-flash-v1",
     )
     np.testing.assert_array_equal(rendered, np.array([[[187, 125, 62]]]))
 
@@ -290,6 +297,37 @@ def test_x5_calibration_rejects_incompatible_input_provenance(
             np.stack((ramp, ramp, ramp)),
             film_base=(1, 1, 1),
             x5_calibration=_identity_x5_calibration(**calibration_kwargs),
+            rig_id="a7cr-copy-stand-flash-v1",
+        )
+
+
+@pytest.mark.parametrize(
+    ("rig_id", "message"),
+    [
+        (None, "requires an explicit nonempty rig ID"),
+        ("", "requires an explicit nonempty rig ID"),
+        ("different-flashlight", "does not match caller rig ID"),
+    ],
+)
+def test_x5_calibration_requires_the_matching_physical_rig(rig_id, message):
+    source = LinearRGB(
+        np.ones((1, 1, 3), dtype=np.float32),
+        space="camera-native",
+        metadata={
+            "adapter": "rawpy-linear",
+            "camera_model": "sony ilce-7cr",
+            "preprocessing_revision": "test-preprocessing-v1",
+        },
+    )
+    ramp = np.arange(16384, dtype=np.uint16)
+
+    with pytest.raises(ValueError, match=message):
+        render_linear_rgb8(
+            source,
+            np.stack((ramp, ramp, ramp)),
+            film_base=(1, 1, 1),
+            x5_calibration=_identity_x5_calibration(),
+            rig_id=rig_id,
         )
 
 
@@ -327,9 +365,10 @@ def test_already_corrected_x5_input_bypasses_film_base_normalization():
 def _calibration_document():
     return {
         "schema": X5_CALIBRATION_SCHEMA,
-        "version": 3,
+        "version": 4,
         "density_matrix": [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
         "x5_clear_base_rgb14": [12000, 8000, 4000],
+        "rig_id": "a7cr-copy-stand-flash-v1",
         "source_space": "camera-native",
         "source_adapter": "rawpy-linear",
         "camera_model": "sony ilce-7cr",
@@ -342,12 +381,13 @@ def _calibration_document():
     ("change", "message"),
     [
         (lambda doc: doc.update(schema="wrong"), "schema"),
-        (lambda doc: doc.update(version=4), "version"),
+        (lambda doc: doc.update(version=5), "version"),
         (lambda doc: doc.update(density_matrix=[[1, 0], [0, 1]]), "3x3"),
         (lambda doc: doc.update(density_matrix=[[1, 0, 0]] * 3), "full rank"),
         (lambda doc: doc.update(x5_clear_base_rgb14=[12000, 0, 4000]), r"\[1, 16383\]"),
         (lambda doc: doc.update(source_space="scanner-x5-rgb14"), "source_space"),
         (lambda doc: doc.update(source_adapter=""), "source_adapter"),
+        (lambda doc: doc.update(rig_id=""), "rig_id"),
         (lambda doc: doc.update(camera_model=None), "camera_model"),
         (lambda doc: doc.update(preprocessing_revision=""), "preprocessing_revision"),
         (lambda doc: doc.update(source_space="camera-isolated"), "raw_method"),
@@ -371,7 +411,8 @@ def test_x5_calibration_json_loads_versioned_zero_intercept_model(tmp_path):
 
     calibration = load_x5_calibration(path)
 
-    assert calibration.version == 3
+    assert calibration.version == 4
+    assert calibration.rig_id == "a7cr-copy-stand-flash-v1"
     assert calibration.source_space == "camera-native"
     assert calibration.source_adapter == "rawpy-linear"
     assert calibration.camera_model == "sony ilce-7cr"
@@ -398,6 +439,7 @@ def test_x5_calibration_json_saves_exact_schema_and_round_trips(tmp_path):
         loaded.x5_clear_base_rgb14, calibration.x5_clear_base_rgb14,
     )
     assert loaded.source_space == calibration.source_space
+    assert loaded.rig_id == calibration.rig_id
     assert loaded.source_adapter == calibration.source_adapter
     assert loaded.camera_model == calibration.camera_model
     assert loaded.preprocessing_revision == calibration.preprocessing_revision
@@ -422,18 +464,27 @@ def test_x5_calibration_save_preserves_destination_if_replace_fails(
     assert list(tmp_path.iterdir()) == [path]
 
 
-@pytest.mark.parametrize("version", (1, 2))
+@pytest.mark.parametrize(
+    ("version", "message"),
+    [
+        (1, "older versions lack required full input provenance"),
+        (2, "older versions lack required full input provenance"),
+        (3, "version 3 lacks required rig provenance"),
+    ],
+)
 def test_old_x5_calibration_fails_with_provenance_migration_message(
-    tmp_path, version,
+    tmp_path, version, message,
 ):
     document = _calibration_document()
     document["version"] = version
-    for field in ("source_adapter", "camera_model", "preprocessing_revision"):
-        document.pop(field)
+    document.pop("rig_id")
+    if version in (1, 2):
+        for field in ("source_adapter", "camera_model", "preprocessing_revision"):
+            document.pop(field)
     path = tmp_path / f"calibration-v{version}.json"
     path.write_text(json.dumps(document), encoding="utf-8")
 
-    with pytest.raises(ValueError, match="older versions lack required full input provenance"):
+    with pytest.raises(ValueError, match=message):
         load_x5_calibration(path)
 
 
@@ -459,6 +510,7 @@ def test_fit_x5_calibration_recovers_matrix_orientation_and_round_trips():
 
     fit = fit_x5_calibration(
         camera_samples, x5_samples, camera_base, x5_base,
+        rig_id="a7cr-copy-stand-flash-v1",
         source_space="camera-native",
         source_adapter="rawpy-linear",
         camera_model="sony ilce-7cr",
@@ -500,6 +552,7 @@ def test_fit_x5_calibration_recovers_a_noisy_synthetic_model():
 
     fit = fit_x5_calibration(
         camera_samples, x5_samples, camera_base, x5_base,
+        rig_id="a7cr-copy-stand-flash-v1",
         source_space="camera-native",
         source_adapter="rawpy-linear",
         camera_model="sony ilce-7cr",
@@ -563,4 +616,5 @@ def test_fit_x5_calibration_fails_closed(invalidate, message):
             *invalidate(*_valid_x5_fit_inputs()), source_space="camera-native",
             source_adapter="rawpy-linear", camera_model="sony ilce-7cr",
             preprocessing_revision="test-preprocessing-v1",
+            rig_id="a7cr-copy-stand-flash-v1",
         )

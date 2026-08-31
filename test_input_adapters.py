@@ -282,9 +282,21 @@ def test_linear_tiff_adapter_rejects_non_rgb_photometric_data(tmp_path):
         load_linear_tiff(path)
 
 
+def test_linear_tiff_adapter_rejects_unapplied_orientation(tmp_path):
+    path = tmp_path / "rotated-linear.tif"
+    tifffile.imwrite(
+        path, np.zeros((2, 3, 3), np.uint16), photometric="rgb",
+        metadata=None, extratags=[(274, "H", 1, 6, False)],
+    )
+
+    with pytest.raises(ValueError, match="Orientation must be 1"):
+        load_linear_tiff(path)
+
+
 @pytest.mark.parametrize(
     "tag",
     [
+        (50721, "B", 4, b"test", False),
         (34675, "B", 4, b"test", False),
         (40961, "H", 1, 1, False),
         (42240, "2I", 1, (1, 1), False),

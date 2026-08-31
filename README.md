@@ -57,13 +57,17 @@ never use that whole-frame heuristic.
 Camera transmission is not already in the Flextight X5 corrected-RGB
 coordinate system. `--x5-calibration camera-to-x5.json` supplies a versioned,
 measured zero-intercept 3x3 density transform plus the corresponding clear-base
-X5 RGB14 codes. Schema version 3 binds the model to its source space and
-adapter, RAW camera model, preprocessing revision (including RawPy/LibRaw and,
+X5 RGB14 codes. Schema version 4 binds the model to a required, caller-supplied
+`rig_id`, its source space and adapter, RAW camera model, preprocessing revision
+(including RawPy/LibRaw and,
 for RGB-light registration, OpenCV versions), and the `demosaic` or `cfa`
 extraction method. A model from another basis is rejected before inversion.
-The calibration file still identifies the physical camera/lighting setup by
-operator choice; a future multi-rig workflow needs an explicit user-supplied
-rig identifier. Without a calibration file, the CLI labels the result an
+Calibrated inversion requires the same exact ID through `--rig-id`; a missing,
+blank, or mismatched value is rejected. Treat the ID as the stable name of the
+whole physical camera, optics, and illumination setup, and fit a new calibration
+under a new ID when that setup changes. Calibration schemas 1 through 3 are
+rejected because they do not carry this binding. Without a calibration file,
+the CLI labels the result an
 uncalibrated preview and does not claim color accuracy. A linear TIFF/DNG that
 already contains corrected X5 RGB14 codes can declare that boundary explicitly
 with `--input-space scanner-x5-rgb14`; film-base normalization is then bypassed.
@@ -72,17 +76,18 @@ Scanner exports produced by `fff --x5-out` use this same contract. These are
 the normal `fff -o` path remains the exact selected-C519 FlexColor output.
 
 `calibrate-x5` fits that model from explicitly paired measurements; it does no
-registration or sample matching. Measurement schema version 1 has exact fields
+registration or sample matching. Measurement schema version 2 has exact fields
 (unknown or missing fields are rejected):
 
 ```json
 {
   "schema": "flexcolor-camera-to-x5-measurements",
-  "version": 1,
+  "version": 2,
   "camera_linear_rgb": [[0.4, 0.7, 0.9], [0.8, 0.35, 0.9], [0.8, 0.7, 0.45]],
   "corrected_x5_rgb14": [[6000, 10000, 8000], [12000, 5000, 8000], [12000, 10000, 4000]],
   "camera_film_base_rgb": [0.8, 0.7, 0.9],
   "x5_clear_base_rgb14": [12000, 10000, 8000],
+  "rig_id": "a7cr-copy-stand-flash-v1",
   "source_space": "camera-native",
   "source_adapter": "rawpy-linear",
   "camera_model": "sony ilce-7cr",
@@ -94,7 +99,14 @@ registration or sample matching. Measurement schema version 1 has exact fields
 Each row at an index must measure the same negative patch in the camera and
 corrected-X5 captures. Both base vectors must be measured clear film. For
 `camera-isolated`, `raw_method` is `demosaic` or `cfa`; for `camera-native` it
-is `null`. A `linear-rgb` model also uses `null` for `camera_model`.
+is `null`. A `linear-rgb` model also uses `null` for `camera_model`. The
+nonempty `rig_id` is copied unchanged into the version-4 calibration:
+
+```
+python -m flexcolor invert negative.tif --input-space linear-rgb \
+  --film-base R G B --x5-calibration camera-to-x5.json \
+  --rig-id a7cr-copy-stand-flash-v1 -o positive.tif
+```
 
 Direct RGB16 scanner support admits all 21 genuine files in the available
 Superia corpus from scanner `FX04096013`: the base frame, both three-frame

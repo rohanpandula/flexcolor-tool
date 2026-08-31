@@ -49,6 +49,8 @@ def main(argv=None):
                           help="declared TIFF/DNG space; scanner-x5-rgb14 bypasses calibration")
     p_invert.add_argument("--x5-calibration", metavar="FILE",
                           help="versioned camera-density to corrected-X5 JSON model")
+    p_invert.add_argument("--rig-id",
+                          help="physical rig ID required by the X5 calibration")
     p_base = p_invert.add_mutually_exclusive_group()
     p_base.add_argument("--film-base", nargs=3, type=float,
                         metavar=("R", "G", "B"),
@@ -74,7 +76,7 @@ def main(argv=None):
     )
     p_calibrate.add_argument("measurements", help="paired measurement JSON")
     p_calibrate.add_argument("-o", "--out", required=True,
-                             help="version-3 X5 calibration JSON")
+                             help="version-4 X5 calibration JSON")
 
     p_icc = sub.add_parser("icc", help="summary of a shipped ICC profile")
     p_icc.add_argument("icc")
@@ -190,6 +192,12 @@ def main(argv=None):
         from PIL import Image
         import numpy as np
 
+        if args.x5_calibration and (
+            args.rig_id is None or not args.rig_id.strip()
+        ):
+            sys.exit("--x5-calibration requires a nonempty --rig-id")
+        if args.rig_id is not None and not args.x5_calibration:
+            sys.exit("--rig-id requires --x5-calibration")
         if (
             args.x5_calibration
             and args.input_space != "scanner-x5-rgb14"
@@ -248,6 +256,7 @@ def main(argv=None):
                 film_base_rect=(tuple(args.base_rect) if args.base_rect else None),
                 film_base_percentile=args.base_percentile,
                 x5_calibration=calibration,
+                rig_id=args.rig_id,
                 allow_uncalibrated_preview=args.uncalibrated_preview,
             )
         except ValueError as error:
@@ -271,6 +280,7 @@ def main(argv=None):
                 f"X5 calibration: {args.x5_calibration} "
                 f"(schema version {calibration.version})"
             )
+            print(f"rig ID: {calibration.rig_id}")
         else:
             print("uncalibrated preview: no camera-to-X5 transform")
         assignment = source.metadata.get("axis_assignment")
@@ -289,6 +299,7 @@ def main(argv=None):
             f"wrote {args.out} "
             f"(X5 calibration schema version {fit.calibration.version})"
         )
+        print(f"rig ID: {fit.calibration.rig_id}")
         print(f"paired samples: {fit.sample_count}")
         print(f"density RMSE: {fit.density_rmse:.12g}")
         print(f"density max abs error: {fit.density_max_abs_error:.12g}")

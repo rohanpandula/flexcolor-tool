@@ -14,9 +14,9 @@ import numpy as np
 
 MAX_RGB14 = 16383
 X5_CALIBRATION_SCHEMA = "flexcolor-camera-to-x5-density"
-X5_CALIBRATION_VERSION = 3
+X5_CALIBRATION_VERSION = 4
 X5_MEASUREMENT_SCHEMA = "flexcolor-camera-to-x5-measurements"
-X5_MEASUREMENT_VERSION = 1
+X5_MEASUREMENT_VERSION = 2
 _LINEAR_SPACES = frozenset((
     "camera-isolated",
     "camera-native",
@@ -34,6 +34,7 @@ class X5Calibration:
     version: int
     density_matrix: np.ndarray
     x5_clear_base_rgb14: np.ndarray
+    rig_id: str
     source_space: str
     source_adapter: str
     camera_model: str | None
@@ -45,6 +46,8 @@ class X5Calibration:
             raise ValueError(
                 f"X5 calibration version must be {X5_CALIBRATION_VERSION}"
             )
+        if not isinstance(self.rig_id, str) or not self.rig_id.strip():
+            raise ValueError("X5 calibration rig_id must be a nonempty string")
         if (
             not isinstance(self.source_space, str)
             or self.source_space not in _CALIBRATABLE_SPACES
@@ -132,6 +135,7 @@ def fit_x5_calibration(
     camera_film_base_rgb: Sequence[float],
     x5_clear_base_rgb14: Sequence[int],
     *,
+    rig_id: str,
     source_space: str,
     source_adapter: str,
     camera_model: str | None,
@@ -214,6 +218,7 @@ def fit_x5_calibration(
         version=X5_CALIBRATION_VERSION,
         density_matrix=coefficients.T,
         x5_clear_base_rgb14=x5_base,
+        rig_id=rig_id,
         source_space=source_space,
         source_adapter=source_adapter,
         camera_model=camera_model,
@@ -249,6 +254,7 @@ def fit_x5_calibration_file(path: str | Path) -> X5CalibrationFit:
         "schema", "version", "camera_linear_rgb", "corrected_x5_rgb14",
         "camera_film_base_rgb", "x5_clear_base_rgb14", "source_space",
         "source_adapter", "camera_model", "preprocessing_revision", "raw_method",
+        "rig_id",
     }
     if set(document) != required:
         missing = sorted(required - set(document))
@@ -264,6 +270,7 @@ def fit_x5_calibration_file(path: str | Path) -> X5CalibrationFit:
         document["corrected_x5_rgb14"],
         document["camera_film_base_rgb"],
         document["x5_clear_base_rgb14"],
+        rig_id=document["rig_id"],
         source_space=document["source_space"],
         source_adapter=document["source_adapter"],
         camera_model=document["camera_model"],
@@ -286,17 +293,20 @@ def load_x5_calibration(path: str | Path) -> X5Calibration:
             f"X5 calibration schema must be {X5_CALIBRATION_SCHEMA!r}"
         )
     if document.get("version") != X5_CALIBRATION_VERSION:
-        detail = (
-            "; older versions lack required full input provenance"
-            if document.get("version") in (1, 2) else ""
-        )
+        version = document.get("version")
+        if version in (1, 2):
+            detail = "; older versions lack required full input provenance and rig provenance"
+        elif version == 3:
+            detail = "; version 3 lacks required rig provenance"
+        else:
+            detail = ""
         raise ValueError(
             f"X5 calibration version must be {X5_CALIBRATION_VERSION}{detail}"
         )
     required = {
         "schema", "version", "density_matrix", "x5_clear_base_rgb14",
         "source_space", "source_adapter", "camera_model",
-        "preprocessing_revision", "raw_method",
+        "preprocessing_revision", "raw_method", "rig_id",
     }
     if set(document) != required:
         missing = sorted(required - set(document))
@@ -311,6 +321,7 @@ def load_x5_calibration(path: str | Path) -> X5Calibration:
         version=document["version"],
         density_matrix=document["density_matrix"],
         x5_clear_base_rgb14=document["x5_clear_base_rgb14"],
+        rig_id=document["rig_id"],
         source_space=document["source_space"],
         source_adapter=document["source_adapter"],
         camera_model=document["camera_model"],
@@ -331,6 +342,7 @@ def save_x5_calibration(
         "version": calibration.version,
         "density_matrix": calibration.density_matrix.tolist(),
         "x5_clear_base_rgb14": calibration.x5_clear_base_rgb14.tolist(),
+        "rig_id": calibration.rig_id,
         "source_space": calibration.source_space,
         "source_adapter": calibration.source_adapter,
         "camera_model": calibration.camera_model,
@@ -468,9 +480,12 @@ def render_linear_rgb8(
     film_base_rect: tuple[int, int, int, int] | None = None,
     film_base_percentile: float = 99.9,
     x5_calibration: X5Calibration | None = None,
+    rig_id: str | None = None,
     allow_uncalibrated_preview: bool = False,
 ) -> tuple[np.ndarray, np.ndarray | None]:
     """Reach corrected X5 RGB14, then apply the exact shared C519 LUT tail."""
+    if x5_calibration is None and rig_id is not None:
+        raise ValueError("rig ID applies only with an X5 calibration")
     if source.space == "scanner-x5-rgb14":
         if x5_calibration is not None:
             raise ValueError("already-corrected X5 input cannot take an X5 calibration")
@@ -481,6 +496,13 @@ def render_linear_rgb8(
         return (encoded >> 6).astype(np.uint8), None
 
     if x5_calibration is not None:
+        if not isinstance(rig_id, str) or not rig_id.strip():
+            raise ValueError("X5 calibration requires an explicit nonempty rig ID")
+        if rig_id != x5_calibration.rig_id:
+            raise ValueError(
+                f"X5 calibration rig ID {x5_calibration.rig_id!r} "
+                f"does not match caller rig ID {rig_id!r}"
+            )
         if source.space != x5_calibration.source_space:
             raise ValueError(
                 f"X5 calibration source space {x5_calibration.source_space!r} "

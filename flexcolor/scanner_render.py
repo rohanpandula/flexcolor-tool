@@ -3071,8 +3071,8 @@ def _render_geometry(
             if full1026 and x == 960:
                 # The callback path corrects the packed 66-pixel top tail in
                 # nine-row calls.  Each call has two scalar remainder pixels;
-                # the stitcher keeps its first 204 rows, then later bands use
-                # ten-row calls and remain entirely SIMD.
+                # the stitcher keeps the height-dependent first owner, then
+                # later bands use ten-row calls and remain entirely SIMD.
                 first_owner_rows = {1024: 204, 1026: 205}[active_h]
                 rendered = _finish_1026_tail(
                     rgb16, finish, first_owner_rows,
