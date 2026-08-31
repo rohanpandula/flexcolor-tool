@@ -54,6 +54,11 @@ _PROVEN_STREAM_HASHES = {
         "<u2",
         "1181a4f1e4d25857428e4865547e26f6f5617b55b6e1780b03bfbd03aa9b9de7",
     ),
+    (2048, 2510): (
+        "cb1e832e6d1dc2edc68cb7836bc3732f43823dda9e1a8f1b9379f9131caa0a7c",
+        ">u2",
+        "277f0feff50464159c9abdb323d0b1b7cf8299d6ab47fa3824bd285a197ea629",
+    ),
 }
 
 
@@ -243,6 +248,137 @@ def test_bounded_iterator_preserves_odd_request_phase_and_correction(monkeypatch
         (245, 10, 595 * 31),
         (226, 10, 800 * 31),
     ]
+
+
+def test_width2048_five_tile_seams_and_tail_preserve_eight_band_owners(
+    monkeypatch,
+):
+    width, height = 2048, 2510
+    geometry = (2056, 2518, 4, 4, 4, 4)
+    context = scanner_mosaic_stream._StreamContext(
+        geometry=geometry,
+        width=width,
+        height=height,
+        film_curve=2,
+        exposure=1.0,
+    )
+    fff = SimpleNamespace(mosaic_u16=np.zeros((1, 1), np.uint16))
+    rebuild_calls = []
+    render_calls = []
+    correction_calls = []
+    current_process_start = []
+
+    def rebuild(full, selected_geometry, **kwargs):
+        assert full is fff.mosaic_u16
+        assert selected_geometry == geometry
+        assert kwargs["active_width"] == width
+        start = kwargs["active_y"]
+        band_height = kwargs["active_height"]
+        rebuild_calls.append((start, band_height))
+        current_process_start[:] = [start]
+        columns = np.arange(-16, width + 16, dtype=np.int32)
+        return np.broadcast_to(columns, (band_height + 32, width + 32))
+
+    def render(descriptor, exposure):
+        assert exposure == 1.0
+        assert len(current_process_start) == 1
+        tile_start = int(descriptor[16, 16])
+        core_x = np.asarray(descriptor[16:-16, 16:-16], dtype=np.uint16)
+        process_height, owned_width = core_x.shape
+        global_y = np.broadcast_to(
+            np.arange(
+                current_process_start[0],
+                current_process_start[0] + process_height,
+                dtype=np.uint16,
+            )[:, None],
+            core_x.shape,
+        )
+        tile_owner = np.full(core_x.shape, tile_start, dtype=np.uint16)
+        render_calls.append((tile_start, descriptor.shape[1], owned_width))
+        return np.stack((core_x, global_y, tile_owner), axis=2)
+
+    def correct(source, film_curve, *, rows_per_call):
+        assert film_curve == 2
+        correction_calls.append((
+            source.shape[0], rows_per_call,
+            int(source[0, 0, 1]), int(source[-1, 0, 1]),
+        ))
+        return source
+
+    monkeypatch.setattr(
+        scanner_mosaic_stream.scanner_render,
+        "rebuild_native_descriptor",
+        rebuild,
+    )
+    monkeypatch.setattr(
+        scanner_mosaic_stream.scanner_render, "ap_filter", lambda value: value,
+    )
+    monkeypatch.setattr(
+        scanner_mosaic_stream.scanner_render,
+        "_render_descriptor_rgb16",
+        render,
+    )
+    monkeypatch.setattr(
+        scanner_mosaic_stream.scanner_render, "correct_rgb16", correct,
+    )
+
+    bands = scanner_mosaic_stream._vertical_bands(height)
+    output = np.concatenate(
+        list(scanner_mosaic_stream._iter_corrected_rgb16(fff, context))
+    )
+    tile_plan = [
+        (0, 512, 480),
+        (480, 512, 480),
+        (960, 512, 480),
+        (1440, 512, 480),
+        (1920, 160, 128),
+    ]
+
+    assert len(bands) == 8
+    assert [band.owner_stop - band.owner_start for band in bands] == [
+        313, 313, 313, 313, 313, 313, 313, 319,
+    ]
+    assert rebuild_calls == [
+        (band.process_start, band.process_stop - band.process_start)
+        for band in bands
+    ]
+    assert render_calls == tile_plan * len(bands)
+    assert correction_calls == [
+        (
+            band.request_stop - band.request_start,
+            band.rows_per_correction_call,
+            band.request_start,
+            band.request_stop - 1,
+        )
+        for band in bands
+    ]
+    assert output.shape == (height, width, 3)
+    assert np.array_equal(
+        output[:, :, 0],
+        np.broadcast_to(np.arange(width, dtype=np.uint16), (height, width)),
+    )
+    assert np.array_equal(
+        output[:, :, 1],
+        np.broadcast_to(
+            np.arange(height, dtype=np.uint16)[:, None],
+            (height, width),
+        ),
+    )
+
+    owners = np.empty(width, dtype=np.uint16)
+    for start, _input_width, owned_width in tile_plan:
+        owners[start:start + owned_width] = start
+    assert np.array_equal(
+        output[:, :, 2],
+        np.broadcast_to(owners, (height, width)),
+    )
+    for seam in (480, 960, 1440, 1920):
+        assert output[0, seam - 1:seam + 1, 2].tolist() == [seam - 480, seam]
+        assert output[0, seam - 16:seam + 16, 0].tolist() == list(
+            range(seam - 16, seam + 16)
+        )
+    assert np.all(output[:, 1920:2048, 2] == 1920)
+    assert output[0, 1920:2048, 0].tolist() == list(range(1920, 2048))
 
 
 def test_stream_rejects_geometry_without_frozen_schedule(monkeypatch):

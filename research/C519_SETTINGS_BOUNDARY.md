@@ -596,7 +596,8 @@ All three native TIFFs are byte-for-byte identical, SHA-256
 The 40×24 FilmCurve-2/Gamma-2.2 cell therefore admits the baseline plus either
 one-field boolean differential and rejects non-boolean spellings. Untested
 cross-combinations and other cells remain rejected. The 640×480, 1024×1024,
-1024×1026, 1026×1024, 1026×1026, and 1472×1472
+1024×1026, 1024×1248, 1024×1250, 1024×2510, 1026×1024, 1026×1026,
+1472×1472, and 2048×2510
 cells remain restricted to their separately proven `Convert=False`,
 `EmbedProfile=True` configuration. This does not establish that other C519
 fields are inert.
@@ -981,6 +982,57 @@ and `62fe453778b35317d610c6f8d759ceca14c7100d3efdac6740ce0ce9a2265d07`.
 Admission is restricted to these isolated integers on the plain 40×24
 FilmType-1, FilmCurve-2, Gamma-2.2 baseline-control cell. Other temperatures,
 types, combinations, and geometries remain fail-closed.
+
+### Tint
+
+The completed six-cell Tint campaign used baseline, isolated `Tint=0.01`, and
+3200 K with Tint missing, explicit `0.0`, `0.01`, or `-0.01`. Their source
+SHA-256 values are respectively
+`5b1845dacb9694c4a0906c1a01e92d33da6c2f617493d2a8a3514db9c4a0b426`,
+`6c5a6ca6d1f39b774fd6dc14e4ed5995f3bf13dc6c83d264666a52c0da08077b`,
+`eea6e5cb5b0e1061c3acd43e9a39f66082d2abeaaff621ddb19095a19359557c`,
+`d82bb5c9ee0ea065796a4df892025300f54670c1223357b44f5dfcb74a964881`,
+`4ecbf52c82c59f443c029303f4352e5bbf6218dd1018130d08744a0bd791a9f9`,
+and `a09414c6e04b2bf1de302d18fc4e6171d2a89e12343cf44f1fc85f28e07fa29e`.
+Every source retains the same outside-C519 SHA-256 as the Kelvin campaign.
+
+Tint-only `0.01` is native-identical to the missing-field baseline, proving the
+`ColorTemperature==0` bypass. At 3200 K, missing Tint and explicit positive
+`0.0` are bitwise identical. The valid native fixed `(R,G,B)` integers are:
+
+- missing or `0.0`: `(4096, 4339, 9707)`
+- `0.01`: `(4096, 4532, 7691)`
+- `-0.01`: `(4096, 4157, 13318)`
+
+The FXP capture's R/G/B words are statically proven stack reads and all 18 equal
+`trunc(binary64_gain * 4096)`. Together with the native `1 << shift` compiler,
+this uniquely infers scale 4096 and shift 12. The same capture's attempted shift
+and scale fields are not evidence: two live argument pushes move the true shift
+to hook `esp+0x5c`, while the hook read `esp+0x54` and derived a value from that
+wrong word. Production therefore uses the proven RGB integers and inference,
+not those invalid record fields.
+
+All 18 reference/hooked/LUT sessions completed; every hooked TIFF was byte
+transparent and all six complete captured-LUT replays matched 2,880/2,880
+native words. Tint-only and baseline have the same corrected X5 RGB14 SHA-256
+`7520d94480b0d1c5efdb6554bb91a6a9ed3647c0a8d37314a286adda0e2f1037`
+and decoded RGB8 SHA-256
+`200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c`.
+For 3200 K, missing/zero, positive, and negative Tint respectively have corrected
+X5 RGB14 SHA-256 values
+`36671c46c00641dd3b5a53dfeea2893abf6909ab15f300322526541abfd1b910`,
+`5c5b5e9172cff7729e71c2f25e5f196a63db004188b7fbf6a07592a1d59ecc0a`,
+and `8da81aa799d86bc68f92fe1baf619ca243344b253b53143feb7512d19383ba07`;
+their decoded RGB8 SHA-256 values are
+`2335f4220d2443834df0129bdf3ab3255bc8b25c00aee081fdc2c2fab0181403`,
+`54a07139be646d49eb76f2330688cb7ac7b3449f96ff83f2c49daac958cc49a6`,
+and `7fde1d863fbd1a35565631d07266b80e4bbe8541f1b5632cb02983b3cff8342e`.
+
+Exact admission is limited to strict Python-float positive `0.01` without
+ColorTemperature, or strict Python-float positive `0.0`, `0.01`, and `-0.01`
+with integer 3200 K. Missing Tint remains valid for the five admitted Kelvin
+values. Explicit Tint on every other Kelvin, negative zero, integers, booleans,
+other floats, other C519 settings, and other geometries remain fail-closed.
 
 The controlled `Lightness=15` differential changes only that one field in the
 selected baseline record. Its source SHA-256 is

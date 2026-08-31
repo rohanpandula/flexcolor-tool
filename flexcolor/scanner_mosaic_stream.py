@@ -24,6 +24,7 @@ PROVEN_STREAMING_SIZES = frozenset({
     (1026, 1024),
     (1026, 1026),
     (1472, 1472),
+    (2048, 2510),
 })
 _PROVEN_VERTICAL_HEIGHTS = frozenset(
     height for _width, height in PROVEN_STREAMING_SIZES

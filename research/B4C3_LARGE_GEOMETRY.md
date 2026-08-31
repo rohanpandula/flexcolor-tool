@@ -1,8 +1,9 @@
 # Selected-C519 B4C3 large-geometry schedule
 
 These conclusions compare preserved native TIFF oracles with local Python
-replay. The 1024×1248, 1024×1250, and 1024×2510 oracles were produced under
-the isolated Wine reference; Wine is not part of the Python runtime.
+replay. The 1024×1248, 1024×1250, 1024×2510, and 2048×2510 oracles were
+produced under the isolated Wine reference; Wine is not part of the Python
+runtime.
 
 ## Static schedule
 
@@ -40,6 +41,7 @@ the isolated Wine reference; Wine is not part of the Python runtime.
 | 1026×1024 | `(0,512,480)`, `(480,512,480)`, `(960,98,66)` | 0/3,151,872 |
 | 1026×1026 | `(0,512,480)`, `(480,512,480)`, `(960,98,66)` | 0/3,158,028 |
 | 1472×1472 | `(0,512,480)`, `(480,512,480)`, `(960,512,480)`, `(1440,64,32)` | 0/6,500,352 |
+| 2048×2510 | `(0,512,480)`, `(480,512,480)`, `(960,512,480)`, `(1440,512,480)`, `(1920,160,128)` | 0/15,421,440 |
 
 For `H=1024`, `n=5` and `q=204`. For `H=1026`, `n=5` and `q=205`.
 For `H=1248`, `n=5` and `q=249`; for `H=1250`, the formula crosses to
@@ -66,6 +68,19 @@ Native decoded RGB8 SHA-256 values:
 - 1026×1024: `15e92ed573e9359bfe96d88b52bfa6b2cb99f02111b19a0c278d237291c209d2`
 - 1026×1026: `0e8bb830a5e1b6ecd9b3ebedcbb9c8b058b06815261af84594084c0985b57d44`
 - 1472×1472: `1181a4f1e4d25857428e4865547e26f6f5617b55b6e1780b03bfbd03aa9b9de7`
+- 2048×2510: `277f0feff50464159c9abdb323d0b1b7cf8299d6ab47fa3824bd285a197ea629`
+
+The 2048×2510 chart combines the eight-worker vertical cap with a fifth
+horizontal tile. Four 512-pixel requests own 480 columns each; the final
+160-pixel request owns columns 1920:2048. All eight pre-repair descriptors,
+forty raw-RGB tiles, forty corrected-X5 tiles, four seam neighborhoods, and
+the 128-column tail match native exactly. The source FFF, native TIFF,
+stitched X5 RGB14, and decoded RGB8 SHA-256 values are respectively
+`b13917ac68597db6737ae1afb67937d66234f92433fe3e6938d1bb57c241801f`,
+`e0206ae8366e4aebf396aaa978f223c047b721d01b7ac2fa52373e3b47c9efc4`,
+`cb1e832e6d1dc2edc68cb7836bc3732f43823dda9e1a8f1b9379f9131caa0a7c`,
+and `277f0feff50464159c9abdb323d0b1b7cf8299d6ab47fa3824bd285a197ea629`;
+the final comparison is 0/15,421,440 components.
 
 The renderer remains fail-closed outside the individually proven geometry and
 selected-C519 cells. In particular, an arbitrary odd or non-four-aligned width

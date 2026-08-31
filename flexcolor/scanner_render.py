@@ -73,6 +73,7 @@ PROVEN_ACTIVE_SIZES = {
     (1026, 1024),
     (1026, 1026),
     (1472, 1472),
+    (2048, 2510),
 }
 _EXACT_ALIGNED_NOISE_WIDTHS = frozenset((72, 112, 128, 136, 352))
 
@@ -98,6 +99,12 @@ _C519_COLOR_TEMPERATURE_MULTIPLIERS = {
     6500: (4741, 4594, 4096),
     10000: (6292, 6125, 4096),
 }
+_C519_3200_TINT_MULTIPLIERS = {
+    "0x0.0p+0": (4096, 4339, 9707),
+    "0x1.47ae147ae147bp-7": (4096, 4532, 7691),
+    "-0x1.47ae147ae147bp-7": (4096, 4157, 13318),
+}
+_C519_INERT_TINT_HEX = "0x1.47ae147ae147bp-7"
 _C519_PROFILE_FIELDS = (
     "streamableVersion", "VRefNum", "ParID", "Name", "Path", "ReadOnly",
     "Type", "Creator",
@@ -850,6 +857,8 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         exposure = correction.pop("EV", None)
         has_color_temperature = "ColorTemperature" in correction
         color_temperature = correction.pop("ColorTemperature", None)
+        has_tint = "Tint" in correction
+        tint = correction.pop("Tint", None)
         film_type = correction.pop("FilmType", None)
         has_gradations = "Gradations" in correction
         gradations = correction.pop("Gradations", None)
@@ -904,6 +913,8 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         exposure = None
         has_color_temperature = False
         color_temperature = None
+        has_tint = False
+        tint = None
         film_type = None
         has_gradations = False
         gradations = None
@@ -1046,6 +1057,23 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
             )
         )
         or (
+            has_tint
+            and (
+                type(tint) is not float
+                or not (
+                    (
+                        not has_color_temperature
+                        and tint.hex() == _C519_INERT_TINT_HEX
+                    )
+                    or (
+                        has_color_temperature
+                        and color_temperature == 3200
+                        and tint.hex() in _C519_3200_TINT_MULTIPLIERS
+                    )
+                )
+            )
+        )
+        or (
             has_gradations
             and gradations_signature != _PORTRA_160_NC_GRADATIONS
         )
@@ -1102,6 +1130,7 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         (1024, 2510),
         (1026, 1024), (1026, 1026),
         (1472, 1472),
+        (2048, 2510),
     ) and not full_source_setting:
         fail(
             f"exact {active_w}x{active_h} renderer requires the proven "
@@ -1371,7 +1400,7 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         ))
     ):
         fail("exact EV differential requires the proven plain 40x24 C519 cell")
-    if has_color_temperature and not (
+    if (has_color_temperature or has_tint) and not (
         (active_w, active_h) == (40, 24)
         and curve_gamma == (2, 2.2)
         and film_type == 1
@@ -1398,7 +1427,7 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         ))
     ):
         fail(
-            "exact ColorTemperature differential requires the proven plain "
+            "exact ColorTemperature/Tint differential requires the proven plain "
             "40x24 C519 cell"
         )
     return geometry
@@ -3147,17 +3176,33 @@ def _apply_c519_ev(descriptor: np.ndarray, exposure: float) -> np.ndarray:
 
 def _apply_c519_color_temperature(
     descriptor: np.ndarray, color_temperature: int | None,
+    tint: float | None = None,
 ) -> np.ndarray:
-    """Replay proven native Kelvin Bayer-phase gains before CGradient."""
+    """Replay proven native Kelvin/Tint Bayer-phase gains before CGradient."""
     source = np.asarray(descriptor, dtype=np.uint16)
     if color_temperature is None:
-        return source
+        if tint is None or (
+            type(tint) is float and tint.hex() == _C519_INERT_TINT_HEX
+        ):
+            return source
+        raise ValueError(f"unsupported Tint without ColorTemperature: {tint!r}")
     if (
         type(color_temperature) is not int
         or color_temperature not in _C519_COLOR_TEMPERATURE_MULTIPLIERS
     ):
         raise ValueError(f"unsupported ColorTemperature: {color_temperature!r}")
-    red, green, blue = _C519_COLOR_TEMPERATURE_MULTIPLIERS[color_temperature]
+    if tint is None:
+        red, green, blue = _C519_COLOR_TEMPERATURE_MULTIPLIERS[color_temperature]
+    elif (
+        type(tint) is float
+        and color_temperature == 3200
+        and tint.hex() in _C519_3200_TINT_MULTIPLIERS
+    ):
+        red, green, blue = _C519_3200_TINT_MULTIPLIERS[tint.hex()]
+    else:
+        raise ValueError(
+            f"unsupported ColorTemperature/Tint: {color_temperature!r}, {tint!r}"
+        )
     scaled = source.astype(np.uint32)
     for row_phase, column_phase, multiplier in (
         (0, 0, red),
@@ -3172,10 +3217,13 @@ def _apply_c519_color_temperature(
 def _render_descriptor_rgb16(
     descriptor: np.ndarray, exposure: float = 1.0,
     color_temperature: int | None = None,
+    tint: float | None = None,
 ) -> np.ndarray:
     """Render one CGradient descriptor through its raw demosaic boundary."""
     descriptor = _apply_c519_ev(descriptor, exposure)
-    descriptor = _apply_c519_color_temperature(descriptor, color_temperature)
+    descriptor = _apply_c519_color_temperature(
+        descriptor, color_temperature, tint,
+    )
     height, width = descriptor.shape
     source = np.zeros((height, STRIDE), dtype=np.uint16)
     source[:, :width] = np.maximum(descriptor, 1)
@@ -3206,6 +3254,7 @@ def _render_tiles_rgb16(
     output_shape: tuple[int, int] | None = None,
     exposure: float = 1.0,
     color_temperature: int | None = None,
+    tint: float | None = None,
 ) -> np.ndarray:
     output = np.empty((active_h, active_w, 3), dtype=np.uint16)
     for y in _tile_starts(active_h, ACTIVE_HEIGHT):
@@ -3215,6 +3264,7 @@ def _render_tiles_rgb16(
                     descriptor[y:y + HEIGHT, x:x + WIDTH],
                     exposure,
                     color_temperature,
+                    tint,
                 )
             )
     if output_shape is not None:
@@ -3237,6 +3287,7 @@ def _render_geometry(
     fff, geometry: tuple[int, int, int, int, int, int], finish,
     output_dtype, pointer_output: str, exposure: float = 1.0,
     color_temperature: int | None = None,
+    tint: float | None = None,
 ) -> np.ndarray:
     """Run the shared exact B4C3 geometry and finish each native buffer."""
     full_w, full_h, left, top, right, bottom = geometry
@@ -3250,6 +3301,7 @@ def _render_geometry(
         (1024, 2510),
         (1026, 1024), (1026, 1026),
         (1472, 1472),
+        (2048, 2510),
     }
     full1026 = (active_w, active_h) in ((1026, 1024), (1026, 1026))
     if (
@@ -3272,6 +3324,7 @@ def _render_geometry(
                     descriptor[:, x:x + 352],
                     exposure,
                     color_temperature,
+                    tint,
                 ))
                 output[y:y + kept_height, x:x + 320] = rendered[:kept_height]
         return output
@@ -3286,6 +3339,7 @@ def _render_geometry(
             rgb16 = _render_descriptor_rgb16(
                 descriptor[:, x:x + tile_w], exposure,
                 color_temperature,
+                tint,
             )
             if full1026 and x == 960:
                 # The callback path corrects the packed 66-pixel top tail in
@@ -3306,6 +3360,7 @@ def _render_geometry(
             output_shape=(active_h, active_w),
             exposure=exposure,
             color_temperature=color_temperature,
+            tint=tint,
         ))
 
     aligned_descriptor = ap_filter(reduce_aligned(descriptor))
@@ -3314,24 +3369,28 @@ def _render_geometry(
         if (active_w, active_h) == (320, 240):
             return finish(_render_descriptor_rgb16(
                 aligned_descriptor, exposure, color_temperature,
+                tint,
             ))
         return finish(_render_tiles_rgb16(
             aligned_descriptor, processing_w, processing_h,
             output_shape=(active_h, active_w),
             exposure=exposure,
             color_temperature=color_temperature,
+            tint=tint,
         ))
     aligned = finish(_render_tiles_rgb16(
         aligned_descriptor, processing_w, processing_h,
         output_shape=(active_h, active_w),
         exposure=exposure,
         color_temperature=color_temperature,
+        tint=tint,
     ))
     unaligned = finish(_render_tiles_rgb16(
         unaligned_descriptor, processing_w, processing_h,
         output_shape=(active_h, active_w),
         exposure=exposure,
         color_temperature=color_temperature,
+        tint=tint,
     ))
     if not np.array_equal(aligned, unaligned):
         fail(f"native noise branches produce pointer-dependent {pointer_output} output")
@@ -3353,6 +3412,7 @@ def render_x5_rgb14(fff) -> np.ndarray:
     film_curve = correction.get("FilmCurve", 0)
     exposure = correction.get("EV", 1.0)
     color_temperature = correction.get("ColorTemperature")
+    tint = correction.get("Tint")
 
     def finish(
         rgb16: np.ndarray, *, rows_per_call: int | None = None,
@@ -3365,7 +3425,7 @@ def render_x5_rgb14(fff) -> np.ndarray:
 
     return _render_geometry(
         fff, geometry, finish, np.uint16, "corrected X5 RGB14", exposure,
-        color_temperature,
+        color_temperature, tint,
     )
 
 
@@ -3395,6 +3455,7 @@ def render_rgb8(fff) -> np.ndarray:
     )
     exposure = correction.get("EV", 1.0)
     color_temperature = correction.get("ColorTemperature")
+    tint = correction.get("Tint")
     portra_gradations = (
         correction.get("ApplyCurves") is not False
         and _gradations_signature(correction.get("Gradations"))
@@ -3422,4 +3483,5 @@ def render_rgb8(fff) -> np.ndarray:
 
     return _render_geometry(
         fff, geometry, finish, np.uint8, "RGB8", exposure, color_temperature,
+        tint,
     )

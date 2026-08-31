@@ -776,6 +776,102 @@ def test_large_color_chart_matches_native_oracle(
     assert hashlib.sha256(pixels.tobytes()).hexdigest() == rgb8_sha256
 
 
+def test_full2048x2510_high_entropy_matches_native_oracle(tmp_path):
+    provenance = {
+        "source": "b13917ac68597db6737ae1afb67937d66234f92433fe3e6938d1bb57c241801f",
+        "native_tiff": "e0206ae8366e4aebf396aaa978f223c047b721d01b7ac2fa52373e3b47c9efc4",
+        "mosaic": "96d47e8a1cb3891965f973735b5529191e5f07b5a1c17023567b3d223ed59176",
+        "active_mosaic": "f78b65282a9829aa0e3c0e77e1a23018caba720fd8bd46362cca223d2f27d4ef",
+        "x5_be": "cb1e832e6d1dc2edc68cb7836bc3732f43823dda9e1a8f1b9379f9131caa0a7c",
+        "rgb8": "277f0feff50464159c9abdb323d0b1b7cf8299d6ab47fa3824bd285a197ea629",
+    }
+    regions = {
+        "seam_480": (
+            (464, 496),
+            "0fca32a7cf2b987b6ac5f556a5bf455025d5190dee3b3a7c35d89871e172251b",
+            "86a3756bc6719ccead93e08d7c997bca5becfb4d2c32c6014dcb445fa173ac2b",
+        ),
+        "seam_960": (
+            (944, 976),
+            "d6ea59a9947c43aac05ae17b6013eb50bdbe91c79e9c49a2fbd0e6b27cd46153",
+            "58d56cc355a486b473c93cbdcfb26e75f98451004cabc0d323257ec9062051a1",
+        ),
+        "seam_1440": (
+            (1424, 1456),
+            "7a74324b368a948b2c0a78c62c4eece9f746f1d25870fd28bf08c53d285e46a0",
+            "9cff9c707202be4ff0f8b8f74e07f2c56ac5918714bebd09bb688e0674f99221",
+        ),
+        "seam_1920": (
+            (1904, 1936),
+            "d1966a57cf13f5cb3472d9e42cd38cd897913051b0cde3c8f2e75d3f7d04bc72",
+            "81ca24ed950b7ba0bae3a1fba9b3aae2f28c5f3e3028abc6c0f08f5c8aeb51e7",
+        ),
+        "tail_owner": (
+            (1920, 2048),
+            "62054a803006985de5e7684d5a3460159465a98d220a1e46c5908d9561581137",
+            "73151a40c768ba63e86a7c42ea2cbdf4f719fce667638280a3581f528f466f3f",
+        ),
+    }
+    assert all(len(value) == 64 for value in provenance.values())
+    assert all(
+        len(x5_hash) == len(rgb8_hash) == 64
+        for _bounds, x5_hash, rgb8_hash in regions.values()
+    )
+
+    active_w, active_h, border = 2048, 2510, 4
+    raw_w, raw_h = active_w + 2 * border, active_h + 2 * border
+    source = tmp_path / "high-entropy-2048x2510.fff"
+    x5_output = tmp_path / "actual-x5.tif"
+    output = tmp_path / "actual.tif"
+    indices = np.arange(raw_w * raw_h, dtype=np.uint32)
+    mosaic = ((indices * 40503 + 12345) & 0xFFFF).astype(np.uint16).reshape(
+        raw_h, raw_w,
+    )
+    assert hashlib.sha256(
+        mosaic.astype(">u2", copy=False).tobytes()
+    ).hexdigest() == provenance["mosaic"]
+    assert hashlib.sha256(
+        mosaic[border:-border, border:-border].astype(
+            ">u2", copy=False,
+        ).tobytes()
+    ).hexdigest() == provenance["active_mosaic"]
+    build_synthetic_fff(
+        source,
+        width=raw_w,
+        height=raw_h,
+        margins=(border,) * 4,
+        mosaic=mosaic,
+        current_ix=1,
+        curve_gamma=(2, 2.2),
+    )
+    del indices, mosaic
+    assert hashlib.sha256(source.read_bytes()).hexdigest() == provenance["source"]
+
+    assert main([
+        "fff", str(source),
+        "--x5-out", str(x5_output),
+        "-o", str(output),
+    ]) == 0
+    x5 = tifffile.imread(x5_output)
+    assert x5.shape == (active_h, active_w, 3)
+    assert x5.dtype == np.uint16
+    assert hashlib.sha256(
+        x5.astype(">u2", copy=False).tobytes()
+    ).hexdigest() == provenance["x5_be"]
+    pixels = np.asarray(Image.open(output).convert("RGB"))
+    assert pixels.shape == (active_h, active_w, 3)
+    assert hashlib.sha256(pixels.tobytes()).hexdigest() == provenance["rgb8"]
+
+    for bounds, x5_hash, rgb8_hash in regions.values():
+        left, right = bounds
+        assert hashlib.sha256(
+            x5[:, left:right].astype(">u2", copy=False).tobytes()
+        ).hexdigest() == x5_hash
+        assert hashlib.sha256(
+            pixels[:, left:right].tobytes()
+        ).hexdigest() == rgb8_hash
+
+
 def test_96x80_color_chart_matches_native_container_oracle(tmp_path):
     provenance = {
         "source": "a1c76271e8760b2c4550e624166eff8eb111d2ca8071bc73f1873f31f1a2fe3e",

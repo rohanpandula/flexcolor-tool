@@ -414,7 +414,8 @@ point the tools at your own FlexColor install.
   (0/3,145,728), 1024×1026, 1024×1248, 1024×1250, 1024×2510,
   1026×1024, and 1026×1026 color charts (0/3,151,872, 0/3,833,856,
   0/3,840,000, 0/7,710,720, 0/3,151,872, and 0/3,158,028), and a
-  1472×1472 chart (0/6,500,352).
+  1472×1472 chart (0/6,500,352), plus a five-tile 2048×2510 chart
+  (0/15,421,440).
   FlexColor chooses between two exact noise-filter branches using a temporary
   buffer's address. Both branches match native instruction oracles
   independently (0/407,680 words over 38 adversarial planes), but they can
@@ -432,7 +433,7 @@ point the tools at your own FlexColor install.
   Zeroing IFD0 RGB and preview data leaves the reference
   unchanged: B4C3 supplies the pixels, B4C7 supplies geometry, and the selected
   C519 `ImageCorrection` record controls the exact correction and serializer-tail
-  LUTs. The exact path admits only twenty-two oracle-proven active sizes, the native
+  LUTs. The exact path admits only twenty-three oracle-proven active sizes, the native
   fixtures' X5/949 FilmCurve/Gamma tuples 0/2.2, 2/0.0, 2/1.0, 2/1.8, 2/2.0,
   2/2.1, 2/2.2, 2/2.4, 2/4.0, 4/2.0, and 4/2.2, and four-pixel margins;
   the four newly generated Gamma cells remain restricted to their native-proven
@@ -495,6 +496,13 @@ point the tools at your own FlexColor install.
   `(4741,4594,4096)`, and `(6292,6125,4096)` before CGradient. Python matches
   all five final native RGB8 captures at 0/2,880. Other temperatures, types,
   combinations, and geometries remain rejected.
+  `Tint` is admitted only for the completed six-cell differential: isolated
+  float `0.01` with ColorTemperature absent is an exact no-op; at integer 3200 K,
+  missing/float `0.0`, float `0.01`, and float `-0.01` use respective native
+  fixed `(R,G,B)` multipliers `(4096,4339,9707)`, `(4096,4532,7691)`, and
+  `(4096,4157,13318)`. All 18 hooked sessions were transparent and all six full
+  LUT replays matched native at 0/2,880. Tint on other Kelvin values, negative
+  zero, alternate types/values, combinations, and geometries remains rejected.
   `Lightness=15` is
   independently exact on the same baseline cell through the recovered native
   16,384-entry point-curve generator and row transform at 0/2,880. Explicit
@@ -517,7 +525,7 @@ point the tools at your own FlexColor install.
   baseline; only those exact spellings are admitted, and combinations with
   other controls remain rejected. The
   640×480, 1024×1024, 1024×1026, 1024×1248, 1024×1250,
-  1024×2510, 1026×1024, 1026×1026, and 1472×1472 cells are narrower
+  1024×2510, 1026×1024, 1026×1026, 1472×1472, and 2048×2510 cells are narrower
   still:
   only FilmType 1, FilmCurve
   2/Gamma 2.2 is admitted, using their captured full-source AP/CGradient

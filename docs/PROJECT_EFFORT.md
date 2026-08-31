@@ -1021,6 +1021,7 @@ workspace:
 | 1026×1024 full-source color chart, FilmCurve 2 / Gamma 2.2 | 0/3,151,872 | 0 |
 | 1026×1026 full-source color chart, FilmCurve 2 / Gamma 2.2 | 0/3,158,028 | 0 |
 | 1472×1472 full-source color chart, FilmCurve 2 / Gamma 2.2 | 0/6,500,352 | 0 |
+| 2048×2510 full-source color chart, FilmCurve 2 / Gamma 2.2 | 0/15,421,440 | 0 |
 
 The controlled partial-width geometry matrix distinguishes forced-unaligned
 descriptor widths, odd/even active extents, all four global-correction
@@ -1360,6 +1361,17 @@ and `54e2552b4d839cdf05df9b0f6a7c5a6ee76a83b90ae5fa799f92b51151fe5915`;
 the final comparison is 0/7,710,720 components. Production applies the
 eight-worker cap and four-row origin only after the full geometry has matched
 the allowlist; neighboring heights remain rejected.
+
+The 2048×2510 campaign proves the same eight vertical owners across five
+horizontal demosaic tiles. The fifth request is 160 pixels wide and owns the
+final 128 columns. Native and Python match in every captured pre-repair
+descriptor (0/6,368,960 samples), raw-RGB request (0/17,141,760 components),
+corrected-X5 request (0/17,141,760), stitched X5 owner (0/15,421,440), seam,
+tail, and final RGB8 component (0/15,421,440). The source, native TIFF,
+stitched-X5, and RGB8 hashes are `b13917ac68597db6737ae1afb67937d66234f92433fe3e6938d1bb57c241801f`,
+`e0206ae8366e4aebf396aaa978f223c047b721d01b7ac2fa52373e3b47c9efc4`,
+`cb1e832e6d1dc2edc68cb7836bc3732f43823dda9e1a8f1b9379f9131caa0a7c`,
+and `277f0feff50464159c9abdb323d0b1b7cf8299d6ab47fa3824bd285a197ea629`.
 
 The raw-stage harness separately reports:
 
