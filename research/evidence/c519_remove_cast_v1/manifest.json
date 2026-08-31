@@ -1,0 +1,101 @@
+{
+  "bundle": "c519_remove_cast_v1",
+  "files": {
+    "README.md": {
+      "compression": "none",
+      "kind": "documentation",
+      "original_bytes": 1740,
+      "original_sha256": "d13bf1c99faf42e74b7a88e073960aeaae2af68f5a2f181a2e2f73f59232a9ce",
+      "stored_bytes": 1740,
+      "stored_sha256": "d13bf1c99faf42e74b7a88e073960aeaae2af68f5a2f181a2e2f73f59232a9ce"
+    },
+    "missing-baseline.fff.gz": {
+      "compression": "gzip-9-mtime-0",
+      "kind": "source_fff",
+      "original_bytes": 797004,
+      "original_sha256": "4f4754e9fca0721e5b2b6a6f1d2d4dca72e9c816668aa81611f4b9dca1a0580e",
+      "stored_bytes": 124610,
+      "stored_sha256": "cf4b6eaf65d583c434b4efba76cb14904d9edb549f17ce457d0b1b4d077bf713"
+    },
+    "native.tif.gz": {
+      "compression": "gzip-9-mtime-0",
+      "kind": "deduplicated_native_rgb16_tiff",
+      "original_bytes": 6316,
+      "original_sha256": "2f5f7f26dcfd32804aef02f051da355b3c7d3af0af02271f65747628120c87c7",
+      "stored_bytes": 1204,
+      "stored_sha256": "564b5ee1d741cd0f1900fc734ec4b19b44e6375c2c32c57a9d34cf500be352e1"
+    },
+    "rgb-chain.bin.gz": {
+      "compression": "gzip-9-mtime-0",
+      "kind": "deduplicated_three_stage_rgb_chain",
+      "original_bytes": 17280,
+      "original_sha256": "798cad33305b74924ae20017d0e5a836e28b5672ba64fbe6c2f5e2217ffbaa59",
+      "stored_bytes": 10744,
+      "stored_sha256": "9bcf9d7edc6c2d368f472adcad0b52d2dc26fe3b42aa54f10e2022a48ff0bd65"
+    },
+    "rgb-luts.bin.gz": {
+      "compression": "gzip-9-mtime-0",
+      "kind": "deduplicated_serializer_luts",
+      "original_bytes": 98304,
+      "original_sha256": "0f5664218795c6215447f07554e77375431b5a09c4dd814fc16e395a4c669ee6",
+      "stored_bytes": 28341,
+      "stored_sha256": "90ef87667f663aca97feb8249a73d7d832639b66166b13d9630a1814abc71681"
+    },
+    "s0-h0.c519.gz": {
+      "compression": "gzip-9-mtime-0",
+      "kind": "source_c519_replacement",
+      "original_bytes": 400000,
+      "original_sha256": "1ed625eda7a3fb427acd1b8d06810508dc53f9cb95ae5cd28ed750f8a5c5e194",
+      "stored_bytes": 987,
+      "stored_sha256": "900038a063932265259ee26fbaf842b35cf0f30568614b193733767bb08655df"
+    },
+    "s0-h1.c519.gz": {
+      "compression": "gzip-9-mtime-0",
+      "kind": "source_c519_replacement",
+      "original_bytes": 400000,
+      "original_sha256": "104f168287c5b70f9aa2a42ed61c82a4f18865f62f08a60a2557742ca1a75d4d",
+      "stored_bytes": 988,
+      "stored_sha256": "d4d2900fa5214bc5fb9a5c5c41dea7af2d767a671b5a2c88d123c3f574ebde10"
+    },
+    "s1-h0.c519.gz": {
+      "compression": "gzip-9-mtime-0",
+      "kind": "source_c519_replacement",
+      "original_bytes": 400000,
+      "original_sha256": "6d9233baf0f3265e5733ad9fda0416f06947c578af2133fe8a23354de48d4206",
+      "stored_bytes": 988,
+      "stored_sha256": "4c3df7dcb726d0ff758091e0569e3fdfd37982645cc4c121e6c49a44d2cb4c4a"
+    },
+    "s1-h1.c519.gz": {
+      "compression": "gzip-9-mtime-0",
+      "kind": "source_c519_replacement",
+      "original_bytes": 400000,
+      "original_sha256": "53ad31de9b1e9919b4babc9a981181a9b6f914b85eda5e0a230ed83e19d4bb02",
+      "stored_bytes": 987,
+      "stored_sha256": "5c9894838c01c543195c40408dc5731cd91353abeeffa7a1f14d8b573575d1f1"
+    },
+    "session.json": {
+      "compression": "none",
+      "kind": "sanitized_session_metadata",
+      "original_bytes": 13302,
+      "original_sha256": "1573f3810a0984a7dbdcebae214da068a11c3b414b1a4a4c13aab3fbcc3e5a16",
+      "stored_bytes": 13302,
+      "stored_sha256": "1573f3810a0984a7dbdcebae214da068a11c3b414b1a4a4c13aab3fbcc3e5a16"
+    },
+    "verify.py": {
+      "compression": "none",
+      "kind": "offline_verifier",
+      "original_bytes": 17833,
+      "original_sha256": "f193026883cb84e70624c369e6b1ffbd256ef27f85b2bf804ca966f7cfac01f5",
+      "stored_bytes": 17833,
+      "stored_sha256": "f193026883cb84e70624c369e6b1ffbd256ef27f85b2bf804ca966f7cfac01f5"
+    }
+  },
+  "provenance": {
+    "capture_package": "c519-remove-cast-oracle-v1",
+    "compression": "Python gzip level 9, filename empty, mtime 0",
+    "flexcolor_version": "4.8.9",
+    "platform": "PE32 x86 under isolated Wine oracle",
+    "wine_required_for_offline_verification": false
+  },
+  "schema_version": 1
+}

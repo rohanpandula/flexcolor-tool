@@ -1,0 +1,291 @@
+{
+  "acceptance": {
+    "all_hooked_tiffs_byte_identical": true,
+    "all_serializer_luts_identical": true,
+    "all_tail_replays_exact": true,
+    "all_three_stage_chains_identical": true,
+    "auto_endpoint_branch_explicitly_unclassified": true,
+    "corrected_offline_verification_exact": true,
+    "dll_restore_exact": true,
+    "fifteen_successful_native_runs": true,
+    "five_isolated_selected_c519_sources": true
+  },
+  "canonical": {
+    "chain_stage_different_components": [
+      2880,
+      0
+    ],
+    "chain_stage_names": [
+      "post_demosaic",
+      "post_raw_color_correction",
+      "serializer_input"
+    ],
+    "chain_stage_sha256": [
+      "b6fea330134ff86556e8b24ee677c6f63dfd6d2b81988662508029da3b65cce5",
+      "5844300e3a5442766d02a8e17e39fb9ea7313dc2e21f4bfeb86cff3b1cace05f",
+      "5844300e3a5442766d02a8e17e39fb9ea7313dc2e21f4bfeb86cff3b1cace05f"
+    ],
+    "decoded_rgb8_sha256": "f152e9020af645483777821c1e8f812deceeaec43af5cea173cd7bac1a44f49c",
+    "lut_channel_sha256": [
+      "bf460b304d0383a8f9b46647a6171b0fbfa9365e64eaaf1bdb9d4c1528daa41f",
+      "be325b0109b7f7b289630df451ca09225e6b2f9f64fb018def05eaf35abd067a",
+      "1c3bcf789233e369c4523209a43855af15e73468507221b3c401b6385038ebed"
+    ],
+    "native_pixels_sha256": "ed00a89620c6de229cbbde4cb04c348dbfd6f1b82e5b668d259a6aaa48c07d47",
+    "native_tiff_sha256": "2f5f7f26dcfd32804aef02f051da355b3c7d3af0af02271f65747628120c87c7",
+    "rgb_chain_sha256": "798cad33305b74924ae20017d0e5a836e28b5672ba64fbe6c2f5e2217ffbaa59",
+    "rgb_luts_sha256": "0f5664218795c6215447f07554e77375431b5a09c4dd814fc16e395a4c669ee6",
+    "tail_replay": {
+      "different_components": 0,
+      "rgb14_sha256": "84df45ed6bb6da2e2bced27def8c88370775c2e67e54fafd691c4a0300da7d3e",
+      "total_components": 2880
+    }
+  },
+  "captures": {
+    "missing-baseline": {
+      "chain": {
+        "attempt": 1,
+        "hook_dll_sha256": "f2345851d59eca65e654c1a8b36acab58668d08791e7d4522fd62464fbe134f7",
+        "native_tiff_sha256": "2f5f7f26dcfd32804aef02f051da355b3c7d3af0af02271f65747628120c87c7",
+        "rgb_chain_sha256": "798cad33305b74924ae20017d0e5a836e28b5672ba64fbe6c2f5e2217ffbaa59",
+        "run_log_sha256": "df85feb77550ff65e4240602ec9deb8e4e1ef88dcd0b58272b7f618ce5e4b8c3"
+      },
+      "lut": {
+        "attempt": 1,
+        "hook_dll_sha256": "7d7a68251029c4d26fd3de73d369d22623be0e604a02171761401a76766d98f6",
+        "native_tiff_sha256": "2f5f7f26dcfd32804aef02f051da355b3c7d3af0af02271f65747628120c87c7",
+        "rgb_luts_sha256": "0f5664218795c6215447f07554e77375431b5a09c4dd814fc16e395a4c669ee6",
+        "run_log_sha256": "98e1edb39b8ee93103e67def32a346763fbf39a86c3cfdb2fd76a0aa45fbbe29"
+      },
+      "reference": {
+        "attempt": 1,
+        "hook_dll_sha256": "14604c2db48aa8840ba0ec216d627eaab529ebaa9e933e9ee266664f6f42ee63",
+        "native_tiff_sha256": "2f5f7f26dcfd32804aef02f051da355b3c7d3af0af02271f65747628120c87c7",
+        "run_log_sha256": "eaac3ea9c637680d579e907a735881445af7176980fb29ccf0e62fa959876fcc"
+      }
+    },
+    "s0-h0": {
+      "chain": {
+        "attempt": 1,
+        "hook_dll_sha256": "f2345851d59eca65e654c1a8b36acab58668d08791e7d4522fd62464fbe134f7",
+        "native_tiff_sha256": "2f5f7f26dcfd32804aef02f051da355b3c7d3af0af02271f65747628120c87c7",
+        "rgb_chain_sha256": "798cad33305b74924ae20017d0e5a836e28b5672ba64fbe6c2f5e2217ffbaa59",
+        "run_log_sha256": "abfcd0be1813ab2fd70299c8f802f2e053a8454220537a03c319a2426fcac95c"
+      },
+      "lut": {
+        "attempt": 1,
+        "hook_dll_sha256": "7d7a68251029c4d26fd3de73d369d22623be0e604a02171761401a76766d98f6",
+        "native_tiff_sha256": "2f5f7f26dcfd32804aef02f051da355b3c7d3af0af02271f65747628120c87c7",
+        "rgb_luts_sha256": "0f5664218795c6215447f07554e77375431b5a09c4dd814fc16e395a4c669ee6",
+        "run_log_sha256": "e552e7fa3f60b729d8e6f52c37c27a79addd2ed29c8c4de3bc81893c58f3062f"
+      },
+      "reference": {
+        "attempt": 1,
+        "hook_dll_sha256": "14604c2db48aa8840ba0ec216d627eaab529ebaa9e933e9ee266664f6f42ee63",
+        "native_tiff_sha256": "2f5f7f26dcfd32804aef02f051da355b3c7d3af0af02271f65747628120c87c7",
+        "run_log_sha256": "e7f14a102ce71270c8f0764c54d2237a5eb7ce3a48890714ea93a21d70203ab7"
+      }
+    },
+    "s0-h1": {
+      "chain": {
+        "attempt": 1,
+        "hook_dll_sha256": "f2345851d59eca65e654c1a8b36acab58668d08791e7d4522fd62464fbe134f7",
+        "native_tiff_sha256": "2f5f7f26dcfd32804aef02f051da355b3c7d3af0af02271f65747628120c87c7",
+        "rgb_chain_sha256": "798cad33305b74924ae20017d0e5a836e28b5672ba64fbe6c2f5e2217ffbaa59",
+        "run_log_sha256": "396cd7036b355302e8eca1eb473de4d5663bb51d1daa096a8eca0fec82639c29"
+      },
+      "lut": {
+        "attempt": 1,
+        "hook_dll_sha256": "7d7a68251029c4d26fd3de73d369d22623be0e604a02171761401a76766d98f6",
+        "native_tiff_sha256": "2f5f7f26dcfd32804aef02f051da355b3c7d3af0af02271f65747628120c87c7",
+        "rgb_luts_sha256": "0f5664218795c6215447f07554e77375431b5a09c4dd814fc16e395a4c669ee6",
+        "run_log_sha256": "ede7532d99e2432957c49a93f23a676bec197ad61fdcfeaf40a11672ca7b9306"
+      },
+      "reference": {
+        "attempt": 1,
+        "hook_dll_sha256": "14604c2db48aa8840ba0ec216d627eaab529ebaa9e933e9ee266664f6f42ee63",
+        "native_tiff_sha256": "2f5f7f26dcfd32804aef02f051da355b3c7d3af0af02271f65747628120c87c7",
+        "run_log_sha256": "dbd2b35ed53e906cc6eb5de6098a12d87a424583a0899b5561cb42f7a67d0ae1"
+      }
+    },
+    "s1-h0": {
+      "chain": {
+        "attempt": 1,
+        "hook_dll_sha256": "f2345851d59eca65e654c1a8b36acab58668d08791e7d4522fd62464fbe134f7",
+        "native_tiff_sha256": "2f5f7f26dcfd32804aef02f051da355b3c7d3af0af02271f65747628120c87c7",
+        "rgb_chain_sha256": "798cad33305b74924ae20017d0e5a836e28b5672ba64fbe6c2f5e2217ffbaa59",
+        "run_log_sha256": "40e4e5c7eafcb43f3717f8970a2736da11973692a14a96b5b6203db112b6fbfc"
+      },
+      "lut": {
+        "attempt": 1,
+        "hook_dll_sha256": "7d7a68251029c4d26fd3de73d369d22623be0e604a02171761401a76766d98f6",
+        "native_tiff_sha256": "2f5f7f26dcfd32804aef02f051da355b3c7d3af0af02271f65747628120c87c7",
+        "rgb_luts_sha256": "0f5664218795c6215447f07554e77375431b5a09c4dd814fc16e395a4c669ee6",
+        "run_log_sha256": "f1cc8a48d04a4c253f8dde0016c870728f0e4a57274ebf50a5adc1c745314a4b"
+      },
+      "reference": {
+        "attempt": 1,
+        "hook_dll_sha256": "14604c2db48aa8840ba0ec216d627eaab529ebaa9e933e9ee266664f6f42ee63",
+        "native_tiff_sha256": "2f5f7f26dcfd32804aef02f051da355b3c7d3af0af02271f65747628120c87c7",
+        "run_log_sha256": "6c32356d7802f8c86f2944182f412643cd9dd66f0036759e01fc68372478aa05"
+      }
+    },
+    "s1-h1": {
+      "chain": {
+        "attempt": 1,
+        "hook_dll_sha256": "f2345851d59eca65e654c1a8b36acab58668d08791e7d4522fd62464fbe134f7",
+        "native_tiff_sha256": "2f5f7f26dcfd32804aef02f051da355b3c7d3af0af02271f65747628120c87c7",
+        "rgb_chain_sha256": "798cad33305b74924ae20017d0e5a836e28b5672ba64fbe6c2f5e2217ffbaa59",
+        "run_log_sha256": "f49436b9113312b24e5d1984f237c590ddc8310a85f327c86de68753e8d7f2c1"
+      },
+      "lut": {
+        "attempt": 1,
+        "hook_dll_sha256": "7d7a68251029c4d26fd3de73d369d22623be0e604a02171761401a76766d98f6",
+        "native_tiff_sha256": "2f5f7f26dcfd32804aef02f051da355b3c7d3af0af02271f65747628120c87c7",
+        "rgb_luts_sha256": "0f5664218795c6215447f07554e77375431b5a09c4dd814fc16e395a4c669ee6",
+        "run_log_sha256": "1e3a98454e9b0e52b779d3762098ef91cfa5197d36edbaa4c49b396924be2c32"
+      },
+      "reference": {
+        "attempt": 1,
+        "hook_dll_sha256": "14604c2db48aa8840ba0ec216d627eaab529ebaa9e933e9ee266664f6f42ee63",
+        "native_tiff_sha256": "2f5f7f26dcfd32804aef02f051da355b3c7d3af0af02271f65747628120c87c7",
+        "run_log_sha256": "a046796307e9a52cb28a300c108f0a38f2c501c669283445800009a552e027e1"
+      }
+    }
+  },
+  "deduplication": {
+    "logical_native_tiffs": 15,
+    "logical_rgb_chains": 5,
+    "logical_rgb_lut_sets": 5,
+    "stored_native_tiff_blobs": 1,
+    "stored_rgb_chain_blobs": 1,
+    "stored_rgb_lut_blobs": 1
+  },
+  "native_provenance": {
+    "body_log_sha256": "da29d32642255fdb6238e5c6a359aaefcdbc00430ac4cc9b8fb022b2a281a6c7",
+    "build_sources_sha256": "9824cc10355ae9da4ac592b932894a7de923658bdeb054d5bfddc4ae286b5274",
+    "campaign_verification_sha256": "ec759598a000c71ac03edb75281bfabe4468375066eb680657e7e0cd528dc0b9",
+    "chain_hook_dll_sha256": "f2345851d59eca65e654c1a8b36acab58668d08791e7d4522fd62464fbe134f7",
+    "cleanup_log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "cleanup_report_sha256": "7185d2fae0845d5f81562282bb828f1bb3698f338ae01ec90dbd696cc29fdedc",
+    "corrected_campaign_verifier_sha256": "ed7fbbbc5924ddf064efc7b339a50cb1221adaad4cc113c7e25bed6d7478bbf3",
+    "deep_trace_source_sha256": "3c6f56fff35c9e38747d30c0e855d10049f6d76b6a529c7dd9ec7e5114822974",
+    "forced_manager_builder_sha256": "76f43ed7771b17054c94ced1229d71db0f399b7c6e3a59cb77e53a88001f4a5c",
+    "forced_manager_runner_sha256": "14ee32c148cb65e57fe4658120d1533502f700f6b029ceb848b2c572521ced73",
+    "lut_hook_dll_sha256": "7d7a68251029c4d26fd3de73d369d22623be0e604a02171761401a76766d98f6",
+    "oracle_wrapper_verifier_sha256": "ca7a9db1fb705c4834a0de86113971e26a20225720cd8b2cf16d5432af160844",
+    "preflight_sha256": "37e4b0c52ea1b820fc2810d50306170222fd37d9217b9e63aae3fa0f23682a46",
+    "pristine_flexcolor_dll_sha256": "f6f226553c7c42c9614dc712b2641eab0a38050bbc666054830a92f4e5aa3c17",
+    "reference_hook_dll_sha256": "14604c2db48aa8840ba0ec216d627eaab529ebaa9e933e9ee266664f6f42ee63",
+    "restore_log_sha256": "28ab1afddd744e747d9a53370dc80ebcece7e274a6d595a992e3d4703305ae76",
+    "run_exact_tiff_sha256": "3b38588a819407862e368e0cfb61fa5bc6bf04e474fa326a835a30c264976179",
+    "run_oracle_sha256": "668ec33aff1b153a3e10481bb4454d8d228f7545611e8804d50761f532cda6ed",
+    "source_manifest_sha256": "e3576fc4ef1bd45d03466ebe13b0e95102920553de265232650e9c0910d4beb7"
+  },
+  "restore_proof": {
+    "body_status_context": "all native captures completed; wrapper status 61 came only from the superseded whole-file TIFF expectation before metadata-aware offline verification",
+    "campaign_body_status": 61,
+    "cleanup_status": 0,
+    "live_dll_sha256": "f6f226553c7c42c9614dc712b2641eab0a38050bbc666054830a92f4e5aa3c17",
+    "lock_absent": true,
+    "prefix_open": false,
+    "prehook_dll_sha256": "f6f226553c7c42c9614dc712b2641eab0a38050bbc666054830a92f4e5aa3c17",
+    "staged_artifacts_absent": true
+  },
+  "schema_version": 1,
+  "scope": {
+    "active_size": [
+      40,
+      24
+    ],
+    "automatic_endpoint_branch_classified": false,
+    "automatic_endpoint_branch_note": "unexercised; these captures do not classify automatic shadow/highlight endpoint derivation",
+    "path": "B4C3",
+    "remove_cast_flags_inert_for_stored_histogram_replay": true,
+    "stored_histogram_replay": true
+  },
+  "sources": {
+    "missing-baseline": {
+      "c519_allocation": {
+        "bytes": 400000,
+        "offset": 78
+      },
+      "outside_c519_sha256": "63cdd8746c8f687de7d2a22d374e4e83ca9257ab0b94dade2350f4b8b9b3b258",
+      "semantic_difference": {},
+      "source_sha256": "4f4754e9fca0721e5b2b6a6f1d2d4dca72e9c816668aa81611f4b9dca1a0580e"
+    },
+    "s0-h0": {
+      "c519_allocation": {
+        "bytes": 400000,
+        "offset": 78
+      },
+      "outside_c519_sha256": "63cdd8746c8f687de7d2a22d374e4e83ca9257ab0b94dade2350f4b8b9b3b258",
+      "semantic_difference": {
+        "RemoveCastHighlight": [
+          null,
+          false
+        ],
+        "RemoveCastShadow": [
+          null,
+          false
+        ]
+      },
+      "source_sha256": "e3b4fe369e665c79e29c922b4dd260146a5ed33094697fda860fc57ce3506b9a"
+    },
+    "s0-h1": {
+      "c519_allocation": {
+        "bytes": 400000,
+        "offset": 78
+      },
+      "outside_c519_sha256": "63cdd8746c8f687de7d2a22d374e4e83ca9257ab0b94dade2350f4b8b9b3b258",
+      "semantic_difference": {
+        "RemoveCastHighlight": [
+          null,
+          true
+        ],
+        "RemoveCastShadow": [
+          null,
+          false
+        ]
+      },
+      "source_sha256": "504ca88795e3fc4f10f1f03259a234a2d3dbc9309be41ca40e433a98e4dd2cbc"
+    },
+    "s1-h0": {
+      "c519_allocation": {
+        "bytes": 400000,
+        "offset": 78
+      },
+      "outside_c519_sha256": "63cdd8746c8f687de7d2a22d374e4e83ca9257ab0b94dade2350f4b8b9b3b258",
+      "semantic_difference": {
+        "RemoveCastHighlight": [
+          null,
+          false
+        ],
+        "RemoveCastShadow": [
+          null,
+          true
+        ]
+      },
+      "source_sha256": "5f850d1f1e7dbbc6671acddbf6cf5a9fae0d3c74232020d1e71d20abcf8857cb"
+    },
+    "s1-h1": {
+      "c519_allocation": {
+        "bytes": 400000,
+        "offset": 78
+      },
+      "outside_c519_sha256": "63cdd8746c8f687de7d2a22d374e4e83ca9257ab0b94dade2350f4b8b9b3b258",
+      "semantic_difference": {
+        "RemoveCastHighlight": [
+          null,
+          true
+        ],
+        "RemoveCastShadow": [
+          null,
+          true
+        ]
+      },
+      "source_sha256": "1d612c0f942aeada60f0d35748d0a6b56e43b02febb3919784a4f4e0104b8fa5"
+    }
+  },
+  "status": "exact selected-C519 RemoveCast stored-histogram classification"
+}

@@ -1750,6 +1750,91 @@ def test_exact_render_matches_native_histogram_exposure_cell(tmp_path):
         main(["fff", str(source), "-o", str(output)])
 
 
+@pytest.mark.parametrize(
+    ("remove_cast_shadow", "remove_cast_highlight"),
+    ((False, False), (False, True), (True, False), (True, True)),
+)
+def test_exact_render_matches_native_remove_cast_metadata_cells(
+    tmp_path, remove_cast_shadow, remove_cast_highlight,
+):
+    source = tmp_path / "remove-cast.fff"
+    output = tmp_path / "actual.tif"
+    build_synthetic_fff(
+        source, width=48, height=32, margins=(4, 4, 4, 4),
+        mosaic=_oracle(_ORACLE_MOSAIC_XZ, "<u2", (32, 48)),
+        current_ix=1, curve_gamma=(2, 2.2),
+    )
+    data = source.read_bytes()
+    settings = read_c519(data)
+    correction = settings["ImageSettings"][settings["CurrentIx"]]["ImageCorrection"]
+    correction.update({
+        "Shadow": [256, 256, 3328, 6784],
+        "Gray": [128, 131, 142, 130],
+        "Highlight": [15040, 11456, 14144, 15040],
+        "RemoveCastShadow": remove_cast_shadow,
+        "RemoveCastHighlight": remove_cast_highlight,
+    })
+    source.write_bytes(replace_c519(data, settings))
+
+    assert main(["fff", str(source), "-o", str(output)]) == 0
+    pixels = np.asarray(Image.open(output).convert("RGB"))
+    assert hashlib.sha256(pixels.tobytes()).hexdigest() == (
+        "f152e9020af645483777821c1e8f812deceeaec43af5cea173cd7bac1a44f49c"
+    )
+
+
+@pytest.mark.parametrize(
+    ("changes", "dimensions"),
+    (
+        ({"RemoveCastShadow": True}, (48, 32)),
+        ({"RemoveCastHighlight": True}, (48, 32)),
+        ({"RemoveCastShadow": 1, "RemoveCastHighlight": True}, (48, 32)),
+        ({"RemoveCastShadow": False, "RemoveCastHighlight": None}, (48, 32)),
+        ({
+            "RemoveCastShadow": True,
+            "RemoveCastHighlight": True,
+            "Shadow": [0, 0, 0, 0],
+            "Gray": [128, 128, 128, 128],
+            "Highlight": [16383, 16383, 16383, 16383],
+        }, (48, 32)),
+        ({
+            "RemoveCastShadow": True,
+            "RemoveCastHighlight": True,
+            "ApplyHistogram": False,
+        }, (48, 32)),
+        ({
+            "RemoveCastShadow": True,
+            "RemoveCastHighlight": True,
+            "Saturation": 15,
+        }, (48, 32)),
+        ({
+            "RemoveCastShadow": True,
+            "RemoveCastHighlight": True,
+        }, (50, 34)),
+    ),
+)
+def test_exact_render_rejects_unproven_remove_cast_metadata_cells(
+    tmp_path, changes, dimensions,
+):
+    width, height = dimensions
+    source = tmp_path / "unsupported-remove-cast.fff"
+    build_synthetic_fff(
+        source, width=width, height=height, margins=(4, 4, 4, 4),
+        current_ix=1, curve_gamma=(2, 2.2),
+    )
+    fff = read_scanner_fff(source, load_ifd0_pixels=False)
+    correction = fff.settings["ImageCorrection"]
+    correction.update({
+        "Shadow": [256, 256, 3328, 6784],
+        "Gray": [128, 131, 142, 130],
+        "Highlight": [15040, 11456, 14144, 15040],
+    })
+    correction.update(changes)
+
+    with pytest.raises(scanner_render.UnsupportedFFF):
+        scanner_render.validate_supported(fff)
+
+
 @pytest.mark.parametrize(("name", "gamma", "histogram", "expected_sha256"), (
     (
         "identity", 2.2,

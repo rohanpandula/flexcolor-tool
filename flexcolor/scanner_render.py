@@ -848,6 +848,10 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         apply_curves = correction.pop("ApplyCurves", None)
         has_apply_histogram = "ApplyHistogram" in correction
         apply_histogram = correction.pop("ApplyHistogram", None)
+        has_remove_cast_shadow = "RemoveCastShadow" in correction
+        remove_cast_shadow = correction.pop("RemoveCastShadow", None)
+        has_remove_cast_highlight = "RemoveCastHighlight" in correction
+        remove_cast_highlight = correction.pop("RemoveCastHighlight", None)
         has_apply_cc = "ApplyCC" in correction
         apply_cc = correction.pop("ApplyCC", None)
         has_contrast = "Contrast" in correction
@@ -910,6 +914,10 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         apply_curves = None
         has_apply_histogram = False
         apply_histogram = None
+        has_remove_cast_shadow = False
+        remove_cast_shadow = None
+        has_remove_cast_highlight = False
+        remove_cast_highlight = None
         has_apply_cc = False
         apply_cc = None
         has_contrast = False
@@ -970,6 +978,7 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         apply_cn_filter,
     )
     has_color_noise = has_color_noise_radius or has_apply_cn_filter
+    has_remove_cast = has_remove_cast_shadow or has_remove_cast_highlight
     gradation_sliders_signature = None
     if (
         type(gradation_sliders) is list
@@ -1040,6 +1049,14 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         or (
             has_apply_histogram
             and (type(apply_histogram) is not bool or apply_histogram is not False)
+        )
+        or (
+            has_remove_cast
+            and (
+                not (has_remove_cast_shadow and has_remove_cast_highlight)
+                or type(remove_cast_shadow) is not bool
+                or type(remove_cast_highlight) is not bool
+            )
         )
         or (
             has_apply_cc
@@ -1401,6 +1418,40 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         and not has_lightness
     ):
         fail("exact ApplyHistogram=False policy requires the proven histogram cell")
+    if has_remove_cast and not (
+        (active_w, active_h) == (40, 24)
+        and curve_gamma == (2, 2.2)
+        and film_type == 1
+        and baseline_controls
+        and histogram_signature == _PORTRA_160_NC_HISTOGRAM
+        and not has_apply_histogram
+        and usm_mode is None
+        and not has_inert_c519
+        and not has_color_noise
+        and not any((
+            has_apply_sliders,
+            has_gradation_sliders,
+            has_apply_curves,
+            has_apply_cc,
+            has_contrast,
+            has_brightness,
+            has_endpoints,
+            has_saturation,
+            has_lightness,
+            has_color_corr,
+            has_auto_shadow,
+            has_auto_highlight,
+            has_dot_color,
+            has_ev,
+            has_color_temperature,
+            has_tint,
+            has_gradations,
+        ))
+    ):
+        fail(
+            "exact RemoveCastShadow/RemoveCastHighlight metadata requires "
+            "the proven stored-histogram 40x24 C519 cell"
+        )
     if has_lightness and not (
         (active_w, active_h) == (40, 24)
         and curve_gamma == (2, 2.2)

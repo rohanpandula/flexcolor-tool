@@ -799,6 +799,39 @@ The CLI therefore admits only this exact three-field payload on the baseline
 40×24 FilmType-1, FilmCurve-2, Gamma-2.2 cell. Partial payloads, changed values,
 other cells, and cross-combinations fail closed.
 
+### RemoveCastShadow and RemoveCastHighlight
+
+The selected loader stores `RemoveCastShadow` at `cfg+0x975` and
+`RemoveCastHighlight` at `cfg+0x974`; their load sites are `0x702D7A87` and
+`0x702D7A9B`, and the matching save sites are `0x702D7967` and `0x702D797D`.
+Both are strict booleans. Static consumers at `0x702D87A0` and `0x702DBE30`
+belong to automatic endpoint calculation: false broadcasts the lowest RGB
+shadow endpoint or highest RGB highlight endpoint, while true retains
+per-channel endpoints. That path is distinct from replaying endpoints already
+stored in the selected C519 record.
+
+A controlled five-cell campaign used the exact unequal Portra-derived stored
+histogram above. It compared missing keys with all four explicit boolean pairs.
+All 15 reference, RGB-chain, and serializer-LUT sessions succeeded on their
+first attempt. Every native TIFF is byte-identical with SHA-256
+`2f5f7f26dcfd32804aef02f051da355b3c7d3af0af02271f65747628120c87c7`;
+this current 6,316-byte container adds Make/Model/Exif metadata relative to the
+older 5,952-byte `a20bcb60...` capture above, while their RGB16 pixels are
+identical with SHA-256 `ed00a89620c6de229cbbde4cb04c348dbfd6f1b82e5b668d259a6aaa48c07d47`.
+All complete chains have SHA-256
+`798cad33305b74924ae20017d0e5a836e28b5672ba64fbe6c2f5e2217ffbaa59`;
+and all complete 3×16,384 tables have SHA-256
+`0f5664218795c6215447f07554e77375431b5a09c4dd814fc16e395a4c669ee6`.
+Native RGB16, decoded RGB8, every chain stage, every LUT word, and captured-tail
+replay all compare at zero differences. The durable deduplicated evidence and
+standard-library verifier are in `research/evidence/c519_remove_cast_v1/`.
+
+This proves only that the two flags are inert metadata after the selected C519
+record already contains its histogram endpoints. The CLI therefore admits all
+four strict-boolean pairs only on this exact 40×24 stored-histogram cell.
+One-sided keys, other types, other histogram/settings pairs, and automatic
+endpoint calculation remain fail-closed.
+
 A paired variant adds only `ApplyHistogram=false`; its source SHA-256 is
 `a2fd62596e6aabc38124155713e1145cd96cbcc88beb86b96cb072522c497ea2`.
 It does not produce either the baseline or active-histogram output. Native TIFF

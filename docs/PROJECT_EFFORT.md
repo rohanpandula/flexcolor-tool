@@ -983,6 +983,7 @@ workspace:
 | 40×24 Saturation 15 differential / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
 | 40×24 ColorCorr red-100 differential / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
 | 40×24 Shadow/Gray/Highlight differential / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
+| 40×24 stored histogram + four RemoveCast boolean pairs | 0/11,520 | 0 |
 | 40×24 identity histogram differential / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
 | 40×24 isolated Gray histogram differential / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
 | 40×24 isolated Shadow/Highlight differential / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
@@ -1152,6 +1153,18 @@ Applying each 98,304-byte table to the unchanged serializer-entry buffer matches
 native, and all decoded CLI outputs compare at 0/2,880. Admission remains
 restricted to those exact native-proven payload/settings pairs; other values,
 partial payloads, and cross-combinations fail closed.
+
+The paired `RemoveCastShadow` and `RemoveCastHighlight` booleans are also fully
+classified for that exact stored-histogram replay cell. Missing keys and all
+four explicit boolean combinations produce the same native RGB16 TIFF, each
+RGB-chain stage, complete 3×16,384 serializer table, decoded RGB8, and captured
+tail replay. The shared TIFF, chain, table, and RGB8 hashes are respectively
+`2f5f7f26...`, `798cad33...`, `0f566421...`, and `f152e902...`; every comparison
+is zero-difference. The compact offline-verifiable campaign is preserved in
+`research/evidence/c519_remove_cast_v1/`. Static analysis shows these booleans
+do affect the separate automatic endpoint-calculation path, so admission is
+limited to the paired strict-boolean spellings on this one stored-histogram
+cell; the automatic branch remains unclassified.
 
 `DotColor` is a 14-integer field stored as high/shadow output-endpoint bytes.
 Its effective missing-key default is
@@ -1418,7 +1431,7 @@ The raw-stage harness separately reports:
 - `CRawColorCorrection` replay versus native: 0/2,880.
 - Bilinear negative control versus native: 2,809/2,880 differences.
 
-The full Python suite reports 726 passed, 15 skipped, and 2 subtests passed.
+The full Python suite reports 738 passed, 15 skipped, and 2 subtests passed.
 The accepted input contract remains deliberately narrow and fail-closed.
 
 ### External adversarial review
@@ -1585,7 +1598,7 @@ pixel-correction port.
 - Current exact-render tests include frozen RGB hashes, IFD0 independence,
   malformed direction masks/counts, randomized correction checks, threshold
   fixtures, multiple geometries, and tile stitching.
-- The present working tree reports 726 passed, 15 skipped, and 2 subtests passed,
+- The present working tree reports 738 passed, 15 skipped, and 2 subtests passed,
   plus the separate
   raw-stage and native-TIFF comparisons listed
   above.
@@ -1627,6 +1640,6 @@ one person.
   differences. The bilinear negative control remains 2,809/2,880 different.
 - The recovered gamma tail matches all 16,384 inputs and 0/2,880 fixture
   components.
-- `py_compile`, the 726-pass test suite, and `git diff --check` pass.
+- `py_compile`, the 738-pass test suite, and `git diff --check` pass.
 - The live oracle DLL was restored and verifies as SHA-256
   `f6f226553c7c42c9614dc712b2641eab0a38050bbc666054830a92f4e5aa3c17`.

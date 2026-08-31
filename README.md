@@ -465,7 +465,14 @@ point the tools at your own FlexColor install.
   `ApplyHistogram=false` selects the native default Gamma-2.0 tail table and
   matches at 0/2,880 with the captured payload at stored Gamma 2.1 or 2.2, and
   without the payload at stored Gamma 2.2. Other histogram values, cross-pairs,
-  partial payloads, and uncaptured explicit toggle combinations remain rejected.
+  partial payloads, and other `ApplyHistogram` spellings remain rejected. On
+  the exact Portra stored-histogram cell, paired strict booleans for
+  `RemoveCastShadow` and `RemoveCastHighlight` are selected-render metadata:
+  missing keys and all four explicit combinations have identical native TIFFs,
+  RGB chains, and complete serializer tables. The durable five-cell evidence is
+  in `research/evidence/c519_remove_cast_v1/`. Only the explicit pair on that
+  exact cell is newly admitted; one-sided keys and the separate automatic
+  endpoint-calculation branch remain rejected.
   `DotColor` has the exact 14-value default `[0, 0, 0, 0, 0, 0, 0, 255,
   255, 255, 255, 255, 255, 255]`; spelling that default explicitly is
   native-identical to the missing field. The isolated uniform differential
