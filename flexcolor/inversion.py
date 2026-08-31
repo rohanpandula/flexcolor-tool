@@ -731,6 +731,23 @@ def apply_c519_post_lut_color_controls(
     return result
 
 
+def apply_c519_rgb14_tail(
+    corrected_x5_rgb14: np.ndarray,
+    luts: np.ndarray,
+    *,
+    saturation: int = 0,
+    color_corr: tuple[int, ...] | list[int] | None = None,
+    lightness: int = 0,
+) -> np.ndarray:
+    """Run the shared corrected-X5 RGB14 through the exact C519 color tail."""
+    return apply_c519_post_lut_color_controls(
+        map_rgb14_luts(corrected_x5_rgb14, luts),
+        saturation=saturation,
+        color_corr=color_corr,
+        lightness=lightness,
+    )
+
+
 def calibrate_film_base(
     linear_rgb: np.ndarray,
     film_base: Sequence[float],
@@ -849,9 +866,9 @@ def render_linear_rgb8(
         if film_base is not None or film_base_rect is not None:
             raise ValueError("already-corrected X5 input cannot take film-base options")
         rgb14 = np.rint(source.pixels * MAX_RGB14).astype(np.uint16)
-        encoded = map_rgb14_luts(rgb14, luts)
-        encoded = apply_c519_post_lut_color_controls(
-            encoded,
+        encoded = apply_c519_rgb14_tail(
+            rgb14,
+            luts,
             saturation=saturation,
             color_corr=color_corr,
             lightness=lightness,
@@ -974,9 +991,9 @@ def render_linear_rgb8(
         calibrated = calibrate_film_base(source.pixels, base)
         endpoint = MAX_RGB14 if preview_base is None else preview_base
         rgb14 = np.rint(calibrated * endpoint).astype(np.uint16)
-    encoded = map_rgb14_luts(rgb14, luts)
-    encoded = apply_c519_post_lut_color_controls(
-        encoded,
+    encoded = apply_c519_rgb14_tail(
+        rgb14,
+        luts,
         saturation=saturation,
         color_corr=color_corr,
         lightness=lightness,

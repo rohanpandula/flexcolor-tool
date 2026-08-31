@@ -36,8 +36,9 @@ from .inversion import (
     _c519_truncate_u14,
     _compile_c519_color_controls,  # noqa: F401
     apply_c519_post_lut_color_controls,  # noqa: F401
+    apply_c519_rgb14_tail,
     c519_lightness_lut,  # noqa: F401
-    map_rgb14_luts,
+    map_rgb14_luts,  # noqa: F401
 )
 from .scanner_noise import reduce_aligned, reduce_unaligned
 from .scanner_preprocess import correct_pixel_plane
@@ -3451,13 +3452,6 @@ def rgb8_tail(
         or lightness
     ):
         raise ValueError("unsupported combined Contrast/Brightness controls")
-    encoded = map_rgb14_luts(
-        source >> 2,
-        c519_rgb_luts(
-            gamma, film_type, portra_gradations, histogram_exposure,
-            contrast, brightness, dot_color,
-        ),
-    )
     if saturation not in (0, 15):
         raise ValueError(f"unsupported Saturation: {saturation}")
     if color_corr is not None and tuple(color_corr) != _COLOR_CORR_RED_100:
@@ -3476,8 +3470,12 @@ def rgb8_tail(
         or color_corr is not None
     ):
         raise ValueError("unsupported combined Lightness controls")
-    encoded = apply_c519_post_lut_color_controls(
-        encoded,
+    encoded = apply_c519_rgb14_tail(
+        source >> 2,
+        c519_rgb_luts(
+            gamma, film_type, portra_gradations, histogram_exposure,
+            contrast, brightness, dot_color,
+        ),
         saturation=saturation,
         color_corr=color_corr,
         lightness=lightness,

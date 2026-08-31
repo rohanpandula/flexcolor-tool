@@ -631,6 +631,12 @@ linear RGB TIFF, and registered three-frame RGB-light captures produce a
 `LinearRGB` object with a named signal space; input already containing corrected
 X5 RGB14 codes can declare that boundary and bypass camera calibration.
 
+`apply_c519_rgb14_tail()` is now the single executable RGB14 color stage for
+camera, B4C3, and direct-RGB scanner adapters. It performs the exact
+three-channel table mapping and admitted post-LUT controls. Scanner
+raw/demosaic work and halo-aware USM remain in their respective adapters because
+they precede or follow that common color stage.
+
 The scanner adapters now expose that boundary rather than only naming it.
 For B4C3, `render_x5_rgb14()` reuses the exact geometry/halo/demosaic path and
 returns corrected native-endian uint16 codes in `[0,16383]`; its baseline

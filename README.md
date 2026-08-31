@@ -24,8 +24,10 @@ python -m flexcolor compare  cli.tif flexcolor-reference.tif
 
 ## Diavert / Inversa
 
-The exact scanner path and the camera path are separate input adapters feeding
-one calibrated-linear-RGB inversion and FlexColor color engine:
+The exact scanner path and the camera path use separate input adapters and meet
+at corrected X5 RGB14. All three entry routes call the same exact C519 RGB14
+color-tail engine; scanner-specific raw/demosaic and halo-aware USM stay inside
+their adapters:
 
 - Scanner FFF: B4C3 mosaics use the recovered raw pipeline; admitted direct
   RGB16 files stream through the same exact LUT tail. `fff --x5-out` exposes

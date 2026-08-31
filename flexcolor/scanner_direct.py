@@ -27,8 +27,9 @@ from .inversion import (
     _c519_limit_rising_slope,
     _c519_outer_negative_lut,
     _c519_single_point_lut,
-    apply_c519_post_lut_color_controls,
-    map_rgb14_luts,
+    apply_c519_post_lut_color_controls,  # noqa: F401
+    apply_c519_rgb14_tail,
+    map_rgb14_luts,  # noqa: F401
 )
 from .scanner_fff import UnsupportedFFF
 
@@ -1317,13 +1318,12 @@ def render_blocks(fff, rows_per_block: int = 64):
                 checked_stop=output_stop,
                 allowed_low_bits=cell.allowed_low_bits,
             )
-            mapped = map_rgb14_luts(rgb14, tables)
-            if cell.saturation or cell.lightness:
-                mapped = apply_c519_post_lut_color_controls(
-                    mapped,
-                    saturation=cell.saturation,
-                    lightness=cell.lightness,
-                )
+            mapped = apply_c519_rgb14_tail(
+                rgb14,
+                tables,
+                saturation=cell.saturation,
+                lightness=cell.lightness,
+            )
             if cell.apply_usm:
                 mapped = _apply_usm_rgb14_rows(
                     mapped,

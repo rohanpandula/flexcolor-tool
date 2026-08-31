@@ -13,6 +13,7 @@ from flexcolor.inversion import (
     X5_CALIBRATION_SCHEMA,
     _c519_four_point_lut,
     apply_c519_post_lut_color_controls,
+    apply_c519_rgb14_tail,
     calibrate_film_base,
     camera_to_x5_rgb14,
     c519_lightness_lut,
@@ -35,6 +36,22 @@ def test_map_rgb14_luts_preserves_channel_order_and_exact_values():
     for channel in range(3):
         expected[..., channel] = luts[channel, source[..., channel]]
     np.testing.assert_array_equal(mapped, expected)
+
+
+def test_shared_c519_rgb14_tail_composes_exact_luts_and_controls():
+    source = np.array(
+        [[[0, 1, 2], [16383, 8192, 4096], [10000, 5000, 1000]]],
+        dtype=np.uint16,
+    )
+    ramp = np.arange(16384, dtype=np.uint16)
+    luts = np.stack((16383 - ramp, ramp, np.minimum(ramp + 17, 16383)))
+
+    actual = apply_c519_rgb14_tail(source, luts, saturation=15)
+    expected = apply_c519_post_lut_color_controls(
+        map_rgb14_luts(source, luts), saturation=15,
+    )
+
+    np.testing.assert_array_equal(actual, expected)
 
 
 @pytest.mark.parametrize(("lightness", "expected_sha256"), (
@@ -142,6 +159,7 @@ def test_scanner_module_reexports_shared_c519_controls():
         scanner_render.apply_c519_post_lut_color_controls
         is apply_c519_post_lut_color_controls
     )
+    assert scanner_render.apply_c519_rgb14_tail is apply_c519_rgb14_tail
 
 
 def test_film_base_calibration_neutralizes_unequal_rgb_lights():
