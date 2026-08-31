@@ -505,7 +505,7 @@ def test_positive_linear_master_capture_asset_has_durable_native_hashes():
     np.testing.assert_array_equal(tables[:, (0, -1)], [[0, 16383]] * 3)
 
 
-def test_bw_direct_capture_asset_has_durable_native_hashes():
+def test_bw_direct_generated_luts_match_native_capture_hashes():
     tables = bw_direct_rgb_luts()
     payload = tables.astype("<u2", copy=False).tobytes()
 
@@ -527,7 +527,7 @@ def test_bw_direct_capture_asset_has_durable_native_hashes():
     )
 
 
-def test_bw_shadow0_capture_asset_has_durable_native_hashes():
+def test_bw_shadow0_generated_luts_match_native_capture_hashes():
     tables = bw_shadow0_direct_rgb_luts()
     payload = tables.astype("<u2", copy=False).tobytes()
 
@@ -549,7 +549,7 @@ def test_bw_shadow0_capture_asset_has_durable_native_hashes():
     )
 
 
-def test_bw_shadow0_gray127_capture_asset_has_durable_native_hashes():
+def test_bw_shadow0_gray127_generated_luts_match_native_capture_hashes():
     tables = bw_shadow0_gray127_direct_rgb_luts()
     payload = tables.astype("<u2", copy=False).tobytes()
 

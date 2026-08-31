@@ -11,6 +11,7 @@ from flexcolor.inversion import (
     LinearRGB,
     X5Calibration,
     X5_CALIBRATION_SCHEMA,
+    _c519_four_point_lut,
     apply_c519_post_lut_color_controls,
     calibrate_film_base,
     camera_to_x5_rgb14,
@@ -51,6 +52,19 @@ def test_c519_lightness_luts_match_proven_native_hashes(
     assert not lut.flags.writeable
     assert hashlib.sha256(lut.astype("<u2", copy=False).tobytes()).hexdigest() == (
         expected_sha256
+    )
+
+
+def test_c519_mode5_gradations_lut_matches_native_capture_hash():
+    lut = _c519_four_point_lut(
+        (0, 93, 216, 255), (0, 124, 187, 255),
+    )
+
+    assert lut.shape == (16384,)
+    assert lut.dtype == np.dtype("uint16")
+    assert not lut.flags.writeable
+    assert hashlib.sha256(lut.astype("<u2", copy=False).tobytes()).hexdigest() == (
+        "e8c0b674e3b1bc6370b4119c68dbadacf3f01dfda1342727c02934e019d127cd"
     )
 
 

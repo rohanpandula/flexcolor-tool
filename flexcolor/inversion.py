@@ -18,7 +18,7 @@ import numpy as np
 MAX_RGB14 = 16383
 _COLOR_CORR_RED_100 = (100,) + (0,) * 35
 _LIGHTNESS_WEIGHT_PER_MILLE = 333
-_LIGHTNESS_KNOTS = (0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0)
+_C519_FOUR_POINT_KNOTS = (0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0)
 LIGHTNESS_8_LUT_SHA256 = (
     "19a7f04ad319a205bc62774abf86f910fc6f6f04d7a5d8557aa01dba918c68cd"
 )
@@ -484,41 +484,163 @@ def _apply_c519_color_controls(
     )
 
 
-def _lightness_basis(index: int, order: int, t: float) -> float:
+def _c519_truncate_u14(values: np.ndarray) -> np.ndarray:
+    """Apply C519's positive-domain truncate-toward-zero conversion."""
+    return np.clip(np.trunc(values), 0, MAX_RGB14).astype(np.uint16)
+
+
+def _c519_single_point_lut(point_in: float, point_out: float) -> np.ndarray:
+    """Build the native 14-bit piecewise-quadratic single-point curve."""
+    point_in_f32 = np.float32(point_in)
+    point_out_f32 = np.float32(point_out)
+    anchor_in = np.float32(np.float64(point_in_f32) * 64.0)
+    anchor_out = np.float32(np.float64(point_out_f32) * 64.0)
+    delta = np.float64(anchor_in) - np.float64(anchor_out)
+    left_quadratic = np.float32(
+        delta / (np.float64(anchor_in) * np.float64(anchor_in))
+    )
+    left_linear = np.float32(1.0 - 2.0 * delta / np.float64(anchor_in))
+    high_span = 16383.0 - np.float64(anchor_in)
+    # Native stores 16383-anchor_out to float before subtracting high_span.
+    # Keeping this unsimplified operation order changes the blue curve at one
+    # observable input (16308) and is required by every captured Gamma table.
+    top_minus_out = np.float32(16383.0 - np.float64(anchor_out))
+    right_quadratic = np.float32(
+        (np.float64(top_minus_out) - high_span) / (high_span * high_span)
+    )
+
+    source = np.arange(16384, dtype=np.float64)
+    result = np.empty(16384, dtype=np.float64)
+    left = source < np.float64(anchor_in)
+    result[left] = (
+        np.float64(left_quadratic) * source[left] * source[left]
+        + np.float64(left_linear) * source[left]
+    )
+    offset = (
+        source[~left] - np.float64(anchor_in)
+    ).astype(np.float32).astype(np.float64)
+    result[~left] = (
+        np.float64(right_quadratic) * offset * offset
+        + offset
+        + np.float64(anchor_out)
+    )
+    # The native builder stores each completed expression to float before its
+    # truncating integer conversion. That store is observable at LUT edges.
+    return _c519_truncate_u14(result.astype(np.float32).astype(np.float64))
+
+
+def _c519_gamma_lut(gamma: float) -> np.ndarray:
+    """Build the standard CGamma child used by proven native tables."""
+    # Gamma lives in a float field. Forming the exponent from a Python double
+    # literal instead changes input 13389 by one code at Gamma 2.2.
+    stored_gamma = float(np.float32(gamma))
+    if stored_gamma >= 2.0:
+        exponent = 1.0 / (stored_gamma - 1.0)
+    else:
+        exponent = 1.0 / (0.8 * stored_gamma - 0.6)
+    source = np.arange(16384, dtype=np.float64)
+    return _c519_truncate_u14(
+        MAX_RGB14 * np.power(source / MAX_RGB14, exponent)
+    )
+
+
+def _c519_outer_negative_lut() -> np.ndarray:
+    """Build the pre-composite CGammaNeg table selected by FilmType 1."""
+    source = np.arange(16384, dtype=np.float64)
+    normalized = source / MAX_RGB14
+    return _c519_truncate_u14(
+        MAX_RGB14 * np.power(1.0 - normalized * normalized, 5.0)
+    )
+
+
+def _c519_highshadow_input(
+    source: np.ndarray, shadow: int, highlight: int,
+) -> np.ndarray:
+    """Apply CHighShadow input normalization for default endpoints/modes."""
+    result = np.empty(16384, dtype=np.uint16)
+    below = source < shadow
+    above = source >= highlight
+    interior = ~(below | above)
+    # Endpoint output bytes are 0/255 and both extrapolation modes are 1.
+    result[below] = 0
+    result[above] = MAX_RGB14
+    scale = np.float32(MAX_RGB14 / (highlight - shadow))
+    result[interior] = _c519_truncate_u14(
+        (source[interior].astype(np.float64) - shadow) * np.float64(scale)
+    )
+    return result
+
+
+def _c519_limit_rising_slope(table: np.ndarray) -> np.ndarray:
+    """Replay the final one-sided +64 limiter in C519 table assembly."""
+    result = table.copy()
+    for index in range(1, 16384):
+        limit = int(result[index - 1]) + 64
+        if result[index] > limit:
+            result[index] = limit
+    return result
+
+
+def _c519_four_point_basis(index: int, order: int, t: float) -> float:
     """Replay native 0x702699E0 for the fixed four-point clamped curve."""
     if order == 1:
         return float(
-            _LIGHTNESS_KNOTS[index] <= t < _LIGHTNESS_KNOTS[index + 1]
+            _C519_FOUR_POINT_KNOTS[index]
+            <= t
+            < _C519_FOUR_POINT_KNOTS[index + 1]
         )
     left = 0.0
-    left_span = _LIGHTNESS_KNOTS[index + order - 1] - _LIGHTNESS_KNOTS[index]
+    left_span = (
+        _C519_FOUR_POINT_KNOTS[index + order - 1]
+        - _C519_FOUR_POINT_KNOTS[index]
+    )
     if left_span:
-        left = (t - _LIGHTNESS_KNOTS[index]) / left_span * _lightness_basis(
-            index, order - 1, t,
+        left = (
+            (t - _C519_FOUR_POINT_KNOTS[index])
+            / left_span
+            * _c519_four_point_basis(index, order - 1, t)
         )
     right = 0.0
-    right_span = _LIGHTNESS_KNOTS[index + order] - _LIGHTNESS_KNOTS[index + 1]
+    right_span = (
+        _C519_FOUR_POINT_KNOTS[index + order]
+        - _C519_FOUR_POINT_KNOTS[index + 1]
+    )
     if right_span:
-        right = (_LIGHTNESS_KNOTS[index + order] - t) / right_span * _lightness_basis(
-            index + 1, order - 1, t,
+        right = (
+            (_C519_FOUR_POINT_KNOTS[index + order] - t)
+            / right_span
+            * _c519_four_point_basis(index + 1, order - 1, t)
         )
     return left + right
 
 
 @cache
-def c519_lightness_lut(lightness: int = 15) -> np.ndarray:
-    """Build an exact proven native 16,384-entry positive-Lightness curve."""
-    if type(lightness) is not int or lightness not in _LIGHTNESS_LUT_SHA256:
-        raise ValueError(f"unsupported Lightness: {lightness}")
-    q = math.trunc(lightness * 250 / 100)
-    xs = (0, 2, 50, 255)
-    ys = (0, (q + 2) & 0xFF, 50, 255)
+def _c519_four_point_lut(
+    xs: tuple[int, int, int, int], ys: tuple[int, int, int, int],
+) -> np.ndarray:
+    """Build native's exact 16,384-entry four-control-point curve."""
+    if (
+        type(xs) is not tuple
+        or type(ys) is not tuple
+        or len(xs) != 4
+        or len(ys) != 4
+        or any(type(value) is not int for value in (*xs, *ys))
+        or any(value < 0 or value > 255 for value in (*xs, *ys))
+        or xs[0] != 0
+        or xs[-1] != 255
+        or ys[0] != 0
+        or ys[-1] != 255
+        or any(left >= right for left, right in zip(xs, xs[1:]))
+    ):
+        raise ValueError("unsupported C519 four-point curve")
     lut = np.full(16384, -1, dtype=np.int32)
     previous_x = previous_y = 0
     t = 0.0
     step = 1.0 / 16383.0
     for sample in range(16383):
-        weights = tuple(_lightness_basis(index, 4, t) for index in range(4))
+        weights = tuple(
+            _c519_four_point_basis(index, 4, t) for index in range(4)
+        )
         x = sum(math.trunc(64 * point * weight) for point, weight in zip(xs, weights))
         y = sum(math.trunc(64 * point * weight) for point, weight in zip(ys, weights))
         if sample and x > previous_x:
@@ -532,12 +654,24 @@ def c519_lightness_lut(lightness: int = 15) -> np.ndarray:
         for offset in range(dx + 1):
             lut[previous_x + offset] = previous_y + math.trunc(offset * dy / dx)
     if np.any(lut < 0):
-        raise ValueError("native Lightness LUT has unassigned entries")
+        raise ValueError("native C519 four-point LUT has unassigned entries")
     result = lut.astype(np.uint16)
+    result.flags.writeable = False
+    return result
+
+
+@cache
+def c519_lightness_lut(lightness: int = 15) -> np.ndarray:
+    """Build an exact proven native 16,384-entry positive-Lightness curve."""
+    if type(lightness) is not int or lightness not in _LIGHTNESS_LUT_SHA256:
+        raise ValueError(f"unsupported Lightness: {lightness}")
+    q = math.trunc(lightness * 250 / 100)
+    result = _c519_four_point_lut(
+        (0, 2, 50, 255), (0, (q + 2) & 0xFF, 50, 255),
+    )
     digest = hashlib.sha256(result.astype("<u2", copy=False).tobytes()).hexdigest()
     if digest != _LIGHTNESS_LUT_SHA256[lightness]:
         raise ValueError(f"bad Lightness {lightness} LUT sha256: {digest}")
-    result.flags.writeable = False
     return result
 
 

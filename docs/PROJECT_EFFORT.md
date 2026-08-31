@@ -676,14 +676,17 @@ and `CurrentIx == 9`; neighboring history records are not inferred equivalent.
 The public 3.5.1 Mac Mode-5 B&W file is now admitted too. Isolated oracle
 sessions prove `word >> 2` normalization,
 zero sensitivity to binary-`10` low pairs, no source-to-pre-LUT correction,
-and one identical captured LUT in all three channels. The existing native
-Lightness generator extended to value 13, followed by the disassembled
+and one identical constructor LUT in all three channels. Production now
+regenerates that table exactly from the recovered C519 curve composition and
+validates the native component and combined hashes; the capture remains oracle
+evidence. The existing native Lightness generator extended to value 13,
+followed by the disassembled
 sequential binary64 luma conversion, reproduces the final native Gray14 SHA
 `16456c1ca92839355abb10c2a8d4a1a395139726d667a4414adf599965093afb`.
 The Gray-to-Gray ICC call is identity for all 16,325 exercised codes. Python
 and native compare at 0/50,692,380 decoded RGB8 components, maximum delta zero.
 The history-index-18 capture completes every reachable Gray14 code from 16
-through 16,383; 0 through 15 are unreachable after the captured LUT and
+through 16,383; 0 through 15 are unreachable after the generated LUT and
 Lightness-13 stage. Admission now pins the complete non-pixel envelope (SHA-256
 `c8198fdd...`) while permitting alternate pixel strips under the same exact
 layout, acquisition, correction, description, and low-pair contract.
@@ -692,8 +695,8 @@ History index 17 is a third exact B&W source/index cell. Its Shadow-0
 correction fingerprint is `713bad6f...`, its pinned non-pixel envelope is
 `dce0d8d5...`, and its Mode-5 constructor table is distinct from both the
 generic histogram candidate and the index-18 Shadow-960 table. The three
-channels are identical, so production stores one 16,384-word channel and
-repeats it; the expanded SHA-256 is `f563ef3f...`. The constructor-hooked and
+channels are identical, so production generates all three and verifies their
+component and expanded SHA-256 (`f563ef3f...`). The constructor-hooked and
 unhooked native TIFFs are byte-identical at SHA-256 `351883c0...`. The full
 Shadow-0 replay matches 0/16,897,460 Gray14 pixels and 0/50,692,380 decoded
 RGB8 components, maximum delta zero. Its final Gray14 and RGB8 hashes are
@@ -704,9 +707,9 @@ to `Gray=[128,127,128,128]` is now a fourth independently admitted B&W cell.
 Its source, correction, description, and non-pixel-envelope SHA-256 values are
 `9e975200...`, `2d844ffc...`, `84f05e16...`, and `b8fac0fc...`. The captured
 red LUT retains channel hash `233eb0f7...`; green and blue share `63177d9e...`,
-and the combined 3x16,384-word hash is `9af94154...`. Production stores only a
-compressed signed delta from the existing red table and validates the delta,
-component, and combined hashes. Hooked and unhooked native TIFFs are
+and the combined 3x16,384-word hash is `9af94154...`. Production regenerates
+the three tables and validates every component and combined hash; the capture
+remains oracle evidence. Hooked and unhooked native TIFFs are
 byte-identical at `6989793d...`; their canonical words hash is `85eaa125...`.
 The complete production replay matches 0/16,897,460 Gray14 pixels, maximum
 delta zero, with Gray14 SHA-256 `0bc35ec4...` and native low pairs all zero.

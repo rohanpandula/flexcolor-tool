@@ -22,15 +22,21 @@ from .scanner_fff import (
     UnsupportedFFF,
 )
 from .inversion import (
-    LIGHTNESS_8_LUT_SHA256,
-    LIGHTNESS_15_LUT_SHA256,
+    # Retain the established scanner_render compatibility re-exports.
+    LIGHTNESS_8_LUT_SHA256,  # noqa: F401
+    LIGHTNESS_15_LUT_SHA256,  # noqa: F401
     _COLOR_CORR_RED_100,
-    _apply_c519_color_controls,
-    _apply_c519_lightness,
-    _compile_c519_color_controls,
-    _lightness_basis,
-    apply_c519_post_lut_color_controls,
-    c519_lightness_lut,
+    _apply_c519_color_controls,  # noqa: F401
+    _apply_c519_lightness,  # noqa: F401
+    _c519_gamma_lut,
+    _c519_highshadow_input,
+    _c519_limit_rising_slope,
+    _c519_outer_negative_lut,
+    _c519_single_point_lut,
+    _c519_truncate_u14,
+    _compile_c519_color_controls,  # noqa: F401
+    apply_c519_post_lut_color_controls,  # noqa: F401
+    c519_lightness_lut,  # noqa: F401
     map_rgb14_luts,
 )
 from .scanner_noise import reduce_aligned, reduce_unaligned
@@ -2605,103 +2611,6 @@ def correct_rgb16(
         stop = min(start + rows_per_call, source.shape[0])
         output[start:stop] = correct_x5_949(source[start:stop], lut0)
     return output
-
-
-def _c519_truncate_u14(values: np.ndarray) -> np.ndarray:
-    """Apply C519's positive-domain truncate-toward-zero conversion."""
-    return np.clip(np.trunc(values), 0, 16383).astype(np.uint16)
-
-
-def _c519_single_point_lut(point_in: float, point_out: float) -> np.ndarray:
-    """Build the native 14-bit piecewise-quadratic single-point curve."""
-    point_in_f32 = np.float32(point_in)
-    point_out_f32 = np.float32(point_out)
-    anchor_in = np.float32(np.float64(point_in_f32) * 64.0)
-    anchor_out = np.float32(np.float64(point_out_f32) * 64.0)
-    delta = np.float64(anchor_in) - np.float64(anchor_out)
-    left_quadratic = np.float32(
-        delta / (np.float64(anchor_in) * np.float64(anchor_in))
-    )
-    left_linear = np.float32(1.0 - 2.0 * delta / np.float64(anchor_in))
-    high_span = 16383.0 - np.float64(anchor_in)
-    # Native stores 16383-anchor_out to float before subtracting high_span.
-    # Keeping this unsimplified operation order changes the blue curve at one
-    # observable input (16308) and is required by every captured Gamma table.
-    top_minus_out = np.float32(16383.0 - np.float64(anchor_out))
-    right_quadratic = np.float32(
-        (np.float64(top_minus_out) - high_span) / (high_span * high_span)
-    )
-
-    source = np.arange(16384, dtype=np.float64)
-    result = np.empty(16384, dtype=np.float64)
-    left = source < np.float64(anchor_in)
-    result[left] = (
-        np.float64(left_quadratic) * source[left] * source[left]
-        + np.float64(left_linear) * source[left]
-    )
-    offset = (
-        source[~left] - np.float64(anchor_in)
-    ).astype(np.float32).astype(np.float64)
-    result[~left] = (
-        np.float64(right_quadratic) * offset * offset
-        + offset
-        + np.float64(anchor_out)
-    )
-    # The native builder stores each completed expression to float before its
-    # truncating integer conversion.  That store is observable at LUT edges.
-    return _c519_truncate_u14(result.astype(np.float32).astype(np.float64))
-
-
-def _c519_gamma_lut(gamma: float) -> np.ndarray:
-    """Build the standard CGamma child used by the proven histogram cell."""
-    # Gamma lives in a float field.  Forming the exponent from a Python double
-    # literal instead changes input 13389 by one code at Gamma 2.2.
-    stored_gamma = float(np.float32(gamma))
-    if stored_gamma >= 2.0:
-        exponent = 1.0 / (stored_gamma - 1.0)
-    else:
-        exponent = 1.0 / (0.8 * stored_gamma - 0.6)
-    source = np.arange(16384, dtype=np.float64)
-    return _c519_truncate_u14(
-        16383.0 * np.power(source / 16383.0, exponent)
-    )
-
-
-def _c519_outer_negative_lut() -> np.ndarray:
-    """Build the pre-composite CGammaNeg table selected by FilmType 1."""
-    source = np.arange(16384, dtype=np.float64)
-    normalized = source / 16383.0
-    return _c519_truncate_u14(
-        16383.0 * np.power(1.0 - normalized * normalized, 5.0)
-    )
-
-
-def _c519_highshadow_input(
-    source: np.ndarray, shadow: int, highlight: int,
-) -> np.ndarray:
-    """Apply CHighShadow input normalization for default endpoints/modes."""
-    result = np.empty(16384, dtype=np.uint16)
-    below = source < shadow
-    above = source >= highlight
-    interior = ~(below | above)
-    # Endpoint output bytes are 0/255 and both extrapolation modes are 1.
-    result[below] = 0
-    result[above] = 16383
-    scale = np.float32(16383.0 / (highlight - shadow))
-    result[interior] = _c519_truncate_u14(
-        (source[interior].astype(np.float64) - shadow) * np.float64(scale)
-    )
-    return result
-
-
-def _c519_limit_rising_slope(table: np.ndarray) -> np.ndarray:
-    """Replay the final one-sided +64 limiter in C519 table assembly."""
-    result = table.copy()
-    for index in range(1, 16384):
-        limit = int(result[index - 1]) + 64
-        if result[index] > limit:
-            result[index] = limit
-    return result
 
 
 @cache

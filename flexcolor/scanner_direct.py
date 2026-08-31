@@ -14,18 +14,22 @@ import tempfile
 
 import numpy as np
 
-from ._scanner_bw_data import (
-    BW_DIRECT_LUT_B85,
-    BW_SHADOW0_DIRECT_LUT_B85,
-    BW_SHADOW0_GRAY127_GB_DELTA_B85,
-)
 from ._scanner_positive_data import (
     POSITIVE_DIRECT_LINEAR_MASTER_RGB_LUTS_B85,
     POSITIVE_DIRECT_RGB_LUTS_B85,
     POSITIVE_DIRECT_USM_GATE_B85,
     POSITIVE_DIRECT_USM_TONE_B85,
 )
-from .inversion import apply_c519_post_lut_color_controls, map_rgb14_luts
+from .inversion import (
+    _c519_four_point_lut,
+    _c519_gamma_lut,
+    _c519_highshadow_input,
+    _c519_limit_rising_slope,
+    _c519_outer_negative_lut,
+    _c519_single_point_lut,
+    apply_c519_post_lut_color_controls,
+    map_rgb14_luts,
+)
 from .scanner_fff import UnsupportedFFF
 
 
@@ -68,8 +72,8 @@ _BW_SHADOW0_DIRECT_LUT_CHANNEL_SHA256 = (
 _BW_SHADOW0_DIRECT_LUT_SHA256 = (
     "f563ef3f9f5ddfe4f6f4d5ed7e937f6b90baf6d6f4830eae355762a6e57dd1ed"
 )
-_BW_SHADOW0_GRAY127_GB_DELTA_SHA256 = (
-    "d631058f118fa41931767f02d1424df9b999972fe42efc8dc2375abce2b1bdda"
+_BW_MODE5_GRADATIONS_LUT_SHA256 = (
+    "e8c0b674e3b1bc6370b4119c68dbadacf3f01dfda1342727c02934e019d127cd"
 )
 _BW_SHADOW0_GRAY127_GB_LUT_SHA256 = (
     "63177d9e98cb8b01dee634899c3af1b85614a2986c727ad31f75d3cca2f1bb86"
@@ -638,78 +642,114 @@ def positive_direct_linear_master_rgb_luts() -> np.ndarray:
     return tables
 
 
-def _repeated_bw_rgb_luts(
-    encoded: bytes, channel_sha256: str, combined_sha256: str,
+def _build_c519_bw_mode5_rgb_luts(
+    shadow: tuple[int, int, int, int],
+    gray: tuple[int, int, int, int],
+    highlight: tuple[int, int, int, int],
+    expected_component_sha256: tuple[str, str, str],
+    expected_sha256: str,
 ) -> np.ndarray:
-    """Decode one captured Mode-5 channel and repeat it across RGB."""
-    payload = lzma.decompress(base64.b85decode(encoded))
-    if hashlib.sha256(payload).hexdigest() != channel_sha256:
-        raise ValueError("B&W direct LUT payload failed SHA-256 validation")
-    table = np.frombuffer(payload, dtype="<u2")
-    if table.shape != (16384,):
-        raise ValueError("B&W direct LUT payload has the wrong shape")
-    tables = np.broadcast_to(table, (3, 16384))
-    if (
-        hashlib.sha256(tables.astype("<u2", copy=False).tobytes()).hexdigest()
-        != combined_sha256
+    """Generate one native-proven Mode-5 B&W constructor table exactly."""
+    for name, values, maximum in (
+        ("Shadow", shadow, 16383),
+        ("Gray", gray, 255),
+        ("Highlight", highlight, 16383),
     ):
-        raise ValueError("B&W direct RGB LUTs failed SHA-256 validation")
-    tables.flags.writeable = False
-    return tables
+        if (
+            type(values) is not tuple
+            or len(values) != 4
+            or any(type(value) is not int for value in values)
+            or any(value < 0 or value > maximum for value in values)
+        ):
+            raise ValueError(f"unsupported Mode-5 {name}")
+    if any(
+        shadow[channel] >= highlight[channel]
+        for channel in range(1, 4)
+    ) or any(gray[channel] == 0 for channel in range(1, 4)):
+        raise ValueError("unsupported Mode-5 channel endpoints")
+
+    gradations = _c519_four_point_lut(
+        (0, 93, 216, 255), (0, 124, 187, 255),
+    )
+    gradations_sha256 = hashlib.sha256(
+        gradations.astype("<u2", copy=False).tobytes()
+    ).hexdigest()
+    if gradations_sha256 != _BW_MODE5_GRADATIONS_LUT_SHA256:
+        raise ValueError(
+            f"bad generated Mode-5 Gradations LUT sha256: {gradations_sha256}"
+        )
+
+    outer_negative = _c519_outer_negative_lut()
+    # Gamma 2.0 is identity, but retaining it records the recovered child order.
+    standard_gamma = _c519_gamma_lut(2.0)
+    # 0x702D4840 divides the RGB sum by 3.0, then uses CVTTSD2SI.
+    gray_out = sum(gray[1:]) // 3
+    tables = []
+    for channel in range(1, 4):
+        normalized = _c519_highshadow_input(
+            outer_negative, shadow[channel], highlight[channel],
+        )
+        graded = gradations[standard_gamma[normalized]]
+        gray_curve = _c519_single_point_lut(gray[channel], gray_out)
+        tables.append(_c519_limit_rising_slope(gray_curve[graded]))
+
+    # Lightness is a proven post-LUT stage and is deliberately not folded here.
+    result = np.stack(tables)
+    component_sha256 = tuple(
+        hashlib.sha256(channel.astype("<u2", copy=False).tobytes()).hexdigest()
+        for channel in result
+    )
+    if component_sha256 != expected_component_sha256:
+        raise ValueError(
+            f"bad generated Mode-5 component LUT sha256: {component_sha256}"
+        )
+    digest = hashlib.sha256(
+        result.astype("<u2", copy=False).tobytes()
+    ).hexdigest()
+    if digest != expected_sha256:
+        raise ValueError(f"bad generated Mode-5 RGB LUT sha256: {digest}")
+    result.flags.writeable = False
+    return result
 
 
 @cache
 def bw_direct_rgb_luts() -> np.ndarray:
-    """Return the captured legacy Mode-5 Shadow-960 channel tables."""
-    return _repeated_bw_rgb_luts(
-        BW_DIRECT_LUT_B85,
-        _BW_DIRECT_LUT_CHANNEL_SHA256,
+    """Generate the native-proven Mode-5 Shadow-960 channel tables."""
+    return _build_c519_bw_mode5_rgb_luts(
+        (960, 960, 960, 960),
+        (128, 128, 128, 128),
+        (15040, 15040, 15040, 15040),
+        (_BW_DIRECT_LUT_CHANNEL_SHA256,) * 3,
         _BW_DIRECT_LUT_SHA256,
     )
 
 
 @cache
 def bw_shadow0_direct_rgb_luts() -> np.ndarray:
-    """Return the captured legacy Mode-5 Shadow-0 channel tables."""
-    return _repeated_bw_rgb_luts(
-        BW_SHADOW0_DIRECT_LUT_B85,
-        _BW_SHADOW0_DIRECT_LUT_CHANNEL_SHA256,
+    """Generate the native-proven Mode-5 Shadow-0 channel tables."""
+    return _build_c519_bw_mode5_rgb_luts(
+        (0, 0, 0, 0),
+        (128, 128, 128, 128),
+        (15040, 15040, 15040, 15040),
+        (_BW_SHADOW0_DIRECT_LUT_CHANNEL_SHA256,) * 3,
         _BW_SHADOW0_DIRECT_LUT_SHA256,
     )
 
 
 @cache
 def bw_shadow0_gray127_direct_rgb_luts() -> np.ndarray:
-    """Return the captured Shadow-0 Gray=[128,127,128,128] tables."""
-    payload = lzma.decompress(
-        base64.b85decode(BW_SHADOW0_GRAY127_GB_DELTA_B85)
+    """Generate the proven Shadow-0 Gray=[128,127,128,128] tables."""
+    return _build_c519_bw_mode5_rgb_luts(
+        (0, 0, 0, 0),
+        (128, 127, 128, 128),
+        (15040, 15040, 15040, 15040),
+        (
+            _BW_SHADOW0_DIRECT_LUT_CHANNEL_SHA256,
+            _BW_SHADOW0_GRAY127_GB_LUT_SHA256,
+            _BW_SHADOW0_GRAY127_GB_LUT_SHA256,
+        ),
+        _BW_SHADOW0_GRAY127_DIRECT_LUT_SHA256,
     )
-    if hashlib.sha256(payload).hexdigest() != (
-        _BW_SHADOW0_GRAY127_GB_DELTA_SHA256
-    ):
-        raise ValueError("B&W Gray-127 LUT delta failed SHA-256 validation")
-    delta = np.frombuffer(payload, dtype="<i2")
-    if delta.shape != (16384,):
-        raise ValueError("B&W Gray-127 LUT delta has the wrong shape")
-    red = bw_shadow0_direct_rgb_luts()[0]
-    green = (red.astype(np.int32) + delta).astype("<u2")
-    tables = np.stack((red, green, green))
-    component_hashes = tuple(
-        hashlib.sha256(channel.astype("<u2", copy=False).tobytes()).hexdigest()
-        for channel in tables
-    )
-    if component_hashes != (
-        _BW_SHADOW0_DIRECT_LUT_CHANNEL_SHA256,
-        _BW_SHADOW0_GRAY127_GB_LUT_SHA256,
-        _BW_SHADOW0_GRAY127_GB_LUT_SHA256,
-    ):
-        raise ValueError("B&W Gray-127 LUT channels failed SHA-256 validation")
-    if hashlib.sha256(
-        tables.astype("<u2", copy=False).tobytes()
-    ).hexdigest() != _BW_SHADOW0_GRAY127_DIRECT_LUT_SHA256:
-        raise ValueError("B&W Gray-127 RGB LUTs failed SHA-256 validation")
-    tables.flags.writeable = False
-    return tables
 
 
 @cache

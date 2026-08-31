@@ -91,17 +91,25 @@ Four isolated native sessions established the boundaries. Source RGB14 and
 pre-LUT RGB14 are byte-identical, SHA-256
 `913b1e09c0b03704816407c91c821827a2ace5dc269aade39d87cc93460b188e`.
 Replacing every zero low pair with binary `10` changes 0/16,897,460 native
-gray pixels, maximum difference zero. The three captured LUTs are identical;
-their channel SHA-256 is
+gray pixels, maximum difference zero. The three constructor-captured LUTs are
+identical; their channel SHA-256 is
 `33649f9777f739754f754e9aa322906b76b577495963a55d01f4210a65a21e44`
 and their combined SHA-256 is
 `d63d2f13f99728e13adcdb5d6ea71b32bba46338d6c4c3a2abc5aa4da471dfab`.
+Production regenerates those words exactly. The recovered composition is
+CGammaNeg → per-channel high/shadow normalization → identity Gamma 2.0 → the
+four-point `Gradations` curve `(0,0),(93,124),(216,187),(255,255)` → the
+per-channel Gray single-point curve, followed by the native one-sided rising-
+slope limiter. The Gray output anchor is the truncating mean of the three RGB
+Gray inputs. The generated Gradations LUT SHA-256 is
+`e8c0b674e3b1bc6370b4119c68dbadacf3f01dfda1342727c02934e019d127cd`;
+the constructor captures remain immutable oracle evidence.
 
 The complete exact tail is:
 
 ```text
 source word >> 2
--> captured channel LUT
+-> generated Mode-5 channel LUT
 -> native Lightness 13 curve
 -> trunc((G * 0.7154 + R * 0.2125) + B * 0.0721)
 -> Gray14 << 2 in the native TIFF
@@ -116,7 +124,7 @@ native final Gray14 share SHA-256
 with 0/16,897,460 differences. Thus the Gray-to-Gray ICC stage is identity for
 all 16,325 exercised input codes. The history-index-18 differential below
 extends coverage to every reachable Gray14 code from 16 through 16,383. Codes
-0 through 15 cannot be produced after the captured channel LUT and
+0 through 15 cannot be produced after the generated channel LUT and
 Lightness-13 stage. Admission therefore pins the complete non-pixel envelope
 rather than the pixel strip: its SHA-256 is
 `c8198fddab9e562914676e6688df9c6c736442bfaa45a06c884002f9034f00be`.
@@ -144,17 +152,17 @@ and selected-correction fingerprint
 It selects `Shadow=[0,0,0,0]`, Lightness 13, and the same enabled RGB
 USM-60 tuple used by index 18.
 
-The complete constructor capture is a distinct Mode-5 table: it differs from
+The complete constructor capture proves a distinct Mode-5 table: it differs from
 the Shadow-960 table in 39,066/49,152 words and from the FilmType-1 histogram
 candidate in 39,082/49,152 words. All three channels are identical. One
 captured channel has SHA-256
 `233eb0f779dccdbd0365337268cd6ee25d9de82cacb15c448ebf417aa6efe124`;
 repeating it across RGB gives
 `f563ef3f9f5ddfe4f6f4d5ed7e937f6b90baf6d6f4830eae355762a6e57dd1ed`.
-The runtime therefore stores one compressed channel and validates both hashes
-after expansion.
+The runtime regenerates all three channels from the recovered composition and
+validates the component and combined hashes.
 
-The exact pipeline is source >> 2 → captured Shadow-0 table → Lightness 13 →
+The exact pipeline is source >> 2 → generated Shadow-0 table → Lightness 13 →
 RGB USM -60 → sequential binary64 RGB-to-gray. The resulting Gray14 SHA-256 is
 `b7b1191bb92c4cc6bfb0e5ea0a6e0b2d76b58fa5b0632f83d9ce18608d49e89f`;
 the native Gray16 words have SHA-256
@@ -183,9 +191,9 @@ The independently pinned non-pixel-envelope SHA-256 is
 The constructor capture classifies the edit exactly: red retains the Shadow-0
 channel SHA-256 `233eb0f7...`, while green and blue share channel SHA-256
 `63177d9e...`; the expanded 3x16,384-word LUT SHA-256 is `9af94154...`.
-Production stores only the compressed signed delta from the already admitted
-red table and validates the delta, all three reconstructed channels, and the
-combined payload. The unchanged pipeline produces Gray14 SHA-256
+Production regenerates all three channels and validates every component plus
+the combined payload; the captured words remain oracle evidence. The unchanged
+pipeline produces Gray14 SHA-256
 `0bc35ec43920cc389c1e297b63ef5f46fdf6320138714dae272386d0b9c27822`
 and native-word SHA-256
 `85eaa1257e2b94c6a2cecb046be29105e1b5dc90037b15e4ac9f78e6ca4cb4a4`.

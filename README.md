@@ -163,26 +163,30 @@ correction, and description fingerprints.
 
 The public FlexColor 3.5.1 Mac `black&white.fff` is admitted as an exact
 Mode-5 cell at 3356×5035, 3279 PPI, holder 138. Native boundary captures prove
-that source and pre-LUT RGB14 are identical, the three channel tables are one
-captured table repeated, and binary-`10` low pairs are ignored. The exact tail
-is captured LUT → Lightness 13 → sequential binary64 RGB-to-gray weighting.
+that source and pre-LUT RGB14 are identical, the three channel tables are
+identical, and binary-`10` low pairs are ignored. Production now generates the
+Mode-5 tables exactly from the recovered C519 curve composition and validates
+their native component and combined hashes; the captures remain oracle
+evidence. The exact tail is generated LUT → Lightness 13 → sequential binary64
+RGB-to-gray weighting.
 That result already equals the post-ICC native Gray14 image: the decoded Python
 RGB8 output differs in 0/50,692,380 components, maximum delta zero. Admission
 pins the complete non-pixel envelope while permitting the image strip to vary.
 
 Zero-based C519 history index 17 in the same public B&W file is a second exact
 cell. It selects `Shadow=[0,0,0,0]`, `ApplyUSM=true`, and `USMAmount=-60`, plus
-a distinct captured Mode-5 table whose three identical channels have combined
-SHA-256
+a distinct generated Mode-5 table whose three identical channels match the
+captured combined SHA-256
 `f563ef3f9f5ddfe4f6f4d5ed7e937f6b90baf6d6f4830eae355762a6e57dd1ed`.
 The constructor-hooked and unhooked native TIFFs are byte-identical, and the
 full replay differs in 0/50,692,380 decoded RGB8 components, maximum delta
 zero. Admission pins `CurrentIx == 17` and its complete non-pixel envelope.
 
 The same index-17 cell with the surgically isolated
-`Gray=[128,127,128,128]` setting is admitted independently. Its captured red
-table remains the Shadow-0 table, while green and blue share a second table;
-the combined LUT SHA-256 is
+`Gray=[128,127,128,128]` setting is admitted independently. Its generated red
+table remains the Shadow-0 table, while green and blue share a second generated
+table; capture evidence pins the component hashes and the combined LUT SHA-256
+is
 `9af941549f6e4eaf8bbce1727e8055ad6982ad064ef4fc9dcb082944038035cb`.
 Hooked and unhooked native TIFFs are byte-identical, and all 16,897,460 Gray14
 pixels replay at zero difference and maximum delta zero. Admission requires
@@ -197,7 +201,7 @@ maximum delta zero, with final
 RGB8 SHA-256
 `e1d21f5c5cc352ab9c648b2c6594de3db46c1292c8287f88d0a39d0594f46279`.
 The original and index-18 cells exercise every reachable Gray14 input from 16
-through 16,383; 0 through 15 are unreachable after the captured LUT and
+through 16,383; 0 through 15 are unreachable after the generated LUT and
 Lightness-13 stage. All three non-pixel envelopes remain pinned, and the
 direct-RGB low-bit policy is still checked as pixels stream through the
 renderer.
