@@ -193,7 +193,15 @@ pixels replay at zero difference and maximum delta zero. Admission requires
 the exact correction and description fingerprints, `CurrentIx == 17`, and its
 independently pinned non-pixel envelope.
 
-Zero-based C519 history index 18 is a fourth exact cell. Its only rendering
+The isolated index-17 `Highlight=[15040,15104,15040,15040]` setting is another
+exact cell. Its generated red table has SHA-256 `de378467...`; green and blue
+retain `233eb0f7...`, and the combined LUT SHA-256 is `519f37fb...`. Hooked and
+unhooked native TIFFs are byte-identical at `b56009e1...`; all 16,897,460
+pre-quantization Gray14 pixels replay at zero difference and maximum delta
+zero. Admission pins correction `a97eda40...`, the shared description,
+`CurrentIx == 17`, and its independent non-pixel envelope `49ad77e4...`.
+
+Zero-based C519 history index 18 is a fifth exact cell. Its only rendering
 changes from the original selected record are `ApplyUSM=true` and
 `USMAmount=-60`; the exact order is LUT → Lightness 13 → RGB USM → binary64
 RGB-to-gray. Python and native again differ in 0/50,692,380 components,
@@ -202,7 +210,7 @@ RGB8 SHA-256
 `e1d21f5c5cc352ab9c648b2c6594de3db46c1292c8287f88d0a39d0594f46279`.
 The original and index-18 cells exercise every reachable Gray14 input from 16
 through 16,383; 0 through 15 are unreachable after the generated LUT and
-Lightness-13 stage. All three non-pixel envelopes remain pinned, and the
+Lightness-13 stage. Every cell's non-pixel envelope remains pinned, and the
 direct-RGB low-bit policy is still checked as pixels stream through the
 renderer.
 

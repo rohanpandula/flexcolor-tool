@@ -717,6 +717,18 @@ Admission pins the exact correction and description fingerprints,
 `CurrentIx == 17`, and the independent non-pixel envelope while retaining the
 proven pixel-strip and low-bit policy.
 
+The isolated index-17 `Highlight=[15040,15104,15040,15040]` source is a fifth
+independently admitted B&W cell. Its correction and envelope hashes are
+`a97eda40...` and `49ad77e4...`. Production regenerates the captured red table
+(`de378467...`) while green and blue retain `233eb0f7...`; the combined LUT is
+`519f37fb...`. Hooked and unhooked native TIFFs are byte-identical at
+`b56009e1...`, and the production pre-quantization result matches all
+16,897,460 native Gray14 pixels at maximum delta zero. Its words, Gray14,
+Gray8, and repeated RGB8 hashes are `e4076a13...`, `e314a6c1...`, `88502fc0...`,
+and `b2758fb6...`; native low pairs are all zero. Exact correction,
+description, `CurrentIx == 17`, and non-pixel-envelope guards reject baseline
+and Gray-127 cross-pairs while allowing a different pixel strip.
+
 The same file's C519 history index 18 is independently admitted as an exact
 source/index cell. It changes only `ApplyUSM` and amount -60, using the already
 proven RGB USM arithmetic before the RGB-to-gray transform. Its pre-USM,
