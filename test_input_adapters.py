@@ -18,6 +18,8 @@ from flexcolor.input_adapters import (
     _postprocessed_active_crop,
     _raw_camera_model,
     _raw_preprocessing_revision,
+    dng_file_kind,
+    load_dng_linear_raw,
     load_linear_tiff,
     load_raw_linear,
     load_rgb_light_stack,
@@ -29,6 +31,118 @@ _SONY_RGB_LIGHT_SHA256 = {
     "DSC00449.ARW": "42a74335c2645aad1c2af684724e5a265b220ef3d78008a7daca403ac0ecfa0b",
     "DSC00450.ARW": "07cfbe42172f81e20b008e440a161a5275ae03df28e0e159d09e0b0378a74af7",
 }
+_SONY_LINEAR_RAW_DNG_NAME = "Roll001_Frame001.dng"
+_SONY_LINEAR_RAW_DNG_SHA256 = (
+    "cee0602f673905da0e429abdd4a092075042d7124bbb12b5d3666bbedc7c7b17"
+)
+_SONY_LINEAR_RAW_DNG_PIXELS_SHA256 = (
+    "1666e898e18c9a8fe0767c2d576480a836627086218eb15d8418e00d25baf1dd"
+)
+
+_DNG_IDENTITY_MATRIX = tuple(
+    (1, 1) if row == column else (0, 1)
+    for row in range(3)
+    for column in range(3)
+)
+
+
+def _dng_profile_tags(
+    *, orientation=1, backward=(1, 1, 0, 0),
+    matrix=_DNG_IDENTITY_MATRIX, extra=(),
+):
+    return [
+        (274, "H", 1, orientation, False),
+        (50706, "B", 4, (1, 4, 0, 0), False),
+        (50707, "B", 4, backward, False),
+        (50708, "s", 0, "Synthetic LinearRaw Camera", False),
+        (50721, "2i", 9, matrix, False),
+        *extra,
+    ]
+
+
+def _dng_raw_tags(
+    *, black=(64, 128, 256), white=(4095, 8191, 16383),
+    include_black=True, include_white=True, extra=(),
+):
+    tags = [(50713, "H", 2, (1, 1), False)]
+    if include_black:
+        tags.append(
+            (50714, "2I", 3, tuple((value, 1) for value in black), False)
+        )
+    if include_white:
+        tags.append((50717, "I", 3, white, False))
+    return [*tags, *extra]
+
+
+def write_linear_raw_dng(
+    path,
+    values=None,
+    *,
+    planar="contig",
+    preview=False,
+    compression=None,
+    orientation=1,
+    backward=(1, 1, 0, 0),
+    matrix=_DNG_IDENTITY_MATRIX,
+    profile_extra=(),
+    raw_extra=(),
+    include_black=True,
+    include_white=True,
+    black=(64, 128, 256),
+    white=(4095, 8191, 16383),
+):
+    if values is None:
+        values = np.array(
+            [
+                [[0, 128, 256], [4095, 8191, 16383], [2080, 4159, 8319]],
+                [[1072, 2143, 4223], [65535, 0, 12479], [64, 8191, 8319]],
+            ],
+            dtype=np.uint16,
+        )
+    stored = values if planar == "contig" else np.moveaxis(values, -1, 0)
+    profile_tags = _dng_profile_tags(
+        orientation=orientation,
+        backward=backward,
+        matrix=matrix,
+        extra=profile_extra,
+    )
+    raw_tags = _dng_raw_tags(
+        black=black,
+        white=white,
+        include_black=include_black,
+        include_white=include_white,
+        extra=raw_extra,
+    )
+    if preview:
+        with tifffile.TiffWriter(path) as writer:
+            writer.write(
+                np.full((1, 1, 3), 127, dtype=np.uint8),
+                photometric="rgb",
+                subfiletype=1,
+                subifds=1,
+                metadata=None,
+                extratags=profile_tags,
+            )
+            writer.write(
+                stored,
+                photometric=tifffile.PHOTOMETRIC.LINEAR_RAW,
+                planarconfig=planar,
+                compression=compression,
+                subfiletype=0,
+                metadata=None,
+                extratags=raw_tags,
+            )
+    else:
+        tifffile.imwrite(
+            path,
+            stored,
+            photometric=tifffile.PHOTOMETRIC.LINEAR_RAW,
+            planarconfig=planar,
+            compression=compression,
+            metadata=None,
+            extratags=[*profile_tags, *raw_tags],
+        )
+    return values
 
 
 def test_bayer_layout_identifies_rggb_and_photosite_offsets():
@@ -318,6 +432,23 @@ def _pinned_sony_paths():
     return paths
 
 
+def _pinned_linear_raw_dng_path():
+    value = os.environ.get("FLEXCOLOR_LINEAR_RAW_DNG_FIXTURE")
+    if not value:
+        pytest.skip(
+            "set FLEXCOLOR_LINEAR_RAW_DNG_FIXTURE to the pinned Sony "
+            "LinearRaw DNG"
+        )
+    path = Path(value).expanduser().resolve()
+    if not path.is_file():
+        pytest.skip(f"pinned Sony LinearRaw DNG is unavailable: {path}")
+    assert path.name == _SONY_LINEAR_RAW_DNG_NAME
+    with path.open("rb") as handle:
+        digest = hashlib.file_digest(handle, "sha256").hexdigest()
+    assert digest == _SONY_LINEAR_RAW_DNG_SHA256
+    return path
+
+
 def test_real_sony_raw_linear_regression():
     pytest.importorskip("rawpy")
     path = _pinned_sony_paths()[0]
@@ -407,6 +538,282 @@ def test_real_sony_rgb_light_triplet_regression(method, expected_center):
     assert responses["r"] == 1.0
     assert responses["g"] > 0.9
     assert responses["b"] > 0.75
+
+
+@pytest.mark.parametrize("planar", ("contig", "separate"))
+def test_dng_linearraw_normalizes_explicit_per_channel_levels(
+    tmp_path, planar,
+):
+    path = tmp_path / f"linearraw-{planar}.dng"
+    values = write_linear_raw_dng(path, planar=planar)
+
+    loaded = load_dng_linear_raw(
+        path, upstream_preprocessing_revision="synthetic-v1",
+    )
+
+    black = np.asarray((64, 128, 256), dtype=np.float64)
+    white = np.asarray((4095, 8191, 16383), dtype=np.float64)
+    expected = np.clip((values - black) / (white - black), 0.0, 1.0)
+    assert loaded.space == "camera-native"
+    assert loaded.pixels.dtype == np.float32
+    np.testing.assert_allclose(loaded.pixels, expected, rtol=0, atol=3e-8)
+    assert loaded.metadata["adapter"] == "dng-linearraw"
+    assert loaded.metadata["camera_model"] == "synthetic linearraw camera"
+    assert loaded.metadata["raw_ifd_path"] == (0,)
+    assert loaded.metadata["black_level"] == (64.0, 128.0, 256.0)
+    assert loaded.metadata["white_level"] == (4095.0, 8191.0, 16383.0)
+    assert loaded.metadata["color_matrix_applied"] is False
+    assert loaded.metadata["white_balance_applied"] is False
+    assert loaded.metadata["transfer_function_applied"] is False
+    assert loaded.metadata["icc_profile"] is None
+    assert loaded.metadata["preprocessing_revision"].startswith(
+        "dng-linearraw-v1/tifffile-"
+    )
+    assert loaded.metadata["preprocessing_revision"].endswith("/synthetic-v1")
+
+
+def test_dng_linearraw_selects_raw_subifd_instead_of_rgb_preview(tmp_path):
+    path = tmp_path / "preview-first.dng"
+    values = write_linear_raw_dng(
+        path,
+        preview=True,
+        profile_extra=((42240, "2I", 1, (22, 10), False),),
+    )
+
+    assert dng_file_kind(path) == "linear-raw"
+    loaded = load_dng_linear_raw(path)
+
+    assert loaded.metadata["raw_ifd_path"] == (0, 0)
+    assert loaded.pixels.shape == values.shape
+    np.testing.assert_array_equal(loaded.pixels[0, 1], (1.0, 1.0, 1.0))
+    assert not np.allclose(loaded.pixels[0, 0], 127 / 255)
+
+
+def test_dng_with_full_cfa_and_reduced_linearraw_stays_on_cfa_route(tmp_path):
+    path = tmp_path / "cfa-with-linear-preview.dng"
+    with tifffile.TiffWriter(path) as writer:
+        writer.write(
+            np.zeros((4, 4), dtype=np.uint16),
+            photometric=tifffile.PHOTOMETRIC.CFA,
+            subfiletype=0,
+            subifds=1,
+            metadata=None,
+            extratags=_dng_profile_tags(),
+        )
+        writer.write(
+            np.zeros((2, 2, 3), dtype=np.uint16),
+            photometric=tifffile.PHOTOMETRIC.LINEAR_RAW,
+            subfiletype=1,
+            metadata=None,
+            extratags=_dng_raw_tags(
+                black=(0, 0, 0), white=(65535, 65535, 65535),
+            ),
+        )
+
+    assert dng_file_kind(path) == "cfa"
+
+
+def test_dng_linearraw_does_not_apply_color_matrix(tmp_path):
+    path = tmp_path / "nonidentity-matrix.dng"
+    matrix = tuple(
+        (value, 1)
+        for value in (2, 0, 0, 0, 3, 0, 0, 0, 4)
+    )
+    values = np.array([[[2080, 4159, 8319]]], dtype=np.uint16)
+    write_linear_raw_dng(path, values, matrix=matrix)
+
+    loaded = load_dng_linear_raw(path)
+
+    np.testing.assert_allclose(
+        loaded.pixels[0, 0],
+        ((2080 - 64) / 4031, (4159 - 128) / 8063, (8319 - 256) / 16127),
+        rtol=0,
+        atol=3e-8,
+    )
+    assert loaded.metadata["color_matrix1"] == (
+        (2.0, 0.0, 0.0),
+        (0.0, 3.0, 0.0),
+        (0.0, 0.0, 4.0),
+    )
+    assert loaded.metadata["color_matrix_applied"] is False
+
+
+def test_dng_linearraw_accepts_explicit_float32_deflate(tmp_path):
+    path = tmp_path / "float32-deflate.dng"
+    values = np.array(
+        [[[0.0, 0.25, 0.5], [1.0, 0.75, 2.0]]], dtype=np.float32,
+    )
+    write_linear_raw_dng(
+        path,
+        values,
+        compression=8,
+        backward=(1, 4, 0, 0),
+        black=(0, 0, 0),
+        white=(1, 1, 1),
+    )
+
+    loaded = load_dng_linear_raw(path)
+
+    np.testing.assert_array_equal(loaded.pixels, np.clip(values, 0, 1))
+    assert loaded.metadata["sample_format"] == "ieee-float"
+    assert loaded.metadata["compression"] == 8
+
+
+@pytest.mark.parametrize(
+    ("missing", "message"),
+    (("black", "per-channel BlackLevel"), ("white", "per-channel WhiteLevel")),
+)
+def test_dng_linearraw_requires_explicit_per_channel_levels(
+    tmp_path, missing, message,
+):
+    path = tmp_path / f"missing-{missing}.dng"
+    write_linear_raw_dng(
+        path,
+        include_black=missing != "black",
+        include_white=missing != "white",
+    )
+
+    with pytest.raises(ValueError, match=message):
+        load_dng_linear_raw(path)
+
+
+@pytest.mark.parametrize(
+    ("options", "message"),
+    [
+        ({"orientation": 6}, "only Orientation 1"),
+        (
+            {"raw_extra": ((50712, "H", 2, (0, 1), False),)},
+            "LinearizationTable",
+        ),
+        (
+            {"raw_extra": ((301, "H", 3, (0, 1, 2), False),)},
+            "TransferFunction",
+        ),
+        ({"compression": "deflate"}, "only uncompressed samples"),
+    ],
+)
+def test_dng_linearraw_rejects_unapplied_or_unsupported_semantics(
+    tmp_path, options, message,
+):
+    path = tmp_path / "unsupported.dng"
+    write_linear_raw_dng(path, **options)
+
+    with pytest.raises(ValueError, match=message):
+        load_dng_linear_raw(path)
+
+
+def test_dng_linearraw_rejects_extra_sample(tmp_path):
+    path = tmp_path / "four-planes.dng"
+    values = np.zeros((2, 2, 4), dtype=np.uint16)
+    tifffile.imwrite(
+        path,
+        values,
+        photometric=tifffile.PHOTOMETRIC.LINEAR_RAW,
+        planarconfig="contig",
+        extrasamples="unspecified",
+        metadata=None,
+        extratags=[
+            *_dng_profile_tags(),
+            (50713, "H", 2, (1, 1), False),
+            (50714, "2I", 4, ((0, 1),) * 4, False),
+            (50717, "I", 4, (65535,) * 4, False),
+        ],
+    )
+
+    with pytest.raises(ValueError, match="exactly three color samples"):
+        load_dng_linear_raw(path)
+
+
+def test_genuine_rgb_preview_only_dng_is_not_linear_input(tmp_path):
+    path = tmp_path / "rgb-preview-only.dng"
+    tifffile.imwrite(
+        path,
+        np.zeros((2, 2, 3), dtype=np.uint8),
+        photometric="rgb",
+        subfiletype=1,
+        metadata=None,
+        extratags=_dng_profile_tags(),
+    )
+
+    assert dng_file_kind(path) == "unsupported"
+    with pytest.raises(ValueError, match="exactly one full-resolution raw IFD"):
+        load_dng_linear_raw(path)
+
+
+def test_dng_linearraw_rejects_ambiguous_full_raw_ifds(tmp_path):
+    path = tmp_path / "two-raws.dng"
+    values = np.zeros((2, 2, 3), dtype=np.uint16)
+    with tifffile.TiffWriter(path) as writer:
+        writer.write(
+            np.zeros((1, 1, 3), dtype=np.uint8),
+            photometric="rgb",
+            subfiletype=1,
+            subifds=2,
+            metadata=None,
+            extratags=_dng_profile_tags(),
+        )
+        for _ in range(2):
+            writer.write(
+                values,
+                photometric=tifffile.PHOTOMETRIC.LINEAR_RAW,
+                subfiletype=0,
+                metadata=None,
+                extratags=_dng_raw_tags(),
+            )
+
+    with pytest.raises(ValueError, match="found 2 LinearRaw among 2"):
+        load_dng_linear_raw(path)
+
+
+@pytest.mark.parametrize(
+    "revision",
+    ("", "two words", "tool/v1", "a" * 129),
+)
+def test_dng_linearraw_rejects_ambiguous_upstream_revision_tokens(
+    tmp_path, revision,
+):
+    path = tmp_path / "linearraw.dng"
+    write_linear_raw_dng(path)
+
+    with pytest.raises(ValueError, match="upstream preprocessing revision"):
+        load_dng_linear_raw(
+            path, upstream_preprocessing_revision=revision,
+        )
+
+
+def test_real_sony_linearraw_dng_regression():
+    path = _pinned_linear_raw_dng_path()
+
+    source = load_dng_linear_raw(
+        path, upstream_preprocessing_revision="roll001-composite-v1",
+    )
+
+    assert source.space == "camera-native"
+    assert source.pixels.shape == (6376, 9564, 3)
+    assert source.pixels.dtype == np.float32
+    assert source.metadata["adapter"] == "dng-linearraw"
+    assert source.metadata["camera_model"] == "sony ilce-7cr"
+    assert source.metadata["preprocessing_revision"].startswith(
+        "dng-linearraw-v1/tifffile-"
+    )
+    assert source.metadata["preprocessing_revision"].endswith(
+        "/roll001-composite-v1"
+    )
+    assert source.metadata["black_level"] == (0.0, 0.0, 0.0)
+    assert source.metadata["white_level"] == (65535.0, 65535.0, 65535.0)
+    np.testing.assert_allclose(
+        source.pixels[[0, 3188, 6375], [0, 4782, 9563]],
+        (
+            (0.37145036, 0.49526209, 0.40483710),
+            (0.11242847, 0.22111848, 0.25513086),
+            (0.35046920, 0.42003509, 0.39304188),
+        ),
+        rtol=0,
+        atol=1e-8,
+    )
+    assert hashlib.sha256(source.pixels).hexdigest() == (
+        _SONY_LINEAR_RAW_DNG_PIXELS_SHA256
+    )
 
 
 def test_linear_tiff_adapter_preserves_rgb_order_and_linear_values(tmp_path):

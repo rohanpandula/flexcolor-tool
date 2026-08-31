@@ -31,11 +31,33 @@ one calibrated-linear-RGB inversion and FlexColor color engine:
   either path at corrected X5 RGB14 so it can feed `invert` with independently
   selected output color science. Native FlexColor comparisons remain
   zero-tolerance.
-- Camera or white-light input: Sony ARW/DNG, linear RGB TIFF, and three
-  narrowband RGB-light RAW captures are decoded without white balance, a
-  camera color matrix, gamma, or a falsely attached working-space ICC profile.
-  TIFF/DNG RGB input requires an explicit `--input-space` declaration and is
-  rejected if its photometric or color/transfer tags contradict that contract.
+- Camera or white-light input: Sony ARW/CFA DNG, genuine three-plane LinearRaw
+  DNG, caller-declared linear RGB TIFF, and three narrowband RGB-light RAW
+  captures are decoded without white balance, a camera color matrix, gamma, or
+  a falsely attached working-space ICC profile. TIFF RGB input requires an
+  explicit `--input-space` declaration and is rejected if its photometric or
+  color/transfer tags contradict that contract.
+
+A genuine DNG (`DNGVersion` in IFD0) is dispatched by its raw IFD rather than
+its filename. CFA raw remains on the camera-native RawPy path. A full-resolution
+`PhotometricInterpretation=LinearRaw` IFD is decoded directly with tifffile,
+whether it is IFD0 or a SubIFD below an RGB preview. RGB DNG IFDs are previews
+(sRGB by default in the DNG specification) and are never admitted as linear
+input. For compatibility, an ordinary RGB TIFF carrying a `.dng` suffix but no
+`DNGVersion` can still use the caller-declared TIFF path.
+
+The LinearRaw adapter deliberately admits a narrow, auditable subset: exactly
+one full-resolution raw IFD; Orientation 1; three RGB-ordered samples with no
+extra samples; chunky or separate planes; uncompressed byte-aligned unsigned
+8/16/32-bit samples, or 32-bit integer/float Deflate when the DNG 1.4
+compatibility tags permit it. It requires explicit three-value `BlackLevel` and
+`WhiteLevel` tags and normalizes each plane independently to finite float32
+`[0, 1]`. Non-default crop/scale/interleave, linearization tables, black-level
+deltas, opcodes, transfer functions, ICC profiles, lossy compression,
+lossless-JPEG/JPEG-XL, and packed or unsupported sample encodings fail closed.
+`ColorMatrix1` is validated as required DNG provenance but is recorded and not
+applied: LinearRaw remains camera-native and only a measured X5 calibration may
+perform that downstream transform.
 
 For three flashlight captures, file order does not identify color: the adapter
 measures the camera-native response and assigns the red-, green-, and blue-light
@@ -60,9 +82,10 @@ measured zero-intercept 3x3 density transform plus the corresponding clear-base
 X5 RGB14 codes. Schema version 4 binds the model to a required, caller-supplied
 `rig_id`, its source space and adapter, RAW camera model, preprocessing revision
 (including RawPy/LibRaw and, for RGB-light registration, OpenCV versions), and
-the `demosaic` or `cfa` extraction method. Linear TIFF calibration revisions
-also include the user-declared upstream converter revision. A model from another
-basis is rejected before inversion.
+the `demosaic` or `cfa` extraction method. Linear TIFF and LinearRaw DNG
+calibration revisions also include the user-declared upstream producer/converter
+revision; the latter additionally binds the direct adapter and tifffile version.
+A model from another basis is rejected before inversion.
 Calibrated inversion requires the same exact ID through `--rig-id`; a missing,
 blank, or mismatched value is rejected. Treat the ID as the stable name of the
 whole physical camera, optics, and illumination setup, and fit a new calibration
@@ -72,6 +95,8 @@ the CLI labels the result an
 uncalibrated preview and does not claim color accuracy. A linear TIFF/DNG that
 already contains corrected X5 RGB14 codes can declare that boundary explicitly
 with `--input-space scanner-x5-rgb14`; film-base normalization is then bypassed.
+This declaration applies only to the plain RGB TIFF compatibility route, not to
+a genuine DNG raw IFD.
 Scanner exports produced by `fff --x5-out` use this same contract. These are
 14-bit device-space transmission codes, not sRGB or generic scene-linear RGB;
 the normal `fff -o` path remains the exact selected-C519 FlexColor output.
@@ -115,6 +140,15 @@ python -m flexcolor invert negative.tif --input-space linear-rgb \
   --rig-id a7cr-copy-stand-flash-v1 \
   --linear-preprocessing-revision darktable-4.8.1 -o positive.tif
 ```
+
+For a calibrated LinearRaw DNG, use no `--input-space`; record
+`source_space="camera-native"`, `source_adapter="dng-linearraw"`, the DNG
+`UniqueCameraModel`, and the emitted
+`dng-linearraw-v1/tifffile-VERSION/TOKEN` preprocessing revision in the paired
+measurement document. Supply the same `TOKEN` through
+`--linear-preprocessing-revision` when inverting. The token is required because
+LinearRaw may contain producer-side demosaicing whose algorithm has no standard
+DNG revision tag.
 
 Direct RGB16 scanner support admits all 21 genuine files in the available
 Superia corpus from scanner `FX04096013`: the base frame, both three-frame

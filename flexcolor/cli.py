@@ -53,7 +53,10 @@ def main(argv=None):
                           help="physical rig ID required by the X5 calibration")
     p_invert.add_argument(
         "--linear-preprocessing-revision", metavar="TOKEN",
-        help="upstream converter revision for calibrated linear TIFF/DNG input",
+        help=(
+            "upstream producer/converter revision for calibrated linear TIFF "
+            "or LinearRaw DNG input"
+        ),
     )
     p_base = p_invert.add_mutually_exclusive_group()
     p_base.add_argument("--film-base", nargs=3, type=float,
@@ -189,7 +192,8 @@ def main(argv=None):
 
     elif args.cmd == "invert":
         from .input_adapters import (
-            load_linear_tiff, load_raw_linear, load_rgb_light_stack,
+            dng_file_kind, load_dng_linear_raw, load_linear_tiff,
+            load_raw_linear, load_rgb_light_stack,
         )
         from .inversion import load_x5_calibration, render_linear_rgb8
         from .scanner_render import c519_rgb_luts
@@ -215,6 +219,26 @@ def main(argv=None):
         ):
             sys.exit("--x5-calibration requires --film-base or --base-rect")
         input_path = Path(args.inputs[0]) if len(args.inputs) == 1 else None
+        dng_kind = None
+        if (
+            not args.rgb_lights
+            and input_path is not None
+            and input_path.suffix.lower() == ".dng"
+        ):
+            try:
+                dng_kind = dng_file_kind(input_path)
+            except ValueError as error:
+                sys.exit(f"cannot invert input: {error}")
+            if dng_kind == "unsupported":
+                sys.exit(
+                    "cannot invert input: genuine DNG contains no CFA or "
+                    "LinearRaw raw IFD; RGB preview IFDs are not linear input"
+                )
+            if dng_kind in ("linear-raw", "cfa") and args.input_space is not None:
+                sys.exit(
+                    "--input-space cannot relabel a genuine camera-native DNG"
+                )
+        uses_linear_dng_adapter = dng_kind == "linear-raw"
         uses_linear_tiff_adapter = (
             not args.rgb_lights
             and input_path is not None
@@ -222,29 +246,35 @@ def main(argv=None):
                 input_path.suffix.lower() in (".tif", ".tiff")
                 or (
                     input_path.suffix.lower() == ".dng"
+                    and dng_kind == "tiff"
                     and args.input_space is not None
                 )
             )
         )
-        calibrated_linear_tiff = (
-            uses_linear_tiff_adapter
-            and args.input_space == "linear-rgb"
-            and args.x5_calibration is not None
+        calibrated_revision_bound_input = (
+            args.x5_calibration is not None
+            and (
+                (
+                    uses_linear_tiff_adapter
+                    and args.input_space == "linear-rgb"
+                )
+                or uses_linear_dng_adapter
+            )
         )
         if (
             args.linear_preprocessing_revision is not None
-            and not calibrated_linear_tiff
+            and not calibrated_revision_bound_input
         ):
             sys.exit(
                 "--linear-preprocessing-revision applies only to calibrated "
-                "linear-rgb TIFF/DNG input"
+                "linear-rgb TIFF/DNG or LinearRaw DNG input"
             )
-        if calibrated_linear_tiff and (
+        if calibrated_revision_bound_input and (
             args.linear_preprocessing_revision is None
             or not args.linear_preprocessing_revision.strip()
         ):
             sys.exit(
-                "calibrated linear TIFF/DNG input requires a nonempty "
+                "calibrated linear TIFF/LinearRaw DNG input requires a nonempty "
                 "--linear-preprocessing-revision"
             )
         try:
@@ -268,6 +298,13 @@ def main(argv=None):
                         path,
                         space=args.input_space,
                         upstream_preprocessing_revision=args.linear_preprocessing_revision,
+                    )
+                elif uses_linear_dng_adapter:
+                    source = load_dng_linear_raw(
+                        path,
+                        upstream_preprocessing_revision=(
+                            args.linear_preprocessing_revision
+                        ),
                     )
                 elif path.suffix.lower() in (".arw", ".dng", ".3fr", ".raw"):
                     if args.input_space is not None:

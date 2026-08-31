@@ -865,6 +865,19 @@ def render_linear_rgb8(
                 "upstream preprocessing revision"
             )
         if (
+            source.metadata.get("adapter") == "dng-linearraw"
+            and (
+                not isinstance(
+                    source.metadata.get("upstream_preprocessing_revision"), str,
+                )
+                or not source.metadata["upstream_preprocessing_revision"]
+            )
+        ):
+            raise ValueError(
+                "X5 calibration with LinearRaw DNG input requires an explicit "
+                "upstream preprocessing revision"
+            )
+        if (
             preprocessing_revision != x5_calibration.preprocessing_revision
         ):
             raise ValueError(

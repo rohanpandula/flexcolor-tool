@@ -17,6 +17,7 @@ from flexcolor.scanner_direct import _apply_usm_rgb14_rows
 from flexcolor.scanner_fff import read_scanner_fff
 from flexcolor.scanner_render import c519_lightness_lut, c519_rgb_luts, rgb8_tail
 from research.build_c519_variants import read_c519, replace_c519
+from test_input_adapters import _dng_profile_tags, write_linear_raw_dng
 from test_scanner_fff import build_synthetic_fff
 
 
@@ -598,6 +599,70 @@ def test_invert_declared_linear_dng_uses_tiff_adapter(tmp_path, capsys):
         np.testing.assert_array_equal(np.asarray(image), expected)
     stdout = capsys.readouterr().out
     assert "uncalibrated FlexColor-tail preview RGB8" in stdout
+
+
+def test_invert_genuine_linearraw_dng_uses_camera_native_adapter(
+    tmp_path, capsys,
+):
+    source = tmp_path / "camera-native.dng"
+    output = tmp_path / "inverted.tif"
+    write_linear_raw_dng(source)
+
+    assert main([
+        "invert", str(source), "-o", str(output),
+        "--film-base", "1", "1", "1",
+    ]) == 0
+
+    assert output.exists()
+    stdout = capsys.readouterr().out
+    assert "input space: camera-native" in stdout
+    assert "uncalibrated preview: no camera-to-X5 transform" in stdout
+
+
+def test_invert_does_not_relabel_genuine_dng_as_declared_rgb(tmp_path):
+    source = tmp_path / "camera-native.dng"
+    write_linear_raw_dng(source)
+
+    with pytest.raises(SystemExit, match="cannot relabel a genuine camera-native DNG"):
+        main([
+            "invert", str(source), "-o", str(tmp_path / "unused.tif"),
+            "--input-space", "linear-rgb", "--film-base", "1", "1", "1",
+        ])
+
+
+def test_invert_does_not_treat_genuine_dng_rgb_preview_as_linear(tmp_path):
+    source = tmp_path / "preview-only.dng"
+    tifffile.imwrite(
+        source,
+        np.zeros((2, 2, 3), dtype=np.uint8),
+        photometric="rgb",
+        subfiletype=1,
+        metadata=None,
+        extratags=_dng_profile_tags(),
+    )
+
+    with pytest.raises(SystemExit, match="RGB preview IFDs are not linear input"):
+        main([
+            "invert", str(source), "-o", str(tmp_path / "unused.tif"),
+            "--input-space", "linear-rgb", "--film-base", "1", "1", "1",
+        ])
+
+
+def test_invert_requires_upstream_revision_for_calibrated_linearraw_dng(
+    tmp_path,
+):
+    source = tmp_path / "camera-native.dng"
+    write_linear_raw_dng(source)
+
+    with pytest.raises(
+        SystemExit, match="requires a nonempty --linear-preprocessing-revision",
+    ):
+        main([
+            "invert", str(source), "-o", str(tmp_path / "unused.tif"),
+            "--film-base", "1", "1", "1",
+            "--x5-calibration", str(tmp_path / "unused.json"),
+            "--rig-id", "linearraw-rig-v1",
+        ])
 
 
 def _direct_cli_stub():

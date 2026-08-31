@@ -488,6 +488,36 @@ def test_x5_calibration_requires_linear_tiff_upstream_preprocessing_revision():
     np.testing.assert_array_equal(rendered, np.array([[[187, 125, 62]]]))
 
 
+def test_x5_calibration_requires_linearraw_dng_upstream_revision():
+    ramp = np.arange(16384, dtype=np.uint16)
+    luts = np.stack((ramp, ramp, ramp))
+    revision = "dng-linearraw-v1/tifffile-2026.5.15"
+    source = LinearRGB(
+        np.ones((1, 1, 3), dtype=np.float32),
+        space="camera-native",
+        metadata={
+            "adapter": "dng-linearraw",
+            "camera_model": "sony ilce-7cr",
+            "preprocessing_revision": revision,
+            "upstream_preprocessing_revision": None,
+        },
+    )
+
+    with pytest.raises(ValueError, match="explicit upstream preprocessing revision"):
+        render_linear_rgb8(
+            source,
+            luts,
+            film_base=(1, 1, 1),
+            x5_calibration=_identity_x5_calibration(
+                source_space="camera-native",
+                source_adapter="dng-linearraw",
+                camera_model="sony ilce-7cr",
+                preprocessing_revision=revision,
+            ),
+            rig_id="a7cr-copy-stand-flash-v1",
+        )
+
+
 @pytest.mark.parametrize(
     ("rig_id", "message"),
     [
