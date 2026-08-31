@@ -188,6 +188,82 @@ def test_three_file_inversion_requires_explicit_rgb_lights_intent(tmp_path):
         ])
 
 
+def test_invert_dispatches_single_raw_to_rawpy_adapter(tmp_path, monkeypatch):
+    from flexcolor import input_adapters, inversion, scanner_render
+    from flexcolor.inversion import LinearRGB
+
+    source = LinearRGB(
+        np.full((1, 1, 3), 0.5, dtype=np.float32),
+        space="camera-native",
+        metadata={"adapter": "stub", "icc_profile": None},
+    )
+    calls = []
+    monkeypatch.setattr(
+        input_adapters,
+        "load_raw_linear",
+        lambda path: calls.append(path) or source,
+    )
+    tables = object()
+    monkeypatch.setattr(scanner_render, "c519_rgb_luts", lambda *_args: tables)
+
+    def render(actual, luts, **kwargs):
+        assert actual is source
+        assert luts is tables
+        assert kwargs["film_base"] == [1.0, 1.0, 1.0]
+        return np.zeros((1, 1, 3), dtype=np.uint8), np.ones(3)
+
+    monkeypatch.setattr(inversion, "render_linear_rgb8", render)
+    output = tmp_path / "single-raw.tif"
+    raw = tmp_path / "negative.arw"
+
+    assert main([
+        "invert", str(raw), "-o", str(output),
+        "--film-base", "1", "1", "1",
+    ]) == 0
+
+    assert calls == [raw]
+    assert output.exists()
+
+
+def test_invert_dispatches_rgb_lights_with_default_demosaic(
+    tmp_path, monkeypatch,
+):
+    from flexcolor import input_adapters, inversion, scanner_render
+    from flexcolor.inversion import LinearRGB
+
+    source = LinearRGB(
+        np.full((1, 1, 3), 0.5, dtype=np.float32),
+        space="camera-isolated",
+        metadata={"adapter": "stub", "icc_profile": None},
+    )
+    calls = []
+
+    def load(paths, **kwargs):
+        calls.append((paths, kwargs))
+        return source
+
+    monkeypatch.setattr(input_adapters, "load_rgb_light_stack", load)
+    tables = object()
+    monkeypatch.setattr(scanner_render, "c519_rgb_luts", lambda *_args: tables)
+    monkeypatch.setattr(
+        inversion,
+        "render_linear_rgb8",
+        lambda actual, luts, **_kwargs: (
+            np.zeros((1, 1, 3), dtype=np.uint8), np.ones(3)
+        ),
+    )
+    output = tmp_path / "rgb-lights.tif"
+    paths = ["red.arw", "green.arw", "blue.arw"]
+
+    assert main([
+        "invert", *paths, "--rgb-lights", "-o", str(output),
+        "--film-base", "1", "1", "1",
+    ]) == 0
+
+    assert calls == [(paths, {"axis_order": "auto", "method": "demosaic"})]
+    assert output.exists()
+
+
 @pytest.mark.parametrize("gamma", ("0", "1.1", "3.0"))
 def test_invert_cli_rejects_unproven_gamma_choice(tmp_path, capsys, gamma):
     with pytest.raises(SystemExit) as error:

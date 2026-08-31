@@ -1,3 +1,4 @@
+from contextlib import nullcontext
 import hashlib
 import os
 from pathlib import Path
@@ -18,6 +19,7 @@ from flexcolor.input_adapters import (
     _raw_camera_model,
     _raw_preprocessing_revision,
     load_linear_tiff,
+    load_raw_linear,
     load_rgb_light_stack,
 )
 
@@ -89,6 +91,61 @@ def test_raw_preprocessing_revision_binds_adapter_and_decoder_versions():
     ) == (
         "sony-rgb-lights-v2/rawpy-0.27.0/libraw-0.22.1/opencv-4.13.0"
     )
+
+
+def test_raw_adapter_wraps_libraw_open_failure(tmp_path, monkeypatch):
+    rawpy = pytest.importorskip("rawpy")
+    source = tmp_path / "broken.arw"
+    monkeypatch.setattr(
+        input_adapters, "_raw_camera_model", lambda _path: "test camera",
+    )
+
+    def fail_open(_path):
+        raise rawpy.LibRawIOError("broken container")
+
+    monkeypatch.setattr(rawpy, "imread", fail_open)
+
+    with pytest.raises(
+        ValueError,
+        match=r"cannot decode RAW .*broken\.arw: LibRawIOError: broken container",
+    ):
+        load_raw_linear(source)
+
+
+def test_raw_adapter_wraps_rawpy_postprocess_failure(tmp_path, monkeypatch):
+    rawpy = pytest.importorskip("rawpy")
+    source = tmp_path / "unsupported.arw"
+    monkeypatch.setattr(
+        input_adapters, "_raw_camera_model", lambda _path: "test camera",
+    )
+    monkeypatch.setattr(
+        input_adapters, "_crop_geometry", lambda _raw: {"height": 2, "width": 2},
+    )
+    monkeypatch.setattr(
+        input_adapters,
+        "_raw_levels",
+        lambda _raw: ((0.0,) * 4, (100.0,) * 4),
+    )
+    monkeypatch.setattr(
+        input_adapters,
+        "_raw_layout",
+        lambda _raw, _crop: {"codes": {"r": (0,), "g": (1,), "b": (2,)}},
+    )
+
+    def fail_postprocess(**_kwargs):
+        raise rawpy.NotSupportedError("AHD is unavailable")
+
+    fake_raw = SimpleNamespace(postprocess=fail_postprocess)
+    monkeypatch.setattr(rawpy, "imread", lambda _path: nullcontext(fake_raw))
+
+    with pytest.raises(
+        ValueError,
+        match=(
+            r"cannot decode RAW .*unsupported\.arw: "
+            r"NotSupportedError: AHD is unavailable"
+        ),
+    ):
+        load_raw_linear(source)
 
 
 @pytest.mark.parametrize(
@@ -242,15 +299,13 @@ def test_rgb_light_stack_rejects_excessive_or_nonfinite_shift(monkeypatch):
         )
 
 
-def test_real_sony_rgb_light_triplet_regression():
+def _pinned_sony_paths():
     root_value = os.environ.get("FLEXCOLOR_SONY_RGB_LIGHT_FIXTURES")
     if not root_value:
         pytest.skip(
             "set FLEXCOLOR_SONY_RGB_LIGHT_FIXTURES to the directory containing "
             "the pinned Sony triplet"
         )
-    pytest.importorskip("rawpy")
-    pytest.importorskip("cv2")
     root = Path(root_value).expanduser().resolve()
     paths = tuple(root / name for name in _SONY_RGB_LIGHT_SHA256)
     missing = [str(path) for path in paths if not path.is_file()]
@@ -260,8 +315,52 @@ def test_real_sony_rgb_light_triplet_regression():
         with path.open("rb") as handle:
             digest = hashlib.file_digest(handle, "sha256").hexdigest()
         assert digest == _SONY_RGB_LIGHT_SHA256[path.name]
+    return paths
 
-    source = load_rgb_light_stack(paths, method="cfa")
+
+def test_real_sony_raw_linear_regression():
+    pytest.importorskip("rawpy")
+    path = _pinned_sony_paths()[0]
+
+    source = load_raw_linear(path)
+
+    assert source.space == "camera-native"
+    assert source.pixels.shape == (6336, 9504, 3)
+    assert source.pixels.dtype == np.float32
+    assert source.metadata == {
+        "adapter": "rawpy-linear",
+        "camera_model": "sony ilce-7cr",
+        "preprocessing_revision": (
+            "rawpy-linear-v1/rawpy-0.27.0/libraw-0.22.1"
+        ),
+        "path": str(path),
+        "icc_profile": None,
+    }
+    np.testing.assert_allclose(
+        source.pixels[[0, 3168, 6335], [0, 4752, 9503]],
+        (
+            (0.05522240, 0.00874342, 0.00248722),
+            (0.01710536, 0.00254826, 0.00048829),
+            (0.06552224, 0.01103227, 0.00282292),
+        ),
+        rtol=0,
+        atol=1e-8,
+    )
+
+
+@pytest.mark.parametrize(
+    ("method", "expected_center"),
+    (
+        ("demosaic", (0.00673304, 0.01068960, 0.00970223)),
+        ("cfa", (0.01708984, 0.02311075, 0.01894194)),
+    ),
+)
+def test_real_sony_rgb_light_triplet_regression(method, expected_center):
+    pytest.importorskip("rawpy")
+    pytest.importorskip("cv2")
+    paths = _pinned_sony_paths()
+
+    source = load_rgb_light_stack(paths, method=method)
 
     assert source.space == "camera-isolated"
     assert source.pixels.shape == (3162, 4746, 3)
@@ -271,8 +370,11 @@ def test_real_sony_rgb_light_triplet_regression():
     assert source.metadata["preprocessing_revision"] == (
         "sony-rgb-lights-v2/rawpy-0.27.0/libraw-0.22.1/opencv-4.13.0"
     )
-    assert source.metadata["method"] == "cfa"
+    assert source.metadata["method"] == method
     assert source.metadata["axis_assignment"] == dict(zip("rgb", map(str, paths)))
+    np.testing.assert_allclose(
+        source.pixels[1581, 2373], expected_center, rtol=0, atol=1e-8,
+    )
 
     summaries = source.metadata["source_summaries"]
     assert tuple(summary["dominant_axis"] for summary in summaries) == tuple("rgb")

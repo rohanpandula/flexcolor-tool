@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from contextlib import contextmanager
 import itertools
 import math
 from pathlib import Path
@@ -53,6 +54,20 @@ _UNHANDLED_LINEAR_TIFF_TAGS = {
     51009: "OpcodeList2",
     51022: "OpcodeList3",
 }
+
+
+@contextmanager
+def _decoded_raw(rawpy_module, path):
+    """Open a RAW and translate decoder failures into the adapter contract."""
+    try:
+        with rawpy_module.imread(str(path)) as raw:
+            yield raw
+    except (
+        rawpy_module.LibRawError, rawpy_module.NotSupportedError, OSError,
+    ) as error:
+        raise ValueError(
+            f"cannot decode RAW {Path(path)}: {type(error).__name__}: {error}"
+        ) from error
 
 
 def _tag_text(tags, code):
@@ -263,7 +278,7 @@ def _raw_summary(path):
     preprocessing_revision = _raw_preprocessing_revision(
         rawpy, "sony-rgb-lights",
     )
-    with rawpy.imread(str(path)) as raw:
+    with _decoded_raw(rawpy, path) as raw:
         crop = _crop_geometry(raw)
         layout = _raw_layout(raw, crop)
         cells = _normalized_cells(raw, crop, layout)
@@ -353,7 +368,7 @@ def _decode_rgb_light(path, axis):
         import rawpy
     except ImportError as error:
         raise ImportError("Sony/DNG input needs rawpy") from error
-    with rawpy.imread(str(path)) as raw:
+    with _decoded_raw(rawpy, path) as raw:
         crop = _crop_geometry(raw)
         layout = _raw_layout(raw, crop)
         cells = _normalized_cells(raw, crop, layout)
@@ -508,7 +523,7 @@ def load_raw_linear(path: str | Path) -> LinearRGB:
     path = Path(path)
     camera_model = _raw_camera_model(path)
     preprocessing_revision = _raw_preprocessing_revision(rawpy, "rawpy-linear")
-    with rawpy.imread(str(path)) as raw:
+    with _decoded_raw(rawpy, path) as raw:
         crop = _crop_geometry(raw)
         black, white = _raw_levels(raw)
         layout = _raw_layout(raw, crop)
