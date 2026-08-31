@@ -50,6 +50,25 @@ The direct adapter admits that complete fingerprint only at the original
 1859x1400, 2000-PPI, holder-59 acquisition. No other LensCorrection value,
 geometry, or record is inferred from this cell.
 
+Four further controlled variants change exactly one strict Boolean gate from
+true to false. All preserve the outside-C519 SHA-256 above and independently
+produce the original native pixel SHA-256 with 0/7,807,800 differing RGB8
+components, maximum delta zero:
+
+| key set false | source SHA-256 | selected-correction fingerprint |
+|---|---|---|
+| `ApplyCNFilter` | `e27fc2364ce9dc8556c06e152abf6ff288e5e7b1f5227b2239bfa7e8a401cdbb` | `bbed2e5796333d113a15e2e422500fd4b32b272111eaf3e17186ca4261fd4b22` |
+| `ApplyCC` | `37168b5c47f7b0d7bedf737bd2ca63ea89668ae2d44c455b374f72c5034fac80` | `5a403df50a795ffc0bef575d2f8f8c7606cdf84facf3b3accb97b719cce09f97` |
+| `ApplySliders` | `2e6c670f28e05def080a756f2e40b3bf0e5b0963d6ea2c09703a42569c5baf23` | `e671aa7e6242ceee439888b47b92ddb73412ab600038ed0f9cc1e8ab8ee73305` |
+| `ApplyCurves` | `c382b5d36d44304caad5dc508227d40a8f9d528b9ef16aeb4798c3140cbc1310` | `70fd7593e0c3925ca0149f0184a3c262b64372fda4bb5fa3575c841750d1a808` |
+
+These are whole-record admissions, not claims that the gates are generally
+inactive. The paired `ApplyHistogram=false` source
+`96848d1545cef7bfe4d46db0cd98a5f9f1e8630117261f31d03c92e06c59c8a5`
+selects a different native table: replay with the original captured table
+differs in 6,641,225/7,807,800 components, maximum delta 44, and therefore
+remains rejected.
+
 ## Legacy 3.9.3 Mac direct-RGB cell
 
 The public `color_negative.fff` provides an independent older scanner family:

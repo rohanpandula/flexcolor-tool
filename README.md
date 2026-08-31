@@ -173,8 +173,12 @@ its original `ApplyUSM=true` record after its own zero-difference decoded-RGB8
 native comparison. A second controlled base-frame record changing only
 `LensCorrection` from 7 to 0 is admitted by its complete C519 fingerprint; its
 Python/native comparison is also 0/7,807,800 with maximum delta zero. This does
-not generalize `LensCorrection` to other records. Every other direct-RGB
-scanner, geometry, or settings
+not generalize `LensCorrection` to other records. Four further one-field base
+records set `ApplyCNFilter`, `ApplyCC`, `ApplySliders`, or `ApplyCurves` from
+true to false; each complete fingerprint is independently admitted at
+0/7,807,800, maximum delta zero. The corresponding `ApplyHistogram=false`
+record is not admitted because it changes the native color table. Every other
+direct-RGB scanner, geometry, or settings
 combination remains rejected until it has native evidence. `flexcolor compare`
 streams contiguous RGB TIFFs, so full-resolution zero-tolerance checks do not
 allocate both images in memory. A measured 7739×11801, 8000-PPI Superia frame

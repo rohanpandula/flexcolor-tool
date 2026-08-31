@@ -663,6 +663,14 @@ Python and native output differ in 0/7,807,800 RGB8 components, maximum delta
 zero. The admission is limited to that complete 1859x1400, 2000-PPI, holder-59
 record fingerprint; it does not infer general `LensCorrection` behavior.
 
+The same base record now has four additional exact one-field policy variants:
+`ApplyCNFilter=false`, `ApplyCC=false`, `ApplySliders=false`, and
+`ApplyCurves=false`. Each is admitted only by its complete correction
+fingerprint and matches its preserved native output in 0/7,807,800 RGB8
+components, maximum delta zero. `ApplyHistogram=false` is deliberately excluded:
+it selects a different native color table and the original-table replay differs
+in 6,641,225 components, maximum delta 44.
+
 A public-CLI profile of the smallest genuine 8000-PPI Superia frame
 (`7739×11801`, 91,327,939 pixels) completed in 3.834 seconds at 646.1 MiB peak
 RSS. Its output compared with the native reference at 0/273,983,817 decoded
