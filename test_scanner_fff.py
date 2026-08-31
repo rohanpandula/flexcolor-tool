@@ -128,8 +128,8 @@ def build_synthetic_fff(
     b4c7_payload = bytearray(278)
     struct.pack_into(">H", b4c7_payload, 23, 6300)  # ppi
     struct.pack_into(">H", b4c7_payload, 25, 1)     # frame/holder
-    b4c7_payload[28:49] = b"English v. 4.8.9 (PC)\x00"
-    b4c7_payload[50:60] = b"FX04096013\x00"
+    b4c7_payload[28:49] = b"English v. 4.8.9 (PC)"
+    b4c7_payload[50:60] = b"FX04096013"
     struct.pack_into(">6I", b4c7_payload, 74, width, height, *margins)
     struct.pack_into(">3f", b4c7_payload, 150, 1.0, 1.0, 1.0)
     struct.pack_into(">H", b4c7_payload, 276, 0)
@@ -534,6 +534,7 @@ class TestScannerFFF(unittest.TestCase):
         """B4C7 should yield ppi and software version."""
         fff = read_scanner_fff(self.fff_path)
         self.assertIsNotNone(fff.acquisition)
+        self.assertEqual(fff.acquisition["payload_length"], 278)
         self.assertEqual(fff.acquisition["ppi"], 6300)
         self.assertEqual(fff.acquisition["software"], "English v. 4.8.9 (PC)")
         self.assertEqual(fff.acquisition["raw_width"], self.expected["width"])
