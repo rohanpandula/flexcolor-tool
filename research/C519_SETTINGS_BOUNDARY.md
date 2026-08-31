@@ -114,9 +114,14 @@ shortcut differs by one at 38 fixture pixels. The computed pre-ICC Gray14 and
 native final Gray14 share SHA-256
 `16456c1ca92839355abb10c2a8d4a1a395139726d667a4414adf599965093afb`,
 with 0/16,897,460 differences. Thus the Gray-to-Gray ICC stage is identity for
-all 16,325 exercised input codes. The adapter pins the complete source file
-because 59 Gray14 codes remain unexercised; it does not generalize that
-identity beyond the captured fixture.
+all 16,325 exercised input codes. The history-index-18 differential below
+extends coverage to every reachable Gray14 code from 16 through 16,383. Codes
+0 through 15 cannot be produced after the captured channel LUT and
+Lightness-13 stage. Admission therefore pins the complete non-pixel envelope
+rather than the pixel strip: its SHA-256 is
+`c8198fddab9e562914676e6688df9c6c736442bfaa45a06c884002f9034f00be`.
+Layout, acquisition, selected correction, description, and source low-pair
+rules remain independently fail-closed.
 
 The final pure-Python/native decoded RGB8 comparison is 0/50,692,380
 components with maximum delta zero. The successful oracle cleanup restored
@@ -132,6 +137,8 @@ and modification time to remain stable for two seconds before shutdown.
 Zero-based history index 18 is independently exact. A surgical source changes
 only the root `CurrentIx` bytes from `20` to `18`; its SHA-256 is
 `2758eba3c58c8e33d312c85d9c7e8436f4bd8c2f53368c01b475414f6b240ce0`.
+Its non-pixel-envelope SHA-256 is
+`089b3e7eac1e29019ea4fac08d42ffa3ef3293026e431e363b5a6f9a07a8d499`.
 The selected correction fingerprint is
 `5a740d7df1c502a5b734b84c61b6f0aa4b635f8f2512680ccf0ce5743a051460`;
 relative to the admitted record, only `ApplyUSM=false -> true` and

@@ -153,14 +153,14 @@ zero, with final pixel SHA-256
 Admission requires `CurrentIx == 9` in addition to the exact acquisition,
 correction, and description fingerprints.
 
-The public FlexColor 3.5.1 Mac `black&white.fff` is admitted as an exact-file
+The public FlexColor 3.5.1 Mac `black&white.fff` is admitted as an exact
 Mode-5 cell at 3356×5035, 3279 PPI, holder 138. Native boundary captures prove
 that source and pre-LUT RGB14 are identical, the three channel tables are one
 captured table repeated, and binary-`10` low pairs are ignored. The exact tail
 is captured LUT → Lightness 13 → sequential binary64 RGB-to-gray weighting.
 That result already equals the post-ICC native Gray14 image: the decoded Python
 RGB8 output differs in 0/50,692,380 components, maximum delta zero. Admission
-also pins the complete source SHA-256.
+pins the complete non-pixel envelope while permitting the image strip to vary.
 
 Zero-based C519 history index 18 in the same public B&W file is a second exact
 cell. Its only rendering changes are `ApplyUSM=true` and `USMAmount=-60`; the
@@ -168,9 +168,10 @@ exact order is LUT → Lightness 13 → RGB USM → binary64 RGB-to-gray. Python
 native again differ in 0/50,692,380 components, maximum delta zero, with final
 RGB8 SHA-256
 `e1d21f5c5cc352ab9c648b2c6594de3db46c1292c8287f88d0a39d0594f46279`.
-Together the two cells exercise every Gray14 input from 16 through 16,383.
-Both complete source payloads remain pinned; broader Mode-5 admission waits for
-exact evidence for the remaining Gray-to-Gray inputs 0 through 15.
+Together the two cells exercise every reachable Gray14 input from 16 through
+16,383; 0 through 15 are unreachable after the captured LUT and Lightness-13
+stage. Both non-pixel envelopes remain pinned, and the direct-RGB low-bit
+policy is still checked as pixels stream through the renderer.
 
 ## Why this is interesting
 

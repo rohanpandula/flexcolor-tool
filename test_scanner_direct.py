@@ -1,4 +1,5 @@
 import hashlib
+import os
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -1114,6 +1115,46 @@ def test_public_bw_rejects_an_unpinned_source_payload(tmp_path):
 
     with pytest.raises(UnsupportedFFF, match="exact B&W source payload"):
         validate_supported(fff)
+
+
+@pytest.mark.parametrize("source", (_BW_PUBLIC_SOURCE, _BW_USM_PUBLIC_SOURCE))
+def test_public_bw_accepts_a_different_pixel_strip_with_the_pinned_envelope(
+    source, tmp_path,
+):
+    if not source.is_file():
+        pytest.skip("public B&W source fixture is not installed")
+    original = read_scanner_fff(source, load_ifd0_pixels=False)
+    replacement = tmp_path / source.name
+    with source.open("rb") as incoming, replacement.open("wb") as outgoing:
+        outgoing.write(incoming.read(original.ifd0_strip_offset))
+        outgoing.seek(original.ifd0_strip_byte_count, os.SEEK_CUR)
+        incoming.seek(original.ifd0_strip_byte_count, os.SEEK_CUR)
+        outgoing.write(incoming.read())
+    replacement.touch()
+
+    candidate = read_scanner_fff(replacement, load_ifd0_pixels=False)
+    assert validate_supported(candidate) == (
+        source == _BW_USM_PUBLIC_SOURCE
+    )
+
+
+@pytest.mark.parametrize("source", (_BW_PUBLIC_SOURCE, _BW_USM_PUBLIC_SOURCE))
+def test_public_bw_rejects_a_changed_non_pixel_envelope(source, tmp_path):
+    if not source.is_file():
+        pytest.skip("public B&W source fixture is not installed")
+    original = read_scanner_fff(source, load_ifd0_pixels=False)
+    replacement = tmp_path / source.name
+    with source.open("rb") as incoming, replacement.open("wb") as outgoing:
+        prefix = bytearray(incoming.read(original.ifd0_strip_offset))
+        prefix[-1] ^= 1
+        outgoing.write(prefix)
+        outgoing.seek(original.ifd0_strip_byte_count, os.SEEK_CUR)
+        incoming.seek(original.ifd0_strip_byte_count, os.SEEK_CUR)
+        outgoing.write(incoming.read())
+
+    original.path = replacement
+    with pytest.raises(UnsupportedFFF, match="exact B&W source payload"):
+        validate_supported(original)
 
 
 def test_direct_usm_tone_lut_has_durable_native_hash():

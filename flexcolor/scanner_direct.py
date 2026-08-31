@@ -99,11 +99,11 @@ _BW_DIRECT_USM_CELL = (
 _BW_DIRECT_DESCRIPTION_SHA256 = (
     "84f05e16cf092b5b7bd0679d4454b4703266798401a578019d9b4a3a772beb11"
 )
-_BW_DIRECT_SOURCE_SHA256 = (
-    "c1d8c860377587e538d9dc1ab73fa1bce0bf52bc5467f13dae12dbf491c1af39"
+_BW_DIRECT_ENVELOPE_SHA256 = (
+    "c8198fddab9e562914676e6688df9c6c736442bfaa45a06c884002f9034f00be"
 )
-_BW_DIRECT_USM_SOURCE_SHA256 = (
-    "2758eba3c58c8e33d312c85d9c7e8436f4bd8c2f53368c01b475414f6b240ce0"
+_BW_DIRECT_USM_ENVELOPE_SHA256 = (
+    "089b3e7eac1e29019ea4fac08d42ffa3ef3293026e431e363b5a6f9a07a8d499"
 )
 _DIRECT_USM_TONE_SHA256 = (
     "54ce96e113f1483bbf53a4df544034f5bb57aa68a1eb5d6654df9ed57c5f6e9e"
@@ -785,10 +785,32 @@ def _rgb14_to_gray14(rgb14: np.ndarray) -> np.ndarray:
 
 
 @cache
-def _path_sha256(path: Path, size: int, mtime_ns: int) -> str:
-    """Hash one stable path/stat tuple for exact-file admission."""
+def _path_envelope_sha256(
+    path: Path,
+    size: int,
+    mtime_ns: int,
+    pixel_offset: int,
+    pixel_length: int,
+) -> str:
+    """Hash every source byte except the admitted direct-RGB pixel strip."""
+    if (
+        pixel_offset < 0
+        or pixel_length < 0
+        or pixel_offset + pixel_length > size
+    ):
+        raise UnsupportedFFF("exact direct-RGB pixel strip is outside its source")
     digest = hashlib.sha256()
     with path.open("rb") as source:
+        remaining = pixel_offset
+        while remaining:
+            chunk = source.read(min(1024 * 1024, remaining))
+            if not chunk:
+                raise UnsupportedFFF(
+                    "exact direct-RGB source ended before its pixel strip"
+                )
+            digest.update(chunk)
+            remaining -= len(chunk)
+        source.seek(pixel_length, os.SEEK_CUR)
         for chunk in iter(lambda: source.read(1024 * 1024), b""):
             digest.update(chunk)
     current = path.stat()
@@ -797,14 +819,20 @@ def _path_sha256(path: Path, size: int, mtime_ns: int) -> str:
     return digest.hexdigest()
 
 
-def _source_file_sha256(fff) -> str:
-    """Hash an exact-file admission while reusing stable source evidence."""
+def _source_file_envelope_sha256(fff) -> str:
+    """Hash the exact source envelope while permitting proven pixel values."""
     path = getattr(fff, "path", None)
     if not isinstance(path, Path):
         raise UnsupportedFFF("exact direct-RGB cell requires a source path")
     try:
         stat = path.stat()
-        return _path_sha256(path, stat.st_size, stat.st_mtime_ns)
+        return _path_envelope_sha256(
+            path,
+            stat.st_size,
+            stat.st_mtime_ns,
+            fff.ifd0_strip_offset,
+            fff.ifd0_strip_byte_count,
+        )
     except OSError as error:
         raise UnsupportedFFF(f"cannot hash exact direct-RGB source: {error}") from error
 
@@ -888,10 +916,16 @@ def _validated_direct_cell(fff) -> _DirectCell:
         )
     if legacy_bw and cell in (_BW_DIRECT_CELL, _BW_DIRECT_USM_CELL):
         usm_cell = cell == _BW_DIRECT_USM_CELL
-        expected_source = (
-            _BW_DIRECT_USM_SOURCE_SHA256 if usm_cell else _BW_DIRECT_SOURCE_SHA256
+        expected_envelope = (
+            _BW_DIRECT_USM_ENVELOPE_SHA256
+            if usm_cell
+            else _BW_DIRECT_ENVELOPE_SHA256
         )
-        if _source_file_sha256(fff) != expected_source:
+        try:
+            actual_envelope = _source_file_envelope_sha256(fff)
+        except UnsupportedFFF as error:
+            raise UnsupportedFFF("unsupported exact B&W source payload") from error
+        if actual_envelope != expected_envelope:
             raise UnsupportedFFF("unsupported exact B&W source payload")
         if usm_cell and getattr(fff, "current_ix", None) != 18:
             raise UnsupportedFFF(

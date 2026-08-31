@@ -673,8 +673,8 @@ The verification manifest SHA-256 is
 The admission guard requires the exact correction and description fingerprints
 and `CurrentIx == 9`; neighboring history records are not inferred equivalent.
 
-The public 3.5.1 Mac Mode-5 B&W file is now admitted too, conservatively as an
-exact-source cell. Isolated oracle sessions prove `word >> 2` normalization,
+The public 3.5.1 Mac Mode-5 B&W file is now admitted too. Isolated oracle
+sessions prove `word >> 2` normalization,
 zero sensitivity to binary-`10` low pairs, no source-to-pre-LUT correction,
 and one identical captured LUT in all three channels. The existing native
 Lightness generator extended to value 13, followed by the disassembled
@@ -682,18 +682,18 @@ sequential binary64 luma conversion, reproduces the final native Gray14 SHA
 `16456c1ca92839355abb10c2a8d4a1a395139726d667a4414adf599965093afb`.
 The Gray-to-Gray ICC call is identity for all 16,325 exercised codes. Python
 and native compare at 0/50,692,380 decoded RGB8 components, maximum delta zero.
-The complete source hash remains part of admission because 59 possible Gray14
-codes were not exercised; a full transform capture is required before broader
-Mode-5 inputs can be advertised.
+The history-index-18 capture completes every reachable Gray14 code from 16
+through 16,383; 0 through 15 are unreachable after the captured LUT and
+Lightness-13 stage. Admission now pins the complete non-pixel envelope (SHA-256
+`c8198fdd...`) while permitting alternate pixel strips under the same exact
+layout, acquisition, correction, description, and low-pair contract.
 
 The same file's C519 history index 18 is independently admitted as an exact
 source/index cell. It changes only `ApplyUSM` and amount -60, using the already
 proven RGB USM arithmetic before the RGB-to-gray transform. Its pre-USM,
 post-USM, and final Gray14 SHA-256 values are `a43150fe...`, `5e31615f...`, and
 `f77435d7...`; the full decoded comparison is 0/50,692,380 with maximum delta
-zero. The sharpened fixture exercises every Gray14 code 16 through 16,383, so
-only 0 through 15 remain outside native evidence and broader admission remains
-fail-closed.
+zero. Its independently pinned non-pixel envelope has SHA-256 `089b3e7e...`.
 
 The RawPy contract disables camera/automatic white balance, the camera color
 matrix, nonlinear gamma, auto-brightening, and orientation changes. It scales
