@@ -689,6 +689,8 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         auto_highlight = correction.pop("AutoHighlight", None)
         has_dot_color = "DotColor" in correction
         dot_color = correction.pop("DotColor", None)
+        has_ev = "EV" in correction
+        exposure = correction.pop("EV", None)
         film_type = correction.pop("FilmType", None)
         has_gradations = "Gradations" in correction
         gradations = correction.pop("Gradations", None)
@@ -730,6 +732,8 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         auto_highlight = None
         has_dot_color = False
         dot_color = None
+        has_ev = False
+        exposure = None
         film_type = None
         has_gradations = False
         gradations = None
@@ -841,6 +845,10 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         or (
             has_dot_color
             and dot_color_signature not in (_DEFAULT_DOT_COLOR, _DOT_COLOR_25_230)
+        )
+        or (
+            has_ev
+            and (type(exposure) is not float or exposure not in (1.0, 2.0))
         )
         or (
             has_gradations
@@ -1085,6 +1093,30 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         ))
     ):
         fail("exact DotColor differential requires the proven 40x24 C519 cell")
+    if has_ev and not (
+        (active_w, active_h) == (40, 24)
+        and curve_gamma == (2, 2.2)
+        and film_type == 1
+        and baseline_controls
+        and not any((
+            has_apply_sliders,
+            has_apply_curves,
+            has_apply_histogram,
+            has_apply_cc,
+            has_contrast,
+            has_brightness,
+            has_endpoints,
+            has_saturation,
+            has_lightness,
+            has_color_corr,
+            has_auto_shadow,
+            has_auto_highlight,
+            has_dot_color,
+            has_gradations,
+            has_histogram,
+        ))
+    ):
+        fail("exact EV differential requires the proven plain 40x24 C519 cell")
     return geometry
 
 
@@ -2889,8 +2921,23 @@ def finish_rgb8(
         saturation, color_corr, lightness, contrast, brightness, dot_color)
 
 
-def _render_descriptor_rgb16(descriptor: np.ndarray) -> np.ndarray:
+def _apply_c519_ev(descriptor: np.ndarray, exposure: float) -> np.ndarray:
+    """Replay the proven equal-gain EV precondition before CGradient."""
+    source = np.asarray(descriptor, dtype=np.uint16)
+    if type(exposure) is not float or exposure not in (1.0, 2.0):
+        raise ValueError(f"unsupported EV: {exposure!r}")
+    if exposure == 1.0:
+        return source
+    # EV=2.0 keeps native's 12-bit fixed-point shift and uses multiplier
+    # trunc(2.0 * (1 << 12)) = 8192 before clamping to uint16 range.
+    return np.clip(source.astype(np.uint32) * 8192 >> 12, 1, 65535).astype(np.uint16)
+
+
+def _render_descriptor_rgb16(
+    descriptor: np.ndarray, exposure: float = 1.0,
+) -> np.ndarray:
     """Render one CGradient descriptor through its raw demosaic boundary."""
+    descriptor = _apply_c519_ev(descriptor, exposure)
     height, width = descriptor.shape
     source = np.zeros((height, STRIDE), dtype=np.uint16)
     source[:, :width] = np.maximum(descriptor, 1)
@@ -2919,6 +2966,7 @@ def _tile_starts(length: int, size: int) -> list[int]:
 def _render_tiles_rgb16(
     descriptor: np.ndarray, active_w: int, active_h: int,
     output_shape: tuple[int, int] | None = None,
+    exposure: float = 1.0,
 ) -> np.ndarray:
     output = np.empty((active_h, active_w, 3), dtype=np.uint16)
     for y in _tile_starts(active_h, ACTIVE_HEIGHT):
@@ -2926,6 +2974,7 @@ def _render_tiles_rgb16(
             output[y:y + ACTIVE_HEIGHT, x:x + ACTIVE_WIDTH] = (
                 _render_descriptor_rgb16(
                     descriptor[y:y + HEIGHT, x:x + WIDTH],
+                    exposure,
                 )
             )
     if output_shape is not None:
@@ -2936,7 +2985,7 @@ def _render_tiles_rgb16(
 
 def _render_geometry(
     fff, geometry: tuple[int, int, int, int, int, int], finish,
-    output_dtype, pointer_output: str,
+    output_dtype, pointer_output: str, exposure: float = 1.0,
 ) -> np.ndarray:
     """Run the shared exact B4C3 geometry and finish each native buffer."""
     full_w, full_h, left, top, right, bottom = geometry
@@ -2964,6 +3013,7 @@ def _render_geometry(
             for x in (0, 320):
                 rendered = finish(_render_descriptor_rgb16(
                     descriptor[:, x:x + 352],
+                    exposure,
                 ))
                 output[y:y + kept_height, x:x + 320] = rendered[:kept_height]
         return output
@@ -2976,30 +3026,35 @@ def _render_geometry(
         for x, tile_w in ((0, 512), (480, 512), (960, 96)):
             output[:, x:x + tile_w - 32] = finish(_render_descriptor_rgb16(
                 descriptor[:, x:x + tile_w],
+                exposure,
             ))
         return output
     if width & 7:
         return finish(_render_tiles_rgb16(
             ap_filter(reduce_unaligned(descriptor)), processing_w, processing_h,
             output_shape=(active_h, active_w),
+            exposure=exposure,
         ))
 
     aligned_descriptor = ap_filter(reduce_aligned(descriptor))
     unaligned_descriptor = ap_filter(reduce_unaligned(descriptor))
     if np.array_equal(aligned_descriptor, unaligned_descriptor):
         if (active_w, active_h) == (320, 240):
-            return finish(_render_descriptor_rgb16(aligned_descriptor))
+            return finish(_render_descriptor_rgb16(aligned_descriptor, exposure))
         return finish(_render_tiles_rgb16(
             aligned_descriptor, processing_w, processing_h,
             output_shape=(active_h, active_w),
+            exposure=exposure,
         ))
     aligned = finish(_render_tiles_rgb16(
         aligned_descriptor, processing_w, processing_h,
         output_shape=(active_h, active_w),
+        exposure=exposure,
     ))
     unaligned = finish(_render_tiles_rgb16(
         unaligned_descriptor, processing_w, processing_h,
         output_shape=(active_h, active_w),
+        exposure=exposure,
     ))
     if not np.array_equal(aligned, unaligned):
         fail(f"native noise branches produce pointer-dependent {pointer_output} output")
@@ -3012,13 +3067,15 @@ def render_x5_rgb14(fff) -> np.ndarray:
     The result is native-endian uint16 HxWx3 with values in [0, 16383].
     """
     geometry = validate_supported(fff)
-    film_curve = fff.settings["ImageCorrection"].get("FilmCurve", 0)
+    correction = fff.settings["ImageCorrection"]
+    film_curve = correction.get("FilmCurve", 0)
+    exposure = correction.get("EV", 1.0)
 
     def finish(rgb16: np.ndarray) -> np.ndarray:
         return _correct_x5_rgb14(rgb16, film_curve)
 
     return _render_geometry(
-        fff, geometry, finish, np.uint16, "corrected X5 RGB14",
+        fff, geometry, finish, np.uint16, "corrected X5 RGB14", exposure,
     )
 
 
@@ -3040,6 +3097,7 @@ def render_rgb8(fff) -> np.ndarray:
     dot_color = (
         tuple(correction["DotColor"]) if "DotColor" in correction else None
     )
+    exposure = correction.get("EV", 1.0)
     portra_gradations = (
         correction.get("ApplyCurves") is not False
         and _gradations_signature(correction.get("Gradations"))
@@ -3061,4 +3119,4 @@ def render_rgb8(fff) -> np.ndarray:
             lightness, contrast, brightness, dot_color,
         )
 
-    return _render_geometry(fff, geometry, finish, np.uint8, "RGB8")
+    return _render_geometry(fff, geometry, finish, np.uint8, "RGB8", exposure)

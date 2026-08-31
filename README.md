@@ -268,6 +268,15 @@ point the tools at your own FlexColor install.
   is off. Only those four exact source spellings on the baseline 40×24 cell are
   admitted; combined auto fields, other values/settings, and `AutoLevels` itself
   remain rejected.
+  Explicit `EV=1.0` is native-identical to the missing-field baseline. The
+  isolated `EV=2.0` differential is exact by applying native's 12-bit
+  fixed-point multiply-by-two and `[1, 65535]` clamp after noise/AP reduction
+  and immediately before CGradient demosaic; the complete C519 serializer LUT
+  remains unchanged. The corrected X5 boundary and final decoded RGB8 both
+  match their native captures exactly. Only these two explicit float values on
+  the plain baseline 40×24 cell are admitted; integer spellings,
+  non-integer values, other settings, combinations, and geometries remain
+  rejected.
   `Lightness=15` is
   independently exact on the same baseline cell through the recovered native
   16,384-entry point-curve generator and row transform at 0/2,880. Explicit

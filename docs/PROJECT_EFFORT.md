@@ -846,6 +846,8 @@ workspace:
 | 40×24 combined histogram differential / FilmCurve 2 / Gamma 1.8 | 0/2,880 | 0 |
 | 40×24 explicit DotColor default / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
 | 40×24 DotColor 25/230 differential / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
+| 40×24 explicit EV 1.0 / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
+| 40×24 EV 2.0 differential / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
 | 40×24 Lightness 15 differential / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
 | 40×24 ApplySliders true differential / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
 | 40×24 ApplySliders true + Lightness 15 / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
@@ -981,6 +983,39 @@ result: the parsed values are consumed only when the separate scan-preference
 state `AutoLevels` is true, while the reference render context has it false.
 The CLI admits only one of those fields at a time on the proven 40×24 baseline
 cell. Other values, pairs, combinations, and `AutoLevels` itself fail closed.
+
+The isolated exposure differential is recovered at the live pre-demosaic
+boundary rather than in the C519 serializer tables. The explicit `EV=1.0`
+source SHA-256 is
+`a0f2db7eb80a95eb92e657685d12fd0c9a6938cda542cc46c8aecf84e3ee6c4a`;
+it is native-identical to the missing-field baseline. The `EV=2.0` source
+SHA-256 is
+`af4d0e3c5b42463c49748728eae7a7d15b6716e93b75e02261685ea014ca3fd0`.
+Both were made from baseline source
+`5b1845dacb9694c4a0906c1a01e92d33da6c2f617493d2a8a3514db9c4a0b426`
+by adding only `EV` to selected C519 record 1, and all three retain
+outside-C519 SHA-256
+`63cdd8746c8f687de7d2a22d374e4e83ca9257ab0b94dade2350f4b8b9b3b258`.
+
+The raw-load buffer, post-noise/AP descriptor, and complete 3×16,384 C519
+LUT are unchanged between EV 1.0 and 2.0. Native applies EV 2.0 to the reduced,
+AP-filtered descriptor immediately before CGradient demosaic as
+`clip((uint32(sample) * 8192) >> 12, 1, 65535)`. Pure Python reproduces the
+accepted EV-2 demosaic and correction-stage captures at 0/2,880 words, with
+SHA-256 values
+`337de3c840836cbe51b73fffd02b29bca656f89dbee0760602b6cbc2d6ae9b82`
+and
+`1f4b4beff9f59c9dcd9e25f4eaf7b3fbd218227a0be521791ce7a005ac329619`.
+The corrected X5 RGB14 SHA-256 is
+`04b7ce9963d957ed07667f4d1a6f13c3882aeedb20e0da5f6525fbe1feb07b66`;
+the native TIFF and decoded RGB8 SHA-256 values are
+`ccfa48363aad1a7a6597501f37a8269a7029bf4a1c7c80ebd37139288b109647`
+and
+`f349ef2a2f26aa1362b535f98cd9c6abd5f1184ba54403344286cb302a919f8f`.
+The CLI matches the full decoded native output at 0/2,880. Admission is limited
+to exact Python floats 1.0 and 2.0 as isolated fields on the plain 40×24
+FilmType-1, FilmCurve-2, Gamma-2.2 baseline-control cell. Integer spellings,
+non-integer EV values, cross-combinations, and other geometries fail closed.
 
 The controlled `Lightness=15` differential is a later in-place row stage at
 `0x702F4364 -> 0x702D4720`. The native C519 loader stores explicit

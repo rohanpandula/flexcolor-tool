@@ -12,6 +12,7 @@ import tifffile
 
 from flexcolor import scanner_render
 from flexcolor.cli import main
+from flexcolor.scanner_fff import read_scanner_fff
 from flexcolor.scanner_render import c519_lightness_lut, c519_rgb_luts, rgb8_tail
 from research.build_c519_variants import read_c519, replace_c519
 from test_scanner_fff import build_synthetic_fff
@@ -1018,6 +1019,106 @@ def test_exact_render_rejects_unproven_dot_color_cells(
 ):
     width, height = dimensions
     source = tmp_path / "unsupported-dot-color.fff"
+    mosaic = (
+        _oracle(_ORACLE_MOSAIC_XZ, "<u2", (32, 48))
+        if dimensions == (48, 32)
+        else np.arange(width * height, dtype=np.uint16).reshape(height, width)
+    )
+    build_synthetic_fff(
+        source, width=width, height=height, margins=(4, 4, 4, 4),
+        mosaic=mosaic, current_ix=1, curve_gamma=(2, 2.2),
+    )
+    data = source.read_bytes()
+    settings = read_c519(data)
+    correction = settings["ImageSettings"][settings["CurrentIx"]]["ImageCorrection"]
+    correction.update(changes)
+    source.write_bytes(replace_c519(data, settings))
+
+    with pytest.raises(SystemExit, match="unsupported exact scanner render"):
+        main(["fff", str(source), "-o", str(tmp_path / "actual.tif")])
+
+
+# Native source provenance, each made from baseline source
+# 5b1845dacb9694c4a0906c1a01e92d33da6c2f617493d2a8a3514db9c4a0b426
+# by adding only EV to selected C519 record 1:
+#   EV=1.0: a0f2db7eb80a95eb92e657685d12fd0c9a6938cda542cc46c8aecf84e3ee6c4a
+#   EV=2.0: af4d0e3c5b42463c49748728eae7a7d15b6716e93b75e02261685ea014ca3fd0
+# Both retain outside-C519 SHA-256 63cdd8746c8f687de7d2a22d374e4e83ca9257ab0b94dade2350f4b8b9b3b258.
+# EV=1.0 yielded baseline TIFF/RGB8 hashes b58cf806... / 200850a8....
+# EV=2.0 yielded TIFF/RGB8 hashes ccfa4836... / f349ef2a.... Its accepted
+# 17,280-byte RGB chain has SHA-256 1eb8d863..., and the unchanged complete
+# 3x16,384 C519 LUT capture has SHA-256 9f590679....
+@pytest.mark.parametrize(("exposure", "x5_sha256", "rgb8_sha256"), (
+    (
+        1.0,
+        "7520d94480b0d1c5efdb6554bb91a6a9ed3647c0a8d37314a286adda0e2f1037",
+        "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c",
+    ),
+    (
+        2.0,
+        "04b7ce9963d957ed07667f4d1a6f13c3882aeedb20e0da5f6525fbe1feb07b66",
+        "f349ef2a2f26aa1362b535f98cd9c6abd5f1184ba54403344286cb302a919f8f",
+    ),
+))
+def test_exact_render_matches_native_ev_cells(
+    tmp_path, exposure, x5_sha256, rgb8_sha256,
+):
+    source = tmp_path / f"ev-{exposure}.fff"
+    output = tmp_path / "actual.tif"
+    build_synthetic_fff(
+        source, width=48, height=32, margins=(4, 4, 4, 4),
+        mosaic=_oracle(_ORACLE_MOSAIC_XZ, "<u2", (32, 48)),
+        current_ix=1, curve_gamma=(2, 2.2),
+    )
+    data = source.read_bytes()
+    original_settings = read_c519(data)
+    settings = deepcopy(original_settings)
+    correction = settings["ImageSettings"][settings["CurrentIx"]]["ImageCorrection"]
+    correction["EV"] = exposure
+    source.write_bytes(replace_c519(data, settings))
+    expected_settings = deepcopy(original_settings)
+    expected_settings["ImageSettings"][settings["CurrentIx"]]["ImageCorrection"][
+        "EV"
+    ] = exposure
+    assert read_c519(source.read_bytes()) == expected_settings
+
+    x5 = scanner_render.render_x5_rgb14(
+        read_scanner_fff(source, load_ifd0_pixels=False),
+    )
+    assert hashlib.sha256(x5.astype("<u2", copy=False).tobytes()).hexdigest() == x5_sha256
+    assert main(["fff", str(source), "-o", str(output)]) == 0
+    pixels = np.asarray(Image.open(output).convert("RGB"))
+    assert hashlib.sha256(pixels.tobytes()).hexdigest() == rgb8_sha256
+
+
+def test_ev_two_precondition_matches_native_fixed_point_edges():
+    source = np.array((0, 1, 32767, 32768, 65535), dtype=np.uint16)
+    expected = np.array((1, 2, 65534, 65535, 65535), dtype=np.uint16)
+
+    np.testing.assert_array_equal(scanner_render._apply_c519_ev(source, 2.0), expected)
+    assert scanner_render._apply_c519_ev(source, 1.0) is source
+    for unsupported in (True, 1, 0.0, 1.5, 2.5):
+        with pytest.raises(ValueError, match="unsupported EV"):
+            scanner_render._apply_c519_ev(source, unsupported)
+
+
+@pytest.mark.parametrize(("changes", "dimensions"), (
+    ({"EV": True}, (48, 32)),
+    ({"EV": 1}, (48, 32)),
+    ({"EV": 0.0}, (48, 32)),
+    ({"EV": 1.5}, (48, 32)),
+    ({"EV": 2.5}, (48, 32)),
+    ({"EV": 2.0, "Gamma": 2.1}, (48, 32)),
+    ({"EV": 2.0, "Convert": True}, (48, 32)),
+    ({"EV": 2.0, "FilmType": 2}, (48, 32)),
+    ({"EV": 2.0, "ApplySliders": True}, (48, 32)),
+    ({"EV": 2.0, "AutoShadow": 0}, (48, 32)),
+    ({"EV": 2.0, "DotColor": [0] * 7 + [255] * 7}, (48, 32)),
+    ({"EV": 2.0}, (50, 34)),
+))
+def test_exact_render_rejects_unproven_ev_cells(tmp_path, changes, dimensions):
+    width, height = dimensions
+    source = tmp_path / "unsupported-ev.fff"
     mosaic = (
         _oracle(_ORACLE_MOSAIC_XZ, "<u2", (32, 48))
         if dimensions == (48, 32)
