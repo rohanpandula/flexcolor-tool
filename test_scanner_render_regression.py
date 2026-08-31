@@ -1024,6 +1024,45 @@ def test_vector_directional_fill_preserves_exceptional_float_bits():
     assert np.array_equal(scalar.view(np.uint32), vector.view(np.uint32))
 
 
+@pytest.mark.parametrize(("height", "width", "start", "seed"), (
+    (56, 72, 8, 11),
+    (82, 96, 12, 12),
+    (83, 114, 8, 13),
+    (120, 512, 12, 14),
+))
+def test_vector_neighbor_clamp_matches_scalar_reference(
+    height, width, start, seed,
+):
+    rng = np.random.default_rng(seed)
+    source = rng.uniform(-32768, 65535, (height, 512)).astype(np.float32)
+    end = height - start
+
+    scalar = scanner_render._neighbor_clamp_scalar(
+        source, start, end, width,
+    )
+    vector = scanner_render.neighbor_clamp(source, start, end, width)
+
+    assert np.array_equal(scalar.view(np.uint32), vector.view(np.uint32))
+
+
+def test_vector_neighbor_clamp_preserves_exceptional_float_bits():
+    bits = np.array(
+        (
+            0, 0x80000000, 1, 0x80000001, 0x3F800000,
+            0xBF800000, 0x7F800000, 0xFF800000,
+            0x7FC00001, 0xFFC01234,
+        ),
+        dtype=np.uint32,
+    )
+    source = np.resize(bits, 56 * 512).reshape(56, 512).view(np.float32)
+
+    with np.errstate(all="ignore"):
+        scalar = scanner_render._neighbor_clamp_scalar(source, 8, 48, 72)
+        vector = scanner_render.neighbor_clamp(source, 8, 48, 72)
+
+    assert np.array_equal(scalar.view(np.uint32), vector.view(np.uint32))
+
+
 def test_f470_rejects_malformed_direction_count():
     plane = np.zeros((56, 512), dtype=np.float32)
     directions = np.zeros((56, 512), dtype=np.uint16)

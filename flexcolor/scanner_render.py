@@ -1666,8 +1666,10 @@ def replay_e790(
     return horizontal, vertical
 
 
-def neighbor_clamp(source: np.ndarray, start: int, end: int, width: int) -> np.ndarray:
-    """Replay 0x705721D0's immutable-source eight-neighbor clamp."""
+def _neighbor_clamp_scalar(
+    source: np.ndarray, start: int, end: int, width: int,
+) -> np.ndarray:
+    """Scalar reference for 0x705721D0's eight-neighbor clamp."""
     source = np.asarray(source, dtype=np.float32)
     output = source.copy()
     for y in range(start + 1, end - 1):
@@ -1680,6 +1682,33 @@ def neighbor_clamp(source: np.ndarray, start: int, end: int, width: int) -> np.n
             output[y, x] = np.minimum(
                 np.maximum(source[y, x], np.min(neighbors)), np.max(neighbors),
             )
+    return output
+
+
+def neighbor_clamp(
+    source: np.ndarray, start: int, end: int, width: int,
+) -> np.ndarray:
+    """Replay 0x705721D0's immutable-source eight-neighbor clamp."""
+    source = np.asarray(source, dtype=np.float32)
+    output = source.copy()
+    if end - start <= 2 or width <= 2:
+        return output
+
+    center = source[start + 1:end - 1, 1:width - 1]
+    neighbors = np.stack((
+        source[start:end - 2, :width - 2],
+        source[start:end - 2, 1:width - 1],
+        source[start:end - 2, 2:width],
+        source[start + 1:end - 1, :width - 2],
+        source[start + 1:end - 1, 2:width],
+        source[start + 2:end, :width - 2],
+        source[start + 2:end, 1:width - 1],
+        source[start + 2:end, 2:width],
+    ), axis=-1)
+    output[start + 1:end - 1, 1:width - 1] = np.minimum(
+        np.maximum(center, np.min(neighbors, axis=-1)),
+        np.max(neighbors, axis=-1),
+    )
     return output
 
 
