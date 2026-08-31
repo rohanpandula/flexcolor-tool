@@ -187,6 +187,47 @@ the final 5269x4233 native/Python pixel hash is
 No TIFF Orientation tag is used. The pure-Python CLI comparison reports exact
 yes with zero differing components.
 
+### Public positive linear-master history cell
+
+Selecting zero-based C519 history index 9 (`1462_43 #4`) produces a second
+exact cell from the same public positive source. The selected-source fixture
+has SHA-256
+`ae5eb27d01e8d0f4f928f3f77999893df3bdefc7f5d279c1f5968b9f2b4d3dce`.
+Relative to selected index 12, the only `ImageCorrection` change is
+`Gradations[0].Points`, now the identity endpoints `(0,0,DY=1)` and
+`(255,255,DY=1)`. Its correction fingerprint is
+`af3d3f131c50d4e5bfcde1f1f00751ef5ad84d4eb814b9fe3f5a6fd0c6215bc6`;
+the description fingerprint remains
+`71647172750737c544f822cdf8305d06aa72458e0469a4391798d8f474693ff0`.
+
+The captured 3x16,384 `<u2` LUT payload has combined SHA-256
+`2fa0cb110776a37357fa9ccb0e676733d100dfc38aca2d82afa7d354599ca703`.
+Its R/G/B channel hashes are
+`98145c70b1fda70a4ad5dace258c6664454dacdca03a2775741de252d6e3a5c2`,
+`fdb50bf47bd96f16ef26cbcab64db86e43a02dcc7ceaa4ccac99d18c47c68d05`,
+and `0200c416d6e69b77709123404ac081b31a1235232a66808c4f77bc120a660ac3`.
+Applying `source >> 2`, those tables, and Saturation 6 matches all 66,911,031
+captured pre-USM components with maximum delta zero; both streams have SHA-256
+`9a10b85b1aac5be8da39463cbd1073aa09a64c542c24a68d2909eaa453a6bf2c`.
+
+The amount-50/noise-3 USM state and physical 90-degree CCW rotation are the
+same as the selected positive cell. Replay again differs in 0/66,911,031
+native RGB8 components, maximum delta zero. The source-oriented output SHA-256
+is `54369654afeece028ae702271033d07aee4d3d82c1e9407e0258ebe85cab8f50`;
+the native file SHA-256 is
+`706feb57488f87d12d63c60ea419f01f3b052e4c76c76c0ab13be41594185b82`
+and its decoded pixel SHA-256 is
+`7bd61dfc59b136dded2dd0155c937f1ca11e625975d7461145aa53a0d6a3b918`.
+The verification manifest SHA-256 is
+`e699671e7d92c86906efb46b541583188ae600872e1461c2dc17bf9e3ed693cf`.
+
+Records 10 and 11 share the index-9 correction and description fingerprints,
+so those hashes alone are not an admission boundary. The implementation also
+requires `CurrentIx == 9`, alongside the exact geometry and acquisition tuple;
+no neighboring history record is admitted by inference. Oracle cleanup left
+zero prefix processes and restored the live DLL SHA-256 to
+`f6f226553c7c42c9614dc712b2641eab0a38050bbc666054830a92f4e5aa3c17`.
+
 ### Modern 4.8.9 direct corpus expansion
 
 The same fixed LUT and streamed USM replay also matches the genuine F06

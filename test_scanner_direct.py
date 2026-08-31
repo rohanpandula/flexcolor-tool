@@ -15,6 +15,7 @@ from flexcolor.scanner_direct import (
     direct_usm_tone_lut,
     iter_x5_rgb14,
     legacy_direct_rgb_luts,
+    positive_direct_linear_master_rgb_luts,
     positive_direct_rgb_luts,
     positive_direct_usm_gate_lut,
     render_blocks,
@@ -63,6 +64,25 @@ _POSITIVE_PUBLIC_SOURCE_ORIENTED_RGB8_SHA256 = (
 )
 _POSITIVE_PUBLIC_NATIVE_PIXEL_SHA256 = (
     "cc191ebccdd77b2a361a6c7d5b71e88a0d6e483354cd9039b09c0b81f26fb717"
+)
+_POSITIVE_LINEAR_MASTER_PUBLIC_SOURCE = Path(
+    "/private/tmp/public-3f-positive-history-index9/"
+    "color-positive-history-index9.fff"
+)
+_POSITIVE_LINEAR_MASTER_PUBLIC_SOURCE_SHA256 = (
+    "ae5eb27d01e8d0f4f928f3f77999893df3bdefc7f5d279c1f5968b9f2b4d3dce"
+)
+_POSITIVE_LINEAR_MASTER_PUBLIC_NATIVE = Path(
+    "/private/tmp/public-3f-positive-history-index9/native.tif"
+)
+_POSITIVE_LINEAR_MASTER_PUBLIC_NATIVE_SHA256 = (
+    "706feb57488f87d12d63c60ea419f01f3b052e4c76c76c0ab13be41594185b82"
+)
+_POSITIVE_LINEAR_MASTER_SOURCE_ORIENTED_RGB8_SHA256 = (
+    "54369654afeece028ae702271033d07aee4d3d82c1e9407e0258ebe85cab8f50"
+)
+_POSITIVE_LINEAR_MASTER_NATIVE_PIXEL_SHA256 = (
+    "7bd61dfc59b136dded2dd0155c937f1ca11e625975d7461145aa53a0d6a3b918"
 )
 _BW_PUBLIC_SOURCE = Path("/private/tmp/3f-public-samples/black&white.fff")
 _BW_PUBLIC_SOURCE_SHA256 = (
@@ -374,6 +394,30 @@ def test_positive_direct_capture_assets_have_durable_native_hashes():
     assert np.all(gate[192:] == 255)
 
 
+def test_positive_linear_master_capture_asset_has_durable_native_hashes():
+    tables = positive_direct_linear_master_rgb_luts()
+    payload = tables.astype("<u2", copy=False).tobytes()
+
+    assert tables.shape == (3, 16384)
+    assert tables.dtype == np.dtype("uint16")
+    assert not tables.flags.writeable
+    assert hashlib.sha256(payload).hexdigest() == (
+        "2fa0cb110776a37357fa9ccb0e676733d100dfc38aca2d82afa7d354599ca703"
+    )
+    assert tuple(
+        hashlib.sha256(payload[channel * 32768:(channel + 1) * 32768]).hexdigest()
+        for channel in range(3)
+    ) == (
+        "98145c70b1fda70a4ad5dace258c6664454dacdca03a2775741de252d6e3a5c2",
+        "fdb50bf47bd96f16ef26cbcab64db86e43a02dcc7ceaa4ccac99d18c47c68d05",
+        "0200c416d6e69b77709123404ac081b31a1235232a66808c4f77bc120a660ac3",
+    )
+    assert [np.unique(tables[channel]).size for channel in range(3)] == [
+        13633, 12929, 12225,
+    ]
+    np.testing.assert_array_equal(tables[:, (0, -1)], [[0, 16383]] * 3)
+
+
 def test_bw_direct_capture_asset_has_durable_native_hashes():
     tables = bw_direct_rgb_luts()
     payload = tables.astype("<u2", copy=False).tobytes()
@@ -589,6 +633,93 @@ def test_public_positive_rotated_tiff_matches_native_zero_tolerance(tmp_path):
         different += int(np.count_nonzero(block != native[start:start + 64]))
     assert actual_digest.hexdigest() == _POSITIVE_PUBLIC_NATIVE_PIXEL_SHA256
     assert different == 0
+    with tifffile.TiffFile(output) as container:
+        assert 274 not in container.pages[0].tags
+
+
+def test_public_positive_linear_master_history_cell_is_strictly_admitted():
+    if not _POSITIVE_LINEAR_MASTER_PUBLIC_SOURCE.is_file():
+        pytest.skip("public positive linear-master fixture is not installed")
+    source_digest = hashlib.sha256()
+    with _POSITIVE_LINEAR_MASTER_PUBLIC_SOURCE.open("rb") as source:
+        for chunk in iter(lambda: source.read(1024 * 1024), b""):
+            source_digest.update(chunk)
+    assert source_digest.hexdigest() == (
+        _POSITIVE_LINEAR_MASTER_PUBLIC_SOURCE_SHA256
+    )
+    fff = read_scanner_fff(
+        _POSITIVE_LINEAR_MASTER_PUBLIC_SOURCE, load_ifd0_pixels=False,
+    )
+
+    assert fff.current_ix == 9
+    assert len(fff.all_settings) == 13
+    assert fff.settings["Name"] == "1462_43 #4"
+    assert scanner_direct.correction_fingerprint(
+        fff.settings["ImageCorrection"]
+    ) == "af3d3f131c50d4e5bfcde1f1f00751ef5ad84d4eb814b9fe3f5a6fd0c6215bc6"
+    assert scanner_direct.correction_fingerprint(
+        fff.settings["ImageDescription"]
+    ) == "71647172750737c544f822cdf8305d06aa72458e0469a4391798d8f474693ff0"
+    assert {
+        key
+        for key in fff.settings["ImageCorrection"]
+        if fff.settings["ImageCorrection"].get(key)
+        != fff.all_settings[12]["ImageCorrection"].get(key)
+    } == {"Gradations"}
+    assert fff.settings["ImageCorrection"]["Gradations"][0]["Points"] == [
+        {"DY": 1, "X": 0, "Y": 0},
+        {"DY": 1, "X": 255, "Y": 255},
+    ]
+    assert scanner_direct._validated_direct_cell(fff) == (
+        scanner_direct._LEGACY_POSITIVE_LINEAR_MASTER_CELL
+    )
+    assert validate_supported(fff) is True
+
+    for current_ix in range(len(fff.all_settings)):
+        if current_ix == 9:
+            continue
+        fff.current_ix = current_ix
+        with pytest.raises(UnsupportedFFF, match="C519 history index"):
+            validate_supported(fff)
+
+
+def test_public_positive_linear_master_matches_native_zero_tolerance(tmp_path):
+    if (
+        not _POSITIVE_LINEAR_MASTER_PUBLIC_SOURCE.is_file()
+        or not _POSITIVE_LINEAR_MASTER_PUBLIC_NATIVE.is_file()
+    ):
+        pytest.skip("public positive linear-master native evidence is not installed")
+    import tifffile
+
+    assert hashlib.sha256(
+        _POSITIVE_LINEAR_MASTER_PUBLIC_NATIVE.read_bytes()
+    ).hexdigest() == _POSITIVE_LINEAR_MASTER_PUBLIC_NATIVE_SHA256
+    fff = read_scanner_fff(
+        _POSITIVE_LINEAR_MASTER_PUBLIC_SOURCE, load_ifd0_pixels=False,
+    )
+    output = tmp_path / "positive-linear-master-exact.tif"
+
+    assert write_rgb8(fff, output, rows_per_block=257) == (5269, 4233)
+    actual = tifffile.memmap(output)
+    native = tifffile.memmap(_POSITIVE_LINEAR_MASTER_PUBLIC_NATIVE)
+    assert actual.shape == native.shape == (4233, 5269, 3)
+    assert actual.dtype == native.dtype == np.uint8
+    actual_digest = hashlib.sha256()
+    source_oriented_digest = hashlib.sha256()
+    different = 0
+    for start in range(0, 4233, 64):
+        block = np.asarray(actual[start:start + 64])
+        actual_digest.update(np.ascontiguousarray(block).tobytes())
+        different += int(np.count_nonzero(block != native[start:start + 64]))
+    for block in render_blocks(fff, rows_per_block=257):
+        source_oriented_digest.update(block.tobytes())
+    assert actual_digest.hexdigest() == (
+        _POSITIVE_LINEAR_MASTER_NATIVE_PIXEL_SHA256
+    )
+    assert source_oriented_digest.hexdigest() == (
+        _POSITIVE_LINEAR_MASTER_SOURCE_ORIENTED_RGB8_SHA256
+    )
+    assert (different, actual.size) == (0, 66_911_031)
     with tifffile.TiffFile(output) as container:
         assert 274 not in container.pages[0].tags
 

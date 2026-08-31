@@ -16,6 +16,7 @@ import numpy as np
 
 from ._scanner_bw_data import BW_DIRECT_LUT_B85
 from ._scanner_positive_data import (
+    POSITIVE_DIRECT_LINEAR_MASTER_RGB_LUTS_B85,
     POSITIVE_DIRECT_RGB_LUTS_B85,
     POSITIVE_DIRECT_USM_GATE_B85,
     POSITIVE_DIRECT_USM_TONE_B85,
@@ -42,6 +43,9 @@ _LEGACY_DIRECT_LUT_SHA256 = (
 _POSITIVE_DIRECT_LUT_SHA256 = (
     "3b8eb3547107bd438261c69a6d524c75adf9ff65fdd52e508d0ebbba1ffa3b33"
 )
+_POSITIVE_DIRECT_LINEAR_MASTER_LUT_SHA256 = (
+    "2fa0cb110776a37357fa9ccb0e676733d100dfc38aca2d82afa7d354599ca703"
+)
 _POSITIVE_DIRECT_USM_TONE_SHA256 = (
     "0bfd64fc07111dc583462da3b5a32be0532a892cd6f3055af12d0e33c507d513"
 )
@@ -67,6 +71,13 @@ _POSITIVE_DIRECT_CELL = (
     1097,
     114,
     "5d3d26ffb8e705c8b9cc36c52682a8a722de2421b93711e0c401a5954a4b5f01",
+)
+_POSITIVE_DIRECT_LINEAR_MASTER_CELL = (
+    4233,
+    5269,
+    1097,
+    114,
+    "af3d3f131c50d4e5bfcde1f1f00751ef5ad84d4eb814b9fe3f5a6fd0c6215bc6",
 )
 _POSITIVE_DIRECT_DESCRIPTION_SHA256 = (
     "71647172750737c544f822cdf8305d06aa72458e0469a4391798d8f474693ff0"
@@ -136,6 +147,10 @@ _LEGACY_NEGATIVE_CELL = _DirectCell(
 )
 _LEGACY_POSITIVE_CELL = _DirectCell(
     "positive", True, usm_amount=50, usm_noise_limit=3,
+    saturation=6, allowed_low_bits=2, rotation_k=1,
+)
+_LEGACY_POSITIVE_LINEAR_MASTER_CELL = _DirectCell(
+    "positive-linear-master", True, usm_amount=50, usm_noise_limit=3,
     saturation=6, allowed_low_bits=2, rotation_k=1,
 )
 _LEGACY_BW_CELL = _DirectCell(
@@ -546,6 +561,23 @@ def positive_direct_rgb_luts() -> np.ndarray:
 
 
 @cache
+def positive_direct_linear_master_rgb_luts() -> np.ndarray:
+    """Return the captured positive tables for the linear master curve."""
+    payload = lzma.decompress(
+        base64.b85decode(POSITIVE_DIRECT_LINEAR_MASTER_RGB_LUTS_B85)
+    )
+    if hashlib.sha256(payload).hexdigest() != (
+        _POSITIVE_DIRECT_LINEAR_MASTER_LUT_SHA256
+    ):
+        raise ValueError(
+            "positive linear-master RGB LUT payload failed SHA-256 validation"
+        )
+    tables = np.frombuffer(payload, dtype="<u2").reshape(3, 16384)
+    tables.flags.writeable = False
+    return tables
+
+
+@cache
 def bw_direct_rgb_luts() -> np.ndarray:
     """Return the captured legacy Mode-5 B&W channel tables."""
     payload = lzma.decompress(base64.b85decode(BW_DIRECT_LUT_B85))
@@ -815,7 +847,17 @@ def _validated_direct_cell(fff) -> _DirectCell:
         return _MODERN_USM_ON_CELL if _DIRECT_CELLS[cell] else _MODERN_USM_OFF_CELL
     if legacy and cell == _LEGACY_NEGATIVE_DIRECT_CELL:
         return _LEGACY_NEGATIVE_CELL
-    if legacy and cell == _POSITIVE_DIRECT_CELL:
+    if legacy and cell in (
+        _POSITIVE_DIRECT_CELL,
+        _POSITIVE_DIRECT_LINEAR_MASTER_CELL,
+    ):
+        if (
+            cell == _POSITIVE_DIRECT_LINEAR_MASTER_CELL
+            and getattr(fff, "current_ix", None) != 9
+        ):
+            raise UnsupportedFFF(
+                "unsupported exact direct-RGB C519 history index"
+            )
         description = (fff.settings or {}).get("ImageDescription")
         if (
             not isinstance(description, dict)
@@ -825,7 +867,11 @@ def _validated_direct_cell(fff) -> _DirectCell:
             raise UnsupportedFFF(
                 "unsupported exact direct-RGB ImageDescription/rotation cell"
             )
-        return _LEGACY_POSITIVE_CELL
+        return (
+            _LEGACY_POSITIVE_LINEAR_MASTER_CELL
+            if cell == _POSITIVE_DIRECT_LINEAR_MASTER_CELL
+            else _LEGACY_POSITIVE_CELL
+        )
     if legacy_bw and cell == _BW_DIRECT_CELL:
         if _source_file_sha256(fff) != _BW_DIRECT_SOURCE_SHA256:
             raise UnsupportedFFF("unsupported exact B&W source payload")
@@ -900,6 +946,8 @@ def render_blocks(fff, rows_per_block: int = 64):
         tables = legacy_direct_rgb_luts()
     elif cell.lut_family == "positive":
         tables = positive_direct_rgb_luts()
+    elif cell.lut_family == "positive-linear-master":
+        tables = positive_direct_linear_master_rgb_luts()
     elif cell.lut_family == "bw":
         tables = bw_direct_rgb_luts()
     else:

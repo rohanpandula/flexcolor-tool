@@ -658,6 +658,21 @@ native image in 0/66,911,031 components with maximum delta zero. The final
 pixel SHA-256 is
 `cc191ebccdd77b2a361a6c7d5b71e88a0d6e483354cd9039b09c0b81f26fb717`.
 
+The same public file's zero-based history index 9 is independently exact. Its
+identity master-gradation record selects a second captured 3x16,384 LUT family
+with SHA-256
+`2fa0cb110776a37357fa9ccb0e676733d100dfc38aca2d82afa7d354599ca703`.
+Source shift, those LUTs, and Saturation 6 reproduce the captured pre-USM frame
+at 0/66,911,031 components and SHA-256
+`9a10b85b1aac5be8da39463cbd1073aa09a64c542c24a68d2909eaa453a6bf2c`.
+Reusing the proven amount-50/noise-3 USM and physical rotation then matches the
+native image at 0/66,911,031, maximum delta zero; its final pixel SHA-256 is
+`7bd61dfc59b136dded2dd0155c937f1ca11e625975d7461145aa53a0d6a3b918`.
+The verification manifest SHA-256 is
+`e699671e7d92c86906efb46b541583188ae600872e1461c2dc17bf9e3ed693cf`.
+The admission guard requires the exact correction and description fingerprints
+and `CurrentIx == 9`; neighboring history records are not inferred equivalent.
+
 The public 3.5.1 Mac Mode-5 B&W file is now admitted too, conservatively as an
 exact-source cell. Isolated oracle sessions prove `word >> 2` normalization,
 zero sensitivity to binary-`10` low pairs, no source-to-pre-LUT correction,

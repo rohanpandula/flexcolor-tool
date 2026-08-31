@@ -142,6 +142,17 @@ difference, maximum delta zero. The final decoded pixel SHA-256 is
 `cc191ebccdd77b2a361a6c7d5b71e88a0d6e483354cd9039b09c0b81f26fb717`;
 the corrected-X5 export remains in the original 4233×5269 source orientation.
 
+Zero-based C519 history index 9 (`1462_43 #4`) in that public file is admitted
+as a separate exact cell. It replaces only the master `Gradations` points with
+the identity line and selects captured channel tables with combined SHA-256
+`2fa0cb110776a37357fa9ccb0e676733d100dfc38aca2d82afa7d354599ca703`;
+Saturation 6, USM amount 50/noise limit 3, and the physical rotation are
+unchanged. Python and native differ in 0/66,911,031 components, maximum delta
+zero, with final pixel SHA-256
+`7bd61dfc59b136dded2dd0155c937f1ca11e625975d7461145aa53a0d6a3b918`.
+Admission requires `CurrentIx == 9` in addition to the exact acquisition,
+correction, and description fingerprints.
+
 The public FlexColor 3.5.1 Mac `black&white.fff` is admitted as an exact-file
 Mode-5 cell at 3356×5035, 3279 PPI, holder 138. Native boundary captures prove
 that source and pre-LUT RGB14 are identical, the three channel tables are one
