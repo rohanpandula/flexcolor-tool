@@ -82,7 +82,8 @@ def gamma_neg_table(gamma=0.2, scale=255.0, size=256, out_max=255.0):
 
     Constants read from .rdata: 8-bit scale 255.0 (alt 275.5 when a
     this+0x1c->0x518 flag is set); 16-bit variant scale 16383.0 (alt
-    17700.0) with default NegVarGamma **100.0** (exponent 1/100).
+    17700.0).  The 16-bit lookup is seeded with 100.0, but a missing or
+    out-of-range key takes the effective fallback 0.2 (exponent 5).
 
         lut[i] = (byte) trunc_toward_zero(
             (1 - (i/scale)**2) ** (1/gamma) * out_max
@@ -98,9 +99,9 @@ def gamma_neg_table(gamma=0.2, scale=255.0, size=256, out_max=255.0):
     return lut.astype(np.uint8)
 
 
-def gamma_neg_table_16(negvar_gamma=100.0, stretch=1.0, size=16384):
+def gamma_neg_table_16(negvar_gamma=0.2, stretch=1.0, size=16384):
     """16-bit variant @0x702664e0: scale 16383*stretch (alt 17700), default
-    NegVarGamma 100.0, output range 0..16383."""
+    NegVarGamma 0.2 after lookup fallback, output range 0..16383."""
     s = 16383.0 * stretch
     i = np.arange(size, dtype=np.float64)
     v = np.power(1.0 - (i / s) ** 2, 1.0 / negvar_gamma) * 16383.0

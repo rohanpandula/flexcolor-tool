@@ -336,7 +336,7 @@ multiplies the scale. Constants from .rdata:
 | --- | --- |
 | 8-bit scale | 255.0 (alt 275.5 when a this+0x1c→0x518 flag is set) |
 | 16-bit scale | 16383.0 (alt 17700.0) |
-| 16-bit default NegVarGamma | **100.0** (exponent 1/100) |
+| 16-bit lookup seed | **100.0**; missing/invalid keys fall back to **0.2** |
 
 The film plist's `Gamma = 2.0` is a *different parameter* (display/scanner
 gamma — cf. `NoScannerGamma`, `SetGrayProfileGamma` strings). The manual's

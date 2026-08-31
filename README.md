@@ -162,8 +162,10 @@ point the tools at your own FlexColor install.
 - ✅ **Gamma question closed (Day 5 r2)**: the neg-curve knob is a
   name-keyed runtime parameter `NegVarGamma` (default 0.2, range
   [0.099,10.1], exponent = 1/NegVarGamma) with a `StretchNegGamma` scale
-  multiplier (1.01–1.11) and a 16-bit 16384-entry variant (default 100.0,
-  scale 16383/17700) — a *different* knob from the plist `Gamma` 2.0.
+  multiplier (1.01–1.11) and a 16-bit 16384-entry variant (scale
+  16383/17700). Its 100.0 lookup seed is not the effective default: missing
+  or invalid keys fall back to 0.2. This is a *different* knob from the plist
+  `Gamma` 2.0.
 - ✅ `scsiscan.sys` mystery settled: the driver never shipped in this
   installer (inner cab = the same 231 files; catalog doesn't cover it) —
   the error text is stale CD-era messaging.

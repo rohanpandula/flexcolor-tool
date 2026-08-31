@@ -19,6 +19,7 @@ def test_gamma_neg_tables_use_native_pow_operand_order():
 
     table16 = render.gamma_neg_table_16()
     assert (int(table16[0]), int(table16[-1])) == (16383, 0)
+    assert int(table16[8192]) == 3886
     assert table16.dtype == np.uint16
 
 
