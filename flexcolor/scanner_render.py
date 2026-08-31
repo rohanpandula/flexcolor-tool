@@ -1967,7 +1967,7 @@ def replay_directional_fill(
     return output
 
 
-def replay_diagonal_chroma(
+def _replay_diagonal_chroma_scalar(
     guide: np.ndarray,
     source: np.ndarray,
     packed_directions: np.ndarray,
@@ -2030,6 +2030,109 @@ def replay_diagonal_chroma(
         first[y, :width] = source[y, :width]
         for x in range(1, width, 2):
             second[y, x] = interpolate(y, x)
+    return first, second
+
+
+def replay_diagonal_chroma(
+    guide: np.ndarray,
+    source: np.ndarray,
+    packed_directions: np.ndarray,
+    width: int = WIDTH,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Batch the scalar oracle's two independent parity domains."""
+    guide = np.asarray(guide, dtype=np.float32)
+    source = np.asarray(source, dtype=np.float32)
+    packed_directions = np.asarray(packed_directions, dtype=np.uint16)
+    height = source.shape[0]
+    first = np.zeros((height, STRIDE), dtype=np.float32)
+    second = np.zeros((height, STRIDE), dtype=np.float32)
+    guide_flat = guide.reshape(-1)
+    source_flat = source.reshape(-1)
+    offsets = (
+        -STRIDE - 1,
+        -STRIDE + 1,
+        STRIDE + 1,
+        STRIDE - 1,
+    )
+    pairs = (
+        (0, 1), (1, 2), (2, 3), (3, 0),
+        (1, 3), (0, 2), (1, 3), (0, 2),
+    )
+    reciprocals = np.array(
+        (
+            0,
+            0x3F800000,
+            0x3F000000,
+            0x3EAAAAAB,
+            0x3E800000,
+            0x3E4CCCCD,
+            0x3E2AAAAB,
+            0x3E124924,
+            0x3E000000,
+        ),
+        dtype=np.uint32,
+    ).view(np.float32)
+
+    first_rows = slice(6, height - 6, 2)
+    second_rows = slice(7, height - 6, 2)
+    second[first_rows, :width] = source[first_rows, :width]
+    first[second_rows, :width] = source[second_rows, :width]
+
+    for y_start, x_start, output in (
+        (6, 0, first),
+        (7, 1, second),
+    ):
+        y = np.arange(y_start, height - 6, 2, dtype=np.intp)[:, None]
+        x = np.arange(x_start, width, 2, dtype=np.intp)[None, :]
+        if not y.size or not x.size:
+            continue
+        indices = y * STRIDE + x
+        center = guide_flat[indices]
+        neighbors = [guide_flat[indices + offset] for offset in offsets]
+        values = [source_flat[indices + offset] for offset in offsets]
+        weights = [
+            fadd(
+                np.float32(1),
+                fsub(
+                    np.maximum(center, neighbor),
+                    np.minimum(center, neighbor),
+                ),
+            )
+            for neighbor in neighbors
+        ]
+        candidates = []
+        for a, b in pairs:
+            denominator = fadd(
+                fadd(
+                    fmul(weights[a], neighbors[b]),
+                    fmul(weights[b], neighbors[a]),
+                ),
+                np.float32(1),
+            )
+            ratio = fdiv(center, denominator)
+            candidates.append(fmul(
+                ratio,
+                fadd(
+                    fmul(weights[a], values[b]),
+                    fmul(weights[b], values[a]),
+                ),
+            ))
+
+        packed = packed_directions[y, x]
+        mask = packed & np.uint16(0xFF)
+        count = packed >> np.uint16(8)
+        bit_count = np.zeros_like(count)
+        for bit in range(8):
+            bit_count += (mask >> np.uint16(bit)) & np.uint16(1)
+        if np.any(count != bit_count) or np.any((count < 1) | (count > 8)):
+            fail("malformed CGradient direction mask")
+
+        total = np.zeros(center.shape, dtype=np.float32)
+        for bit, candidate in enumerate(candidates):
+            enabled = (mask & np.uint16(1 << bit)) != 0
+            if np.any(enabled):
+                total[enabled] = fadd(total[enabled], candidate[enabled])
+        output[y, x] = fmul(total, reciprocals[count])
     return first, second
 
 

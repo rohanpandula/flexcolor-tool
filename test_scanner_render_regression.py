@@ -1062,6 +1062,153 @@ def test_malformed_direction_mask_uses_library_error(stage):
         stage(plane, plane, directions)
 
 
+def _packed_direction_masks(rng, shape):
+    masks = rng.integers(1, 256, shape, dtype=np.uint16)
+    counts = np.zeros(shape, dtype=np.uint16)
+    for bit in range(8):
+        counts += (masks >> np.uint16(bit)) & np.uint16(1)
+    return (counts << np.uint16(8)) | masks
+
+
+def _diagonal_output_hash(outputs):
+    digest = hashlib.sha256()
+    for output in outputs:
+        digest.update(output.view(np.uint32).tobytes(order="C"))
+    return digest.hexdigest()
+
+
+def _assert_diagonal_bits_equal(scalar, vector):
+    for scalar_plane, vector_plane in zip(scalar, vector, strict=True):
+        assert np.array_equal(
+            scalar_plane.view(np.uint32), vector_plane.view(np.uint32),
+        )
+
+
+@pytest.mark.parametrize(("height", "width", "seed", "expected_hash"), (
+    (
+        56, 72, 101,
+        "f7fae47b37402382cb898abbb15b2881f59d466994fb0a280fe1c8b13fba8ad0",
+    ),
+    (
+        82, 96, 102,
+        "ac9110a5e72fc97dd53929ebd25e590b6e22ff2978f9287ccfaa0ec55a98bb6a",
+    ),
+    (
+        83, 114, 103,
+        "5208b0b324c29d63987f02143ed41978cbed7922a92a000924646fd5c9794131",
+    ),
+    (
+        120, 512, 104,
+        "2637d9056234e874e898570f51aced8323b540f4e078ae827e9136b86de7fcc0",
+    ),
+))
+def test_vector_diagonal_chroma_matches_scalar_random_masks(
+    height, width, seed, expected_hash,
+):
+    rng = np.random.default_rng(seed)
+    guide = rng.uniform(-32768, 65535, (height, 512)).astype(np.float32)
+    source = rng.uniform(-32768, 65535, (height, 512)).astype(np.float32)
+    directions = _packed_direction_masks(rng, (height, 512))
+
+    scalar = scanner_render._replay_diagonal_chroma_scalar(
+        guide, source, directions, width,
+    )
+    vector = scanner_render.replay_diagonal_chroma(
+        guide, source, directions, width,
+    )
+
+    _assert_diagonal_bits_equal(scalar, vector)
+    assert _diagonal_output_hash(vector) == expected_hash
+
+
+def test_vector_diagonal_chroma_covers_all_masks_in_both_parities():
+    height, width = 56, 72
+    rng = np.random.default_rng(105)
+    guide = rng.uniform(-32768, 65535, (height, 512)).astype(np.float32)
+    source = rng.uniform(-32768, 65535, (height, 512)).astype(np.float32)
+    masks = np.ones((height, 512), dtype=np.uint16)
+    all_masks = np.arange(1, 256, dtype=np.uint16)
+    for y_start, x_start in ((6, 0), (7, 1)):
+        target = masks[y_start:height - 6:2, x_start:width:2]
+        target[...] = np.resize(all_masks, target.shape)
+        assert set(map(int, np.unique(target))) == set(range(1, 256))
+    counts = np.zeros_like(masks)
+    for bit in range(8):
+        counts += (masks >> np.uint16(bit)) & np.uint16(1)
+    directions = (counts << np.uint16(8)) | masks
+
+    scalar = scanner_render._replay_diagonal_chroma_scalar(
+        guide, source, directions, width,
+    )
+    vector = scanner_render.replay_diagonal_chroma(
+        guide, source, directions, width,
+    )
+
+    _assert_diagonal_bits_equal(scalar, vector)
+    assert _diagonal_output_hash(vector) == (
+        "4c958708be618f3f7a3b1a340b3f78ac73b41a7920fb4823fd06f39ff592297c"
+    )
+
+
+def test_vector_diagonal_chroma_preserves_exceptional_float_bits():
+    bits = np.array(
+        (
+            0x00000000, 0x80000000, 0x00000001, 0x80000001,
+            0x007FFFFF, 0x807FFFFF, 0x3F800000, 0xBF800000,
+            0x7F800000, 0xFF800000, 0x7FC00001, 0xFFC01234,
+        ),
+        dtype=np.uint32,
+    )
+    height, width = 83, 114
+    tiled = np.resize(bits, height * 512).reshape(height, 512)
+    guide = tiled.view(np.float32)
+    source = np.roll(tiled, 17, axis=1).view(np.float32)
+    masks = np.resize(
+        np.array((1, 2, 3, 5, 15, 16, 85, 127, 255), dtype=np.uint16),
+        height * 512,
+    ).reshape(height, 512)
+    counts = np.zeros_like(masks)
+    for bit in range(8):
+        counts += (masks >> np.uint16(bit)) & np.uint16(1)
+    directions = (counts << np.uint16(8)) | masks
+
+    with np.errstate(all="ignore"):
+        scalar = scanner_render._replay_diagonal_chroma_scalar(
+            guide, source, directions, width,
+        )
+        vector = scanner_render.replay_diagonal_chroma(
+            guide, source, directions, width,
+        )
+
+    _assert_diagonal_bits_equal(scalar, vector)
+    assert _diagonal_output_hash(vector) == (
+        "2547e9fe79148d671bd2828c5cfc555bdfbefff4a53f9d8ede969fc535572d83"
+    )
+
+
+@pytest.mark.parametrize(("y", "x", "malformed"), (
+    (6, 0, 0x0000),
+    (6, 0, 0x0201),
+    (6, 0, 0x09FF),
+    (7, 1, 0x0000),
+    (7, 1, 0x0201),
+    (7, 1, 0x09FF),
+))
+def test_vector_diagonal_chroma_matches_scalar_malformed_masks(y, x, malformed):
+    plane = np.ones((56, 512), dtype=np.float32)
+    directions = np.full((56, 512), np.uint16(0x0101), dtype=np.uint16)
+    directions[y, x] = np.uint16(malformed)
+
+    for stage in (
+        scanner_render._replay_diagonal_chroma_scalar,
+        scanner_render.replay_diagonal_chroma,
+    ):
+        with pytest.raises(
+            UnsupportedFFF, match="malformed CGradient direction mask",
+        ):
+            stage(plane, plane, directions, 72)
+
+
 @pytest.mark.parametrize(("height", "width", "seed"), (
     (56, 72, 1),
     (82, 96, 2),
