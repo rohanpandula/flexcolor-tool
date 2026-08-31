@@ -1,6 +1,7 @@
 import base64
 import hashlib
 import lzma
+import struct
 
 import numpy as np
 from PIL import Image
@@ -9,8 +10,15 @@ import tifffile
 
 from flexcolor import scanner_render
 from flexcolor.cli import main
-from flexcolor.scanner_fff import UnsupportedFFF
-from flexcolor.scanner_fff import read_scanner_fff
+from flexcolor.scanner_fff import (
+    T_B4C3,
+    T_B4C7,
+    T_C519,
+    T_C51A,
+    T_C621,
+    UnsupportedFFF,
+    read_scanner_fff,
+)
 from flexcolor.scanner_noise import reduce_aligned
 from flexcolor.scanner_preprocess import correct_pixel_plane
 from flexcolor.scanner_render import validate_supported
@@ -733,6 +741,79 @@ def test_large_color_chart_matches_native_oracle(
     if active_w == 1026:
         assert pixels[62, 1024].tolist() == [17, 4, 0]
     assert hashlib.sha256(pixels.tobytes()).hexdigest() == rgb8_sha256
+
+
+def test_96x80_color_chart_matches_native_container_oracle(tmp_path):
+    provenance = {
+        "source": "a1c76271e8760b2c4550e624166eff8eb111d2ca8071bc73f1873f31f1a2fe3e",
+        "native_tiff": "3e958d82f15421f39899fcbf6fd008d23c5119e8145c1dafabcd8445d7e0b1a4",
+        "mosaic": "1f95b72ab3c0190c0af1ea0e767e6da98f2ef0860be999064799a48eee9e83f3",
+        "x5_le": "6276285a0fb579b425c2665922f0052a24afb14eb2d7db11d82fdfaca6e608d7",
+        "rgb8": "f637ed2a27ca449520d0758d552523b2653b7c1cb2d205b57b3c8bbf2f50f6a1",
+    }
+    source = tmp_path / "chart-96x80.fff"
+    output = tmp_path / "actual.tif"
+    x5_output = tmp_path / "actual-x5.tif"
+    active_w, active_h, border = 96, 80, 4
+    y, x = np.indices((active_h + 2 * border, active_w + 2 * border), dtype=np.int64)
+    sx = np.clip(x - border, 0, active_w - 1)
+    sy = np.clip(y - border, 0, active_h - 1)
+    levels = np.array((0, 16384, 32768, 49148, 65532), dtype=np.uint16)
+    patch = (sy // 8) * ((active_w + 7) // 8) + sx // 8
+    red = levels[patch % 5]
+    green = levels[(patch // 5) % 5]
+    blue = levels[(patch // 25) % 5]
+    mosaic = np.where(
+        (y & 1) == 0,
+        np.where((x & 1) == 0, red, green),
+        np.where((x & 1) == 0, green, blue),
+    ).astype(np.uint16)
+    assert hashlib.sha256(mosaic.astype(">u2").tobytes()).hexdigest() == provenance["mosaic"]
+    build_synthetic_fff(
+        source, width=104, height=88, margins=(4, 4, 4, 4), mosaic=mosaic,
+        current_ix=1, curve_gamma=(2, 2.2),
+    )
+    assert hashlib.sha256(source.read_bytes()).hexdigest() == provenance["source"]
+
+    assert main([
+        "fff", str(source), "--x5-out", str(x5_output), "-o", str(output),
+    ]) == 0
+    x5 = tifffile.imread(x5_output)
+    assert hashlib.sha256(x5.astype("<u2").tobytes()).hexdigest() == provenance["x5_le"]
+    pixels = np.asarray(Image.open(output).convert("RGB"))
+    assert hashlib.sha256(pixels.tobytes()).hexdigest() == provenance["rgb8"]
+    assert len(provenance["native_tiff"]) == 64
+
+
+def test_exact_renderer_requires_native_container_signature(tmp_path):
+    source = tmp_path / "container.fff"
+    build_synthetic_fff(
+        source, width=48, height=32, margins=(4, 4, 4, 4),
+    )
+    data = bytearray(source.read_bytes())
+    ifd0 = struct.unpack_from(">I", data, 4)[0]
+    entry_count = struct.unpack_from(">H", data, ifd0)[0]
+    entries = {
+        struct.unpack_from(">H", data, ifd0 + 2 + index * 12)[0]: ifd0 + 2 + index * 12
+        for index in range(entry_count)
+    }
+    width_entry = entries[0x0100]
+    struct.pack_into(">HHI4s", data, width_entry, 0x0100, 3, 1, struct.pack(">H", 48) + b"\0\0")
+    source.write_bytes(data)
+    short_width = read_scanner_fff(source, load_ifd0_pixels=False)
+    assert short_width.width == 48
+    with pytest.raises(UnsupportedFFF, match="native IFD0 container signature"):
+        validate_supported(short_width)
+
+    build_synthetic_fff(
+        source, width=48, height=32, margins=(4, 4, 4, 4),
+    )
+    for tag in (T_B4C3, T_B4C7, T_C519, T_C51A, T_C621):
+        candidate = read_scanner_fff(source, load_ifd0_pixels=False)
+        typ, count, raw = candidate._ifds[0][tag]
+        candidate._ifds[0][tag] = (typ, count + 1, raw)
+        with pytest.raises(UnsupportedFFF, match="native IFD0 container signature"):
+            validate_supported(candidate)
 
 
 def test_exact_renderer_rejects_unproven_configuration(tmp_path):

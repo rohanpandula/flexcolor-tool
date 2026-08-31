@@ -11,7 +11,16 @@ import struct
 
 import numpy as np
 
-from .scanner_fff import UnsupportedFFF
+from .scanner_fff import (
+    T_B4C3,
+    T_B4C7,
+    T_C519,
+    T_C51A,
+    T_C621,
+    T_IMAGEWIDTH,
+    T_IMAGELENGTH,
+    UnsupportedFFF,
+)
 from .inversion import (
     LIGHTNESS_8_LUT_SHA256,
     LIGHTNESS_15_LUT_SHA256,
@@ -739,6 +748,23 @@ def _c519_profile_signature(value) -> tuple | None:
 
 def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
     """Reject every scanner/render configuration not proven bit-exact."""
+    try:
+        tags = fff._ifds[0]
+    except (AttributeError, IndexError, TypeError):
+        tags = {}
+    required_shapes = {
+        T_IMAGEWIDTH: (4, 1),            # LONG
+        T_IMAGELENGTH: (4, 1),           # LONG
+        T_B4C3: (3, fff.width * fff.height),
+        T_B4C7: (1, 282),
+        T_C519: (1, 400000),
+        T_C621: (10, 9),                 # SRATIONAL[9]
+    }
+    if (
+        any(tags.get(tag, ())[:2] != shape for tag, shape in required_shapes.items())
+        or tags.get(T_C51A, ())[:2] not in ((1, 42), (1, 180006))
+    ):
+        fail("exact renderer requires the native IFD0 container signature")
     acquisition = fff.acquisition or {}
     keys = ("raw_width", "raw_height", "left", "top", "right", "bottom")
     try:

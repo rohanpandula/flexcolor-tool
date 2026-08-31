@@ -15,8 +15,8 @@ Key differences from the camera ``.3fr`` path (handled by :mod:`threef`):
   preview, IFD 2 = reduced scanner-domain RGB16 preview.
 * **Private tags.** ``0xC519`` carries the XML plist settings/history (the
   rendering recipe), ``0xB4C7`` carries acquisition context (version, ppi),
-  ``0xC51A`` carries a processed RGB8 thumbnail, and ``0xB4C5`` is the legacy
-  binary settings fallback.
+  ``0xC51A`` carries a processed RGB8 thumbnail, ``0xC621`` is DNG
+  ColorMatrix1, and ``0xB4C5`` is the legacy binary settings fallback.
 
 The C519 settings record contains the complete FlexColor rendering setup:
 film type, film curve, gamma, mode, contrast/brightness, histogram shadow/
@@ -50,6 +50,7 @@ T_B4C5 = 0xB4C5   # legacy binary settings
 T_B4C7 = 0xB4C7   # version + acquisition context
 T_C519 = 0xC519   # XML plist settings/history
 T_C51A = 0xC51A   # processed RGB8 thumbnail
+T_C621 = 0xC621   # DNG ColorMatrix1
 
 
 class UnsupportedFFF(ValueError):

@@ -6,7 +6,8 @@ layout from the 3F file-format reference, then validate the reader against it.
 
 The synthetic file includes:
 - Big-endian classic TIFF header
-- IFD 0: full-res uncompressed RGB16 (14-bit left-aligned)
+- IFD 0: native-compatible LONG dimensions and C621 identity matrix
+- Full-res uncompressed RGB16 (14-bit left-aligned)
 - IFD 1: reduced RGB8 preview
 - IFD 2: reduced RGB16 scanner preview
 - C519: XML plist settings/history
@@ -141,12 +142,16 @@ def build_synthetic_fff(
     thumb_pixels = bytes([128] * (3 * thumb_w * thumb_h))
     c51a_record = c51a_header + thumb_pixels
 
-    # B4C5: legacy settings (small, mostly zeros)
-    b4c5_record = b"\x00" * 200
+    # Native-proven C621 ColorMatrix1: SRATIONAL identity matrix.
+    c621_matrix = b"".join(
+        struct.pack(">ii", value, 1)
+        for value in (1, 0, 0, 0, 1, 0, 0, 0, 1)
+    )
+    legacy_padding = b"\x00" * 200
 
     # --- Assemble the TIFF ---
     # Layout order:
-    #   [TIFF header (8)] [B4C7] [pad] [C519 (400K)] [B4C5 (200K)]
+    #   [TIFF header (8)] [B4C7] [pad] [C519 (400K)] [legacy pad]
     #   [IFD 0 + extra] [IFD 0 strip]
     #   [IFD 1 + extra] [IFD 1 strip]
     #   [C51A] [IFD 2 + extra] [IFD 2 strip]
@@ -154,14 +159,15 @@ def build_synthetic_fff(
     header = b"MM" + struct.pack(">H", 42) + struct.pack(">I", 0)  # IFD0 offset filled later
 
     # Private tags block (before IFD 0, as in real files)
-    priv_block = b4c7_record + b"\x00" + c519_allocation + b4c5_record
+    priv_block = b4c7_record + b"\x00" + c519_allocation + legacy_padding
     priv_end = len(header) + len(priv_block)
 
-    # IFD 0 entries (sorted by tag)
+    # IFD 0 entries. C621 deliberately occupies the old B4C5 slot: this is
+    # the byte-exact native-accepted container pinned by the 96x80 test.
     ifd0_entries = [
         (0x00FE, 4, 1, struct.pack(">I", 0)),          # NewSubfileType
-        (0x0100, 3, 1, struct.pack(">H", width)),       # ImageWidth
-        (0x0101, 3, 1, struct.pack(">H", height)),      # ImageLength
+        (0x0100, 4, 1, struct.pack(">I", width)),       # ImageWidth
+        (0x0101, 4, 1, struct.pack(">I", height)),      # ImageLength
         (0x0102, 3, 3, None),                            # BitsPerSample (ext)
         (0x0103, 3, 1, struct.pack(">H", 1)),            # Compression=none
         (0x0106, 3, 1, struct.pack(">H", 2)),            # Photometric=RGB
@@ -170,12 +176,11 @@ def build_synthetic_fff(
         (0x0116, 4, 1, struct.pack(">I", height)),       # RowsPerStrip
         (0x0117, 4, 1, struct.pack(">I", len(ifd0_strip))),  # StripByteCounts
         (0xB4C3, 3, width * height, None),                # private sample plane
-        (0xB4C5, 1, len(b4c5_record), None),             # legacy settings (ext)
+        (0xC621, 10, 9, None),                            # ColorMatrix1 (EOF)
         (0xB4C7, 1, len(b4c7_record), None),             # acquisition context (ext)
         (0xC519, 1, len(c519_allocation), None),          # XML settings (ext)
         (0xC51A, 1, len(c51a_record), None),              # thumbnail (ext)
     ]
-    ifd0_entries.sort(key=lambda e: e[0])
 
     # Calculate IFD 0 size and extra data
     n_ifd0 = len(ifd0_entries)
@@ -200,8 +205,9 @@ def build_synthetic_fff(
                 continue
             elif tag == 0xB4C3:
                 ext_val = b4c3_record
-            elif tag == 0xB4C5:
-                ext_val = b4c5_record
+            elif tag == 0xC621:
+                # Retain the proven offsets; redirect this entry to EOF below.
+                ext_val = legacy_padding
             elif tag == 0xB4C7:
                 ext_val = b4c7_record
             elif tag == 0xC519:
@@ -222,7 +228,7 @@ def build_synthetic_fff(
             ifd0_entry_data[i] = (tag, typ, cnt, struct.pack(">I", ifd0_strip_offset))
 
     # Build IFD 0 binary
-    ifd0_bin = struct.pack(">H", n_ifd0)
+    ifd0_bin = bytearray(struct.pack(">H", n_ifd0))
     for tag, typ, cnt, val in ifd0_entry_data:
         size = {1: 1, 3: 2, 4: 4}.get(typ, 1) * cnt
         if size <= 4:
@@ -342,6 +348,13 @@ def build_synthetic_fff(
             ifd2_bin += struct.pack(">HHII", tag, typ, cnt, struct.unpack(">I", val)[0])
     ifd2_bin += struct.pack(">I", 0)  # no more IFDs
 
+    c621_offset = ifd2_strip_offset + len(ifd2_strip)
+    c621_index = next(
+        index for index, (tag, _typ, _cnt, _val) in enumerate(ifd0_entry_data)
+        if tag == 0xC621
+    )
+    struct.pack_into(">I", ifd0_bin, 2 + c621_index * 12 + 8, c621_offset)
+
     # Fill in IFD 0 offset in header
     header = b"MM" + struct.pack(">H", 42) + struct.pack(">I", priv_end)
 
@@ -358,6 +371,7 @@ def build_synthetic_fff(
         f.write(ifd2_bin)
         f.write(ifd2_extra)
         f.write(ifd2_strip)
+        f.write(c621_matrix)
 
     return {
         "width": width, "height": height,
@@ -371,6 +385,7 @@ def build_synthetic_fff(
         "ifd1_strip_size": len(ifd1_strip),
         "ifd2_strip_offset": ifd2_strip_offset,
         "ifd2_strip_size": len(ifd2_strip),
+        "c621_offset": c621_offset,
     }
 
 
