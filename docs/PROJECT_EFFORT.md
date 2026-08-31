@@ -686,6 +686,15 @@ The complete source hash remains part of admission because 59 possible Gray14
 codes were not exercised; a full transform capture is required before broader
 Mode-5 inputs can be advertised.
 
+The same file's C519 history index 18 is independently admitted as an exact
+source/index cell. It changes only `ApplyUSM` and amount -60, using the already
+proven RGB USM arithmetic before the RGB-to-gray transform. Its pre-USM,
+post-USM, and final Gray14 SHA-256 values are `a43150fe...`, `5e31615f...`, and
+`f77435d7...`; the full decoded comparison is 0/50,692,380 with maximum delta
+zero. The sharpened fixture exercises every Gray14 code 16 through 16,383, so
+only 0 through 15 remain outside native evidence and broader admission remains
+fail-closed.
+
 The RawPy contract disables camera/automatic white balance, the camera color
 matrix, nonlinear gamma, auto-brightening, and orientation changes. It scales
 the black-subtracted camera values by their measured sensor range. On the local

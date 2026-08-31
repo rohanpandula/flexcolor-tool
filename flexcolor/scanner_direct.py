@@ -89,11 +89,21 @@ _BW_DIRECT_CELL = (
     138,
     "e2be9c48847d51fe57347b8c19c829b77bdce2c1d48fb68f8a6d221d36d414d6",
 )
+_BW_DIRECT_USM_CELL = (
+    3356,
+    5035,
+    3279,
+    138,
+    "5a740d7df1c502a5b734b84c61b6f0aa4b635f8f2512680ccf0ce5743a051460",
+)
 _BW_DIRECT_DESCRIPTION_SHA256 = (
     "84f05e16cf092b5b7bd0679d4454b4703266798401a578019d9b4a3a772beb11"
 )
 _BW_DIRECT_SOURCE_SHA256 = (
     "c1d8c860377587e538d9dc1ab73fa1bce0bf52bc5467f13dae12dbf491c1af39"
+)
+_BW_DIRECT_USM_SOURCE_SHA256 = (
+    "2758eba3c58c8e33d312c85d9c7e8436f4bd8c2f53368c01b475414f6b240ce0"
 )
 _DIRECT_USM_TONE_SHA256 = (
     "54ce96e113f1483bbf53a4df544034f5bb57aa68a1eb5d6654df9ed57c5f6e9e"
@@ -155,6 +165,10 @@ _LEGACY_POSITIVE_LINEAR_MASTER_CELL = _DirectCell(
 )
 _LEGACY_BW_CELL = _DirectCell(
     "bw", False, lightness=13, allowed_low_bits=2, grayscale=True,
+)
+_LEGACY_BW_USM_CELL = _DirectCell(
+    "bw", True, usm_amount=-60, lightness=13,
+    allowed_low_bits=2, grayscale=True,
 )
 _DIRECT_RGB_LUTS_B85 = (
     b"{Wp48S^xk9=GL@E0stWa8~^|S5YJf5;eY=>JY4{PkL&y$|M&mYfeN2=bA<XZ5vFL(R0`E(>MV=P;+2<v)PK86@i{2CTHc&<5{^0J"
@@ -872,9 +886,17 @@ def _validated_direct_cell(fff) -> _DirectCell:
             if cell == _POSITIVE_DIRECT_LINEAR_MASTER_CELL
             else _LEGACY_POSITIVE_CELL
         )
-    if legacy_bw and cell == _BW_DIRECT_CELL:
-        if _source_file_sha256(fff) != _BW_DIRECT_SOURCE_SHA256:
+    if legacy_bw and cell in (_BW_DIRECT_CELL, _BW_DIRECT_USM_CELL):
+        usm_cell = cell == _BW_DIRECT_USM_CELL
+        expected_source = (
+            _BW_DIRECT_USM_SOURCE_SHA256 if usm_cell else _BW_DIRECT_SOURCE_SHA256
+        )
+        if _source_file_sha256(fff) != expected_source:
             raise UnsupportedFFF("unsupported exact B&W source payload")
+        if usm_cell and getattr(fff, "current_ix", None) != 18:
+            raise UnsupportedFFF(
+                "unsupported exact direct-RGB C519 history index"
+            )
         description = (fff.settings or {}).get("ImageDescription")
         if (
             not isinstance(description, dict)
@@ -883,7 +905,7 @@ def _validated_direct_cell(fff) -> _DirectCell:
             raise UnsupportedFFF(
                 "unsupported exact direct-RGB ImageDescription/rotation cell"
             )
-        return _LEGACY_BW_CELL
+        return _LEGACY_BW_USM_CELL if usm_cell else _LEGACY_BW_CELL
     raise UnsupportedFFF(
         "unsupported exact direct-RGB geometry/holder/C519 cell"
     )
@@ -975,9 +997,6 @@ def render_blocks(fff, rows_per_block: int = 64):
                     saturation=cell.saturation,
                     lightness=cell.lightness,
                 )
-            if cell.grayscale:
-                gray = _rgb14_to_gray14(mapped)
-                mapped = np.repeat(gray[..., None], 3, axis=2)
             if cell.apply_usm:
                 mapped = _apply_usm_rgb14_rows(
                     mapped,
@@ -988,6 +1007,9 @@ def render_blocks(fff, rows_per_block: int = 64):
                     amount=cell.usm_amount,
                     noise_limit=cell.usm_noise_limit,
                 )
+            if cell.grayscale:
+                gray = _rgb14_to_gray14(mapped)
+                mapped = np.repeat(gray[..., None], 3, axis=2)
             yield (mapped >> 6).astype(np.uint8)
     finally:
         del source

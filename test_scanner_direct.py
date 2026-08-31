@@ -100,6 +100,37 @@ _BW_PUBLIC_X5_SHA256 = (
 _BW_PUBLIC_RGB8_SHA256 = (
     "f26e6e32120a997681585e7326c86f84f4b6969cc36c4a4492f62606fdc5cda3"
 )
+_BW_USM_PUBLIC_SOURCE = Path(
+    "/private/tmp/public-3f-bw-history-index18-v2/"
+    "black-and-white-history-index18.fff"
+)
+_BW_USM_PUBLIC_SOURCE_SHA256 = (
+    "2758eba3c58c8e33d312c85d9c7e8436f4bd8c2f53368c01b475414f6b240ce0"
+)
+_BW_USM_PUBLIC_NATIVE = Path(
+    "/private/tmp/public-3f-bw-history-index18-v2/native.tif"
+)
+_BW_USM_PUBLIC_NATIVE_SHA256 = (
+    "97e43a60b9f8642ecb661f9b353377cbe3d853917b8223d9234a2ace05276d94"
+)
+_BW_USM_PRE_RGB14_SHA256 = (
+    "a43150fe38fe2c6404376179624fef56c4a3a582c1e69b44b1703fd9b1aa7912"
+)
+_BW_USM_POST_RGB14_SHA256 = (
+    "5e31615f178dd9f32d5d402283b3983c2837b5f21b03906e9fabee69aead02ce"
+)
+_BW_USM_GRAY14_SHA256 = (
+    "f77435d7a4b40b41f96db4032ee468b3869067c599bf65bfd60547989bf8294f"
+)
+_BW_USM_NATIVE_WORDS_SHA256 = (
+    "ff0058d0bbbbe8e96eb594f4e8f164e640911619e050402de83a1c8138319c3e"
+)
+_BW_USM_GRAY8_SHA256 = (
+    "88ea2c8a02e4496887381ae7ef565bf587daacf4ea53718c7ef2793f07da5119"
+)
+_BW_USM_RGB8_SHA256 = (
+    "e1d21f5c5cc352ab9c648b2c6594de3db46c1292c8287f88d0a39d0594f46279"
+)
 _USM_OFF_NATIVE_RGB8_SHA256 = (
     "a5645768e5bb4cebb463ac363f5cfbe571d6af675f1e14ccb6cc8aef3cf2eda3"
 )
@@ -856,6 +887,201 @@ def test_public_bw_tiff_matches_native_decoded_rgb8_zero_tolerance(tmp_path):
         different += int(np.count_nonzero(block != reference))
     assert actual_digest.hexdigest() == _BW_PUBLIC_RGB8_SHA256
     assert different == 0
+
+
+def test_public_bw_usm_pipeline_has_durable_native_hashes():
+    if not _BW_USM_PUBLIC_SOURCE.is_file():
+        pytest.skip("public B&W history-index-18 fixture is not installed")
+    source_digest = hashlib.sha256()
+    with _BW_USM_PUBLIC_SOURCE.open("rb") as source_file:
+        for chunk in iter(lambda: source_file.read(1024 * 1024), b""):
+            source_digest.update(chunk)
+    assert source_digest.hexdigest() == _BW_USM_PUBLIC_SOURCE_SHA256
+
+    fff = read_scanner_fff(_BW_USM_PUBLIC_SOURCE, load_ifd0_pixels=False)
+    assert fff.current_ix == 18
+    assert validate_supported(fff) is True
+    source = fff.mapped_ifd0_u16()
+    tables = bw_direct_rgb_luts()
+    pre_usm = hashlib.sha256()
+    post_usm = hashlib.sha256()
+    gray14_digest = hashlib.sha256()
+    native_words = hashlib.sha256()
+    gray8_digest = hashlib.sha256()
+    rgb8_digest = hashlib.sha256()
+    low_bits = np.zeros(4, dtype=np.int64)
+    gray_codes = np.zeros(16384, dtype=bool)
+    rows = 0
+    try:
+        for output_start in range(0, 5035, 64):
+            output_stop = min(5035, output_start + 64)
+            halo_start = max(0, output_start - 1)
+            halo_stop = min(5035, output_stop + 1)
+            stored = np.asarray(source[halo_start:halo_stop])
+            checked = stored[
+                output_start - halo_start:output_stop - halo_start
+            ]
+            low_bits += np.bincount((checked & 3).ravel(), minlength=4)
+            rgb14 = scanner_direct._source_rgb14_block(
+                source,
+                halo_start,
+                halo_stop,
+                checked_start=output_start,
+                checked_stop=output_stop,
+                allowed_low_bits=2,
+            )
+            mapped = scanner_direct.map_rgb14_luts(rgb14, tables)
+            mapped = scanner_direct.apply_c519_post_lut_color_controls(
+                mapped, saturation=0, lightness=13,
+            )
+            center = mapped[
+                output_start - halo_start:output_stop - halo_start
+            ]
+            pre_usm.update(center.astype("<u2", copy=False).tobytes())
+            sharpened = _apply_usm_rgb14_rows(
+                mapped,
+                halo_start=halo_start,
+                output_start=output_start,
+                output_rows=output_stop - output_start,
+                image_height=5035,
+                amount=-60,
+                noise_limit=0,
+            )
+            post_usm.update(sharpened.astype("<u2", copy=False).tobytes())
+            gray14 = _rgb14_to_gray14(sharpened)
+            gray14_digest.update(gray14.astype("<u2", copy=False).tobytes())
+            gray_codes[gray14] = True
+            native_words.update(
+                (gray14 << 2).astype("<u2", copy=False).tobytes()
+            )
+            gray8 = (gray14 >> 6).astype(np.uint8)
+            gray8_digest.update(gray8.tobytes())
+            rgb8_digest.update(
+                np.repeat(gray8[..., None], 3, axis=2).tobytes()
+            )
+            rows += len(gray14)
+    finally:
+        del source
+
+    assert rows == 5035
+    assert low_bits.tolist() == [50_533_386, 0, 158_994, 0]
+    assert pre_usm.hexdigest() == _BW_USM_PRE_RGB14_SHA256
+    assert post_usm.hexdigest() == _BW_USM_POST_RGB14_SHA256
+    assert gray14_digest.hexdigest() == _BW_USM_GRAY14_SHA256
+    assert native_words.hexdigest() == _BW_USM_NATIVE_WORDS_SHA256
+    assert gray8_digest.hexdigest() == _BW_USM_GRAY8_SHA256
+    assert rgb8_digest.hexdigest() == _BW_USM_RGB8_SHA256
+    np.testing.assert_array_equal(np.flatnonzero(~gray_codes), np.arange(16))
+
+
+def test_public_bw_usm_rgb8_stream_is_block_invariant():
+    if not _BW_USM_PUBLIC_SOURCE.is_file():
+        pytest.skip("public B&W history-index-18 fixture is not installed")
+    fff = read_scanner_fff(_BW_USM_PUBLIC_SOURCE, load_ifd0_pixels=False)
+
+    for rows_per_block in (17, 64, 257):
+        decoded_digest = hashlib.sha256()
+        rows = 0
+        for block in render_blocks(fff, rows_per_block=rows_per_block):
+            decoded_digest.update(block.tobytes())
+            rows += len(block)
+        assert rows == 5035
+        assert decoded_digest.hexdigest() == _BW_USM_RGB8_SHA256
+
+
+def test_public_bw_usm_tiff_matches_native_zero_tolerance(tmp_path):
+    if (
+        not _BW_USM_PUBLIC_SOURCE.is_file()
+        or not _BW_USM_PUBLIC_NATIVE.is_file()
+    ):
+        pytest.skip("public B&W history-index-18 native evidence is not installed")
+    import tifffile
+
+    assert hashlib.sha256(_BW_USM_PUBLIC_NATIVE.read_bytes()).hexdigest() == (
+        _BW_USM_PUBLIC_NATIVE_SHA256
+    )
+    fff = read_scanner_fff(_BW_USM_PUBLIC_SOURCE, load_ifd0_pixels=False)
+    output = tmp_path / "bw-usm-exact.tif"
+    assert write_rgb8(fff, output, rows_per_block=257) == (3356, 5035)
+
+    actual = tifffile.memmap(output)
+    native = tifffile.memmap(_BW_USM_PUBLIC_NATIVE)
+    assert actual.shape == (5035, 3356, 3)
+    assert native.shape == (5035, 3356)
+    actual_digest = hashlib.sha256()
+    native_words = hashlib.sha256()
+    native_gray14 = hashlib.sha256()
+    native_gray8 = hashlib.sha256()
+    native_low_bits = np.zeros(4, dtype=np.int64)
+    different = 0
+    maximum = 0
+    for start in range(0, 5035, 64):
+        block = np.asarray(actual[start:start + 64])
+        words = np.asarray(native[start:start + 64], dtype=np.uint16)
+        gray8 = (words >> 8).astype(np.uint8)
+        reference = np.repeat(gray8[..., None], 3, axis=2)
+        delta = np.abs(block.astype(np.int16) - reference.astype(np.int16))
+        actual_digest.update(np.ascontiguousarray(block).tobytes())
+        native_words.update(words.astype("<u2", copy=False).tobytes())
+        native_gray14.update((words >> 2).astype("<u2", copy=False).tobytes())
+        native_gray8.update(gray8.tobytes())
+        native_low_bits += np.bincount((words & 3).ravel(), minlength=4)
+        different += int(np.count_nonzero(delta))
+        maximum = max(maximum, int(delta.max()))
+
+    assert actual_digest.hexdigest() == _BW_USM_RGB8_SHA256
+    assert native_words.hexdigest() == _BW_USM_NATIVE_WORDS_SHA256
+    assert native_gray14.hexdigest() == _BW_USM_GRAY14_SHA256
+    assert native_gray8.hexdigest() == _BW_USM_GRAY8_SHA256
+    assert native_low_bits.tolist() == [16_897_460, 0, 0, 0]
+    assert (different, actual.size, maximum) == (0, 50_692_380, 0)
+
+
+def test_public_bw_usm_rejects_wrong_history_index():
+    if not _BW_USM_PUBLIC_SOURCE.is_file():
+        pytest.skip("public B&W history-index-18 fixture is not installed")
+    fff = read_scanner_fff(_BW_USM_PUBLIC_SOURCE, load_ifd0_pixels=False)
+    fff.current_ix = 20
+
+    with pytest.raises(UnsupportedFFF, match="C519 history index"):
+        validate_supported(fff)
+
+
+def test_public_bw_usm_rejects_an_unpinned_source_payload(tmp_path):
+    if not _BW_USM_PUBLIC_SOURCE.is_file():
+        pytest.skip("public B&W history-index-18 fixture is not installed")
+    fff = read_scanner_fff(_BW_USM_PUBLIC_SOURCE, load_ifd0_pixels=False)
+    replacement = tmp_path / "different.fff"
+    replacement.write_bytes(b"not the admitted source")
+    fff.path = replacement
+
+    with pytest.raises(UnsupportedFFF, match="exact B&W source payload"):
+        validate_supported(fff)
+
+
+def test_public_bw_usm_rejects_source_correction_cross_pair():
+    if not _BW_USM_PUBLIC_SOURCE.is_file():
+        pytest.skip("public B&W history-index-18 fixture is not installed")
+    fff = read_scanner_fff(_BW_USM_PUBLIC_SOURCE, load_ifd0_pixels=False)
+    fff.settings = fff.all_settings[20]
+
+    with pytest.raises(UnsupportedFFF, match="exact B&W source payload"):
+        validate_supported(fff)
+
+
+@pytest.mark.parametrize(("field", "value"), (
+    ("ApplyUSM", False),
+    ("USMAmount", -59),
+    ("USMNoiseLimit", 1),
+))
+def test_public_bw_usm_rejects_unproven_correction(field, value):
+    if not _BW_USM_PUBLIC_SOURCE.is_file():
+        pytest.skip("public B&W history-index-18 fixture is not installed")
+    fff = read_scanner_fff(_BW_USM_PUBLIC_SOURCE, load_ifd0_pixels=False)
+    fff.settings["ImageCorrection"][field] = value
+
+    with pytest.raises(UnsupportedFFF, match="geometry/holder/C519 cell"):
+        validate_supported(fff)
 
 
 @pytest.mark.parametrize(("scope", "field", "value", "message"), (

@@ -160,9 +160,17 @@ captured table repeated, and binary-`10` low pairs are ignored. The exact tail
 is captured LUT → Lightness 13 → sequential binary64 RGB-to-gray weighting.
 That result already equals the post-ICC native Gray14 image: the decoded Python
 RGB8 output differs in 0/50,692,380 components, maximum delta zero. Admission
-also pins the complete source SHA-256 because the fixture exercises 16,325 of
-16,384 possible Gray14 codes; broader Mode-5 admission waits for a complete
-Gray-to-Gray transform capture.
+also pins the complete source SHA-256.
+
+Zero-based C519 history index 18 in the same public B&W file is a second exact
+cell. Its only rendering changes are `ApplyUSM=true` and `USMAmount=-60`; the
+exact order is LUT → Lightness 13 → RGB USM → binary64 RGB-to-gray. Python and
+native again differ in 0/50,692,380 components, maximum delta zero, with final
+RGB8 SHA-256
+`e1d21f5c5cc352ab9c648b2c6594de3db46c1292c8287f88d0a39d0594f46279`.
+Together the two cells exercise every Gray14 input from 16 through 16,383.
+Both complete source payloads remain pinned; broader Mode-5 admission waits for
+exact evidence for the remaining Gray-to-Gray inputs 0 through 15.
 
 ## Why this is interesting
 

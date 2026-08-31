@@ -129,6 +129,30 @@ resource/IFD tail was appended. A preserved rerun proved the raster and capture
 boundaries, and the shared oracle runner now requires a complete TIFF's size
 and modification time to remain stable for two seconds before shutdown.
 
+Zero-based history index 18 is independently exact. A surgical source changes
+only the root `CurrentIx` bytes from `20` to `18`; its SHA-256 is
+`2758eba3c58c8e33d312c85d9c7e8436f4bd8c2f53368c01b475414f6b240ce0`.
+The selected correction fingerprint is
+`5a740d7df1c502a5b734b84c61b6f0aa4b635f8f2512680ccf0ce5743a051460`;
+relative to the admitted record, only `ApplyUSM=false -> true` and
+`USMAmount=250 -> -60` affect rendering. The complete USM tuple matches the
+proven public color-negative tuple: radius 10, dark limit 10, noise limit 0,
+and channel factors `[100,100,100]`.
+
+Native control flow applies USM to the three-channel buffer before the
+RGB-to-gray transform. The predicted pre-USM RGB14, post-USM RGB14, and Gray14
+hashes are respectively
+`a43150fe38fe2c6404376179624fef56c4a3a582c1e69b44b1703fd9b1aa7912`,
+`5e31615f178dd9f32d5d402283b3983c2837b5f21b03906e9fabee69aead02ce`,
+and `f77435d7a4b40b41f96db4032ee468b3869067c599bf65bfd60547989bf8294f`.
+The native Gray16 TIFF SHA-256 is
+`97e43a60b9f8642ecb661f9b353377cbe3d853917b8223d9234a2ace05276d94`;
+its canonical words hash is
+`ff0058d0bbbbe8e96eb594f4e8f164e640911619e050402de83a1c8138319c3e`.
+All 50,692,380 decoded RGB8 components match at maximum delta zero. This cell
+exercises every Gray14 code from 16 through 16,383, leaving only 0 through 15
+unproven; exact source and `CurrentIx == 18` therefore remain admission guards.
+
 ### Public 3.9.3 positive cell
 
 The public `color_positive.fff` is independently exact at 4233x5269, 1097
