@@ -799,13 +799,18 @@ varies by only `[126,87.5,79]` codes peak to peak. The DSC00448/449/450 Sony
 triplet is independently identified as red, green, and blue illumination. Its
 provisional heterogeneous edge-region median is
 `[0.03042331,0.05246175,0.09146267]`; the per-channel 5th-to-95th percentile
-spans are 23.0, 24.5, and 42.0 percent, so this rectangle is not yet a validated
-clear-film base. The Superia scenes and every available Sony scene are
-unrelated. Even a valid clear-base pair maps to zero optical density on both
-sides and therefore has design rank zero; it cannot identify any of the nine
-3×3 coefficients. A verified homogeneous camera-side clear-film patch and at
-least three linearly independent co-registered density samples from the same
-negative and rig remain unavoidable external measurement dependencies.
+spans are 23.0, 24.5, and 42.0 percent. An exhaustive registered-image search
+then evaluated 202,741,773 placements across 15 rectangle sizes. The flattest
+same-size interior alternative (`x=64,y=1383,w=95,h=128`) has 10.1, 8.9, and
+10.2 percent spans but is low-transmission scene sky, while the high-signal
+candidates are visibly textured foliage or tiny frame-edge/background regions.
+No defensible clear-film patch exists in the three frames. The Superia scenes
+and every available Sony scene are unrelated. Even a valid clear-base pair maps
+to zero optical density on both sides and therefore has design rank zero; it
+cannot identify any of the nine 3×3 coefficients. A new homogeneous
+camera-side clear-film capture and at least three linearly independent
+co-registered density samples from the same negative and rig remain unavoidable
+external measurement dependencies.
 
 ### B4C3 and native preprocessing
 
