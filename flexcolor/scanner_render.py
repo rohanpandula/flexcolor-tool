@@ -1695,6 +1695,17 @@ _PORTRA_GRADATIONS_GAMMA_2_2_RGB_LUTS_B85 = (
 HISTOGRAM_EXPOSURE_GAMMA_2_2_RGB_LUT_SHA256 = (
     "0f5664218795c6215447f07554e77375431b5a09c4dd814fc16e395a4c669ee6"
 )
+# Parameters used by the two CNegativeCurve objects that remain active between
+# the standard Gamma child and the Gray child.  These are the exact float32
+# values selected by the proven FilmType-1 profile; older rounded values in the
+# research notes do not reproduce the native table.
+_C519_GLOBAL_NEGATIVE_POINT = (158.7, 100.6)
+_C519_CHANNEL_NEGATIVE_POINTS = (
+    (107.5, 145.1),
+    (139.9, 124.5),
+    (146.7, 90.4),
+)
+_PORTRA_160_NC_GRAY_OUT = (134, 134, 134)
 _HISTOGRAM_EXPOSURE_GAMMA_2_2_RGB_LUTS_B85 = (
     b"{Wp48S^xk9=GL@E0stWa761SMbT8$j;J^P9^<4k}Z~g!OqqqM@K1daEIbl(_k|^e*h5P1!F!ErwK_Rl~NeDI$zGbdr*vznsFCbLkt%PiwyBZMk5="
     b">slH98A$ZnA`lTE<NyvBbnyp<FPm!^-<Bw=<~0<{&V$uutI>-d@J8Q+dc^rpl?h*rf%>s5;Z<#rQ2!vxEUTA)FicxeI!Ud|L|<L!!z-k0mdqg1|F"
@@ -2003,6 +2014,134 @@ def correct_rgb16(rgb16: np.ndarray, film_curve: int = 4) -> np.ndarray:
     return correct_x5_949(rgb16, x5_949_lut0(film_curve))
 
 
+def _c519_truncate_u14(values: np.ndarray) -> np.ndarray:
+    """Apply C519's positive-domain truncate-toward-zero conversion."""
+    return np.clip(np.trunc(values), 0, 16383).astype(np.uint16)
+
+
+def _c519_single_point_lut(point_in: float, point_out: float) -> np.ndarray:
+    """Build the native 14-bit piecewise-quadratic single-point curve."""
+    point_in_f32 = np.float32(point_in)
+    point_out_f32 = np.float32(point_out)
+    anchor_in = np.float32(np.float64(point_in_f32) * 64.0)
+    anchor_out = np.float32(np.float64(point_out_f32) * 64.0)
+    delta = np.float64(anchor_in) - np.float64(anchor_out)
+    left_quadratic = np.float32(
+        delta / (np.float64(anchor_in) * np.float64(anchor_in))
+    )
+    left_linear = np.float32(1.0 - 2.0 * delta / np.float64(anchor_in))
+    high_span = 16383.0 - np.float64(anchor_in)
+    right_quadratic = np.float32(delta / (high_span * high_span))
+
+    source = np.arange(16384, dtype=np.float64)
+    result = np.empty(16384, dtype=np.float64)
+    left = source < np.float64(anchor_in)
+    result[left] = (
+        np.float64(left_quadratic) * source[left] * source[left]
+        + np.float64(left_linear) * source[left]
+    )
+    offset = (
+        source[~left] - np.float64(anchor_in)
+    ).astype(np.float32).astype(np.float64)
+    result[~left] = (
+        np.float64(right_quadratic) * offset * offset
+        + offset
+        + np.float64(anchor_out)
+    )
+    # The native builder stores each completed expression to float before its
+    # truncating integer conversion.  That store is observable at LUT edges.
+    return _c519_truncate_u14(result.astype(np.float32).astype(np.float64))
+
+
+def _c519_gamma_lut(gamma: float) -> np.ndarray:
+    """Build the standard CGamma child used by the proven histogram cell."""
+    # Gamma lives in a float field.  Forming the exponent from a Python double
+    # literal instead changes input 13389 by one code at Gamma 2.2.
+    stored_gamma = float(np.float32(gamma))
+    if stored_gamma >= 2.0:
+        exponent = 1.0 / (stored_gamma - 1.0)
+    else:
+        exponent = 1.0 / (0.8 * stored_gamma - 0.6)
+    source = np.arange(16384, dtype=np.float64)
+    return _c519_truncate_u14(
+        16383.0 * np.power(source / 16383.0, exponent)
+    )
+
+
+def _c519_outer_negative_lut() -> np.ndarray:
+    """Build the pre-composite CGammaNeg table selected by FilmType 1."""
+    source = np.arange(16384, dtype=np.float64)
+    normalized = source / 16383.0
+    return _c519_truncate_u14(
+        16383.0 * np.power(1.0 - normalized * normalized, 5.0)
+    )
+
+
+def _c519_highshadow_input(
+    source: np.ndarray, shadow: int, highlight: int,
+) -> np.ndarray:
+    """Apply CHighShadow input normalization for default endpoints/modes."""
+    result = np.empty(16384, dtype=np.uint16)
+    below = source < shadow
+    above = source >= highlight
+    interior = ~(below | above)
+    # Endpoint output bytes are 0/255 and both extrapolation modes are 1.
+    result[below] = 0
+    result[above] = 16383
+    scale = np.float32(16383.0 / (highlight - shadow))
+    result[interior] = _c519_truncate_u14(
+        (source[interior].astype(np.float64) - shadow) * np.float64(scale)
+    )
+    return result
+
+
+def _c519_limit_rising_slope(table: np.ndarray) -> np.ndarray:
+    """Replay the final one-sided +64 limiter in C519 table assembly."""
+    result = table.copy()
+    for index in range(1, 16384):
+        limit = int(result[index - 1]) + 64
+        if result[index] > limit:
+            result[index] = limit
+    return result
+
+
+@cache
+def _build_c519_histogram_exposure_rgb_luts() -> np.ndarray:
+    """Generate the exact native LUTs for the admitted Portra histogram cell.
+
+    The master values at index zero in Shadow/Gray/Highlight are UI state.
+    Native evaluation consumes RGB indices 1..3.  The manager-dependent GrayOut
+    adjustment resolves to zero in this captured cell, so all three transient
+    anchors equal the rounded RGB Gray mean, 134.
+    """
+    shadow, gray, highlight = _PORTRA_160_NC_HISTOGRAM
+    outer_negative = _c519_outer_negative_lut()
+    standard_gamma = _c519_gamma_lut(2.2)
+    global_negative = _c519_single_point_lut(*_C519_GLOBAL_NEGATIVE_POINT)
+
+    tables = []
+    for channel, channel_point in enumerate(_C519_CHANNEL_NEGATIVE_POINTS):
+        normalized = _c519_highshadow_input(
+            outer_negative, shadow[channel + 1], highlight[channel + 1],
+        )
+        channel_negative = _c519_single_point_lut(*channel_point)
+        downstream = channel_negative[global_negative]
+        nested = downstream[standard_gamma[normalized]]
+        gray_curve = _c519_single_point_lut(
+            gray[channel + 1], _PORTRA_160_NC_GRAY_OUT[channel],
+        )
+        tables.append(_c519_limit_rising_slope(gray_curve[nested]))
+
+    result = np.stack(tables)
+    digest = hashlib.sha256(
+        result.astype("<u2", copy=False).tobytes()
+    ).hexdigest()
+    if digest != HISTOGRAM_EXPOSURE_GAMMA_2_2_RGB_LUT_SHA256:
+        raise ValueError(f"bad generated histogram RGB LUT sha256: {digest}")
+    result.flags.writeable = False
+    return result
+
+
 def _apply_c519_contrast_brightness(
     baseline: np.ndarray, contrast: int, brightness: int,
 ) -> np.ndarray:
@@ -2070,12 +2209,7 @@ def c519_rgb_luts(
             raise ValueError(
                 "unsupported histogram FilmType/Gamma or Gradations combination"
             )
-        lut = decode_rgb_luts(
-            _HISTOGRAM_EXPOSURE_GAMMA_2_2_RGB_LUTS_B85,
-            HISTOGRAM_EXPOSURE_GAMMA_2_2_RGB_LUT_SHA256,
-        )
-        lut.flags.writeable = False
-        return lut
+        return _build_c519_histogram_exposure_rgb_luts()
     if portra_gradations:
         if (film_type, gamma) != (1, 2.2):
             raise ValueError(

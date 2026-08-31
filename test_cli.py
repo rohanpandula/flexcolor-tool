@@ -9,6 +9,7 @@ from PIL import Image
 import pytest
 import tifffile
 
+from flexcolor import scanner_render
 from flexcolor.cli import main
 from flexcolor.scanner_render import c519_lightness_lut, c519_rgb_luts, rgb8_tail
 from research.build_c519_variants import read_c519, replace_c519
@@ -726,6 +727,25 @@ def test_exact_render_matches_native_histogram_exposure_cell(tmp_path):
     source.write_bytes(replace_c519(data, settings))
     with pytest.raises(SystemExit, match="unsupported exact scanner render"):
         main(["fff", str(source), "-o", str(output)])
+
+
+def test_histogram_lut_generator_matches_complete_native_capture():
+    generated = scanner_render._build_c519_histogram_exposure_rgb_luts()
+    captured = scanner_render.decode_rgb_luts(
+        scanner_render._HISTOGRAM_EXPOSURE_GAMMA_2_2_RGB_LUTS_B85,
+        scanner_render.HISTOGRAM_EXPOSURE_GAMMA_2_2_RGB_LUT_SHA256,
+    )
+
+    assert generated.shape == (3, 16384)
+    assert generated.dtype == np.uint16
+    assert not generated.flags.writeable
+    np.testing.assert_array_equal(generated, captured)
+    assert hashlib.sha256(
+        generated.astype("<u2", copy=False).tobytes()
+    ).hexdigest() == scanner_render.HISTOGRAM_EXPOSURE_GAMMA_2_2_RGB_LUT_SHA256
+    assert c519_rgb_luts(
+        gamma=2.2, film_type=1, histogram_exposure=True,
+    ) is generated
 
 
 def test_histogram_tail_rejects_unproven_color_control_combinations():
