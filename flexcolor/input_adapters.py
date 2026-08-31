@@ -16,15 +16,24 @@ _AXES = ("r", "g", "b")
 _AXIS_ORDERS = frozenset("".join(order) for order in itertools.permutations(_AXES))
 _RAW_LINEAR_PREPROCESSING_VERSION = 1
 _RGB_LIGHT_PREPROCESSING_VERSION = 2
-_LINEAR_TIFF_PREPROCESSING_REVISION = "linear-tiff-v1"
+_LINEAR_TIFF_PREPROCESSING_REVISION = "linear-tiff-v2"
 _UNHANDLED_LINEAR_TIFF_TAGS = {
     301: "TransferFunction",
     318: "WhitePoint",
     319: "PrimaryChromaticities",
+    340: "SMinSampleValue",
+    341: "SMaxSampleValue",
+    342: "TransferRange",
+    532: "ReferenceBlackWhite",
     34675: "InterColorProfile",
     40961: "ColorSpace",
     42240: "Gamma",
     50712: "LinearizationTable",
+    50713: "BlackLevelRepeatDim",
+    50714: "BlackLevel",
+    50715: "BlackLevelDeltaH",
+    50716: "BlackLevelDeltaV",
+    50717: "WhiteLevel",
     50721: "ColorMatrix1",
     50722: "ColorMatrix2",
     50723: "CameraCalibration1",
@@ -557,6 +566,8 @@ def load_linear_tiff(
                 "linear TIFF has unhandled color/transfer metadata: "
                 + ", ".join(unhandled)
             )
+        if page.dtype == np.dtype(np.uint16) and page.bitspersample != 16:
+            raise ValueError("linear TIFF uint16 samples require 16 BitsPerSample")
         pixels = page.asarray()
     if pixels.ndim != 3 or pixels.shape[2] != 3:
         raise ValueError(f"linear TIFF must be HxWx3 RGB, got {pixels.shape}")

@@ -318,8 +318,18 @@ def test_linear_tiff_adapter_preserves_rgb_order_and_linear_values(tmp_path):
 
     assert loaded.space == "linear-rgb"
     assert loaded.metadata["adapter"] == "linear-tiff"
-    assert loaded.metadata["preprocessing_revision"] == "linear-tiff-v1"
+    assert loaded.metadata["preprocessing_revision"] == "linear-tiff-v2"
     np.testing.assert_allclose(loaded.pixels, values / 65535.0, rtol=0, atol=1e-7)
+
+
+def test_linear_tiff_adapter_preserves_float_samples(tmp_path):
+    values = np.array([[[0.0, 0.5, 1.0]]], dtype=np.float32)
+    path = tmp_path / "linear-float.tif"
+    tifffile.imwrite(path, values, photometric="rgb", metadata=None)
+
+    loaded = load_linear_tiff(path)
+
+    np.testing.assert_array_equal(loaded.pixels, values)
 
 
 def test_linear_tiff_adapter_can_declare_corrected_x5_space(tmp_path):
@@ -357,6 +367,22 @@ def test_linear_tiff_adapter_rejects_ambiguous_rgb8(tmp_path):
         load_linear_tiff(path)
 
 
+def test_linear_tiff_adapter_rejects_packed_rgb12(tmp_path):
+    path = tmp_path / "packed-rgb12.tif"
+    tifffile.imwrite(
+        path,
+        iter([bytes.fromhex("000800fff0")]),
+        shape=(1, 1, 3),
+        dtype=np.uint16,
+        photometric="rgb",
+        metadata=None,
+        bitspersample=12,
+    )
+
+    with pytest.raises(ValueError, match="16 BitsPerSample"):
+        load_linear_tiff(path)
+
+
 def test_linear_tiff_adapter_rejects_non_rgb_photometric_data(tmp_path):
     path = tmp_path / "three-sample-grayscale.tif"
     tifffile.imwrite(
@@ -382,10 +408,25 @@ def test_linear_tiff_adapter_rejects_unapplied_orientation(tmp_path):
 @pytest.mark.parametrize(
     "tag",
     [
+        (340, "H", 3, (0, 0, 0), False),
+        (341, "H", 3, (65535, 65535, 65535), False),
+        (342, "H", 6, (0, 65535, 0, 65535, 0, 65535), False),
+        (
+            532,
+            "2I",
+            6,
+            ((0, 1), (255, 1), (0, 1), (255, 1), (0, 1), (255, 1)),
+            False,
+        ),
         (50721, "B", 4, b"test", False),
         (34675, "B", 4, b"test", False),
         (40961, "H", 1, 1, False),
         (42240, "2I", 1, (1, 1), False),
+        (50713, "H", 2, (1, 1), False),
+        (50714, "2I", 3, ((0, 1), (0, 1), (0, 1)), False),
+        (50715, "2i", 2, ((0, 1), (0, 1)), False),
+        (50716, "2i", 2, ((0, 1), (0, 1)), False),
+        (50717, "I", 3, (65535, 65535, 65535), False),
     ],
 )
 def test_linear_tiff_adapter_rejects_unhandled_color_metadata(tmp_path, tag):

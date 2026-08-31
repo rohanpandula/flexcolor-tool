@@ -234,7 +234,7 @@ def test_invert_uses_versioned_x5_density_calibration(tmp_path, capsys):
         "source_space": "linear-rgb",
         "source_adapter": "linear-tiff",
         "camera_model": None,
-        "preprocessing_revision": "linear-tiff-v1",
+        "preprocessing_revision": "linear-tiff-v2",
         "raw_method": None,
     }), encoding="utf-8")
 
