@@ -195,6 +195,49 @@ def test_odd_width_even_height_matches_native_oracle(tmp_path):
     )
 
 
+def test_w116_odd_geometry_matches_native_oracle(tmp_path):
+    # Geometry-only native source:
+    # 967244047dd265231b1f9b9aa4acc6e430cde32887424221b19b73c47ee9f868.
+    # Native TIFF f643e5e442c01df3e26ae06d9ee3aba3bb0f7d5027ee9e08e6ae9ef070810e20.
+    source = tmp_path / "w116-odd-geometry.fff"
+    output = tmp_path / "actual.tif"
+    y, x = np.indices((59, 91), dtype=np.uint64)
+    mosaic = (
+        (36440 + x * 40503 + y * 27611 + x * y * 7919) & 0xFFFF
+    ).astype(np.uint16)
+    assert hashlib.sha256(mosaic.astype(">u2").tobytes()).hexdigest() == (
+        "006d50a97f47d2f35f21bfcf655044eafca4392e34b9b9b31256bf1bd9a7b637"
+    )
+    build_synthetic_fff(
+        source, width=91, height=59, margins=(4, 4, 4, 4), mosaic=mosaic,
+        current_ix=1, curve_gamma=(2, 2.2),
+    )
+
+    fff = read_scanner_fff(source, load_ifd0_pixels=False)
+    descriptor = scanner_render.rebuild_native_descriptor(
+        fff.mosaic_u16, validate_supported(fff),
+    )
+    assert descriptor.shape == (84, 116)
+    assert hashlib.sha256(descriptor.astype("<u2", copy=False).tobytes()).hexdigest() == (
+        "038cf9f722876534b1b269765acfbc7c05171fce1c5350b71ce5d0e1a70860a6"
+    )
+    reduced = scanner_render.reduce_unaligned(descriptor)
+    assert hashlib.sha256(reduced.astype("<u2", copy=False).tobytes()).hexdigest() == (
+        "2eb3235a3bec20d4ca5b0e6296fbda40ec1c4df31e9e964a47f42243c7c12182"
+    )
+    filtered = scanner_render.ap_filter(reduced)
+    assert hashlib.sha256(filtered.astype("<u2", copy=False).tobytes()).hexdigest() == (
+        "ea407a8a17d8f88c0399a4a58039ebe0021582142e0320422a802c5207db9e3b"
+    )
+
+    assert main(["fff", str(source), "-o", str(output)]) == 0
+    pixels = np.asarray(Image.open(output).convert("RGB"))
+    assert pixels.shape == (51, 83, 3)
+    assert hashlib.sha256(pixels.tobytes()).hexdigest() == (
+        "b0e5b210f65f10f2eaebc3caab364a85a8d84444af8d1f54cd00fd62e8e7baa8"
+    )
+
+
 def test_full320_reconstructed_mosaic_matches_native_oracle(tmp_path):
     # B4C3 reconstructed from flexcolor-valid-320x240.fff:
     # 03789794a52c6c18601ff498893f7fbe3b5eab5fa99b760228ee74427921ac2a.
@@ -376,7 +419,6 @@ def test_exact_renderer_rejects_unproven_configuration(tmp_path):
 @pytest.mark.parametrize(("width", "height"), (
     (50, 32),
     (90, 57),  # 82x49: native comparison differs at two RGB8 components.
-    (91, 59),  # 83x51: descriptor width 116 has no exact noise primitive.
 ))
 def test_exact_renderer_rejects_unproven_active_size(tmp_path, width, height):
     source = tmp_path / f"unproven-size-{width}x{height}.fff"
