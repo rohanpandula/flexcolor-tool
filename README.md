@@ -70,8 +70,9 @@ python -m flexcolor invert red.arw green.arw blue.arw --rgb-lights \
 ```
 
 `--film-base R G B` accepts a separately measured clear-film base.
-`--base-rect` instead measures a clear-film patch in the aligned input and is
-the preferred in-frame calibration; the two options are mutually exclusive.
+`--base-rect` instead measures a verified homogeneous clear-film patch in the
+aligned input; a boundary or mixed film/no-film region biases color. The two
+options are mutually exclusive.
 Without an X5 calibration, omitting both fails closed. `--uncalibrated-preview`
 explicitly opts into a 99.9th-percentile whole-frame estimate for rough
 inspection only. Calibrated runs require one of the measured base options and

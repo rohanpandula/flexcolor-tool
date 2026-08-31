@@ -489,7 +489,8 @@ def test_real_sony_raw_linear_regression():
 def test_real_sony_rgb_light_triplet_regression(method, expected_center):
     pytest.importorskip("rawpy")
     pytest.importorskip("cv2")
-    paths = _pinned_sony_paths()
+    canonical_paths = _pinned_sony_paths()
+    paths = tuple(reversed(canonical_paths))
 
     source = load_rgb_light_stack(paths, method=method)
 
@@ -502,13 +503,15 @@ def test_real_sony_rgb_light_triplet_regression(method, expected_center):
         "sony-rgb-lights-v2/rawpy-0.27.0/libraw-0.22.1/opencv-4.13.0"
     )
     assert source.metadata["method"] == method
-    assert source.metadata["axis_assignment"] == dict(zip("rgb", map(str, paths)))
+    assert source.metadata["axis_assignment"] == dict(
+        zip("rgb", map(str, canonical_paths))
+    )
     np.testing.assert_allclose(
         source.pixels[1581, 2373], expected_center, rtol=0, atol=1e-8,
     )
 
     summaries = source.metadata["source_summaries"]
-    assert tuple(summary["dominant_axis"] for summary in summaries) == tuple("rgb")
+    assert tuple(summary["dominant_axis"] for summary in summaries) == tuple("bgr")
     for summary in summaries:
         assert summary["camera_model"] == "sony ilce-7cr"
         assert summary["raw_shape"] == (6376, 9600)
@@ -523,7 +526,7 @@ def test_real_sony_rgb_light_triplet_regression(method, expected_center):
         assert summary["clipped"] == {"r": 0, "g": 0, "b": 0}
     np.testing.assert_allclose(
         [summary["dominance_ratio"] for summary in summaries],
-        (6.37681218, 4.11607160, 2.31182779),
+        (2.31182779, 4.11607160, 6.37681218),
         rtol=0, atol=1e-6,
     )
     shifts = source.metadata["registration_shift"]

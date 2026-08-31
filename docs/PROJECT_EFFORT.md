@@ -796,13 +796,16 @@ The genuine Superia base file now provides a measured scanner-side anchor, not
 a color transform. In the documented `x=300,y=100,w=1200,h=400` clear-base
 region, its corrected-X5 RGB14 median is `[10640,7131,5184]`; a 6×4 block grid
 varies by only `[126,87.5,79]` codes peak to peak. The DSC00448/449/450 Sony
-triplet is independently identified as red, green, and blue illumination and
-has clear-edge median `[0.03042331,0.05246175,0.09146267]`. The Superia scenes
-and every available Sony scene are unrelated, however. A clear-base pair maps
-to zero optical density on both sides and therefore has design rank zero; it
-cannot identify any of the nine 3×3 coefficients. At least three linearly
-independent co-registered density samples from the same negative and rig remain
-an unavoidable external measurement dependency.
+triplet is independently identified as red, green, and blue illumination. Its
+provisional heterogeneous edge-region median is
+`[0.03042331,0.05246175,0.09146267]`; the per-channel 5th-to-95th percentile
+spans are 23.0, 24.5, and 42.0 percent, so this rectangle is not yet a validated
+clear-film base. The Superia scenes and every available Sony scene are
+unrelated. Even a valid clear-base pair maps to zero optical density on both
+sides and therefore has design rank zero; it cannot identify any of the nine
+3×3 coefficients. A verified homogeneous camera-side clear-film patch and at
+least three linearly independent co-registered density samples from the same
+negative and rig remain unavoidable external measurement dependencies.
 
 ### B4C3 and native preprocessing
 
