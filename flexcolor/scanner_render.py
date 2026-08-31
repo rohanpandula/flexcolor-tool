@@ -41,8 +41,20 @@ _SUPPORTED_CORRECTION = {
     "RGBProfile": "sRGB Color Space Profile.icm",
 }
 _SUPPORTED_CURVE_GAMMA = {
-    (0, 2.2), (2, 0.0), (2, 2.0), (2, 2.1), (2, 2.2), (4, 2.0), (4, 2.2),
+    (0, 2.2),
+    (2, 0.0),
+    (2, 1.0),
+    (2, 1.8),
+    (2, 2.0),
+    (2, 2.1),
+    (2, 2.2),
+    (2, 2.4),
+    (2, 4.0),
+    (4, 2.0),
+    (4, 2.2),
 }
+_PROVEN_GENERATED_GAMMAS = frozenset((1.0, 1.8, 2.0, 2.1, 2.2, 2.4, 4.0))
+_NEW_PROVEN_40X24_GAMMAS = frozenset((1.0, 1.8, 2.4, 4.0))
 _LINEAR_GRADATION = ((0, 0, 1), (255, 255, 1))
 _PORTRA_160_NC_GRADATIONS = (
     ((0, 0, 1), (100, 45, 1), (197, 190, 1), (255, 255, 1)),
@@ -759,6 +771,27 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
     ):
         fail("exact renderer does not support the selected C519 ImageCorrection")
     baseline_controls = output_controls == (False, True, 1)
+    if curve_gamma[1] in _NEW_PROVEN_40X24_GAMMAS and not (
+        (active_w, active_h) == (40, 24)
+        and curve_gamma[0] == 2
+        and film_type == 1
+        and baseline_controls
+        and not any((
+            has_apply_sliders,
+            has_apply_curves,
+            has_apply_histogram,
+            has_apply_cc,
+            has_contrast,
+            has_brightness,
+            has_endpoints,
+            has_saturation,
+            has_lightness,
+            has_color_corr,
+            has_gradations,
+            has_histogram,
+        ))
+    ):
+        fail("exact generated Gamma renderer requires the proven plain 40x24 C519 cell")
     film_type_2 = (
         (active_w, active_h) == (40, 24)
         and curve_gamma == (2, 2.2)
@@ -1560,9 +1593,13 @@ LUT0_SHA256 = "7fcc155dd18bac34dc0ccaa1298282e568cfa14c1aec1f9dd9624bcafe42f8b4"
 FILM_CURVE_2_LUT0_SHA256 = "3a240ab6ed68539119cf1712028d21efa7ce81070faef5eb1dda935ff5734b2d"
 RGB_LUT_SHA256 = {
     0.0: "ea3b3341939865b74a3b25ca0f1cb20b937809fa0179eb3bc03ecd99e8814a0f",
+    1.0: "063985e9c34f85d96d98bb82a4f5f841656f621e9528ea48e1cd8c5a291aa95c",
+    1.8: "f797ea159c534dd7802b2ea5c6c49990373a4a783a94e689e52f5d32e9549308",
     2.0: "ef4730daa2c9354b5651d94e30a58e849925d14a86d98a44996f0b83d1c67532",
     2.1: "7c54f64cf2f5759fa7e9e1d19d81fd84d65c143ad69b38368fb9ed9007cfff29",
     2.2: "9f590679da58edf6fcfc2c7b130c181ac6001e275ebdf370292f3a992f5da743",
+    2.4: "7f86ebb69e2f16d4f70674663d196aa86cff4cc70684870b3f4cd92fcf9437a1",
+    4.0: "3c0dbd6a41aa0d0f7ee0087244fd68b0461a63b81244ba87695141b0ee29e52c",
 }
 FILMTYPE_2_GAMMA_2_2_RGB_LUT_SHA256 = (
     "92d443c1030d298f672d4fc07b87ded000e1921d5e7c243723addc2893d10c15"
@@ -2031,7 +2068,13 @@ def _c519_single_point_lut(point_in: float, point_out: float) -> np.ndarray:
     )
     left_linear = np.float32(1.0 - 2.0 * delta / np.float64(anchor_in))
     high_span = 16383.0 - np.float64(anchor_in)
-    right_quadratic = np.float32(delta / (high_span * high_span))
+    # Native stores 16383-anchor_out to float before subtracting high_span.
+    # Keeping this unsimplified operation order changes the blue curve at one
+    # observable input (16308) and is required by every captured Gamma table.
+    top_minus_out = np.float32(16383.0 - np.float64(anchor_out))
+    right_quadratic = np.float32(
+        (np.float64(top_minus_out) - high_span) / (high_span * high_span)
+    )
 
     source = np.arange(16384, dtype=np.float64)
     result = np.empty(16384, dtype=np.float64)
@@ -2102,6 +2145,33 @@ def _c519_limit_rising_slope(table: np.ndarray) -> np.ndarray:
         limit = int(result[index - 1]) + 64
         if result[index] > limit:
             result[index] = limit
+    return result
+
+
+@cache
+def _build_c519_plain_rgb_luts(gamma: float) -> np.ndarray:
+    """Generate a proven plain FilmType-1 serializer table exactly."""
+    if gamma not in _PROVEN_GENERATED_GAMMAS:
+        raise ValueError(f"unsupported generated Gamma: {gamma}")
+
+    outer_negative = _c519_outer_negative_lut()
+    standard_gamma = _c519_gamma_lut(gamma)
+    global_negative = _c519_single_point_lut(*_C519_GLOBAL_NEGATIVE_POINT)
+    lookup = standard_gamma[outer_negative]
+
+    tables = []
+    for channel_point in _C519_CHANNEL_NEGATIVE_POINTS:
+        channel_negative = _c519_single_point_lut(*channel_point)
+        downstream = channel_negative[global_negative]
+        tables.append(_c519_limit_rising_slope(downstream[lookup]))
+
+    result = np.stack(tables)
+    digest = hashlib.sha256(
+        result.astype("<u2", copy=False).tobytes()
+    ).hexdigest()
+    if digest != RGB_LUT_SHA256[gamma]:
+        raise ValueError(f"bad generated Gamma {gamma:g} RGB LUT sha256: {digest}")
+    result.flags.writeable = False
     return result
 
 
@@ -2237,16 +2307,9 @@ def c519_rgb_luts(
         lut = decode_raw_rgb_luts(_GAMMA_0_RGB_LUTS_B85, RGB_LUT_SHA256[gamma])
         lut.flags.writeable = False
         return lut
-    encoded = {
-        2.0: _GAMMA_2_0_RGB_LUTS_B85,
-        2.1: _GAMMA_2_1_RGB_LUTS_B85,
-        2.2: _GAMMA_2_2_RGB_LUTS_B85,
-    }.get(gamma)
-    if encoded is None:
+    if gamma not in _PROVEN_GENERATED_GAMMAS:
         raise ValueError(f"unsupported Gamma: {gamma}")
-    lut = decode_rgb_luts(encoded, RGB_LUT_SHA256[gamma])
-    lut.flags.writeable = False
-    return lut
+    return _build_c519_plain_rgb_luts(gamma)
 
 
 def _compile_c519_color_controls(

@@ -119,6 +119,22 @@ def test_invert_requires_explicit_linear_tiff_space(tmp_path):
         main(["invert", str(source), "-o", str(tmp_path / "unused.tif")])
 
 
+@pytest.mark.parametrize("gamma", ("0", "1.1", "3.0"))
+def test_invert_cli_rejects_unproven_gamma_choice(tmp_path, capsys, gamma):
+    with pytest.raises(SystemExit) as error:
+        main([
+            "invert",
+            str(tmp_path / "unused.tif"),
+            "-o",
+            str(tmp_path / "unused-output.tif"),
+            "--gamma",
+            gamma,
+        ])
+
+    assert error.value.code == 2
+    assert "invalid choice" in capsys.readouterr().err
+
+
 def test_invert_uses_versioned_x5_density_calibration(tmp_path, capsys):
     source = tmp_path / "linear-negative.tif"
     calibration = tmp_path / "camera-to-x5.json"
@@ -299,7 +315,11 @@ def test_exact_render_rejects_unsupported_geometry(tmp_path):
     (0, (4, 2.2), "9a5c49678ba8a8cfc0c91d5f981bc5a243c824ec9e940665029df6b5b30a5a88"),
     (0, (2, 2.0), "42ee70e83aa034f4b09293c97b9bf5684585e51d7167816af39b1a4e5f463c09"),
     (1, (2, 0.0), "d4acd5375401550741c1f54aa6804b1fad25e4ab1b21d04f2b3646e625724ef4"),
+    (1, (2, 1.0), "f14d7b85a7631aadf6a07dd913505416ce754ac865006445d4668e0622a74716"),
+    (1, (2, 1.8), "d9a7678c6af75647986dfeded2861da428783a98adf8b0997b37becfd134b4a7"),
     (1, (2, 2.1), "d38e38dc4a6405c34ba4b914f599ab8b623c10e948e92c44e6ad4b57feaae46b"),
+    (1, (2, 2.4), "6115c82f04025e3a20c200f62039a23ad5d6c60d0c99843d6ca3b651e658e147"),
+    (1, (2, 4.0), "bb7e1f00ea9c2bf863c6941f366c4a6d3216b98b70eee0126d95f324a09a2e17"),
 ))
 def test_exact_render_matches_native_oracle(
     tmp_path, current_ix, curve_gamma, expected_sha256,
@@ -746,6 +766,51 @@ def test_histogram_lut_generator_matches_complete_native_capture():
     assert c519_rgb_luts(
         gamma=2.2, film_type=1, histogram_exposure=True,
     ) is generated
+
+
+@pytest.mark.parametrize(("gamma", "expected_sha256"), (
+    (1.0, "063985e9c34f85d96d98bb82a4f5f841656f621e9528ea48e1cd8c5a291aa95c"),
+    (1.8, "f797ea159c534dd7802b2ea5c6c49990373a4a783a94e689e52f5d32e9549308"),
+    (2.0, "ef4730daa2c9354b5651d94e30a58e849925d14a86d98a44996f0b83d1c67532"),
+    (2.1, "7c54f64cf2f5759fa7e9e1d19d81fd84d65c143ad69b38368fb9ed9007cfff29"),
+    (2.2, "9f590679da58edf6fcfc2c7b130c181ac6001e275ebdf370292f3a992f5da743"),
+    (2.4, "7f86ebb69e2f16d4f70674663d196aa86cff4cc70684870b3f4cd92fcf9437a1"),
+    (4.0, "3c0dbd6a41aa0d0f7ee0087244fd68b0461a63b81244ba87695141b0ee29e52c"),
+))
+def test_plain_gamma_generator_matches_complete_native_capture_hash(
+    gamma, expected_sha256,
+):
+    generated = scanner_render._build_c519_plain_rgb_luts(gamma)
+
+    assert generated.shape == (3, 16384)
+    assert generated.dtype == np.uint16
+    assert not generated.flags.writeable
+    assert hashlib.sha256(
+        generated.astype("<u2", copy=False).tobytes()
+    ).hexdigest() == expected_sha256
+    assert scanner_render.RGB_LUT_SHA256[gamma] == expected_sha256
+    assert c519_rgb_luts(gamma=gamma, film_type=1) is generated
+
+
+@pytest.mark.parametrize(("gamma", "encoded_name"), (
+    (2.0, "_GAMMA_2_0_RGB_LUTS_B85"),
+    (2.1, "_GAMMA_2_1_RGB_LUTS_B85"),
+    (2.2, "_GAMMA_2_2_RGB_LUTS_B85"),
+))
+def test_plain_gamma_generator_matches_retained_captured_table(
+    gamma, encoded_name,
+):
+    captured = scanner_render.decode_rgb_luts(
+        getattr(scanner_render, encoded_name), scanner_render.RGB_LUT_SHA256[gamma],
+    )
+    np.testing.assert_array_equal(
+        scanner_render._build_c519_plain_rgb_luts(gamma), captured,
+    )
+
+
+def test_plain_gamma_generator_rejects_uncaptured_value():
+    with pytest.raises(ValueError, match="unsupported Gamma"):
+        c519_rgb_luts(gamma=1.1, film_type=1)
 
 
 def test_histogram_tail_rejects_unproven_color_control_combinations():

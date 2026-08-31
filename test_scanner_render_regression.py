@@ -347,6 +347,31 @@ def test_exact_renderer_rejects_unproven_active_size(tmp_path):
         validate_supported(read_scanner_fff(source, load_ifd0_pixels=False))
 
 
+@pytest.mark.parametrize(("width", "height", "extra_control"), (
+    (50, 34, None),
+    (48, 32, ("Saturation", 15)),
+))
+def test_new_generated_gammas_require_plain_40x24_cell(
+    tmp_path, width, height, extra_control,
+):
+    source = tmp_path / f"gamma-1-{width}x{height}.fff"
+    build_synthetic_fff(
+        source,
+        width=width,
+        height=height,
+        margins=(4, 4, 4, 4),
+        current_ix=1,
+        curve_gamma=(2, 1.0),
+    )
+    fff = read_scanner_fff(source, load_ifd0_pixels=False)
+    if extra_control is not None:
+        key, value = extra_control
+        fff.settings["ImageCorrection"][key] = value
+
+    with pytest.raises(UnsupportedFFF, match="proven plain 40x24 C519 cell"):
+        validate_supported(fff)
+
+
 @pytest.mark.parametrize(
     "stage",
     (scanner_render.replay_directional_fill, scanner_render.replay_diagonal_chroma),

@@ -59,8 +59,8 @@ def main(argv=None):
     p_invert.add_argument("--base-percentile", type=float, default=99.9,
                           help="uncalibrated-preview whole-frame film-base percentile")
     p_invert.add_argument("--gamma", type=float, default=2.0,
-                          choices=(2.0, 2.1, 2.2),
-                          help="captured FlexColor serializer family")
+                          choices=(1.0, 1.8, 2.0, 2.1, 2.2, 2.4, 4.0),
+                          help="native-proven FlexColor serializer Gamma")
     p_invert.add_argument("--rotate", type=int, default=0,
                           choices=(0, 90, 180, 270))
 
