@@ -205,8 +205,29 @@ the non-pixel envelope prevents cross-pairing this correction with either the
 original Shadow-0 source or another history record while allowing the proven
 pixel strip to vary under the existing low-bit policy.
 
+The complementary index-17 `Gray=[128,128,127,128]` variant is a fourth exact
+Mode-5 B&W cell. Its source, correction, unchanged description, and independent
+non-pixel-envelope SHA-256 values are
+`bc5b0cbfcffb642d8c2c8abe9f0834586df78b9be5df018b2aec7ca0e507e615`,
+`5d61cf21b07d59e831aba4d0e6b1707036fa4af7c716047ee714852f266d62bb`,
+`84f05e16cf092b5b7bd0679d4454b4703266798401a578019d9b4a3a772beb11`,
+and `6a0b8856295fa3e58334444dcad1b633dd33d7f2c7aa6a7a1e3e58deea736e5e`.
+Production regenerates its red/green/blue tables with channel hashes
+`63177d9e...`, `233eb0f7...`, and `63177d9e...`; the combined 3x16,384-word
+hash is `43982da66499a17c76bbb3580c10cf30e575973e7d27dee477d5d1d9d191cb4c`.
+
+Constructor-hooked and unhooked native TIFFs are byte-identical at SHA-256
+`22b888f84821f3f9aad1c2d6d6bb7a39c8a795e8f1a0ae5f9066f46a557ccad2`.
+Their canonical words and Gray14 hashes are
+`e9b5291cd04a405f15a585a876ea4a21a71c2374b7d4d86cc9e3186d108b3294`
+and `84888f0d1716be69972ace869ac26f5ddcf6b22c80c80850aa0188b5e7ad59a3`;
+production differs in 0/16,897,460 Gray14 pixels, maximum delta zero, and all
+native low pairs are zero. The exact correction, description,
+`CurrentIx == 17`, and envelope reject cross-pairs with every other index-17
+cell while allowing an alternate image strip under the established policy.
+
 The same index-17 source with only selected
-`Highlight=[15040,15104,15040,15040]` is a fourth independently exact cell.
+`Highlight=[15040,15104,15040,15040]` is a fifth independently exact cell.
 Its source SHA-256 is
 `74f3646f4acbddcb49f8a60f1fafac68db962d4a0387bdfa947537bcd43d008b`,
 its correction fingerprint is
@@ -236,7 +257,7 @@ native low pair is zero. The exact correction, description, `CurrentIx == 17`,
 and envelope guards reject every cross-pair with the baseline and Gray-127
 cells while permitting alternate pixel strips under the proven low-bit policy.
 
-Zero-based history index 18 is a fifth independently exact cell. A surgical
+Zero-based history index 18 is a sixth independently exact cell. A surgical
 source changes only the root `CurrentIx` bytes from `20` to `18`; its SHA-256 is
 `2758eba3c58c8e33d312c85d9c7e8436f4bd8c2f53368c01b475414f6b240ce0`.
 Its non-pixel-envelope SHA-256 is

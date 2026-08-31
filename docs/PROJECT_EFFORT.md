@@ -717,7 +717,16 @@ Admission pins the exact correction and description fingerprints,
 `CurrentIx == 17`, and the independent non-pixel envelope while retaining the
 proven pixel-strip and low-bit policy.
 
-The isolated index-17 `Highlight=[15040,15104,15040,15040]` source is a fifth
+The complementary `Gray=[128,128,127,128]` source is a fifth independently
+admitted index-17 B&W cell. Production generates channel hashes
+`63177d9e...`, `233eb0f7...`, and `63177d9e...` and verifies combined LUT hash
+`43982da6...`. Hooked and unhooked native TIFFs are byte-identical at
+`22b888f8...`; production matches all 16,897,460 pre-quantization Gray14
+pixels at maximum delta zero. Exact correction `5d61cf21...`, description,
+`CurrentIx == 17`, and envelope `6a0b8856...` guards reject all other
+index-17 cross-pairs while retaining the proven pixel-strip policy.
+
+The isolated index-17 `Highlight=[15040,15104,15040,15040]` source is a sixth
 independently admitted B&W cell. Its correction and envelope hashes are
 `a97eda40...` and `49ad77e4...`. Production regenerates the captured red table
 (`de378467...`) while green and blue retain `233eb0f7...`; the combined LUT is

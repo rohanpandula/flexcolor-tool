@@ -81,6 +81,9 @@ _BW_SHADOW0_GRAY127_GB_LUT_SHA256 = (
 _BW_SHADOW0_GRAY127_DIRECT_LUT_SHA256 = (
     "9af941549f6e4eaf8bbce1727e8055ad6982ad064ef4fc9dcb082944038035cb"
 )
+_BW_SHADOW0_GRAY2_127_DIRECT_LUT_SHA256 = (
+    "43982da66499a17c76bbb3580c10cf30e575973e7d27dee477d5d1d9d191cb4c"
+)
 _BW_SHADOW0_HIGHLIGHT15104_R_LUT_SHA256 = (
     "de378467cdeae1f91e12148fe0433c6ca59636148e556272fb455daffabb8af1"
 )
@@ -139,6 +142,13 @@ _BW_SHADOW0_GRAY127_DIRECT_USM_CELL = (
     138,
     "2d844ffc62117f74f94feeb8611d62fb359f2cbf7101cd1d0be7e64f75ed9acd",
 )
+_BW_SHADOW0_GRAY2_127_DIRECT_USM_CELL = (
+    3356,
+    5035,
+    3279,
+    138,
+    "5d61cf21b07d59e831aba4d0e6b1707036fa4af7c716047ee714852f266d62bb",
+)
 _BW_SHADOW0_HIGHLIGHT15104_DIRECT_USM_CELL = (
     3356,
     5035,
@@ -160,6 +170,9 @@ _BW_SHADOW0_DIRECT_USM_ENVELOPE_SHA256 = (
 )
 _BW_SHADOW0_GRAY127_DIRECT_USM_ENVELOPE_SHA256 = (
     "b8fac0fc1c7cf50185737b9a357d01f39e12e17bd88fcd54e262417acf4ff885"
+)
+_BW_SHADOW0_GRAY2_127_DIRECT_USM_ENVELOPE_SHA256 = (
+    "6a0b8856295fa3e58334444dcad1b633dd33d7f2c7aa6a7a1e3e58deea736e5e"
 )
 _BW_SHADOW0_HIGHLIGHT15104_DIRECT_USM_ENVELOPE_SHA256 = (
     "49ad77e43b3d33a1af1ed584e82444b3c8307ab8bd0245636f05c8f441f985b0"
@@ -235,6 +248,10 @@ _LEGACY_BW_SHADOW0_USM_CELL = _DirectCell(
 )
 _LEGACY_BW_SHADOW0_GRAY127_USM_CELL = _DirectCell(
     "bw-shadow0-gray127", True, usm_amount=-60, lightness=13,
+    allowed_low_bits=2, grayscale=True,
+)
+_LEGACY_BW_SHADOW0_GRAY2_127_USM_CELL = _DirectCell(
+    "bw-shadow0-gray2-127", True, usm_amount=-60, lightness=13,
     allowed_low_bits=2, grayscale=True,
 )
 _LEGACY_BW_SHADOW0_HIGHLIGHT15104_USM_CELL = _DirectCell(
@@ -773,6 +790,22 @@ def bw_shadow0_gray127_direct_rgb_luts() -> np.ndarray:
 
 
 @cache
+def bw_shadow0_gray2_127_direct_rgb_luts() -> np.ndarray:
+    """Generate the proven Shadow-0 Gray=[128,128,127,128] tables."""
+    return _build_c519_bw_mode5_rgb_luts(
+        (0, 0, 0, 0),
+        (128, 128, 127, 128),
+        (15040, 15040, 15040, 15040),
+        (
+            _BW_SHADOW0_GRAY127_GB_LUT_SHA256,
+            _BW_SHADOW0_DIRECT_LUT_CHANNEL_SHA256,
+            _BW_SHADOW0_GRAY127_GB_LUT_SHA256,
+        ),
+        _BW_SHADOW0_GRAY2_127_DIRECT_LUT_SHA256,
+    )
+
+
+@cache
 def bw_shadow0_highlight15104_direct_rgb_luts() -> np.ndarray:
     """Generate the proven Shadow-0 Highlight=[15040,15104,15040,15040] tables."""
     return _build_c519_bw_mode5_rgb_luts(
@@ -1098,6 +1131,7 @@ def _validated_direct_cell(fff) -> _DirectCell:
         _BW_DIRECT_USM_CELL,
         _BW_SHADOW0_DIRECT_USM_CELL,
         _BW_SHADOW0_GRAY127_DIRECT_USM_CELL,
+        _BW_SHADOW0_GRAY2_127_DIRECT_USM_CELL,
         _BW_SHADOW0_HIGHLIGHT15104_DIRECT_USM_CELL,
     ):
         if cell == _BW_DIRECT_USM_CELL:
@@ -1108,6 +1142,10 @@ def _validated_direct_cell(fff) -> _DirectCell:
             expected_envelope = _BW_SHADOW0_GRAY127_DIRECT_USM_ENVELOPE_SHA256
             expected_ix = 17
             direct_cell = _LEGACY_BW_SHADOW0_GRAY127_USM_CELL
+        elif cell == _BW_SHADOW0_GRAY2_127_DIRECT_USM_CELL:
+            expected_envelope = _BW_SHADOW0_GRAY2_127_DIRECT_USM_ENVELOPE_SHA256
+            expected_ix = 17
+            direct_cell = _LEGACY_BW_SHADOW0_GRAY2_127_USM_CELL
         elif cell == _BW_SHADOW0_HIGHLIGHT15104_DIRECT_USM_CELL:
             expected_envelope = (
                 _BW_SHADOW0_HIGHLIGHT15104_DIRECT_USM_ENVELOPE_SHA256
@@ -1211,6 +1249,8 @@ def render_blocks(fff, rows_per_block: int = 64):
         tables = bw_shadow0_direct_rgb_luts()
     elif cell.lut_family == "bw-shadow0-gray127":
         tables = bw_shadow0_gray127_direct_rgb_luts()
+    elif cell.lut_family == "bw-shadow0-gray2-127":
+        tables = bw_shadow0_gray2_127_direct_rgb_luts()
     elif cell.lut_family == "bw-shadow0-highlight15104":
         tables = bw_shadow0_highlight15104_direct_rgb_luts()
     else:
