@@ -207,6 +207,7 @@ point the tools at your own FlexColor install.
   phase-preserving odd 81×49 case (0/11,907), an odd-width 81×50 case
   (0/12,150), active 82×49 and 82×50 correction-tail controls
   (0/12,054 and 0/12,300), a W116 83×51 case (0/12,699), a
+  W116 84×49 case (0/12,348), a W118 86×49 case (0/12,642), a
   104×80 tiled chart (0/24,960), and a full-range random 104×80 mosaic
   (0/24,960), a 320×240 scanner gradient (0/230,400), and a genuine
   full-source 640×480 cell (0/921,600), and a 1024×1024 color chart
@@ -218,10 +219,17 @@ point the tools at your own FlexColor install.
   components. For address-ambiguous widths the CLI renders both branches and
   emits an image only when their final RGB8 is identical; otherwise it rejects
   the input as pointer-dependent. Wine is only the reference oracle, never a
-  runtime dependency. Zeroing IFD0 RGB and preview data leaves the reference
+  runtime dependency. Native's W114–W120 partial unaligned rows stage their
+  missing lanes in a W128 scratch row from the contiguous next-row prefix;
+  captured W120 filter entry and post-call planes each match all 9,840 words.
+  The exact wrapper admits native-TIFF-proven 84×49 and 86×49 only. The
+  85×49/50/51 controls retain respectively 2/2/1 one-level RGB8 mismatches,
+  while 88×50 has different aligned and unaligned results and only one observed
+  allocation selected the matching branch, so those sizes remain rejected.
+  Zeroing IFD0 RGB and preview data leaves the reference
   unchanged: B4C3 supplies the pixels, B4C7 supplies geometry, and the selected
   C519 `ImageCorrection` record controls the exact correction and serializer-tail
-  LUTs. The exact path admits only thirteen oracle-proven active sizes, the native
+  LUTs. The exact path admits only fifteen oracle-proven active sizes, the native
   fixtures' X5/949 FilmCurve/Gamma tuples 0/2.2, 2/0.0, 2/1.0, 2/1.8, 2/2.0,
   2/2.1, 2/2.2, 2/2.4, 2/4.0, 4/2.0, and 4/2.2, and four-pixel margins;
   the four newly generated Gamma cells remain restricted to their native-proven

@@ -865,11 +865,45 @@ workspace:
 | 82×49 two-pixel scalar correction tail | 0/12,054 | 0 |
 | 82×50 no-remainder correction control | 0/12,300 | 0 |
 | 83×51 W116 geometry | 0/12,699 | 0 |
+| 84×49 W116 partial-width geometry | 0/12,348 | 0 |
+| 86×49 W118 partial-width geometry | 0/12,642 | 0 |
 | 104×80 tiled chart | 0/24,960 | 0 |
 | 104×80 full-range random mosaic | 0/24,960 | 0 |
 | 320×240 edge-clamped RGB gradient (one descriptor pass) | 0/230,400 | 0 |
 | 640×480 full-source phase chart, FilmCurve 2 / Gamma 2.2 | 0/921,600 | 0 |
 | 1024×1024 full-source color chart, FilmCurve 2 / Gamma 2.2 | 0/3,145,728 | 0 |
+
+The controlled partial-width geometry matrix distinguishes forced-unaligned
+descriptor widths, odd/even active extents, all four global-correction
+remainders, and the pointer-selected W120 cell. Every row below has an
+unchanged native decoded-RGB8 reference; a zero on the observed 88×50 branch
+does not by itself make that allocation-dependent size admissible.
+
+| Active | Source FFF SHA-256 | Native TIFF SHA-256 | Decoded RGB8 SHA-256 | Exact branch result and disposition |
+|---|---|---|---|---|
+| 84×49 | `b95049d5256c1df586f9f12a6cc587a5c8d9bb4192fe1162aa33208c48cdf7e2` | `a26eb16002f7973f6f2888089c7c77dff4877e3fe7633aa055183fef100d7f62` | `2c2bda36ec8ffe7dd87f4f620a03313362e741db1379dcc46c95b2ce4ae4195d` | W116 forced unaligned, 0/12,348; admitted |
+| 85×49 | `d186c0a5d4a1d0c2e113ad75bc98d40dcf3b788c01030ffc35437d76592c013e` | `60174470e1be3c9b54d4b32e4e34e79ff5de1de10119a4b5fe513df4fc7194c1` | `1b8ea661fd0eee63c99521eab45ba7f3d7c2c71db2285ef07357ed17f56d5e74` | W118 forced unaligned, 2 components differ by 1; rejected |
+| 85×50 | `14c36bb21eefbec5df358da38cf023fc321c4a50191e4d22595f13d3fdb5d4b1` | `bbef99a520956452b6d099b03931cd1156e0524a841a5021b602f96b46082c5f` | `2f2e73fc4b8b3d70ba86f69cf2208e2b9ef161bd5c29211507bf30f0d48939c8` | W118 forced unaligned, 2 components differ by 1; rejected |
+| 85×51 | `170f76071069c17be1beb0e85b30c07a6c826b137d341d03671bf92e796e9fd7` | `e97698df8f8059bd230e2bdeffac4f27367a0426accae0e2ee933206b115f0e8` | `c4144fcd2e8cb0c65e7a0d2378e8dc1e4a7495439ea581eb29b95ffb99f83a0c` | W118 forced unaligned, 1 component differs by 1; rejected |
+| 86×49 | `efabd983475aba88d76e272fed5865cbcf8ec13ceb405c60369a1eac5b96c9b1` | `65ed7590f68c1aa3668dfec5c6a49f75e8c1c4a042f5f1161e0e560354cb2847` | `f968223f169ba66813fb38979f261d32f25c24f10c9d4cce10f6e688b7dd30a2` | W118 forced unaligned, 0/12,642; admitted |
+| 88×50 | `8360ac49a00f9a65fd05ddd544be01f75991337b12426affe1bf6db1222a35dc` | `c4e1c8fda9776d79b8f6a4e330454d1ef7721b3859be1760d2fde3f442c4a017` | `fb66aaea794f734ac37dd8ca1b0dfc277c327bab796aa1e14252251784c07826` | W120 unaligned 0/13,200; aligned differs in 14 components, maximum 8; rejected as pointer-dependent |
+
+Native's W114/W116/W118/W120 unaligned path stages each partial row as W128:
+the missing words continue from the next source row's prefix, and the last
+row's padding is outside the live output region. The W120 live filter-capture
+artifact has SHA-256
+`cb1f71fa6ba6c626aa890ce750f7cb15fa5c2e6535d424d9560e832252338013`.
+Its FLRE source and FLPO post-call planes each match all 9,840 Python words;
+their respective SHA-256 values are
+`9a77f509de0b6b4b4c9135a8128980ac85f913e21c85d185582281d530f1e9ab`
+and
+`d0d33953496a536be4c79fb373e7752f9c1eb803e41ba85a747cd194f9c068b1`.
+Applying that exact wrapper preserves every earlier decoded hash but does not
+remove the three 85-wide mismatches: they remain at green `(41,83)` and
+`(43,83)` for heights 49/50, with only `(41,83)` remaining at height 51.
+For 88×50, the captured source pointer's low nibble was 8 and selected the
+matching unaligned branch; the aligned result differs, so a single allocation
+cannot prove a stable output. Both families therefore remain fail-closed.
 
 The 320×240 endpoint admits the observed 352-wide descriptor cell only. After
 the two noise branches converge after AP filtering, the recovered pipeline runs

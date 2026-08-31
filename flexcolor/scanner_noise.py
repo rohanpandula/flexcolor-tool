@@ -26,6 +26,8 @@ _UNALIGNED_CENTRAL_STOP = {
     352: 336,
 }
 
+_PARTIAL_UNALIGNED_WIDTHS = frozenset((114, 116, 118, 120))
+
 
 def _pavg(a: int, b: int) -> int:
     """SSE2 ``pavgw`` for one unsigned-word lane."""
@@ -319,6 +321,14 @@ def reduce_unaligned(source: np.ndarray) -> np.ndarray:
     height, width = array.shape
     if height < 35:
         raise ValueError("source must include FlexColor's 16-pixel halo")
+    if width in _PARTIAL_UNALIGNED_WIDTHS:
+        # Native stages a partial final SIMD vector in a 128-word scratch row.
+        # Its missing lanes continue through the contiguous next source row;
+        # the final row's padding is not read by the live output region.
+        padded = np.zeros((height, 128), dtype=np.uint16)
+        padded[:, :width] = array
+        padded[:-1, width:] = array[1:, :128 - width]
+        return reduce_unaligned(padded)[:, :width]
     central_stop = _unaligned_boundary(width)
 
     original = [[int(value) for value in row] for row in array]

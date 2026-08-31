@@ -364,11 +364,11 @@ def test_w116_odd_geometry_matches_native_oracle(tmp_path):
     )
     reduced = scanner_render.reduce_unaligned(descriptor)
     assert hashlib.sha256(reduced.astype("<u2", copy=False).tobytes()).hexdigest() == (
-        "2eb3235a3bec20d4ca5b0e6296fbda40ec1c4df31e9e964a47f42243c7c12182"
+        "f9f45f04922c90c5631043cb7a2691373ec1c3d226705d6c98706d1cc4a4ff40"
     )
     filtered = scanner_render.ap_filter(reduced)
     assert hashlib.sha256(filtered.astype("<u2", copy=False).tobytes()).hexdigest() == (
-        "ea407a8a17d8f88c0399a4a58039ebe0021582142e0320422a802c5207db9e3b"
+        "5f18531adb3ae23166096ba528ef9dd3cb1c96bfa56eb7b3cca799a3c26596cc"
     )
 
     assert main(["fff", str(source), "-o", str(output)]) == 0
@@ -376,6 +376,110 @@ def test_w116_odd_geometry_matches_native_oracle(tmp_path):
     assert pixels.shape == (51, 83, 3)
     assert hashlib.sha256(pixels.tobytes()).hexdigest() == (
         "b0e5b210f65f10f2eaebc3caab364a85a8d84444af8d1f54cd00fd62e8e7baa8"
+    )
+
+
+@pytest.mark.parametrize(
+    (
+        "active_width", "mosaic_sha256", "descriptor_sha256",
+        "reduced_sha256", "filtered_sha256", "output_sha256",
+    ),
+    (
+        # Native source b95049d5256c1df586f9f12a6cc587a5c8d9bb4192fe1162aa33208c48cdf7e2;
+        # TIFF a26eb16002f7973f6f2888089c7c77dff4877e3fe7633aa055183fef100d7f62.
+        (
+            84,
+            "14d0d942b4d23027acabdd5f7d002d6c7212bd00dccd8bf2c0a3c0e0586014fa",
+            "501b877313188e20ee894691f0e5091fc94f539942cdc633df201ed86d2f8fc0",
+            "04dd442b146a797b4c4317caf86e066538a76429931d28c2a66d557190324857",
+            "564e7afc7b8dbd4c220ce2fb771630f57b379ce131767e8b5ad1b3fab233bd0b",
+            "2c2bda36ec8ffe7dd87f4f620a03313362e741db1379dcc46c95b2ce4ae4195d",
+        ),
+        # Native source efabd983475aba88d76e272fed5865cbcf8ec13ceb405c60369a1eac5b96c9b1;
+        # TIFF 65ed7590f68c1aa3668dfec5c6a49f75e8c1c4a042f5f1161e0e560354cb2847.
+        (
+            86,
+            "c1c79588ea64751c3661948d074567d923320bcb1dd925d91ebc2422c58aa89b",
+            "aeb209fef7d465d952d39611359c36dff78583679129990b9be6d055731b620a",
+            "9fe88ce56f34103740a8af2430e140b4561dc639b83b380e2f0d56c71552d64f",
+            "88ac8ce9fee1d1a6cb248e2b2004877793c16c5c8f874c5ce4827c0ec51990e7",
+            "f968223f169ba66813fb38979f261d32f25c24f10c9d4cce10f6e688b7dd30a2",
+        ),
+    ),
+)
+def test_partial_width_even_geometry_matches_native_oracle(
+    tmp_path, active_width, mosaic_sha256, descriptor_sha256,
+    reduced_sha256, filtered_sha256, output_sha256,
+):
+    active_height = 49
+    raw_width, raw_height = active_width + 8, active_height + 8
+    source = tmp_path / f"partial-{active_width}x{active_height}.fff"
+    output = tmp_path / "actual.tif"
+    y, x = np.indices((raw_height, raw_width), dtype=np.uint64)
+    mosaic = (
+        (36440 + x * 40503 + y * 27611 + x * y * 7919) & 0xFFFF
+    ).astype(np.uint16)
+    assert hashlib.sha256(mosaic.astype(">u2").tobytes()).hexdigest() == mosaic_sha256
+    build_synthetic_fff(
+        source,
+        width=raw_width,
+        height=raw_height,
+        margins=(4, 4, 4, 4),
+        mosaic=mosaic,
+        current_ix=1,
+        curve_gamma=(2, 2.2),
+    )
+
+    fff = read_scanner_fff(source, load_ifd0_pixels=False)
+    descriptor = scanner_render.rebuild_native_descriptor(
+        fff.mosaic_u16, validate_supported(fff),
+    )
+    assert descriptor.shape == (82, active_width + 32)
+    assert hashlib.sha256(
+        descriptor.astype("<u2", copy=False).tobytes(),
+    ).hexdigest() == descriptor_sha256
+    reduced = scanner_render.reduce_unaligned(descriptor)
+    assert hashlib.sha256(
+        reduced.astype("<u2", copy=False).tobytes(),
+    ).hexdigest() == reduced_sha256
+    filtered = scanner_render.ap_filter(reduced)
+    assert hashlib.sha256(
+        filtered.astype("<u2", copy=False).tobytes(),
+    ).hexdigest() == filtered_sha256
+
+    assert main(["fff", str(source), "-o", str(output)]) == 0
+    pixels = np.asarray(Image.open(output).convert("RGB"))
+    assert pixels.shape == (active_height, active_width, 3)
+    assert hashlib.sha256(pixels.tobytes()).hexdigest() == output_sha256
+
+
+def test_w120_partial_unaligned_padding_matches_native_filter_capture(tmp_path):
+    # Native source 8360ac49a00f9a65fd05ddd544be01f75991337b12426affe1bf6db1222a35dc.
+    # Live FLRE and FLPO arrays each matched all 9,840 captured words exactly.
+    source = tmp_path / "w120-filter-capture.fff"
+    y, x = np.indices((58, 96), dtype=np.uint64)
+    mosaic = (
+        (36440 + x * 40503 + y * 27611 + x * y * 7919) & 0xFFFF
+    ).astype(np.uint16)
+    build_synthetic_fff(
+        source, width=96, height=58, margins=(4, 4, 4, 4), mosaic=mosaic,
+        current_ix=1, curve_gamma=(2, 2.2),
+    )
+    fff = read_scanner_fff(source, load_ifd0_pixels=False)
+    descriptor = scanner_render.rebuild_native_descriptor(
+        fff.mosaic_u16, (96, 58, 4, 4, 4, 4),
+    )
+    assert descriptor.shape == (82, 120)
+    assert hashlib.sha256(
+        descriptor.astype("<u2", copy=False).tobytes(),
+    ).hexdigest() == (
+        "9a77f509de0b6b4b4c9135a8128980ac85f913e21c85d185582281d530f1e9ab"
+    )
+    reduced = scanner_render.reduce_unaligned(descriptor)
+    assert hashlib.sha256(
+        reduced.astype("<u2", copy=False).tobytes(),
+    ).hexdigest() == (
+        "d0d33953496a536be4c79fb373e7752f9c1eb803e41ba85a747cd194f9c068b1"
     )
 
 
@@ -560,6 +664,10 @@ def test_exact_renderer_rejects_unproven_configuration(tmp_path):
 @pytest.mark.parametrize(("width", "height"), (
     (50, 32),
     (90, 59),  # 82x51 remains unproven.
+    (93, 57),  # 85x49 retains two one-level native RGB8 mismatches.
+    (93, 58),  # 85x50 retains two one-level native RGB8 mismatches.
+    (93, 59),  # 85x51 retains one one-level native RGB8 mismatch.
+    (96, 58),  # 88x50 selects a pointer-dependent noise branch.
 ))
 def test_exact_renderer_rejects_unproven_active_size(tmp_path, width, height):
     source = tmp_path / f"unproven-size-{width}x{height}.fff"
