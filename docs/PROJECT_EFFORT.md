@@ -647,6 +647,16 @@ the selected Gamma-2.2 tail through that shared engine reproduces the exact
 scanner RGB8 output. These codes are X5 device-space transmission values, not
 sRGB or a standard scene-linear space.
 
+A public-CLI profile of the smallest genuine 8000-PPI Superia frame
+(`7739×11801`, 91,327,939 pixels) completed in 3.834 seconds at 646.1 MiB peak
+RSS. Its output compared with the native reference at 0/273,983,817 decoded
+RGB8 components and pixel SHA-256
+`953656ecd9b49c3c70868b8b665a03ab16ce5fea6cac988d8284b8dd4439d03c`.
+The renderer emits 64-row blocks and Python-managed allocations peaked at only
+70.8 MiB. The dominant resident set is the 522.6 MiB read-only source pixel
+strip as sequential access makes the file-backed `np.memmap` pages resident;
+it is evictable mapping state, not a second full-image heap copy.
+
 The public 3.9.3 Mac positive direct cell is now exact too. Its 4233x5269
 source admits only the native-proven zero/`10` low-pair values, exposes
 source-oriented corrected-X5 hash
@@ -781,6 +791,18 @@ uncalibrated-preview opt-in. The remaining color-accuracy dependency is a
 same-negative camera/X5 measurement plus clear film base for that physical
 camera/lighting rig. Without that evidence the CLI labels its result an
 uncalibrated preview and makes no color-accuracy claim.
+
+The genuine Superia base file now provides a measured scanner-side anchor, not
+a color transform. In the documented `x=300,y=100,w=1200,h=400` clear-base
+region, its corrected-X5 RGB14 median is `[10640,7131,5184]`; a 6×4 block grid
+varies by only `[126,87.5,79]` codes peak to peak. The DSC00448/449/450 Sony
+triplet is independently identified as red, green, and blue illumination and
+has clear-edge median `[0.03042331,0.05246175,0.09146267]`. The Superia scenes
+and every available Sony scene are unrelated, however. A clear-base pair maps
+to zero optical density on both sides and therefore has design rank zero; it
+cannot identify any of the nine 3×3 coefficients. At least three linearly
+independent co-registered density samples from the same negative and rig remain
+an unavoidable external measurement dependency.
 
 ### B4C3 and native preprocessing
 

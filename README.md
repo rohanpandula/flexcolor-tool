@@ -170,7 +170,10 @@ its original `ApplyUSM=true` record after its own zero-difference decoded-RGB8
 native comparison. Every other direct-RGB scanner, geometry, or settings
 combination remains rejected until it has native evidence. `flexcolor compare`
 streams contiguous RGB TIFFs, so full-resolution zero-tolerance checks do not
-allocate both images in memory.
+allocate both images in memory. A measured 7739×11801, 8000-PPI Superia frame
+renders in 3.83 seconds at 646 MiB peak RSS and compares at
+0/273,983,817 components; most of that RSS is the file-backed 523 MiB source
+mapping rather than Python heap.
 
 One independently sourced FlexColor 3.9.3 Mac file from scanner `FX02111002`
 is also admitted at its exact 4877×4916, 2198-PPI, holder-101 acquisition and
