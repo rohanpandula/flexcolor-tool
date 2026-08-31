@@ -62,6 +62,36 @@ _C519_USM_KEYS = (
 _C519_USM_DEFAULT = (True, 0, 10, 10, 0, (100, 100, 100))
 _C519_USM_ACTIVE_OFF = (False, 250, 10, 10, 0, (100, 100, 100))
 _C519_USM_ACTIVE_ON = (True, 250, 10, 10, 0, (100, 100, 100))
+_C519_PROFILE_FIELDS = (
+    "streamableVersion", "VRefNum", "ParID", "Name", "Path", "ReadOnly",
+    "Type", "Creator",
+)
+_C519_CMYK_PROFILE_SIGNATURES = frozenset({
+    (1, 0, 0, ".dfC:", "", False, 0, 0),
+    (1, 0, 0, "Hasselblad 330Skel 30K75", "", False, 0, 0),
+})
+_C519_GRAY_PROFILE_SIGNATURES = frozenset({
+    (1, 0, 0, ".dfG:", "", False, 0, 0),
+    (1, 0, 0, "Hasselblad Gray", "", False, 0, 0),
+})
+_PROVEN_C519_INERT_SIGNATURES = frozenset({
+    # ApplyDust present, value, DustLevel present, value, CMYK, Gray.
+    (False, None, False, None, False, None, False, None),
+    (True, True, False, None, False, None, False, None),
+    (True, False, False, None, False, None, False, None),
+    (False, None, True, 0, False, None, False, None),
+    (False, None, True, 50, False, None, False, None),
+    (True, True, True, 50, False, None, False, None),
+    (True, False, True, 50, False, None, False, None),
+    *(
+        (False, None, False, None, True, signature, False, None)
+        for signature in _C519_CMYK_PROFILE_SIGNATURES
+    ),
+    *(
+        (False, None, False, None, False, None, True, signature)
+        for signature in _C519_GRAY_PROFILE_SIGNATURES
+    ),
+})
 _SUPPORTED_CURVE_GAMMA = {
     (0, 2.2),
     (2, 0.0),
@@ -690,6 +720,18 @@ def _c519_usm_mode(correction: dict) -> bool | None:
     fail("exact C519 USM supports only the three native-proven bundles")
 
 
+def _c519_profile_signature(value) -> tuple | None:
+    if type(value) is not dict or set(value) != set(_C519_PROFILE_FIELDS):
+        return None
+    expected_types = (int, int, int, str, str, bool, int, int)
+    if any(
+        type(value[key]) is not expected
+        for key, expected in zip(_C519_PROFILE_FIELDS, expected_types)
+    ):
+        return None
+    return tuple(value[key] for key in _C519_PROFILE_FIELDS)
+
+
 def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
     """Reject every scanner/render configuration not proven bit-exact."""
     acquisition = fff.acquisition or {}
@@ -721,6 +763,14 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         usm_mode = _c519_usm_mode(correction)
         for key in _C519_USM_KEYS:
             correction.pop(key, None)
+        has_apply_dust = "ApplyDust" in correction
+        apply_dust = correction.pop("ApplyDust", None)
+        has_dust_level = "DustLevel" in correction
+        dust_level = correction.pop("DustLevel", None)
+        has_cmyk_profile = "CMYKProfile" in correction
+        cmyk_profile = correction.pop("CMYKProfile", None)
+        has_gray_profile = "GrayProfile" in correction
+        gray_profile = correction.pop("GrayProfile", None)
         convert = correction.pop("Convert", None)
         embed_profile = correction.pop("EmbedProfile", None)
         has_apply_sliders = "ApplySliders" in correction
@@ -765,6 +815,14 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         curve_gamma = (correction.pop("FilmCurve", 0), correction.pop("Gamma", 0.0))
     else:
         usm_mode = None
+        has_apply_dust = False
+        apply_dust = None
+        has_dust_level = False
+        dust_level = None
+        has_cmyk_profile = False
+        cmyk_profile = None
+        has_gray_profile = False
+        gray_profile = None
         convert = None
         embed_profile = None
         has_apply_sliders = False
@@ -803,6 +861,21 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         has_histogram = False
         mode = None
         curve_gamma = None
+    cmyk_profile_signature = _c519_profile_signature(cmyk_profile)
+    gray_profile_signature = _c519_profile_signature(gray_profile)
+    inert_c519_signature = (
+        has_apply_dust,
+        apply_dust,
+        has_dust_level,
+        dust_level,
+        has_cmyk_profile,
+        cmyk_profile_signature,
+        has_gray_profile,
+        gray_profile_signature,
+    )
+    has_inert_c519 = any((
+        has_apply_dust, has_dust_level, has_cmyk_profile, has_gray_profile,
+    ))
     gradations_signature = _gradations_signature(gradations)
     histogram_signature = None
     if (
@@ -832,6 +905,9 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
     output_controls = (convert, embed_profile, mode)
     if (
         correction != _SUPPORTED_CORRECTION
+        or (has_apply_dust and type(apply_dust) is not bool)
+        or (has_dust_level and type(dust_level) is not int)
+        or inert_c519_signature not in _PROVEN_C519_INERT_SIGNATURES
         or type(convert) is not bool
         or type(embed_profile) is not bool
         or type(film_type) is not int
@@ -1002,6 +1078,32 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         ))
     ):
         fail("exact USM differential requires the proven plain 40x24 C519 cell")
+    if has_inert_c519 and not (
+        (active_w, active_h) == (40, 24)
+        and curve_gamma == (2, 2.2)
+        and film_type == 1
+        and baseline_controls
+        and usm_mode is None
+        and not any((
+            has_apply_sliders,
+            has_apply_curves,
+            has_apply_histogram,
+            has_apply_cc,
+            has_contrast,
+            has_brightness,
+            has_endpoints,
+            has_saturation,
+            has_lightness,
+            has_color_corr,
+            has_auto_shadow,
+            has_auto_highlight,
+            has_dot_color,
+            has_ev,
+            has_gradations,
+            has_histogram,
+        ))
+    ):
+        fail("exact dust/profile spelling requires the proven plain 40x24 C519 cell")
     if has_apply_sliders and not (
         (active_w, active_h) == (40, 24)
         and curve_gamma == (2, 2.2)

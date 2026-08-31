@@ -340,7 +340,13 @@ point the tools at your own FlexColor install.
   two are native-identical to the missing-key baseline, while the active cell
   runs the proven `CSharpenYcc` arithmetic after C519 RGB14 mapping and matches
   native at 0/2,880 components. Partial bundles, other types or values, and
-  combinations remain rejected. The
+  combinations remain rejected. A separate eleven-cell native campaign proves
+  that isolated `ApplyDust=true/false`, `DustLevel=0/50`, the two combinations
+  `DustLevel=50` plus either dust gate, and exact default/resolved Hasselblad
+  `CMYKProfile` or `GrayProfile` records are RGB-output no-ops on that same
+  plain 40×24 cell. Each native TIFF is byte-identical to the missing-field
+  baseline; only those exact spellings are admitted, and combinations with
+  other controls remain rejected. The
   640×480, 1024×1024, 1024×1026, 1026×1024, 1026×1026, and 1472×1472
   cells are narrower still:
   only FilmType 1, FilmCurve

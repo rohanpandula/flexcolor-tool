@@ -684,6 +684,19 @@ _C519_USM_DEFAULT = {
 }
 _C519_USM_ACTIVE_OFF = {**_C519_USM_DEFAULT, "ApplyUSM": False, "USMAmount": 250}
 _C519_USM_ACTIVE_ON = {**_C519_USM_DEFAULT, "USMAmount": 250}
+_C519_CMYK_DEFAULT = {
+    "streamableVersion": 1,
+    "VRefNum": 0,
+    "ParID": 0,
+    "Name": ".dfC:",
+    "Path": "",
+    "ReadOnly": False,
+    "Type": 0,
+    "Creator": 0,
+}
+_C519_CMYK_RESOLVED = {**_C519_CMYK_DEFAULT, "Name": "Hasselblad 330Skel 30K75"}
+_C519_GRAY_DEFAULT = {**_C519_CMYK_DEFAULT, "Name": ".dfG:"}
+_C519_GRAY_RESOLVED = {**_C519_CMYK_DEFAULT, "Name": "Hasselblad Gray"}
 
 
 def _build_c519_usm_fixture(path, bundle, *, width=48, height=32):
@@ -767,6 +780,95 @@ def test_c519_usm_replay_has_frozen_native_stage_hashes(tmp_path):
     assert hashlib.sha256(sharpened.astype("<u2", copy=False).tobytes()).hexdigest() == (
         "b7632500023f284e4f213142a1dca5b49c8b0b426f1ff7c89ef35bca0d5932cb"
     )
+
+
+# Controlled selected-C519 sources retain outside-C519 SHA-256
+# 63cdd8746c8f687de7d2a22d374e4e83ca9257ab0b94dade2350f4b8b9b3b258.
+# Every native RGB16 TIFF is exactly the frozen missing-field baseline:
+# b58cf80657d8e8dc65a3b57c4aae45eca40b8ff39d57499990c370a96bcf395e.
+@pytest.mark.parametrize(
+    "changes",
+    (
+        {"ApplyDust": True},
+        {"ApplyDust": False},
+        {"DustLevel": 0},
+        {"DustLevel": 50},
+        {"DustLevel": 50, "ApplyDust": True},
+        {"DustLevel": 50, "ApplyDust": False},
+        {"CMYKProfile": _C519_CMYK_DEFAULT},
+        {"CMYKProfile": _C519_CMYK_RESOLVED},
+        {"GrayProfile": _C519_GRAY_DEFAULT},
+        {"GrayProfile": _C519_GRAY_RESOLVED},
+    ),
+    ids=(
+        "apply-dust-true",
+        "apply-dust-false",
+        "dust-level-zero",
+        "dust-level-50",
+        "dust-active-on",
+        "dust-active-off",
+        "cmyk-default",
+        "cmyk-resolved",
+        "gray-default",
+        "gray-resolved",
+    ),
+)
+def test_exact_render_matches_native_c519_dust_and_profile_cells(
+    tmp_path, changes,
+):
+    source = tmp_path / "dust-profile.fff"
+    output = tmp_path / "actual.tif"
+    _build_c519_usm_fixture(source, changes)
+
+    assert main(["fff", str(source), "-o", str(output)]) == 0
+    pixels = np.asarray(Image.open(output).convert("RGB"))
+    assert hashlib.sha256(pixels.tobytes()).hexdigest() == (
+        "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c"
+    )
+
+
+@pytest.mark.parametrize(
+    "changes",
+    (
+        {"ApplyDust": 1},
+        {"DustLevel": True},
+        {"DustLevel": 51},
+        {"ApplyDust": True, "DustLevel": 0},
+        {"CMYKProfile": {**_C519_CMYK_DEFAULT, "Name": "Other CMYK"}},
+        {"GrayProfile": {**_C519_GRAY_DEFAULT, "ReadOnly": 0}},
+        {"CMYKProfile": _C519_CMYK_DEFAULT, "GrayProfile": _C519_GRAY_DEFAULT},
+    ),
+)
+def test_c519_dust_and_profile_validator_rejects_unproven_spellings(
+    tmp_path, changes,
+):
+    fff = _build_c519_usm_fixture(tmp_path / "unsupported-dust-profile.fff", changes)
+
+    with pytest.raises(scanner_render.UnsupportedFFF, match="C519 ImageCorrection"):
+        scanner_render.validate_supported(fff)
+
+
+@pytest.mark.parametrize(
+    ("changes", "width", "height"),
+    (
+        ({"ApplyDust": True}, 50, 34),
+        ({"DustLevel": 50, "ApplyDust": False, "Gamma": 2.0}, 48, 32),
+        ({"CMYKProfile": _C519_CMYK_RESOLVED, "Saturation": 15}, 48, 32),
+        ({"GrayProfile": _C519_GRAY_RESOLVED, **_C519_USM_DEFAULT}, 48, 32),
+    ),
+)
+def test_c519_dust_and_profile_spellings_require_plain_40x24_cell(
+    tmp_path, changes, width, height,
+):
+    fff = _build_c519_usm_fixture(
+        tmp_path / "unsupported-dust-profile-cell.fff",
+        changes,
+        width=width,
+        height=height,
+    )
+
+    with pytest.raises(scanner_render.UnsupportedFFF, match="dust/profile spelling"):
+        scanner_render.validate_supported(fff)
 
 
 @pytest.mark.parametrize(

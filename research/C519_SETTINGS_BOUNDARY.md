@@ -687,3 +687,40 @@ defaults, the exact disabled amount-250 bundle, and the exact enabled
 amount-250 bundle on the plain 40×24 FilmType-1, FilmCurve-2, Gamma-2.2
 baseline-control cell. Partial bundles, alternate types or values, other C519
 controls, and other geometries remain rejected.
+
+## Dust and output-profile fields
+
+An eleven-cell selected-record campaign isolates `ApplyDust`, `DustLevel`,
+`CMYKProfile`, and `GrayProfile` on the same plain 40×24 baseline. All sources
+retain outside-C519 SHA-256
+`63cdd8746c8f687de7d2a22d374e4e83ca9257ab0b94dade2350f4b8b9b3b258`.
+Every cell produces the same native TIFF SHA-256
+`b58cf80657d8e8dc65a3b57c4aae45eca40b8ff39d57499990c370a96bcf395e`,
+decoded RGB16 SHA-256
+`4c474596c8b68a896df48d9147ae32e9e9473d622a57ba1eab5b6b1b508a9265`,
+and Python decoded RGB8 SHA-256
+`200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c`.
+
+| Selected-record change | Source SHA-256 |
+| --- | --- |
+| none | `5b1845dacb9694c4a0906c1a01e92d33da6c2f617493d2a8a3514db9c4a0b426` |
+| `ApplyDust=true` | `186aa344f4ca83ffb01d6c485a2d8cafae3b313d6a10c7fb7e36cb412c23c551` |
+| `ApplyDust=false` | `1983feabe10a0a4e64dfb489aaab04101277ef54b5035aac941a573c6c550a61` |
+| `DustLevel=0` | `4509fe2f311c878b91f61180598339084372058bf9c2a485b3e692875d9974ab` |
+| `DustLevel=50` | `cdb9016bfc049b27ecff7fe7c3657b148655dcf1b8ec776f7d3ddacdae45bb14` |
+| `DustLevel=50`, `ApplyDust=true` | `af862c113abcdf12199be4b0aec23878c60716e524c7d5123e705d87607b678d` |
+| `DustLevel=50`, `ApplyDust=false` | `4ecf2c446905f4499f577f0fdb00762e1f9d410a7e04053d9b5fe089f55caa81` |
+| CMYK constructor default `.dfC:` | `d3989127cd83eb951f26085bcfb8fe27f3c47ed0cbd2d39b24bd6ce3ff237ec3` |
+| CMYK `Hasselblad 330Skel 30K75` | `b2eeb044c195493e623f30f8fe584ed3ea20421f8b86e9b5d253f3b2967b7b8a` |
+| Gray constructor default `.dfG:` | `cf3a38d2294f525c9b4fe8c077eb19b344a06967981f27ceae9f059ce1fab499` |
+| Gray `Hasselblad Gray` | `fce1b0b1ae84730d35c358b2b0fdbe9dda17c85b3657e3911211c27e4e9d7f96` |
+
+The native loader's absent `ApplyDust` fallback is true, while its constructor
+default is false; the output equality proves both spellings are inert only in
+this captured B4C3 execution cell. Likewise, the profile probes establish that
+these CMYK/Gray output references do not affect RGB serialization here; they do
+not prove arbitrary profile records irrelevant. The renderer therefore admits
+only the ten explicit spellings above, individually or in the two listed dust
+pairs, on the plain baseline cell. Wrong types, other values or names,
+cross-field combinations, other C519 controls, and other geometries fail
+closed.
