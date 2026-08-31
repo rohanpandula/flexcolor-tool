@@ -384,7 +384,9 @@ def _registration_feature(plane, max_edge=1200):
     scale = min(1.0, max_edge / max(plane.shape))
     small = cv2.resize(plane, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
     lo, hi = np.percentile(small, (1, 99))
-    small = np.clip((small - lo) / max(float(hi - lo), 1e-6), 0.0, 1.0)
+    small = np.clip(
+        (small - lo) / max(float(hi - lo), 1e-6), 0.0, 1.0,
+    ).astype(np.float32, copy=False)
     gx = cv2.Sobel(small, cv2.CV_32F, 1, 0, ksize=3)
     gy = cv2.Sobel(small, cv2.CV_32F, 0, 1, ksize=3)
     return cv2.magnitude(gx, gy), scale
