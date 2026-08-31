@@ -14,6 +14,8 @@ python -m flexcolor lut      LUTTable39MPC.xml
 python -m flexcolor icc      Flextight_X5_949.icc --trc redTRC
 python -m flexcolor apply    Kodak_Portra_160_NC.xml in.tif -o out.tif
 python -m flexcolor fff      scan.fff --bits 8 -o scan.tif
+python -m flexcolor fff      scan.fff --x5-out scan-x5-rgb14.tif
+python -m flexcolor invert   scan-x5-rgb14.tif --input-space scanner-x5-rgb14 -o alternate.tif
 python -m flexcolor invert   linear-negative.tif --input-space linear-rgb -o positive.tif --base-rect X Y W H
 python -m flexcolor compare  cli.tif flexcolor-reference.tif
 ```
@@ -24,8 +26,10 @@ The exact scanner path and the camera path are separate input adapters feeding
 one calibrated-linear-RGB inversion and FlexColor color engine:
 
 - Scanner FFF: B4C3 mosaics use the recovered raw pipeline; admitted direct
-  RGB16 files stream through the same exact LUT tail. Native FlexColor
-  comparisons remain zero-tolerance.
+  RGB16 files stream through the same exact LUT tail. `fff --x5-out` exposes
+  either path at corrected X5 RGB14 so it can feed `invert` with independently
+  selected output color science. Native FlexColor comparisons remain
+  zero-tolerance.
 - Camera or white-light input: Sony ARW/DNG, linear RGB TIFF, and three
   narrowband RGB-light RAW captures are decoded without white balance, a
   camera color matrix, gamma, or a falsely attached working-space ICC profile.
@@ -61,6 +65,9 @@ rig identifier. Without a calibration file, the CLI labels the result an
 uncalibrated preview and does not claim color accuracy. A linear TIFF/DNG that
 already contains corrected X5 RGB14 codes can declare that boundary explicitly
 with `--input-space scanner-x5-rgb14`; film-base normalization is then bypassed.
+Scanner exports produced by `fff --x5-out` use this same contract. These are
+14-bit device-space transmission codes, not sRGB or generic scene-linear RGB;
+the normal `fff -o` path remains the exact selected-C519 FlexColor output.
 
 Direct RGB16 scanner support admits all 21 genuine files in the available
 Superia corpus from scanner `FX04096013`: the base frame, both three-frame

@@ -5,13 +5,16 @@ import numpy as np
 from PIL import Image
 import pytest
 
+from flexcolor import scanner_direct
 from flexcolor.scanner_direct import (
     _apply_usm_rgb14_rows,
     direct_rgb_luts,
     direct_usm_tone_lut,
+    iter_x5_rgb14,
     render_blocks,
     validate_supported,
     write_rgb8,
+    write_x5_rgb14,
 )
 from flexcolor.scanner_fff import UnsupportedFFF, read_scanner_fff
 from research.build_c519_variants import read_c519, replace_c519
@@ -300,6 +303,59 @@ def test_genuine_direct_rgb_usm_on_matches_native_zero_tolerance(tmp_path):
     assert hashlib.sha256(pixels.tobytes()).hexdigest() == (
         _USM_ON_NATIVE_RGB8_SHA256
     )
+
+
+def test_genuine_direct_x5_boundary_is_block_invariant():
+    if not _GENUINE_SOURCE.is_file():
+        pytest.skip("genuine Superia direct-RGB corpus is not installed")
+    fff = read_scanner_fff(_GENUINE_SOURCE, load_ifd0_pixels=False)
+
+    for rows_per_block in (17, 64, 257):
+        digest = hashlib.sha256()
+        rows = 0
+        for block in iter_x5_rgb14(fff, rows_per_block=rows_per_block):
+            assert block.dtype == np.uint16
+            assert int(block.max()) <= 16383
+            digest.update(block.astype("<u2", copy=False).tobytes())
+            rows += len(block)
+        assert rows == 1400
+        assert digest.hexdigest() == (
+            "5869552c0e793e1654657c4f4692fb2eab749094b25b82d4eb5f5b47fbdb842c"
+        )
+
+
+def test_genuine_direct_x5_boundary_writes_uint16_codes(tmp_path):
+    if not _GENUINE_SOURCE.is_file():
+        pytest.skip("genuine Superia direct-RGB corpus is not installed")
+    import tifffile
+
+    fff = read_scanner_fff(_GENUINE_SOURCE, load_ifd0_pixels=False)
+    output = tmp_path / "x5-rgb14.tif"
+    write_x5_rgb14(fff, output, rows_per_block=257)
+    pixels = tifffile.memmap(output)
+    assert pixels.shape == (1400, 1859, 3)
+    assert pixels.dtype == np.uint16
+    assert int(pixels.max()) <= 16383
+    assert hashlib.sha256(
+        pixels.astype("<u2", copy=False).tobytes()
+    ).hexdigest() == (
+        "5869552c0e793e1654657c4f4692fb2eab749094b25b82d4eb5f5b47fbdb842c"
+    )
+
+
+def test_direct_x5_boundary_rejects_nonzero_low_bits(monkeypatch):
+    class StubFFF:
+        height = 2
+
+        @staticmethod
+        def mapped_ifd0_u16():
+            pixels = np.zeros((2, 3, 3), dtype=np.uint16)
+            pixels[1, 2, 1] = 1
+            return pixels
+
+    monkeypatch.setattr(scanner_direct, "validate_supported", lambda _fff: False)
+    with pytest.raises(UnsupportedFFF, match="1 components have non-zero low bits"):
+        list(iter_x5_rgb14(StubFFF(), rows_per_block=1))
 
 
 def test_full_size_f06_direct_rgb_matches_native_zero_tolerance(tmp_path):

@@ -438,6 +438,39 @@ def validate_supported(fff) -> bool:
     )
 
 
+def _source_rgb14_block(
+    source: np.ndarray,
+    start: int,
+    stop: int,
+    *,
+    checked_start: int | None = None,
+    checked_stop: int | None = None,
+) -> np.ndarray:
+    """Load stored direct RGB and validate the rows exposed by this block."""
+    stored = np.asarray(source[start:stop])
+    checked_start = start if checked_start is None else checked_start
+    checked_stop = stop if checked_stop is None else checked_stop
+    checked = stored[checked_start - start:checked_stop - start]
+    bad = int(np.count_nonzero(checked & 3))
+    if bad:
+        raise UnsupportedFFF(f"IFD 0: {bad} components have non-zero low bits")
+    return (stored >> 2).astype(np.uint16)
+
+
+def iter_x5_rgb14(fff, rows_per_block: int = 64):
+    """Yield ordered corrected-X5 RGB14 blocks from an admitted direct FFF."""
+    if rows_per_block <= 0:
+        raise ValueError("rows_per_block must be positive")
+    validate_supported(fff)
+    source = fff.mapped_ifd0_u16()
+    try:
+        for y in range(0, fff.height, rows_per_block):
+            stop = min(y + rows_per_block, fff.height)
+            yield _source_rgb14_block(source, y, stop)
+    finally:
+        del source
+
+
 def render_blocks(fff, rows_per_block: int = 64):
     """Yield exact RGB8 row blocks while validating scanner low bits."""
     if rows_per_block <= 0:
@@ -452,15 +485,13 @@ def render_blocks(fff, rows_per_block: int = 64):
             halo_stop = (
                 min(fff.height, output_stop + 1) if apply_usm else output_stop
             )
-            stored = np.asarray(source[halo_start:halo_stop])
-            center_start = y - halo_start
-            center_stop = center_start + output_stop - y
-            bad = int(np.count_nonzero(stored[center_start:center_stop] & 3))
-            if bad:
-                raise UnsupportedFFF(
-                    f"IFD 0: {bad} components have non-zero low bits"
-                )
-            rgb14 = (stored >> 2).astype(np.uint16)
+            rgb14 = _source_rgb14_block(
+                source,
+                halo_start,
+                halo_stop,
+                checked_start=y,
+                checked_stop=output_stop,
+            )
             mapped = map_rgb14_luts(rgb14, tables)
             if apply_usm:
                 mapped = _apply_usm_rgb14_rows(
@@ -496,6 +527,39 @@ def write_rgb8(fff, destination, rows_per_block: int = 64) -> None:
             data=render_blocks(fff, rows_per_block),
             shape=(fff.height, fff.width, 3),
             dtype=np.uint8,
+            photometric="rgb",
+            planarconfig="contig",
+            rowsperstrip=rows_per_block,
+            compression=None,
+            metadata=None,
+        )
+        os.replace(temporary, destination)
+    except Exception:
+        temporary.unlink(missing_ok=True)
+        raise
+
+
+def write_x5_rgb14(fff, destination, rows_per_block: int = 64) -> None:
+    """Stream corrected-X5 RGB14 codes to an atomic uint16 TIFF."""
+    try:
+        import tifffile
+    except ImportError as error:
+        raise ImportError("direct scanner output needs tifffile") from error
+    validate_supported(fff)
+    destination = Path(destination)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    handle = tempfile.NamedTemporaryFile(
+        prefix=f".{destination.name}.", suffix=".tmp.tif",
+        dir=destination.parent, delete=False,
+    )
+    temporary = Path(handle.name)
+    handle.close()
+    try:
+        tifffile.imwrite(
+            temporary,
+            data=iter_x5_rgb14(fff, rows_per_block),
+            shape=(fff.height, fff.width, 3),
+            dtype=np.uint16,
             photometric="rgb",
             planarconfig="contig",
             rowsperstrip=rows_per_block,

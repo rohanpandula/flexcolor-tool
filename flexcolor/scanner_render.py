@@ -2904,25 +2904,9 @@ def _render_descriptor_rgb16(descriptor: np.ndarray) -> np.ndarray:
     return finish_demosaic(descriptor, f0, directions)
 
 
-def _render_descriptor_rgb8(
-    descriptor: np.ndarray,
-    film_curve: int,
-    gamma: float,
-    film_type: int = 1,
-    portra_gradations: bool = False,
-    histogram_exposure: _HistogramSelection = False,
-    saturation: int = 0,
-    color_corr: tuple[int, ...] | list[int] | None = None,
-    lightness: int = 0,
-    contrast: int = 0,
-    brightness: int = 0,
-    dot_color: _DotColorSelection = None,
-) -> np.ndarray:
-    return rgb8_tail(
-        correct_rgb16(_render_descriptor_rgb16(descriptor), film_curve),
-        gamma, film_type, portra_gradations, histogram_exposure, saturation,
-        color_corr, lightness, contrast, brightness, dot_color,
-    )
+def _correct_x5_rgb14(rgb16: np.ndarray, film_curve: int) -> np.ndarray:
+    """Return the corrected X5 boundary in native-endian 14-bit codes."""
+    return (correct_rgb16(rgb16, film_curve) >> 2).astype(np.uint16, copy=False)
 
 
 def _tile_starts(length: int, size: int) -> list[int]:
@@ -2932,17 +2916,8 @@ def _tile_starts(length: int, size: int) -> list[int]:
     return starts
 
 
-def _render_tiles(
+def _render_tiles_rgb16(
     descriptor: np.ndarray, active_w: int, active_h: int,
-    film_curve: int, gamma: float, film_type: int = 1,
-    portra_gradations: bool = False,
-    histogram_exposure: _HistogramSelection = False,
-    saturation: int = 0,
-    color_corr: tuple[int, ...] | list[int] | None = None,
-    lightness: int = 0,
-    contrast: int = 0,
-    brightness: int = 0,
-    dot_color: _DotColorSelection = None,
     output_shape: tuple[int, int] | None = None,
 ) -> np.ndarray:
     output = np.empty((active_h, active_w, 3), dtype=np.uint16)
@@ -2956,16 +2931,100 @@ def _render_tiles(
     if output_shape is not None:
         output_h, output_w = output_shape
         output = output[:output_h, :output_w]
-    return rgb8_tail(
-        correct_rgb16(output, film_curve), gamma, film_type,
-        portra_gradations, histogram_exposure, saturation, color_corr,
-        lightness, contrast, brightness, dot_color,
+    return output
+
+
+def _render_geometry(
+    fff, geometry: tuple[int, int, int, int, int, int], finish,
+    output_dtype, pointer_output: str,
+) -> np.ndarray:
+    """Run the shared exact B4C3 geometry and finish each native buffer."""
+    full_w, full_h, left, top, right, bottom = geometry
+    active_w, active_h = full_w - left - right, full_h - top - bottom
+    processing_w = active_w + (active_w & 1)
+    processing_h = active_h + (active_h & 1)
+    width = processing_w + 32
+    full640 = (active_w, active_h) == (640, 480)
+    full1024 = (active_w, active_h) == (1024, 1024)
+    if (
+        not (full640 or full1024)
+        and not width & 7
+        and width not in _EXACT_ALIGNED_NOISE_WIDTHS
+    ):
+        fail(f"aligned native noise branch is not exact for descriptor width {width}")
+    if full640:
+        # Native uses two 260-row windows with a 40-row processing overlap.
+        # Keep rows 0:220 from the first and all 260 rows from the second.
+        output = np.empty((active_h, active_w, 3), dtype=output_dtype)
+        for y, kept_height in ((0, 220), (220, 260)):
+            descriptor = ap_filter(rebuild_native_descriptor(
+                fff.mosaic_u16, geometry, active_y=y,
+                active_width=active_w, active_height=260,
+            ))
+            for x in (0, 320):
+                rendered = finish(_render_descriptor_rgb16(
+                    descriptor[:, x:x + 352],
+                ))
+                output[y:y + kept_height, x:x + 320] = rendered[:kept_height]
+        return output
+    descriptor = rebuild_native_descriptor(fff.mosaic_u16, geometry)
+    if full1024:
+        # Native's overlapping vertical windows agree exactly, so retain the
+        # complete vertical halo and split only at its fixed 512-wide state.
+        descriptor = ap_filter(descriptor)
+        output = np.empty((active_h, active_w, 3), dtype=output_dtype)
+        for x, tile_w in ((0, 512), (480, 512), (960, 96)):
+            output[:, x:x + tile_w - 32] = finish(_render_descriptor_rgb16(
+                descriptor[:, x:x + tile_w],
+            ))
+        return output
+    if width & 7:
+        return finish(_render_tiles_rgb16(
+            ap_filter(reduce_unaligned(descriptor)), processing_w, processing_h,
+            output_shape=(active_h, active_w),
+        ))
+
+    aligned_descriptor = ap_filter(reduce_aligned(descriptor))
+    unaligned_descriptor = ap_filter(reduce_unaligned(descriptor))
+    if np.array_equal(aligned_descriptor, unaligned_descriptor):
+        if (active_w, active_h) == (320, 240):
+            return finish(_render_descriptor_rgb16(aligned_descriptor))
+        return finish(_render_tiles_rgb16(
+            aligned_descriptor, processing_w, processing_h,
+            output_shape=(active_h, active_w),
+        ))
+    aligned = finish(_render_tiles_rgb16(
+        aligned_descriptor, processing_w, processing_h,
+        output_shape=(active_h, active_w),
+    ))
+    unaligned = finish(_render_tiles_rgb16(
+        unaligned_descriptor, processing_w, processing_h,
+        output_shape=(active_h, active_w),
+    ))
+    if not np.array_equal(aligned, unaligned):
+        fail(f"native noise branches produce pointer-dependent {pointer_output} output")
+    return aligned
+
+
+def render_x5_rgb14(fff) -> np.ndarray:
+    """Render corrected X5 RGB14 before C519 output controls.
+
+    The result is native-endian uint16 HxWx3 with values in [0, 16383].
+    """
+    geometry = validate_supported(fff)
+    film_curve = fff.settings["ImageCorrection"].get("FilmCurve", 0)
+
+    def finish(rgb16: np.ndarray) -> np.ndarray:
+        return _correct_x5_rgb14(rgb16, film_curve)
+
+    return _render_geometry(
+        fff, geometry, finish, np.uint16, "corrected X5 RGB14",
     )
 
 
 def render_rgb8(fff) -> np.ndarray:
     """Render a supported scanner FFF through the exact recovered RGB8 path."""
-    full_w, full_h, left, top, right, bottom = validate_supported(fff)
+    geometry = validate_supported(fff)
     correction = fff.settings["ImageCorrection"]
     film_curve, gamma = correction.get("FilmCurve", 0), correction.get("Gamma", 0.0)
     if correction.get("ApplyHistogram") is False:
@@ -2994,88 +3053,12 @@ def render_rgb8(fff) -> np.ndarray:
         histogram_exposure = tuple(
             tuple(correction[key]) for key in ("Shadow", "Gray", "Highlight")
         )
-    active_w, active_h = full_w - left - right, full_h - top - bottom
-    processing_w = active_w + (active_w & 1)
-    processing_h = active_h + (active_h & 1)
-    width = processing_w + 32
-    full640 = (active_w, active_h) == (640, 480)
-    full1024 = (active_w, active_h) == (1024, 1024)
-    if (
-        not (full640 or full1024)
-        and not width & 7
-        and width not in _EXACT_ALIGNED_NOISE_WIDTHS
-    ):
-        fail(f"aligned native noise branch is not exact for descriptor width {width}")
-    geometry = (full_w, full_h, left, top, right, bottom)
-    if full640:
-        # Native uses two 260-row windows with a 40-row processing overlap.
-        # Keep rows 0:220 from the first and all 260 rows from the second.
-        output = np.empty((active_h, active_w, 3), dtype=np.uint8)
-        for y, kept_height in ((0, 220), (220, 260)):
-            descriptor = ap_filter(rebuild_native_descriptor(
-                fff.mosaic_u16, geometry, active_y=y,
-                active_width=active_w, active_height=260,
-            ))
-            for x in (0, 320):
-                rendered = _render_descriptor_rgb8(
-                    descriptor[:, x:x + 352], film_curve, gamma, film_type,
-                    portra_gradations, histogram_exposure, saturation, color_corr,
-                    lightness, contrast, brightness, dot_color,
-                )
-                output[y:y + kept_height, x:x + 320] = rendered[:kept_height]
-        return output
-    descriptor = rebuild_native_descriptor(fff.mosaic_u16, geometry)
-    if full1024:
-        # Native's overlapping vertical windows agree exactly, so retain the
-        # complete vertical halo and split only at its fixed 512-wide state.
-        descriptor = ap_filter(descriptor)
-        output = np.empty((active_h, active_w, 3), dtype=np.uint8)
-        for x, tile_w in ((0, 512), (480, 512), (960, 96)):
-            output[:, x:x + tile_w - 32] = _render_descriptor_rgb8(
-                descriptor[:, x:x + tile_w], film_curve, gamma, film_type,
-                portra_gradations, histogram_exposure, saturation, color_corr,
-                lightness, contrast, brightness, dot_color,
-            )
-        return output
-    if width & 7:
-        rendered = _render_tiles(
-            ap_filter(reduce_unaligned(descriptor)), processing_w, processing_h,
-            film_curve, gamma, film_type,
+
+    def finish(rgb16: np.ndarray) -> np.ndarray:
+        return rgb8_tail(
+            correct_rgb16(rgb16, film_curve), gamma, film_type,
             portra_gradations, histogram_exposure, saturation, color_corr,
             lightness, contrast, brightness, dot_color,
-            output_shape=(active_h, active_w),
         )
-        return rendered
 
-    aligned_descriptor = ap_filter(reduce_aligned(descriptor))
-    unaligned_descriptor = ap_filter(reduce_unaligned(descriptor))
-    if np.array_equal(aligned_descriptor, unaligned_descriptor):
-        if (active_w, active_h) == (320, 240):
-            return _render_descriptor_rgb8(
-                aligned_descriptor, film_curve, gamma, film_type,
-                portra_gradations, histogram_exposure, saturation, color_corr,
-                lightness, contrast, brightness, dot_color,
-            )
-        rendered = _render_tiles(
-            aligned_descriptor, processing_w, processing_h,
-            film_curve, gamma, film_type, portra_gradations,
-            histogram_exposure, saturation, color_corr, lightness,
-            contrast, brightness, dot_color,
-            output_shape=(active_h, active_w),
-        )
-        return rendered
-    aligned = _render_tiles(
-        aligned_descriptor, processing_w, processing_h,
-        film_curve, gamma, film_type, portra_gradations, histogram_exposure,
-        saturation, color_corr, lightness, contrast, brightness,
-        dot_color, output_shape=(active_h, active_w),
-    )
-    unaligned = _render_tiles(
-        unaligned_descriptor, processing_w, processing_h,
-        film_curve, gamma, film_type, portra_gradations, histogram_exposure,
-        saturation, color_corr, lightness, contrast, brightness,
-        dot_color, output_shape=(active_h, active_w),
-    )
-    if not np.array_equal(aligned, unaligned):
-        fail("native noise branches produce pointer-dependent RGB8 output")
-    return aligned
+    return _render_geometry(fff, geometry, finish, np.uint8, "RGB8")

@@ -98,6 +98,8 @@ def main(argv=None):
                        help="8=exact B4C3 render; 16=raw active IFD0 source")
     p_fff.add_argument("--mosaic-out", default=None,
                        help="write the active B4C3 sample plane as a 16-bit TIFF")
+    p_fff.add_argument("--x5-out", default=None,
+                       help="write corrected-X5 RGB14 codes for alternate color processing")
 
     p_compare = sub.add_parser("compare",
         help="compare two images by decoded RGB8 pixels (zero tolerance)")
@@ -351,6 +353,32 @@ def main(argv=None):
             tifffile.imwrite(args.mosaic_out, fff.active_mosaic_u16,
                              photometric="minisblack", metadata=None)
             print(f"wrote {args.mosaic_out} (active B4C3, 16-bit)")
+
+        if args.x5_out:
+            if fff.has_b4c3_tag:
+                from . import scanner_render
+                try:
+                    pixels = scanner_render.render_x5_rgb14(fff)
+                except scanner_fff.UnsupportedFFF as e:
+                    sys.exit(f"unsupported corrected-X5 scanner export: {e}")
+                try:
+                    import tifffile
+                except ImportError:
+                    sys.exit("corrected-X5 TIFF output needs `tifffile`")
+                tifffile.imwrite(
+                    args.x5_out, pixels, photometric="rgb", metadata=None,
+                )
+                height, width = pixels.shape[:2]
+            else:
+                from . import scanner_direct
+                try:
+                    scanner_direct.write_x5_rgb14(fff, args.x5_out)
+                except scanner_fff.UnsupportedFFF as e:
+                    sys.exit(f"unsupported corrected-X5 scanner export: {e}")
+                width, height = fff.width, fff.height
+            print(
+                f"wrote {args.x5_out} ({width}x{height}, corrected-X5 RGB14 codes)"
+            )
 
         if args.out:
             if args.bits == 8:

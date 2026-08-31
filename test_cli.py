@@ -289,6 +289,25 @@ def test_fff_cli_dispatches_non_mosaic_to_direct_adapter(tmp_path, monkeypatch):
     assert called == [(source, str(output))]
 
 
+def test_fff_cli_dispatches_direct_x5_export(tmp_path, monkeypatch):
+    from flexcolor import scanner_direct, scanner_fff
+
+    source = _direct_cli_stub()
+    called = []
+    monkeypatch.setattr(
+        scanner_fff, "read_scanner_fff",
+        lambda path, load_ifd0_pixels: source,
+    )
+    monkeypatch.setattr(
+        scanner_direct, "write_x5_rgb14",
+        lambda fff, destination: called.append((fff, destination)),
+    )
+    output = tmp_path / "direct-x5.tif"
+
+    assert main(["fff", "direct.fff", "--x5-out", str(output)]) == 0
+    assert called == [(source, str(output))]
+
+
 def test_fff_cli_preserves_direct_adapter_fail_closed(monkeypatch):
     from flexcolor import scanner_direct, scanner_fff
 
@@ -305,6 +324,44 @@ def test_fff_cli_preserves_direct_adapter_fail_closed(monkeypatch):
     monkeypatch.setattr(scanner_direct, "write_rgb8", reject)
     with pytest.raises(SystemExit, match="ApplyUSM=true"):
         main(["fff", "direct.fff", "-o", "unused.tif"])
+
+
+def test_fff_x5_export_roundtrips_through_shared_inversion_engine(tmp_path):
+    import tifffile
+
+    source = tmp_path / "scanner.fff"
+    x5_path = tmp_path / "scanner-x5-rgb14.tif"
+    exact_path = tmp_path / "scanner-exact.tif"
+    alternate_path = tmp_path / "scanner-alternate.png"
+    build_synthetic_fff(
+        source,
+        width=48,
+        height=32,
+        margins=(4, 4, 4, 4),
+        mosaic=_oracle(_ORACLE_MOSAIC_XZ, "<u2", (32, 48)),
+        current_ix=1,
+        curve_gamma=(2, 2.2),
+    )
+
+    assert main(["fff", str(source), "--x5-out", str(x5_path)]) == 0
+    x5 = tifffile.imread(x5_path)
+    assert x5.shape == (24, 40, 3)
+    assert x5.dtype == np.uint16
+    assert hashlib.sha256(
+        x5.astype("<u2", copy=False).tobytes()
+    ).hexdigest() == (
+        "7520d94480b0d1c5efdb6554bb91a6a9ed3647c0a8d37314a286adda0e2f1037"
+    )
+
+    assert main([
+        "invert", str(x5_path), "--input-space", "scanner-x5-rgb14",
+        "--gamma", "2.2", "-o", str(alternate_path),
+    ]) == 0
+    assert main(["fff", str(source), "-o", str(exact_path)]) == 0
+    np.testing.assert_array_equal(
+        np.asarray(Image.open(alternate_path).convert("RGB")),
+        np.asarray(Image.open(exact_path).convert("RGB")),
+    )
 
 
 def test_exact_render_rejects_unsupported_geometry(tmp_path):

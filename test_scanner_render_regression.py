@@ -14,6 +14,7 @@ from flexcolor.scanner_noise import reduce_aligned
 from flexcolor.scanner_preprocess import correct_pixel_plane
 from flexcolor.scanner_render import validate_supported
 from flexcolor.scanner_selector import _score_planes, replay_selector
+from test_cli import _ORACLE_MOSAIC_XZ, _oracle
 from test_scanner_fff import build_synthetic_fff
 
 
@@ -55,6 +56,21 @@ _SCORE_PLANE_HASHES = {
 }
 
 
+def _render_x5_oracle(tmp_path, name, curve_gamma):
+    source = tmp_path / f"{name}.fff"
+    build_synthetic_fff(
+        source,
+        width=48,
+        height=32,
+        margins=(4, 4, 4, 4),
+        mosaic=_oracle(_ORACLE_MOSAIC_XZ, "<u2", (32, 48)),
+        current_ix=1,
+        curve_gamma=curve_gamma,
+    )
+    fff = read_scanner_fff(source, load_ifd0_pixels=False)
+    return scanner_render.render_x5_rgb14(fff)
+
+
 def test_non_green_uniform_zero_uses_native_unordered_acceptance():
     descriptor = [[1024] * 7 for _ in range(7)]
     descriptor[3][3] = 0
@@ -76,6 +92,58 @@ def test_raw_color_correction_scalar_tail_matches_instruction_oracle():
     )
 
     assert np.array_equal(scanner_render.correct_rgb16(source, 2), expected)
+
+
+def test_render_x5_rgb14_matches_corrected_boundary_oracle(tmp_path):
+    pixels = _render_x5_oracle(tmp_path, "x5-base", (2, 2.2))
+
+    assert pixels.shape == (24, 40, 3)
+    assert pixels.dtype == np.dtype(np.uint16)
+    assert pixels.dtype.isnative
+    assert int(pixels.max()) <= 16383
+    assert hashlib.sha256(
+        pixels.astype("<u2", copy=False).tobytes(),
+    ).hexdigest() == (
+        "7520d94480b0d1c5efdb6554bb91a6a9ed3647c0a8d37314a286adda0e2f1037"
+    )
+
+
+def test_render_x5_rgb14_is_independent_of_c519_gamma(tmp_path):
+    gamma_2_0 = _render_x5_oracle(tmp_path, "x5-gamma-2-0", (2, 2.0))
+    gamma_2_2 = _render_x5_oracle(tmp_path, "x5-gamma-2-2", (2, 2.2))
+
+    assert np.array_equal(gamma_2_0, gamma_2_2)
+
+
+def test_render_x5_rgb14_changes_with_film_curve(tmp_path):
+    curve_2 = _render_x5_oracle(tmp_path, "x5-curve-2", (2, 2.2))
+    curve_4 = _render_x5_oracle(tmp_path, "x5-curve-4", (4, 2.2))
+
+    assert not np.array_equal(curve_2, curve_4)
+
+
+def test_render_x5_rgb14_rejects_pointer_dependent_noise(tmp_path):
+    source = tmp_path / "pointer-dependent-x5.fff"
+    width, height, offset = 88, 56, 4000
+    y, x = np.indices((height, width), dtype=np.uint32)
+    mosaic = (
+        (x * 40503 + y * 27611 + x * y * 7919 + offset) & 65535
+    ).astype(np.uint16)
+    build_synthetic_fff(
+        source,
+        width=width,
+        height=height,
+        margins=(4, 4, 4, 4),
+        mosaic=mosaic,
+        current_ix=0,
+    )
+    fff = read_scanner_fff(source, load_ifd0_pixels=False)
+
+    with pytest.raises(
+        UnsupportedFFF,
+        match="pointer-dependent corrected X5 RGB14 output",
+    ):
+        scanner_render.render_x5_rgb14(fff)
 
 
 @pytest.mark.parametrize("case", _SELECTOR_HASHES)

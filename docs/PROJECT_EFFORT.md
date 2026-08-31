@@ -631,6 +631,22 @@ linear RGB TIFF, and registered three-frame RGB-light captures produce a
 `LinearRGB` object with a named signal space; input already containing corrected
 X5 RGB14 codes can declare that boundary and bypass camera calibration.
 
+The scanner adapters now expose that boundary rather than only naming it.
+For B4C3, `render_x5_rgb14()` reuses the exact geometry/halo/demosaic path and
+returns corrected native-endian uint16 codes in `[0,16383]`; its baseline
+40×24 SHA-256 is
+`7520d94480b0d1c5efdb6554bb91a6a9ed3647c0a8d37314a286adda0e2f1037`.
+The pointer-ambiguous path compares corrected RGB14 branches before exposing
+data. For genuine direct-RGB FFF, `iter_x5_rgb14()` streams the validated IFD0
+codes before the captured direct LUT and USM; the Superia base boundary hash is
+`5869552c0e793e1654657c4f4692fb2eab749094b25b82d4eb5f5b47fbdb842c`
+and is invariant across 17-, 64-, and 257-row blocks. `fff --x5-out` writes
+either adapter to an unshifted RGB14 TIFF accepted by
+`invert --input-space scanner-x5-rgb14`. On the baseline B4C3 cell, applying
+the selected Gamma-2.2 tail through that shared engine reproduces the exact
+scanner RGB8 output. These codes are X5 device-space transmission values, not
+sRGB or a standard scene-linear space.
+
 The RawPy contract disables camera/automatic white balance, the camera color
 matrix, nonlinear gamma, auto-brightening, and orientation changes. It scales
 the black-subtracted camera values by their measured sensor range. On the local
