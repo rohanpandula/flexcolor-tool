@@ -1178,16 +1178,28 @@ to exact Python floats 1.0 and 2.0 as isolated fields on the plain 40×24
 FilmType-1, FilmCurve-2, Gamma-2.2 baseline-control cell. Integer spellings,
 non-integer EV values, cross-combinations, and other geometries fail closed.
 
-The isolated integer `ColorTemperature=3200` cell is also exact. A live native
-demosaic-boundary capture supplies binary64 gains
-`(1.0, 1.0595246726505518, 2.3701060689610416)`. FlexColor truncates these at
-shift 12 to `(4096,4339,9707)`, applies them by Bayer phase as
-`[[4096,4339],[4339,9707]]` with unsigned multiply, right shift, and
-`[1,65535]` clamp, then enters CGradient. The Python post-demosaic capture and
-native output match at 0/2,880; decoded RGB8 SHA-256 is
-`2335f4220d2443834df0129bdf3ab3255bc8b25c00aee081fdc2c2fab0181403`.
-Only that isolated 40×24 baseline-control cell is admitted. Arbitrary Kelvin
-values remain rejected until their exact gain-generation rule is recovered.
+Five isolated integer `ColorTemperature` cells are exact: 2000, 3200, 4000,
+6500, and 10000 K. Static recovery of `CColorTempConversion` shows its
+zero-tint 31-record Robertson table, reciprocal-megakelvin interpolation,
+CIE-1960 `uv` conversion, inverse-profile matrix, and reciprocal response
+normalization. The selected X5/949 conversion matrices are identity. Live
+demosaic-boundary captures at 2000, 3200, and 4000 K supply binary64 gains;
+all three agree bitwise with the recovered mapper and the later consumer.
+FlexColor truncates the gains at shift 12 to `(R,G,B)` multipliers
+`(4096,5219,35956)`, `(4096,4339,9707)`, `(4096,4136,6418)`,
+`(4741,4594,4096)`, and `(6292,6125,4096)`. It applies each as the Bayer-phase
+matrix `[[R,G],[G,B]]` with unsigned multiply, right shift, and `[1,65535]`
+clamp immediately before CGradient.
+
+The five Python outputs match their native reference TIFFs at 0/2,880 decoded
+RGB8 components. Their RGB8 SHA-256 values, in ascending-temperature order,
+are `b2a4fcfa70b6c385120bbd09c4b61ea9101a3431352d330397fc77f16da4555b`,
+`2335f4220d2443834df0129bdf3ab3255bc8b25c00aee081fdc2c2fab0181403`,
+`56a737fc6097622b274310e256bac94b638682ff288b5652d47f3f3c89d67ee2`,
+`ec6c9b06661e5ac1821409b127ab0c111626a2f8376e4ea1a4aa7784da1d604a`,
+and `62fe453778b35317d610c6f8d759ceca14c7100d3efdac6740ce0ce9a2265d07`.
+Admission remains limited to those isolated 40×24 baseline-control cells;
+other Kelvin values and cross-combinations fail closed.
 
 The controlled `Lightness=15` differential is a later in-place row stage at
 `0x702F4364 -> 0x702D4720`. The native C519 loader stores explicit

@@ -1975,42 +1975,89 @@ def test_ev_two_precondition_matches_native_fixed_point_edges():
             scanner_render._apply_c519_ev(source, unsupported)
 
 
-def test_exact_render_matches_native_color_temperature_3200(tmp_path):
-    source = tmp_path / "color-temperature-3200.fff"
+@pytest.mark.parametrize(
+    ("color_temperature", "x5_sha256", "rgb8_sha256"),
+    (
+        (
+            2000,
+            "baaf24cacb27fe70149f1cdda533b9ec967234e2818adbd32f12c8ac30b0c519",
+            "b2a4fcfa70b6c385120bbd09c4b61ea9101a3431352d330397fc77f16da4555b",
+        ),
+        (
+            3200,
+            "36671c46c00641dd3b5a53dfeea2893abf6909ab15f300322526541abfd1b910",
+            "2335f4220d2443834df0129bdf3ab3255bc8b25c00aee081fdc2c2fab0181403",
+        ),
+        (
+            4000,
+            "46badaeb3f328143a42381d5342d475047fe39de4e3301cc789956a42e21d97d",
+            "56a737fc6097622b274310e256bac94b638682ff288b5652d47f3f3c89d67ee2",
+        ),
+        (
+            6500,
+            "10ad01bd68fab8d156a97275d1e99dbfcd19151bf8e3e7ba2089e4a10385bffe",
+            "ec6c9b06661e5ac1821409b127ab0c111626a2f8376e4ea1a4aa7784da1d604a",
+        ),
+        (
+            10000,
+            "fb3559ecfde66e0c7495a97140a57e3843ffda5c7db84a61577b81e2f4684508",
+            "62fe453778b35317d610c6f8d759ceca14c7100d3efdac6740ce0ce9a2265d07",
+        ),
+    ),
+)
+def test_exact_render_matches_native_color_temperature_cells(
+    tmp_path, color_temperature, x5_sha256, rgb8_sha256,
+):
+    source = tmp_path / f"color-temperature-{color_temperature}.fff"
     output = tmp_path / "actual.tif"
-    fff = _build_c519_usm_fixture(source, {"ColorTemperature": 3200})
+    fff = _build_c519_usm_fixture(
+        source, {"ColorTemperature": color_temperature},
+    )
 
     geometry = scanner_render.validate_supported(fff)
-    descriptor = scanner_render.ap_filter(scanner_render.reduce_aligned(
-        scanner_render.rebuild_native_descriptor(fff.mosaic_u16, geometry)
-    ))
-    demosaiced = scanner_render._render_descriptor_rgb16(
-        descriptor, color_temperature=3200,
-    )
-    assert hashlib.sha256(
-        demosaiced.astype("<u2", copy=False).tobytes()
-    ).hexdigest() == "4d6f8ba351b04b056b89727df300e6edcbd0a060ce71f4fe3e53d8a3c2e72fc8"
+    if color_temperature == 3200:
+        descriptor = scanner_render.ap_filter(scanner_render.reduce_aligned(
+            scanner_render.rebuild_native_descriptor(fff.mosaic_u16, geometry)
+        ))
+        demosaiced = scanner_render._render_descriptor_rgb16(
+            descriptor, color_temperature=color_temperature,
+        )
+        assert hashlib.sha256(
+            demosaiced.astype("<u2", copy=False).tobytes()
+        ).hexdigest() == (
+            "4d6f8ba351b04b056b89727df300e6edcbd0a060ce71f4fe3e53d8a3c2e72fc8"
+        )
 
     x5 = scanner_render.render_x5_rgb14(fff)
-    assert hashlib.sha256(x5.astype("<u2", copy=False).tobytes()).hexdigest() == (
-        "36671c46c00641dd3b5a53dfeea2893abf6909ab15f300322526541abfd1b910"
-    )
+    assert hashlib.sha256(
+        x5.astype("<u2", copy=False).tobytes()
+    ).hexdigest() == x5_sha256
     assert main(["fff", str(source), "-o", str(output)]) == 0
     pixels = np.asarray(Image.open(output).convert("RGB"))
-    assert hashlib.sha256(pixels.tobytes()).hexdigest() == (
-        "2335f4220d2443834df0129bdf3ab3255bc8b25c00aee081fdc2c2fab0181403"
-    )
+    assert hashlib.sha256(pixels.tobytes()).hexdigest() == rgb8_sha256
 
 
-def test_color_temperature_3200_precondition_matches_native_fixed_point_phases():
+@pytest.mark.parametrize(
+    ("color_temperature", "expected"),
+    (
+        (2000, ((4095, 5217), (5217, 35947))),
+        (3200, ((4095, 4337), (4337, 9704))),
+        (4000, ((4095, 4134), (4134, 6416))),
+        (6500, ((4739, 4592), (4592, 4095))),
+        (10000, ((6290, 6123), (6123, 4095))),
+    ),
+)
+def test_color_temperature_preconditions_match_native_fixed_point_phases(
+    color_temperature, expected,
+):
     source = np.full((2, 2), 4095, dtype=np.uint16)
-    expected = np.array(((4095, 4337), (4337, 9704)), dtype=np.uint16)
 
     np.testing.assert_array_equal(
-        scanner_render._apply_c519_color_temperature(source, 3200), expected,
+        scanner_render._apply_c519_color_temperature(source, color_temperature),
+        np.asarray(expected, dtype=np.uint16),
     )
     assert scanner_render._apply_c519_color_temperature(source, None) is source
-    for unsupported in (True, 3200.0, 0, 3199, 6500):
+    for unsupported in (True, 3200.0, 0, 3199, 6501):
         with pytest.raises(ValueError, match="unsupported ColorTemperature"):
             scanner_render._apply_c519_color_temperature(source, unsupported)
 
@@ -2019,7 +2066,7 @@ def test_color_temperature_3200_precondition_matches_native_fixed_point_phases()
     ({"ColorTemperature": True}, (48, 32)),
     ({"ColorTemperature": 3200.0}, (48, 32)),
     ({"ColorTemperature": 3199}, (48, 32)),
-    ({"ColorTemperature": 6500}, (48, 32)),
+    ({"ColorTemperature": 6501}, (48, 32)),
     ({"ColorTemperature": 3200, "Gamma": 2.1}, (48, 32)),
     ({"ColorTemperature": 3200, "Convert": True}, (48, 32)),
     ({"ColorTemperature": 3200, "FilmType": 2}, (48, 32)),

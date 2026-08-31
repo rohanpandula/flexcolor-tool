@@ -930,36 +930,57 @@ arithmetic is inferred from this integer differential.
 
 ## ColorTemperature
 
-The controlled `ColorTemperature=3200` source has SHA-256
-`eea6e5cb5b0e1061c3acd43e9a39f66082d2abeaaff621ddb19095a19359557c`.
-It differs from the missing-field baseline only in that selected C519 integer;
-both retain outside-C519 SHA-256
+The controlled source set adds one selected-C519 integer at a time for 2000,
+3200, 4000, 6500, and 10000 K. Their SHA-256 values are respectively
+`8b9622b4bf4a667339269fb8007ebc1f1ae4e356cd626040eed2388334642fa0`,
+`eea6e5cb5b0e1061c3acd43e9a39f66082d2abeaaff621ddb19095a19359557c`,
+`8a99729d196b52306af51728fe7117cc1167fdad3552bf3d6378c4c0e1ff1a4b`,
+`4ed3b41f974d71a370cc224d09561f9bdf05297f4fea1348a690b0b948026836`,
+and `401a7d6e870afbe5fc23f67fffca342f352457993e40672104aeec406dce1d33`.
+Every source retains outside-C519 SHA-256
 `63cdd8746c8f687de7d2a22d374e4e83ca9257ab0b94dade2350f4b8b9b3b258`.
-The live wrapper at `0x70338FC0` captures native binary64 demosaic gains
-`(1.0, 1.0595246726505518, 2.3701060689610416)`. The code at
-`0x702EE113..0x702EE1A5` truncates those values at shift 12 to fixed
-multipliers `(4096, 4339, 9707)`, and `0x702EE580..0x702EE63A` applies the
-Bayer-phase matrix `[[4096,4339],[4339,9707]]` as
+
+`CColorTempConversion` at `0x70596D50` uses the 31 binary64 Robertson records
+at `0x706E2410`: it converts Kelvin to reciprocal megakelvin, brackets and
+interpolates CIE-1960 `u,v`, applies zero tint, converts to an XYZ response,
+multiplies by the converter's inverse 3×3 profile matrix, floors response at
+0.001, and normalizes reciprocal channel gains. The selected X5/949 converter
+has bitwise identity forward and inverse matrices. Complete context captures
+at 2000, 3200, and 4000 K prove mapper output equals the later live demosaic
+vector. Their binary64 gain vectors are:
+
+- 2000: `(1.0, 1.2743336953797308, 8.778417266187027)`
+- 3200: `(1.0, 1.0595246726505518, 2.3701060689610416)`
+- 4000: `(1.0, 1.0097939531684559, 1.5669273068980734)`
+
+The code at `0x702EE113..0x702EE1A5` truncates the five recovered gain vectors
+at shift 12 to `(R,G,B)` multipliers `(4096,5219,35956)`,
+`(4096,4339,9707)`, `(4096,4136,6418)`, `(4741,4594,4096)`, and
+`(6292,6125,4096)`. `0x702EE580..0x702EE63A` applies the Bayer-phase matrix
+`[[R,G],[G,B]]` as
 `clip((uint32(sample) * multiplier) >> 12, 1, 65535)` immediately before
 CGradient.
 
-The Python replay matches the native post-demosaic capture at 0/2,880 words,
-SHA-256
+The 3200-K Python replay still matches its native post-demosaic capture at
+0/2,880 words, SHA-256
 `4d6f8ba351b04b056b89727df300e6edcbd0a060ce71f4fe3e53d8a3c2e72fc8`.
-Its corrected X5 RGB14 SHA-256 is
-`36671c46c00641dd3b5a53dfeea2893abf6909ab15f300322526541abfd1b910`.
-The serializer tables remain the baseline tables, SHA-256
-`9f590679da58edf6fcfc2c7b130c181ac6001e275ebdf370292f3a992f5da743`;
-their mapped RGB14 result has SHA-256
-`57236c502dd3cce13b99bfeb8302b72ab24fd4007dc6695c3515adb414cc7bac`.
-The native TIFF has SHA-256
+All five complete native reference TIFFs were captured before the deeper
+campaign stopped at the 6500-K context run. Their TIFF SHA-256 values are
+`943ad7f5e53512b163f729d70ff987e3d2531f4bbec9fa2da4db7bace50b5633`,
 `d71a3edbdbef0ea588bc8b7f73619b869a3af1b9ed20909345bf3d1816430c6b`,
-and decoded RGB8 SHA-256
-`2335f4220d2443834df0129bdf3ab3255bc8b25c00aee081fdc2c2fab0181403`;
-`flexcolor compare` reports 0/2,880 differences. Admission is restricted to
-this isolated integer on the plain 40×24 FilmType-1, FilmCurve-2, Gamma-2.2
-baseline-control cell. Other temperatures, types, combinations, and geometries
-remain fail-closed while the general Kelvin-to-gain function is unrecovered.
+`16919f440ea8410b021e7e09c10bba5e17eb691fb8ccebbf8be3a9629840c0ff`,
+`1eb099c0c3de83748bff521b4fdc6733b19d6c2fc515006da1eed817074aa760`,
+and `4d491eaa82886583b2711da638f95028a59cad6fcb55cfedf764c861edb6588e`.
+Python matches every reference at 0/2,880 decoded RGB8 components. The
+corresponding RGB8 SHA-256 values are
+`b2a4fcfa70b6c385120bbd09c4b61ea9101a3431352d330397fc77f16da4555b`,
+`2335f4220d2443834df0129bdf3ab3255bc8b25c00aee081fdc2c2fab0181403`,
+`56a737fc6097622b274310e256bac94b638682ff288b5652d47f3f3c89d67ee2`,
+`ec6c9b06661e5ac1821409b127ab0c111626a2f8376e4ea1a4aa7784da1d604a`,
+and `62fe453778b35317d610c6f8d759ceca14c7100d3efdac6740ce0ce9a2265d07`.
+Admission is restricted to these isolated integers on the plain 40×24
+FilmType-1, FilmCurve-2, Gamma-2.2 baseline-control cell. Other temperatures,
+types, combinations, and geometries remain fail-closed.
 
 The controlled `Lightness=15` differential changes only that one field in the
 selected baseline record. Its source SHA-256 is

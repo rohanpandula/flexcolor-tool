@@ -485,11 +485,13 @@ point the tools at your own FlexColor install.
   the plain baseline 40×24 cell are admitted; integer spellings,
   non-integer values, other settings, combinations, and geometries remain
   rejected.
-  Isolated integer `ColorTemperature=3200` is exact on the same plain 40×24
-  cell. Native compiles its captured demosaic gains to the Bayer-phase 12-bit
-  fixed multipliers `(4096,4339,9707)` before CGradient; Python matches the
-  native post-demosaic boundary and final RGB8 at 0/2,880. Other temperatures,
-  types, combinations, and geometries remain rejected.
+  Isolated integer `ColorTemperature` values 2000, 3200, 4000, 6500, and
+  10000 are exact on the same plain 40×24 cell. Native's zero-tint Robertson
+  mapper compiles them to Bayer-phase 12-bit `(R,G,B)` multipliers
+  `(4096,5219,35956)`, `(4096,4339,9707)`, `(4096,4136,6418)`,
+  `(4741,4594,4096)`, and `(6292,6125,4096)` before CGradient. Python matches
+  all five final native RGB8 captures at 0/2,880. Other temperatures, types,
+  combinations, and geometries remain rejected.
   `Lightness=15` is
   independently exact on the same baseline cell through the recovered native
   16,384-entry point-curve generator and row transform at 0/2,880. Explicit

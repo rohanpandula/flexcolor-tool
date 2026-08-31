@@ -91,6 +91,13 @@ _C519_USM_KEYS = (
 _C519_USM_DEFAULT = (True, 0, 10, 10, 0, (100, 100, 100))
 _C519_USM_ACTIVE_OFF = (False, 250, 10, 10, 0, (100, 100, 100))
 _C519_USM_ACTIVE_ON = (True, 250, 10, 10, 0, (100, 100, 100))
+_C519_COLOR_TEMPERATURE_MULTIPLIERS = {
+    2000: (4096, 5219, 35956),
+    3200: (4096, 4339, 9707),
+    4000: (4096, 4136, 6418),
+    6500: (4741, 4594, 4096),
+    10000: (6292, 6125, 4096),
+}
 _C519_PROFILE_FIELDS = (
     "streamableVersion", "VRefNum", "ParID", "Name", "Path", "ReadOnly",
     "Type", "Creator",
@@ -1033,7 +1040,10 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         )
         or (
             has_color_temperature
-            and (type(color_temperature) is not int or color_temperature != 3200)
+            and (
+                type(color_temperature) is not int
+                or color_temperature not in _C519_COLOR_TEMPERATURE_MULTIPLIERS
+            )
         )
         or (
             has_gradations
@@ -3109,18 +3119,22 @@ def _apply_c519_ev(descriptor: np.ndarray, exposure: float) -> np.ndarray:
 def _apply_c519_color_temperature(
     descriptor: np.ndarray, color_temperature: int | None,
 ) -> np.ndarray:
-    """Replay the native 3200 K Bayer-phase gains before CGradient."""
+    """Replay proven native Kelvin Bayer-phase gains before CGradient."""
     source = np.asarray(descriptor, dtype=np.uint16)
     if color_temperature is None:
         return source
-    if type(color_temperature) is not int or color_temperature != 3200:
+    if (
+        type(color_temperature) is not int
+        or color_temperature not in _C519_COLOR_TEMPERATURE_MULTIPLIERS
+    ):
         raise ValueError(f"unsupported ColorTemperature: {color_temperature!r}")
+    red, green, blue = _C519_COLOR_TEMPERATURE_MULTIPLIERS[color_temperature]
     scaled = source.astype(np.uint32)
     for row_phase, column_phase, multiplier in (
-        (0, 0, 4096),
-        (0, 1, 4339),
-        (1, 0, 4339),
-        (1, 1, 9707),
+        (0, 0, red),
+        (0, 1, green),
+        (1, 0, green),
+        (1, 1, blue),
     ):
         scaled[row_phase::2, column_phase::2] *= multiplier
     return np.clip(scaled >> 12, 1, 65535).astype(np.uint16)
