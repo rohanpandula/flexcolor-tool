@@ -36,6 +36,47 @@ TIFF at 0/7,807,800 components, maximum delta zero; its decoded RGB8 SHA-256 is
 `78eb01ea24a7d439d4013a40172d23e88278707e29db253813fbeac6b98e07fc`.
 Unlisted USM fields, dimensions, and acquisition cells remain rejected.
 
+## Legacy 3.9.3 Mac direct-RGB cell
+
+The public `color_negative.fff` provides an independent older scanner family:
+FlexColor `3.9.3 Mac`, scanner `FX02111002`, 4877x4916 at 2198 PPI in holder
+101. Its source SHA-256 is
+`e15fbef9a35c8647860ef0fdbfb63a7cca27669cfd3377e397d32ddc99f7a976`;
+the exact selected `ImageCorrection` fingerprint is
+`a3a5a2206a7e6dce40ffd72a655434c5303a752aa8d28ba8c87cd7274efd1a22`.
+The IFD0 payload is big-endian chunky RGB16 with all low two bits zero, so its
+scanner codes are `word >> 2`.
+
+A fixture-guarded tap at the normal pre-USM call captured the three complete
+16,384-entry RGB14 tables. The combined payload SHA-256 is
+`f0e501cfbd89cf96816070a1042152948f5d96db4202190d0df8030ac37791ca`;
+the R/G/B table hashes are respectively
+`7fd99453f249524a6ae819b3c1719c3f430158137a6a65cf98801063c0b04c0f`,
+`6c25d3616d8148c87e8323f7fcfc72ab38f5e1454e8cf570ff060ebe032641c0`,
+and `4005740cd4eaa20ba48657658a80ca6c6c1b7a3ffbd0bfa594bba8cebc2ffbc1`.
+The exact pointwise boundary is:
+
+```text
+source RGB14 -> captured channel LUTs -> Saturation 15 -> Lightness 8
+```
+
+Streaming that pipeline in 64-row blocks reproduces the full captured pre-USM
+buffer at 0/71,925,996 components, maximum difference zero. Both its RGB14
+SHA-256 and the capture SHA-256 are
+`8de4368f7d65616c05af10396be6b247de8a086db4958992b63a3eaff2263dd6`;
+the downshifted RGB8 SHA-256 is
+`8baac2041fe3e3a247d57639dda2964eb9645e478275d3c5bfdbdbe662c5b56b`.
+
+This file reaches the optimized sharpen/blur path with a constant signed tone
+table of -60. It uses the same two-pass `[3678, 10000, 3678] / 17356` blur,
+replicated image edges, and truncation-toward-zero delta described above. The
+full pure-Python replay including USM matches native RGB8 exactly; both have
+pixel SHA-256
+`c2fcdd746e460c7f384769643bfc9860c9d540131fae7d6a41a678aaf2bd673e`.
+Admission remains limited to this exact acquisition, geometry, and correction
+fingerprint. The oracle was used only to recover and verify immutable tables;
+the runtime is pure Python.
+
 The same fixed LUT and streamed USM replay also matches the genuine F06
 2000-PPI frame (1961x2963, holder 59), source SHA-256
 `17bd0ee2f46ae3c36a3df93d13b4ccb7d7bad9cbf6d9fe06094d7021f63a09e3`.

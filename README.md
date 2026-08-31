@@ -120,6 +120,16 @@ combination remains rejected until it has native evidence. `flexcolor compare`
 streams contiguous RGB TIFFs, so full-resolution zero-tolerance checks do not
 allocate both images in memory.
 
+One independently sourced FlexColor 3.9.3 Mac file from scanner `FX02111002`
+is also admitted at its exact 4877×4916, 2198-PPI, holder-101 acquisition and
+selected-C519 fingerprint. Its recovered legacy path is source RGB14 → three
+captured channel LUTs → Saturation 15 → Lightness 8 → USM amount -60. A
+full-frame RGB14 boundary comparison has 0/71,925,996 differing components,
+and the final Python/native RGB8 pixel SHA-256 is
+`c2fcdd746e460c7f384769643bfc9860c9d540131fae7d6a41a678aaf2bd673e`.
+The capture is bundled as immutable data; Wine/FlexColor is never a runtime
+dependency.
+
 ## Why this is interesting
 
 The Flextight scanners have a beloved, distinctive "Flextight look" people

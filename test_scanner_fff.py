@@ -412,6 +412,20 @@ class TestParseB4C7(unittest.TestCase):
         self.assertEqual(result["software"], "English v. 4.8.9 (PC)")
         self.assertEqual(result["fx_id"], "FX04096013")
 
+    def test_parse_legacy_49_byte_b4c7(self):
+        """The confirmed legacy record stores its hardware ID at offset 38."""
+        payload = bytearray(49)
+        struct.pack_into(">H", payload, 23, 2198)
+        struct.pack_into(">H", payload, 25, 101)
+        payload[28:38] = b"3.9.3 Mac\x00"
+        payload[38:48] = b"FX02111002"
+        result = parse_b4c7(struct.pack(">I", 49) + payload)
+        self.assertEqual(result["payload_length"], 49)
+        self.assertEqual(result["ppi"], 2198)
+        self.assertEqual(result["frame_holder"], 101)
+        self.assertEqual(result["software"], "3.9.3 Mac")
+        self.assertEqual(result["fx_id"], "FX02111002")
+
 
 class TestParseC51A(unittest.TestCase):
 

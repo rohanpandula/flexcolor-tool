@@ -1,5 +1,6 @@
 import hashlib
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 from PIL import Image
@@ -11,6 +12,7 @@ from flexcolor.scanner_direct import (
     direct_rgb_luts,
     direct_usm_tone_lut,
     iter_x5_rgb14,
+    legacy_direct_rgb_luts,
     render_blocks,
     validate_supported,
     write_rgb8,
@@ -27,6 +29,15 @@ _GENUINE_SOURCE = Path(
 )
 _GENUINE_SOURCE_SHA256 = (
     "8963af3399320524acf9e49db330b3d652d8f3c96babbb6e51699b0217a6922d"
+)
+_LEGACY_PUBLIC_SOURCE = Path(
+    "/private/tmp/3f-public-samples/color_negative.fff"
+)
+_LEGACY_PUBLIC_SOURCE_SHA256 = (
+    "e15fbef9a35c8647860ef0fdbfb63a7cca27669cfd3377e397d32ddc99f7a976"
+)
+_LEGACY_PUBLIC_NATIVE_RGB8_SHA256 = (
+    "c2fcdd746e460c7f384769643bfc9860c9d540131fae7d6a41a678aaf2bd673e"
 )
 _USM_OFF_NATIVE_RGB8_SHA256 = (
     "a5645768e5bb4cebb463ac363f5cfbe571d6af675f1e14ccb6cc8aef3cf2eda3"
@@ -263,6 +274,147 @@ def test_direct_rgb_lut_capture_has_durable_native_hash():
     )
 
 
+def test_legacy_direct_rgb_lut_capture_has_durable_native_hashes():
+    tables = legacy_direct_rgb_luts()
+    payload = tables.astype("<u2", copy=False).tobytes()
+
+    assert tables.shape == (3, 16384)
+    assert tables.dtype == np.dtype("uint16")
+    assert not tables.flags.writeable
+    assert hashlib.sha256(payload).hexdigest() == (
+        "f0e501cfbd89cf96816070a1042152948f5d96db4202190d0df8030ac37791ca"
+    )
+    assert tuple(
+        hashlib.sha256(payload[channel * 32768:(channel + 1) * 32768]).hexdigest()
+        for channel in range(3)
+    ) == (
+        "7fd99453f249524a6ae819b3c1719c3f430158137a6a65cf98801063c0b04c0f",
+        "6c25d3616d8148c87e8323f7fcfc72ab38f5e1454e8cf570ff060ebe032641c0",
+        "4005740cd4eaa20ba48657658a80ca6c6c1b7a3ffbd0bfa594bba8cebc2ffbc1",
+    )
+
+
+def _legacy_direct_stub():
+    width, height = 4877, 4916
+    return SimpleNamespace(
+        has_b4c3_tag=False,
+        byteorder=False,
+        compression=1,
+        photometric=2,
+        ifd0_bits_per_sample=(16, 16, 16),
+        ifd0_samples_per_pixel=3,
+        ifd0_planar_config=None,
+        ifd0_rows_per_strip=height,
+        ifd0_strip_byte_count=width * height * 6,
+        width=width,
+        height=height,
+        acquisition={
+            "payload_length": 49,
+            "fx_id": "FX02111002",
+            "software": "3.9.3 Mac",
+            "ppi": 2198,
+            "frame_holder": 101,
+        },
+        settings={"ImageCorrection": {}},
+    )
+
+
+def test_legacy_direct_cell_preserves_boolean_validation_contract(monkeypatch):
+    fff = _legacy_direct_stub()
+    monkeypatch.setattr(
+        scanner_direct,
+        "correction_fingerprint",
+        lambda _correction: (
+            "a3a5a2206a7e6dce40ffd72a655434c5303a752aa8d28ba8c87cd7274efd1a22"
+        ),
+    )
+
+    assert validate_supported(fff) is True
+
+
+@pytest.mark.parametrize(("scope", "field", "value", "message"), (
+    ("layout", "byteorder", True, "TIFF layout"),
+    ("layout", "ifd0_bits_per_sample", (8, 8, 8), "TIFF layout"),
+    ("layout", "ifd0_planar_config", 2, "TIFF layout"),
+    ("acquisition", "payload_length", 48, "acquisition cell"),
+    ("acquisition", "fx_id", "FX02111003", "acquisition cell"),
+    ("acquisition", "software", "3.9.3 PC", "acquisition cell"),
+    ("acquisition", "ppi", 2199, "geometry/holder/C519 cell"),
+    ("acquisition", "frame_holder", 100, "geometry/holder/C519 cell"),
+    ("geometry", "width", 4878, "geometry/holder/C519 cell"),
+    ("geometry", "height", 4915, "geometry/holder/C519 cell"),
+    ("fingerprint", "correction", None, "geometry/holder/C519 cell"),
+))
+def test_legacy_direct_cell_rejects_every_unproven_boundary(
+    monkeypatch, scope, field, value, message,
+):
+    fff = _legacy_direct_stub()
+    fingerprint = (
+        "a3a5a2206a7e6dce40ffd72a655434c5303a752aa8d28ba8c87cd7274efd1a22"
+    )
+    if scope == "layout":
+        setattr(fff, field, value)
+    elif scope == "acquisition":
+        fff.acquisition[field] = value
+    elif scope == "geometry":
+        setattr(fff, field, value)
+        fff.ifd0_rows_per_strip = fff.height
+        fff.ifd0_strip_byte_count = fff.width * fff.height * 6
+    else:
+        fingerprint = "0" * 64
+    monkeypatch.setattr(
+        scanner_direct, "correction_fingerprint", lambda _correction: fingerprint,
+    )
+
+    with pytest.raises(UnsupportedFFF, match=message):
+        validate_supported(fff)
+
+
+def test_legacy_direct_pipeline_is_block_invariant(monkeypatch):
+    height, width = 9, 11
+    rgb14 = (
+        (np.arange(height * width * 3, dtype=np.uint32) * 137 + 17) % 16384
+    ).astype(np.uint16).reshape(height, width, 3)
+    stored = (rgb14 << 2).astype(">u2")
+    fff = SimpleNamespace(
+        height=height,
+        mapped_ifd0_u16=lambda: stored,
+    )
+    monkeypatch.setattr(
+        scanner_direct, "_validated_direct_cell", lambda _fff: (True, True),
+    )
+
+    digests = []
+    for rows_per_block in (1, 2, 4, height):
+        digest = hashlib.sha256()
+        for block in render_blocks(fff, rows_per_block=rows_per_block):
+            digest.update(block.tobytes())
+        digests.append(digest.hexdigest())
+
+    assert len(set(digests)) == 1
+
+
+def test_public_legacy_direct_rgb_matches_native_zero_tolerance():
+    if not _LEGACY_PUBLIC_SOURCE.is_file():
+        pytest.skip("public FlexColor 3.9.3 direct-RGB fixture is not installed")
+    source_digest = hashlib.sha256()
+    with _LEGACY_PUBLIC_SOURCE.open("rb") as source:
+        for chunk in iter(lambda: source.read(1024 * 1024), b""):
+            source_digest.update(chunk)
+    assert source_digest.hexdigest() == _LEGACY_PUBLIC_SOURCE_SHA256
+    fff = read_scanner_fff(_LEGACY_PUBLIC_SOURCE, load_ifd0_pixels=False)
+
+    assert validate_supported(fff) is True
+    decoded_digest = hashlib.sha256()
+    rows = 0
+    for block in render_blocks(fff, rows_per_block=64):
+        decoded_digest.update(block.tobytes())
+        rows += len(block)
+
+    assert rows == 4916
+    assert decoded_digest.hexdigest() == _LEGACY_PUBLIC_NATIVE_RGB8_SHA256
+
+
 def test_direct_usm_tone_lut_has_durable_native_hash():
     table = direct_usm_tone_lut()
     assert table.shape == (16384,)
@@ -271,6 +423,31 @@ def test_direct_usm_tone_lut_has_durable_native_hash():
     assert hashlib.sha256(table.astype("<i4", copy=False).tobytes()).hexdigest() == (
         "54ce96e113f1483bbf53a4df544034f5bb57aa68a1eb5d6654df9ed57c5f6e9e"
     )
+
+
+def test_direct_usm_negative_tone_lut_has_durable_native_hash():
+    table = direct_usm_tone_lut(-60)
+    assert table.shape == (16384,)
+    assert table.dtype == np.dtype("int32")
+    assert not table.flags.writeable
+    assert np.all(table == -60)
+    assert hashlib.sha256(table.astype("<i4", copy=False).tobytes()).hexdigest() == (
+        "32d950362bd901475c514588e83893b3e3a11b77d9bd87e9eb6c14da841f4669"
+    )
+
+
+@pytest.mark.parametrize("amount", [-100, 0])
+def test_direct_usm_nonpositive_tone_lut_is_safe_and_constant(amount):
+    table = direct_usm_tone_lut(amount)
+    assert np.all(table == amount)
+    assert table.dtype == np.dtype("int32")
+    assert not table.flags.writeable
+
+
+@pytest.mark.parametrize("amount", [True, -60.0, 249, 251])
+def test_direct_usm_tone_lut_rejects_unproven_types_and_positive_amounts(amount):
+    with pytest.raises(ValueError):
+        direct_usm_tone_lut(amount)
 
 
 def test_genuine_direct_rgb_usm_off_matches_native_zero_tolerance(
@@ -635,6 +812,40 @@ def test_direct_usm_replicates_all_image_edges_exactly():
     )
 
     np.testing.assert_array_equal(actual, expected)
+
+
+def test_direct_usm_negative_amount_uses_native_truncation_formula():
+    rgb14 = np.array([
+        [[100, 500, 900], [2000, 1000, 3000], [6000, 5000, 4000],
+         [16000, 15000, 14000]],
+        [[1200, 2500, 3200], [8000, 7000, 6000], [900, 1400, 1900],
+         [12000, 4000, 8000]],
+        [[300, 700, 1100], [4500, 9000, 13500], [15000, 10000, 5000],
+         [16383, 12000, 2000]],
+    ], dtype=np.uint16)
+    high_pass = np.array([
+        [-781, -1136, -748, 3684],
+        [-291, 2416, -4464, -1712],
+        [-1814, 1498, 1775, 1584],
+    ], dtype=np.int32)
+    expected_delta = np.trunc(-3 * high_pass / 5).astype(np.int32)
+    expected = np.clip(
+        rgb14.astype(np.int32) + expected_delta[..., None], 0, 16383,
+    ).astype(np.uint16)
+
+    actual = _apply_usm_rgb14_rows(
+        rgb14,
+        halo_start=0,
+        output_start=0,
+        output_rows=3,
+        image_height=3,
+        amount=-60,
+    )
+
+    np.testing.assert_array_equal(actual, expected)
+    assert hashlib.sha256(actual.astype("<u2", copy=False).tobytes()).hexdigest() == (
+        "d8fcaedee896e1193dbd76f3bcdc6c236cf470d686dded3762882c9233624ccb"
+    )
 
 
 @pytest.mark.parametrize(("field", "value"), [

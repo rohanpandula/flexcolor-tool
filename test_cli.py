@@ -1080,8 +1080,22 @@ def test_exact_render_matches_native_saturation_15_cell(tmp_path):
         main(["fff", str(source), "-o", str(output)])
 
 
-def test_exact_render_matches_native_lightness_15_cell(tmp_path):
-    source = tmp_path / "lightness-15.fff"
+@pytest.mark.parametrize(("lightness", "pixel_sha256", "lut_sha256"), (
+    (
+        8,
+        "115d6e176af0557b8bc3f1d86eca79d601ff4e20a5c5ec7675c70a14599f4ec3",
+        "19a7f04ad319a205bc62774abf86f910fc6f6f04d7a5d8557aa01dba918c68cd",
+    ),
+    (
+        15,
+        "0ea40513f5c38ff5022bd5e85eb45db24f43dc85883fa2417cb729d003fb3735",
+        "c55ef08aa7272eb53852674ffc738194b9c1414283ab49458b2badcca83adf09",
+    ),
+))
+def test_exact_render_matches_native_lightness_cell(
+    tmp_path, lightness, pixel_sha256, lut_sha256,
+):
+    source = tmp_path / f"lightness-{lightness}.fff"
     output = tmp_path / "actual.tif"
     build_synthetic_fff(
         source, width=48, height=32, margins=(4, 4, 4, 4),
@@ -1091,16 +1105,15 @@ def test_exact_render_matches_native_lightness_15_cell(tmp_path):
     data = source.read_bytes()
     settings = read_c519(data)
     correction = settings["ImageSettings"][settings["CurrentIx"]]["ImageCorrection"]
-    correction["Lightness"] = 15
+    correction["Lightness"] = lightness
     source.write_bytes(replace_c519(data, settings))
 
     assert main(["fff", str(source), "-o", str(output)]) == 0
     pixels = np.asarray(Image.open(output).convert("RGB"))
-    assert hashlib.sha256(pixels.tobytes()).hexdigest() == (
-        "0ea40513f5c38ff5022bd5e85eb45db24f43dc85883fa2417cb729d003fb3735"
-    )
-    assert hashlib.sha256(c519_lightness_lut().astype("<u2").tobytes()).hexdigest() == (
-        "c55ef08aa7272eb53852674ffc738194b9c1414283ab49458b2badcca83adf09"
+    assert hashlib.sha256(pixels.tobytes()).hexdigest() == pixel_sha256
+    assert (
+        hashlib.sha256(c519_lightness_lut(lightness).astype("<u2").tobytes()).hexdigest()
+        == lut_sha256
     )
 
     correction["Lightness"] = 14
@@ -1108,7 +1121,7 @@ def test_exact_render_matches_native_lightness_15_cell(tmp_path):
     with pytest.raises(SystemExit, match="unsupported exact scanner render"):
         main(["fff", str(source), "-o", str(output)])
 
-    correction.update({"Lightness": 15, "Saturation": 15})
+    correction.update({"Lightness": lightness, "Saturation": 15})
     source.write_bytes(replace_c519(data, settings))
     with pytest.raises(SystemExit, match="unsupported exact scanner render"):
         main(["fff", str(source), "-o", str(output)])

@@ -175,7 +175,13 @@ def parse_b4c7(tag_bytes):
             info["software"] = sw.decode("latin1")
         except Exception:
             info["software"] = sw.hex()
-    if len(payload) >= 60:
+    if len(payload) == 49:
+        fx = payload[38:].split(b"\x00")[0]
+        try:
+            info["fx_id"] = fx.decode("latin1")
+        except Exception:
+            info["fx_id"] = fx.hex()
+    elif len(payload) >= 60:
         fx = payload[50:].split(b"\x00")[0]
         try:
             info["fx_id"] = fx.decode("latin1")

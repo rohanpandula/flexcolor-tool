@@ -1,14 +1,19 @@
+import hashlib
 import json
 
 import numpy as np
 import pytest
 
 from flexcolor.inversion import (
+    LIGHTNESS_8_LUT_SHA256,
+    LIGHTNESS_15_LUT_SHA256,
     LinearRGB,
     X5Calibration,
     X5_CALIBRATION_SCHEMA,
+    apply_c519_post_lut_color_controls,
     calibrate_film_base,
     camera_to_x5_rgb14,
+    c519_lightness_lut,
     fit_x5_calibration,
     load_x5_calibration,
     map_rgb14_luts,
@@ -28,6 +33,89 @@ def test_map_rgb14_luts_preserves_channel_order_and_exact_values():
     for channel in range(3):
         expected[..., channel] = luts[channel, source[..., channel]]
     np.testing.assert_array_equal(mapped, expected)
+
+
+@pytest.mark.parametrize(("lightness", "expected_sha256"), (
+    (8, LIGHTNESS_8_LUT_SHA256),
+    (15, LIGHTNESS_15_LUT_SHA256),
+))
+def test_c519_lightness_luts_match_proven_native_hashes(
+    lightness, expected_sha256,
+):
+    lut = c519_lightness_lut(lightness)
+
+    assert lut.shape == (16384,)
+    assert lut.dtype == np.dtype("uint16")
+    assert not lut.flags.writeable
+    assert hashlib.sha256(lut.astype("<u2", copy=False).tobytes()).hexdigest() == (
+        expected_sha256
+    )
+
+
+@pytest.mark.parametrize("lightness", (7, 14, 16, True, 8.0))
+def test_c519_lightness_rejects_unproven_values(lightness):
+    with pytest.raises(ValueError, match="unsupported Lightness"):
+        c519_lightness_lut(lightness)
+
+
+@pytest.mark.parametrize(("controls", "expected"), (
+    (
+        {"saturation": 15},
+        [[[10000, 4250, 0], [0, 10000, 4250], [4250, 0, 10000],
+          [4000, 4000, 4000]]],
+    ),
+    (
+        {"color_corr": [100] + [0] * 35},
+        [[[10000, 0, 0], [1000, 10000, 5000], [5000, 1000, 10000],
+          [4000, 4000, 4000]]],
+    ),
+    (
+        {"lightness": 8},
+        [[[10343, 5343, 1343], [1343, 10343, 5343], [5343, 1343, 10343],
+          [4432, 4432, 4432]]],
+    ),
+    (
+        {"lightness": 15},
+        [[[10636, 5636, 1636], [1636, 10636, 5636], [5636, 1636, 10636],
+          [4799, 4799, 4799]]],
+    ),
+    (
+        {"saturation": 15, "lightness": 8},
+        [[[10381, 4631, 381], [381, 10381, 4631], [4631, 381, 10381],
+          [4432, 4432, 4432]]],
+    ),
+))
+def test_shared_c519_post_lut_controls_preserve_exact_values(controls, expected):
+    encoded = np.array(
+        [[[10000, 5000, 1000], [1000, 10000, 5000],
+          [5000, 1000, 10000], [4000, 4000, 4000]]],
+        dtype=np.uint16,
+    )
+
+    actual = apply_c519_post_lut_color_controls(encoded, **controls)
+
+    np.testing.assert_array_equal(actual, np.asarray(expected, dtype=np.uint16))
+
+
+@pytest.mark.parametrize("controls", (
+    {"saturation": 15, "lightness": 15},
+    {"color_corr": [100] + [0] * 35, "lightness": 8},
+))
+def test_shared_c519_post_lut_controls_reject_unproven_combinations(controls):
+    with pytest.raises(ValueError, match="unsupported combined Lightness controls"):
+        apply_c519_post_lut_color_controls(
+            np.zeros((1, 1, 3), dtype=np.uint16), **controls,
+        )
+
+
+def test_scanner_module_reexports_shared_c519_controls():
+    from flexcolor import scanner_render
+
+    assert scanner_render.c519_lightness_lut is c519_lightness_lut
+    assert (
+        scanner_render.apply_c519_post_lut_color_controls
+        is apply_c519_post_lut_color_controls
+    )
 
 
 def test_film_base_calibration_neutralizes_unequal_rgb_lights():
@@ -58,6 +146,31 @@ def test_shared_renderer_uses_one_film_base_before_flexcolor_luts():
     np.testing.assert_allclose(used_base, (0.10, 0.15, 0.24), rtol=0, atol=1e-7)
     np.testing.assert_array_equal(rendered[0, 0], (0, 0, 0))
     np.testing.assert_array_equal(rendered[0, 1], (127, 127, 127))
+
+
+def test_camera_renderer_uses_shared_c519_post_lut_controls():
+    rgb14 = np.array(
+        [[[10000, 5000, 1000], [1000, 10000, 5000], [5000, 1000, 10000]]],
+        dtype=np.uint16,
+    )
+    source = LinearRGB(
+        rgb14.astype(np.float32) / 16383.0,
+        space="linear-rgb",
+        metadata={"adapter": "linear-tiff"},
+    )
+    ramp = np.arange(16384, dtype=np.uint16)
+
+    rendered, _ = render_linear_rgb8(
+        source,
+        np.stack((ramp, ramp, ramp)),
+        film_base=(1, 1, 1),
+        lightness=8,
+    )
+
+    np.testing.assert_array_equal(
+        rendered,
+        np.array([[[161, 83, 20], [20, 161, 83], [83, 20, 161]]], dtype=np.uint8),
+    )
 
 
 def test_linear_contract_rejects_false_output_space_and_bad_ranges():

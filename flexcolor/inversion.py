@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+from functools import cache
+import hashlib
 import json
+import math
 import os
 import tempfile
 from dataclasses import dataclass
@@ -13,6 +16,19 @@ import numpy as np
 
 
 MAX_RGB14 = 16383
+_COLOR_CORR_RED_100 = (100,) + (0,) * 35
+_LIGHTNESS_WEIGHT_PER_MILLE = 333
+_LIGHTNESS_KNOTS = (0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0)
+LIGHTNESS_8_LUT_SHA256 = (
+    "19a7f04ad319a205bc62774abf86f910fc6f6f04d7a5d8557aa01dba918c68cd"
+)
+LIGHTNESS_15_LUT_SHA256 = (
+    "c55ef08aa7272eb53852674ffc738194b9c1414283ab49458b2badcca83adf09"
+)
+_LIGHTNESS_LUT_SHA256 = {
+    8: LIGHTNESS_8_LUT_SHA256,
+    15: LIGHTNESS_15_LUT_SHA256,
+}
 X5_CALIBRATION_SCHEMA = "flexcolor-camera-to-x5-density"
 X5_CALIBRATION_VERSION = 4
 X5_MEASUREMENT_SCHEMA = "flexcolor-camera-to-x5-measurements"
@@ -408,6 +424,174 @@ def map_rgb14_luts(source_rgb14: np.ndarray, luts: np.ndarray) -> np.ndarray:
     return tables[np.arange(3), source].astype(np.uint16, copy=False)
 
 
+def _compile_c519_color_controls(
+    color_corr: tuple[int, ...] | list[int] | None,
+    saturation: int,
+) -> np.ndarray:
+    """Compile native C519 ColorCorr/Saturation into three six-term rows."""
+    c = (0,) * 36 if color_corr is None else tuple(color_corr)
+    s = saturation
+    values = (
+        c[1] + c[2] + c[3],
+        c[7] + c[8] + c[9] + s,
+        c[13] + c[14] + c[15] + s,
+        c[19] + c[20] + c[21] + s,
+        c[25] + c[26] + c[27],
+        c[31] + c[32] + c[33],
+        c[0] + c[2] + c[4] + s,
+        c[6] + c[8] + c[10],
+        c[12] + c[14] + c[16] + s,
+        c[18] + c[20] + c[22],
+        c[24] + c[26] + c[28] + s,
+        c[30] + c[32] + c[34],
+        c[0] + c[1] + c[5] + s,
+        c[6] + c[7] + c[11] + s,
+        c[12] + c[13] + c[17],
+        c[18] + c[19] + c[23],
+        c[24] + c[25] + c[29],
+        c[30] + c[31] + c[35] + s,
+    )
+    wrapped = [((value + 0x8000) & 0xFFFF) - 0x8000 for value in values]
+    return np.asarray(wrapped, dtype=np.int64).reshape(3, 6)
+
+
+def _apply_c519_color_controls(
+    encoded: np.ndarray,
+    color_corr: tuple[int, ...] | list[int] | None,
+    saturation: int,
+) -> np.ndarray:
+    """Replay native 0x702D4B50 hue-basis correction at 14-bit precision."""
+    values = np.asarray(encoded, dtype=np.int64)
+    red, green, blue = (values[..., channel] for channel in range(3))
+    basis = np.stack((
+        np.maximum(red - np.maximum(green, blue), 0),
+        np.maximum(green - np.maximum(red, blue), 0),
+        np.maximum(blue - np.maximum(red, green), 0),
+        np.maximum(np.minimum(green, blue) - red, 0),
+        np.maximum(np.minimum(red, blue) - green, 0),
+        np.maximum(np.minimum(red, green) - blue, 0),
+    ), axis=-1)
+    numerator = 100 * values - basis @ _compile_c519_color_controls(
+        color_corr, saturation,
+    ).T
+    return np.clip(np.maximum(numerator, 0) // 100, 0, MAX_RGB14).astype(
+        np.uint16
+    )
+
+
+def _lightness_basis(index: int, order: int, t: float) -> float:
+    """Replay native 0x702699E0 for the fixed four-point clamped curve."""
+    if order == 1:
+        return float(
+            _LIGHTNESS_KNOTS[index] <= t < _LIGHTNESS_KNOTS[index + 1]
+        )
+    left = 0.0
+    left_span = _LIGHTNESS_KNOTS[index + order - 1] - _LIGHTNESS_KNOTS[index]
+    if left_span:
+        left = (t - _LIGHTNESS_KNOTS[index]) / left_span * _lightness_basis(
+            index, order - 1, t,
+        )
+    right = 0.0
+    right_span = _LIGHTNESS_KNOTS[index + order] - _LIGHTNESS_KNOTS[index + 1]
+    if right_span:
+        right = (_LIGHTNESS_KNOTS[index + order] - t) / right_span * _lightness_basis(
+            index + 1, order - 1, t,
+        )
+    return left + right
+
+
+@cache
+def c519_lightness_lut(lightness: int = 15) -> np.ndarray:
+    """Build an exact proven native 16,384-entry positive-Lightness curve."""
+    if type(lightness) is not int or lightness not in _LIGHTNESS_LUT_SHA256:
+        raise ValueError(f"unsupported Lightness: {lightness}")
+    q = math.trunc(lightness * 250 / 100)
+    xs = (0, 2, 50, 255)
+    ys = (0, (q + 2) & 0xFF, 50, 255)
+    lut = np.full(16384, -1, dtype=np.int32)
+    previous_x = previous_y = 0
+    t = 0.0
+    step = 1.0 / 16383.0
+    for sample in range(16383):
+        weights = tuple(_lightness_basis(index, 4, t) for index in range(4))
+        x = sum(math.trunc(64 * point * weight) for point, weight in zip(xs, weights))
+        y = sum(math.trunc(64 * point * weight) for point, weight in zip(ys, weights))
+        if sample and x > previous_x:
+            dx, dy = x - previous_x, y - previous_y
+            for offset in range(dx + 1):
+                lut[previous_x + offset] = previous_y + math.trunc(offset * dy / dx)
+        previous_x, previous_y = x, y
+        t += step
+    if previous_x < MAX_RGB14:
+        dx, dy = MAX_RGB14 - previous_x, MAX_RGB14 - previous_y
+        for offset in range(dx + 1):
+            lut[previous_x + offset] = previous_y + math.trunc(offset * dy / dx)
+    if np.any(lut < 0):
+        raise ValueError("native Lightness LUT has unassigned entries")
+    result = lut.astype(np.uint16)
+    digest = hashlib.sha256(result.astype("<u2", copy=False).tobytes()).hexdigest()
+    if digest != _LIGHTNESS_LUT_SHA256[lightness]:
+        raise ValueError(f"bad Lightness {lightness} LUT sha256: {digest}")
+    result.flags.writeable = False
+    return result
+
+
+def _apply_c519_lightness(encoded: np.ndarray, lightness: int) -> np.ndarray:
+    """Replay 0x702D4720: weighted scalar curve delta and upper-only clamp."""
+    source = np.asarray(encoded, dtype=np.uint16)
+    widened = source.astype(np.int32)
+    scalar = (
+        _LIGHTNESS_WEIGHT_PER_MILLE * np.sum(widened, axis=-1, dtype=np.int32)
+        // 1000
+    )
+    delta = c519_lightness_lut(lightness)[scalar].astype(np.int32) - scalar
+    return np.minimum(source.astype(np.int32) + delta[..., None], MAX_RGB14).astype(
+        np.uint16
+    )
+
+
+def apply_c519_post_lut_color_controls(
+    encoded: np.ndarray,
+    *,
+    saturation: int = 0,
+    color_corr: tuple[int, ...] | list[int] | None = None,
+    lightness: int = 0,
+) -> np.ndarray:
+    """Apply the exact proven C519 controls that follow the channel LUTs."""
+    source = np.asarray(encoded)
+    if source.ndim != 3 or source.shape[2] != 3:
+        raise ValueError(f"post-LUT RGB14 shape must be HxWx3, got {source.shape}")
+    if source.dtype.kind not in "ui":
+        raise ValueError("post-LUT RGB14 source must use an integer dtype")
+    if source.size and (int(source.min()) < 0 or int(source.max()) > MAX_RGB14):
+        raise ValueError("post-LUT RGB14 source is outside [0, 16383]")
+    if type(saturation) is not int or saturation not in (0, 15):
+        raise ValueError(f"unsupported Saturation: {saturation}")
+    if color_corr is not None:
+        try:
+            color_corr_signature = tuple(color_corr)
+        except TypeError as error:
+            raise ValueError("unsupported ColorCorr") from error
+        if color_corr_signature != _COLOR_CORR_RED_100:
+            raise ValueError("unsupported ColorCorr")
+    if saturation and color_corr is not None:
+        raise ValueError("unsupported combined Saturation and ColorCorr")
+    if type(lightness) is not int or lightness not in (0, 8, 15):
+        raise ValueError(f"unsupported Lightness: {lightness}")
+    proven_combination = (
+        saturation == 15 and color_corr is None and lightness == 8
+    )
+    if lightness and (saturation or color_corr is not None) and not proven_combination:
+        raise ValueError("unsupported combined Lightness controls")
+
+    result = source.astype(np.uint16, copy=False)
+    if saturation or color_corr is not None:
+        result = _apply_c519_color_controls(result, color_corr, saturation)
+    if lightness:
+        result = _apply_c519_lightness(result, lightness)
+    return result
+
+
 def calibrate_film_base(
     linear_rgb: np.ndarray,
     film_base: Sequence[float],
@@ -482,6 +666,9 @@ def render_linear_rgb8(
     x5_calibration: X5Calibration | None = None,
     rig_id: str | None = None,
     allow_uncalibrated_preview: bool = False,
+    saturation: int = 0,
+    color_corr: tuple[int, ...] | list[int] | None = None,
+    lightness: int = 0,
 ) -> tuple[np.ndarray, np.ndarray | None]:
     """Reach corrected X5 RGB14, then apply the exact shared C519 LUT tail."""
     if x5_calibration is None and rig_id is not None:
@@ -493,6 +680,12 @@ def render_linear_rgb8(
             raise ValueError("already-corrected X5 input cannot take film-base options")
         rgb14 = np.rint(source.pixels * MAX_RGB14).astype(np.uint16)
         encoded = map_rgb14_luts(rgb14, luts)
+        encoded = apply_c519_post_lut_color_controls(
+            encoded,
+            saturation=saturation,
+            color_corr=color_corr,
+            lightness=lightness,
+        )
         return (encoded >> 6).astype(np.uint8), None
 
     if x5_calibration is not None:
@@ -577,4 +770,10 @@ def render_linear_rgb8(
     else:
         rgb14 = camera_to_x5_rgb14(source.pixels, base, x5_calibration)
     encoded = map_rgb14_luts(rgb14, luts)
+    encoded = apply_c519_post_lut_color_controls(
+        encoded,
+        saturation=saturation,
+        color_corr=color_corr,
+        lightness=lightness,
+    )
     return (encoded >> 6).astype(np.uint8), base
