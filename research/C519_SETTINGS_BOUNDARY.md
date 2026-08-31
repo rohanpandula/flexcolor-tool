@@ -1172,6 +1172,51 @@ The paired 13,440-byte state capture has SHA-256
 after excluding three run-specific pointer words, its settings, policy values,
 pre-stage rows, and post-stage rows are identical to the missing-key capture.
 
+## GradationSliders metadata
+
+The selected loader at `0x702D79A0` handles `GradationSliders` at
+`0x702D7DBC`. It clears `cfg+0x530..0x532`, then calls the fixed-array helper
+at `0x702D8C70` with key object `0x70A5F50C`. The helper reads at most three
+plist integers and stores each low byte. The save helper at `0x702D8E60`
+sign-extends those three bytes back to three integers. Missing-key state is
+therefore exactly `[0,0,0]`.
+
+The bytes are editor metadata in the proven render path. Reset flow associates
+them with optional curve pointers at `cfg+0x44..0x4c`, but constructor/reset
+leaves those pointers null and the lazy graph builder does not create them.
+The final table builder at `0x702D4A20` walks the main channel chains at
+`cfg+0x1c..0x24` and never reads the slider bytes or optional pointers. The
+corresponding rendered color state is already represented by `ColorCorr`.
+
+A controlled 40×24 FilmType-1/FilmCurve-2/Gamma-2.2 campaign used these six
+selected-C519 sources, all retaining outside-C519 SHA-256
+`63cdd8746c8f687de7d2a22d374e4e83ca9257ab0b94dade2350f4b8b9b3b258`:
+
+| Cell | Source SHA-256 |
+| --- | --- |
+| missing keys | `5b1845dacb9694c4a0906c1a01e92d33da6c2f617493d2a8a3514db9c4a0b426` |
+| `ApplySliders=true` | `0a4bf9415dd3b962a84ca2a7676a810032d5cbb69fa42122959e6b5bf977fa8e` |
+| gate plus `[0,0,0]` | `5c30bec21e6395340b757d43037405301317dc2bfbf22504077edc53d3a6de03` |
+| gate plus `[10,0,0]` | `341d48456411699b41760c70db290565d69527c81fcc01525433f675cba8fe63` |
+| gate plus `[0,10,0]` | `60e00ffaf73c4d16aefb0ad7a2c0e07e2bb005cd2bdd58b31cd68b4040f72b18` |
+| gate plus `[0,0,10]` | `7ed08a58f0838002d01df164e124238029d61d6ed42255f6967e503085a5cbba` |
+
+Each cell ran independently in reference, full RGB-chain, and full serializer
+table modes. All 18 native TIFFs are byte-identical, SHA-256
+`b58cf80657d8e8dc65a3b57c4aae45eca40b8ff39d57499990c370a96bcf395e`;
+all six 17,280-byte chains are byte-identical, SHA-256
+`798cad33305b74924ae20017d0e5a836e28b5672ba64fbe6c2f5e2217ffbaa59`;
+and all six 98,304-byte tables are byte-identical, SHA-256
+`9f590679da58edf6fcfc2c7b130c181ac6001e275ebdf370292f3a992f5da743`.
+Captured-table replay matches all 2,880 native components. The complete
+deduplicated evidence and offline verifier are in
+`research/evidence/c519_gradation_sliders_v1/`.
+
+The CLI admits only strict `ApplySliders=true` paired with one of the four
+captured three-integer vectors on the isolated baseline cell. Missing/false
+gate spellings, other vectors or types, cross-controls, and geometries remain
+fail-closed.
+
 ## Contrast and Brightness
 
 The scanner loader reads signed-byte `Contrast` into `cfg+0x4FE` and

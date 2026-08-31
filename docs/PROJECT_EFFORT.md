@@ -994,6 +994,8 @@ workspace:
 | 40×24 Lightness 15 differential / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
 | 40×24 ApplySliders true differential / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
 | 40×24 ApplySliders true + Lightness 15 / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
+| 40×24 ApplySliders true + GradationSliders [0,0,0] | 0/2,880 | 0 |
+| 40×24 ApplySliders true + GradationSliders axis 0/1/2 +10 | 0/8,640 | 0 |
 | 40×24 Contrast 10 differential / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
 | 40×24 Contrast 20 differential / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
 | 40×24 Brightness 10 differential / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
@@ -1266,6 +1268,22 @@ paired row capture has identical non-pointer config, pre-stage, and post-stage
 bytes. Explicit false, other Lightness values, and other combinations fail
 closed.
 
+`GradationSliders` is a fixed three-signed-byte serialized UI state with a
+missing-key default of `[0,0,0]`; the selected loader stores it at
+`cfg+0x530..0x532`. All 21 genuine Superia records and all 38 inspected public
+history records pair the neutral vector with `ApplySliders=true`. A controlled
+six-cell native campaign covered the missing baseline, explicit slider gate,
+the genuine combined neutral spelling, and +10 on each stored axis. Every
+reference/hooked TIFF has SHA-256 `b58cf806...`, every complete three-stage RGB
+chain has SHA-256 `798cad33...`, and every 3×16,384 serializer table has SHA-256
+`9f590679...`; all per-stage and final differences are zero. Static control-flow
+analysis agrees: these bytes preserve editor state while the actual color
+effect is materialized in `ColorCorr`. The deduplicated, standard-library
+verifiable evidence is in `research/evidence/c519_gradation_sliders_v1/`.
+Admission remains limited to the four captured vectors, strict
+`ApplySliders=true`, and the isolated 40×24 FilmType-1/FilmCurve-2/Gamma-2.2
+cell.
+
 Scanner C519 binds signed-byte `Contrast` and `Brightness` to a dedicated
 `CContrastCurve`, rather than the similarly named affine curve used elsewhere.
 Its piecewise binary64 builder runs inside the per-channel curve aggregate,
@@ -1400,7 +1418,7 @@ The raw-stage harness separately reports:
 - `CRawColorCorrection` replay versus native: 0/2,880.
 - Bilinear negative control versus native: 2,809/2,880 differences.
 
-The full Python suite reports 314 passed, 11 skipped, and 2 subtests passed.
+The full Python suite reports 726 passed, 15 skipped, and 2 subtests passed.
 The accepted input contract remains deliberately narrow and fail-closed.
 
 ### External adversarial review
@@ -1567,7 +1585,7 @@ pixel-correction port.
 - Current exact-render tests include frozen RGB hashes, IFD0 independence,
   malformed direction masks/counts, randomized correction checks, threshold
   fixtures, multiple geometries, and tile stitching.
-- The present working tree reports 314 passed, 11 skipped, and 2 subtests passed,
+- The present working tree reports 726 passed, 15 skipped, and 2 subtests passed,
   plus the separate
   raw-stage and native-TIFF comparisons listed
   above.
@@ -1609,6 +1627,6 @@ one person.
   differences. The bilinear negative control remains 2,809/2,880 different.
 - The recovered gamma tail matches all 16,384 inputs and 0/2,880 fixture
   components.
-- `py_compile`, the 314-pass test suite, and `git diff --check` pass.
+- `py_compile`, the 726-pass test suite, and `git diff --check` pass.
 - The live oracle DLL was restored and verifies as SHA-256
   `f6f226553c7c42c9614dc712b2641eab0a38050bbc666054830a92f4e5aa3c17`.

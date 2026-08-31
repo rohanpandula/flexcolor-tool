@@ -1,0 +1,332 @@
+{
+  "acceptance": {
+    "all_hooked_tiffs_byte_identical": true,
+    "all_serializer_luts_identical": true,
+    "all_tail_replays_exact": true,
+    "all_three_stage_chains_identical": true,
+    "dll_restore_exact": true,
+    "eighteen_successful_native_runs": true,
+    "six_isolated_selected_c519_sources": true
+  },
+  "canonical": {
+    "chain_stage_different_components": [
+      2880,
+      0
+    ],
+    "chain_stage_names": [
+      "post_demosaic",
+      "post_raw_color_correction",
+      "serializer_input"
+    ],
+    "chain_stage_sha256": [
+      "b6fea330134ff86556e8b24ee677c6f63dfd6d2b81988662508029da3b65cce5",
+      "5844300e3a5442766d02a8e17e39fb9ea7313dc2e21f4bfeb86cff3b1cace05f",
+      "5844300e3a5442766d02a8e17e39fb9ea7313dc2e21f4bfeb86cff3b1cace05f"
+    ],
+    "decoded_rgb8_sha256": "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c",
+    "lut_channel_sha256": [
+      "719b5f9c4c6a10f2a98e3736e3f6a2a6e685b85307beea09840174f8929b8d65",
+      "792ba5ae13e85a875f9411a218812c05552ce5f937e1f1a2d73a4fd43670ec91",
+      "1fdfd428c16cf4c934d188486686ed0ad866a133ea99a10589f299f27a73f6a4"
+    ],
+    "native_pixels_sha256": "4c474596c8b68a896df48d9147ae32e9e9473d622a57ba1eab5b6b1b508a9265",
+    "native_tiff_sha256": "b58cf80657d8e8dc65a3b57c4aae45eca40b8ff39d57499990c370a96bcf395e",
+    "rgb_chain_sha256": "798cad33305b74924ae20017d0e5a836e28b5672ba64fbe6c2f5e2217ffbaa59",
+    "rgb_luts_sha256": "9f590679da58edf6fcfc2c7b130c181ac6001e275ebdf370292f3a992f5da743",
+    "tail_replay": {
+      "different_components": 0,
+      "rgb14_sha256": "fc0a5813c184aa4a1e7b46d13b0b8bb2f095d94236d3c6e3a003c1b7f3104ece",
+      "total_components": 2880
+    }
+  },
+  "captures": {
+    "apply-true-control": {
+      "chain": {
+        "attempt": 1,
+        "hook_dll_sha256": "f2345851d59eca65e654c1a8b36acab58668d08791e7d4522fd62464fbe134f7",
+        "native_tiff_sha256": "b58cf80657d8e8dc65a3b57c4aae45eca40b8ff39d57499990c370a96bcf395e",
+        "rgb_chain_sha256": "798cad33305b74924ae20017d0e5a836e28b5672ba64fbe6c2f5e2217ffbaa59",
+        "run_log_sha256": "e90c371b4c531c2f58abab3bdde087038474e611ecbb0cf26dcc16d73a5c8774"
+      },
+      "lut": {
+        "attempt": 1,
+        "hook_dll_sha256": "7d7a68251029c4d26fd3de73d369d22623be0e604a02171761401a76766d98f6",
+        "native_tiff_sha256": "b58cf80657d8e8dc65a3b57c4aae45eca40b8ff39d57499990c370a96bcf395e",
+        "rgb_luts_sha256": "9f590679da58edf6fcfc2c7b130c181ac6001e275ebdf370292f3a992f5da743",
+        "run_log_sha256": "a7438dd3dc640f7a2debe7f2d46c34ec0d4aed5f736802d3496ed38227956999"
+      },
+      "reference": {
+        "attempt": 1,
+        "hook_dll_sha256": "14604c2db48aa8840ba0ec216d627eaab529ebaa9e933e9ee266664f6f42ee63",
+        "native_tiff_sha256": "b58cf80657d8e8dc65a3b57c4aae45eca40b8ff39d57499990c370a96bcf395e",
+        "run_log_sha256": "eba3f11071268a99b8e24233fd62999b48eee86ba4c8733acdc48612de33a4a4"
+      }
+    },
+    "apply-true-zero": {
+      "chain": {
+        "attempt": 1,
+        "hook_dll_sha256": "f2345851d59eca65e654c1a8b36acab58668d08791e7d4522fd62464fbe134f7",
+        "native_tiff_sha256": "b58cf80657d8e8dc65a3b57c4aae45eca40b8ff39d57499990c370a96bcf395e",
+        "rgb_chain_sha256": "798cad33305b74924ae20017d0e5a836e28b5672ba64fbe6c2f5e2217ffbaa59",
+        "run_log_sha256": "01cfb0538bea457281de174ff4bdd84eda6b31ec5394db9fe397d977e007b846"
+      },
+      "lut": {
+        "attempt": 1,
+        "hook_dll_sha256": "7d7a68251029c4d26fd3de73d369d22623be0e604a02171761401a76766d98f6",
+        "native_tiff_sha256": "b58cf80657d8e8dc65a3b57c4aae45eca40b8ff39d57499990c370a96bcf395e",
+        "rgb_luts_sha256": "9f590679da58edf6fcfc2c7b130c181ac6001e275ebdf370292f3a992f5da743",
+        "run_log_sha256": "cc5172d15b5413d132cf5790ac8e66f4c1c6c056c7807ea598ee151c23dd79ef"
+      },
+      "reference": {
+        "attempt": 1,
+        "hook_dll_sha256": "14604c2db48aa8840ba0ec216d627eaab529ebaa9e933e9ee266664f6f42ee63",
+        "native_tiff_sha256": "b58cf80657d8e8dc65a3b57c4aae45eca40b8ff39d57499990c370a96bcf395e",
+        "run_log_sha256": "269be12e7adeb9f912adbf859bafd00bb3ab17942f5527c350100042385442ff"
+      }
+    },
+    "axis0-10": {
+      "chain": {
+        "attempt": 1,
+        "hook_dll_sha256": "f2345851d59eca65e654c1a8b36acab58668d08791e7d4522fd62464fbe134f7",
+        "native_tiff_sha256": "b58cf80657d8e8dc65a3b57c4aae45eca40b8ff39d57499990c370a96bcf395e",
+        "rgb_chain_sha256": "798cad33305b74924ae20017d0e5a836e28b5672ba64fbe6c2f5e2217ffbaa59",
+        "run_log_sha256": "27203c89faebb6ff766ee850f42852831c97944aae1716dea3c076f1a82d783b"
+      },
+      "lut": {
+        "attempt": 1,
+        "hook_dll_sha256": "7d7a68251029c4d26fd3de73d369d22623be0e604a02171761401a76766d98f6",
+        "native_tiff_sha256": "b58cf80657d8e8dc65a3b57c4aae45eca40b8ff39d57499990c370a96bcf395e",
+        "rgb_luts_sha256": "9f590679da58edf6fcfc2c7b130c181ac6001e275ebdf370292f3a992f5da743",
+        "run_log_sha256": "94d5f2e0627a96736ba576984e02d7102d15d7f1e8de7f672623431f6eaf60c0"
+      },
+      "reference": {
+        "attempt": 1,
+        "hook_dll_sha256": "14604c2db48aa8840ba0ec216d627eaab529ebaa9e933e9ee266664f6f42ee63",
+        "native_tiff_sha256": "b58cf80657d8e8dc65a3b57c4aae45eca40b8ff39d57499990c370a96bcf395e",
+        "run_log_sha256": "0b6a9b69463569de3015c1c4cf28b79d182aafd0f7628eeac0f9dae04839ffc0"
+      }
+    },
+    "axis1-10": {
+      "chain": {
+        "attempt": 1,
+        "hook_dll_sha256": "f2345851d59eca65e654c1a8b36acab58668d08791e7d4522fd62464fbe134f7",
+        "native_tiff_sha256": "b58cf80657d8e8dc65a3b57c4aae45eca40b8ff39d57499990c370a96bcf395e",
+        "rgb_chain_sha256": "798cad33305b74924ae20017d0e5a836e28b5672ba64fbe6c2f5e2217ffbaa59",
+        "run_log_sha256": "ccba747f2e2e05028d397d771ee096eedb905f0e87bc40b3ba427bc96f15394f"
+      },
+      "lut": {
+        "attempt": 1,
+        "hook_dll_sha256": "7d7a68251029c4d26fd3de73d369d22623be0e604a02171761401a76766d98f6",
+        "native_tiff_sha256": "b58cf80657d8e8dc65a3b57c4aae45eca40b8ff39d57499990c370a96bcf395e",
+        "rgb_luts_sha256": "9f590679da58edf6fcfc2c7b130c181ac6001e275ebdf370292f3a992f5da743",
+        "run_log_sha256": "83380ed7a3eb39ff11d7b9c6b221f39de253d81b8e120b77ecf249a79214036b"
+      },
+      "reference": {
+        "attempt": 1,
+        "hook_dll_sha256": "14604c2db48aa8840ba0ec216d627eaab529ebaa9e933e9ee266664f6f42ee63",
+        "native_tiff_sha256": "b58cf80657d8e8dc65a3b57c4aae45eca40b8ff39d57499990c370a96bcf395e",
+        "run_log_sha256": "e9f9df8d2c49ecbe588efcd6e738f714f728817f1f2ca8575057dbe05f90bd63"
+      }
+    },
+    "axis2-10": {
+      "chain": {
+        "attempt": 1,
+        "hook_dll_sha256": "f2345851d59eca65e654c1a8b36acab58668d08791e7d4522fd62464fbe134f7",
+        "native_tiff_sha256": "b58cf80657d8e8dc65a3b57c4aae45eca40b8ff39d57499990c370a96bcf395e",
+        "rgb_chain_sha256": "798cad33305b74924ae20017d0e5a836e28b5672ba64fbe6c2f5e2217ffbaa59",
+        "run_log_sha256": "c5d4d7d13fdcbf9a3b5e92f595738b26c9c1807ff11da2fd7bd740c5fcf9da2e"
+      },
+      "lut": {
+        "attempt": 1,
+        "hook_dll_sha256": "7d7a68251029c4d26fd3de73d369d22623be0e604a02171761401a76766d98f6",
+        "native_tiff_sha256": "b58cf80657d8e8dc65a3b57c4aae45eca40b8ff39d57499990c370a96bcf395e",
+        "rgb_luts_sha256": "9f590679da58edf6fcfc2c7b130c181ac6001e275ebdf370292f3a992f5da743",
+        "run_log_sha256": "fb6550152604013bb90b387941100a2063522f414380a473ed43a33483d77e43"
+      },
+      "reference": {
+        "attempt": 1,
+        "hook_dll_sha256": "14604c2db48aa8840ba0ec216d627eaab529ebaa9e933e9ee266664f6f42ee63",
+        "native_tiff_sha256": "b58cf80657d8e8dc65a3b57c4aae45eca40b8ff39d57499990c370a96bcf395e",
+        "run_log_sha256": "acc2e552c6ec2396dbd40ca10562f4a03707c0cbcbae8fff8c04a8b5a52078af"
+      }
+    },
+    "missing-baseline": {
+      "chain": {
+        "attempt": 1,
+        "hook_dll_sha256": "f2345851d59eca65e654c1a8b36acab58668d08791e7d4522fd62464fbe134f7",
+        "native_tiff_sha256": "b58cf80657d8e8dc65a3b57c4aae45eca40b8ff39d57499990c370a96bcf395e",
+        "rgb_chain_sha256": "798cad33305b74924ae20017d0e5a836e28b5672ba64fbe6c2f5e2217ffbaa59",
+        "run_log_sha256": "8adae6fdcc48d7819712b340059e8558a9a8ccecff98876273ce7c69f8be936f"
+      },
+      "lut": {
+        "attempt": 2,
+        "hook_dll_sha256": "7d7a68251029c4d26fd3de73d369d22623be0e604a02171761401a76766d98f6",
+        "native_tiff_sha256": "b58cf80657d8e8dc65a3b57c4aae45eca40b8ff39d57499990c370a96bcf395e",
+        "rgb_luts_sha256": "9f590679da58edf6fcfc2c7b130c181ac6001e275ebdf370292f3a992f5da743",
+        "run_log_sha256": "279ee33044b65946dccd9cef10a0faf77f15f143356eba72fd97c439eb540ae2"
+      },
+      "reference": {
+        "attempt": 1,
+        "hook_dll_sha256": "14604c2db48aa8840ba0ec216d627eaab529ebaa9e933e9ee266664f6f42ee63",
+        "native_tiff_sha256": "b58cf80657d8e8dc65a3b57c4aae45eca40b8ff39d57499990c370a96bcf395e",
+        "run_log_sha256": "6907c2e49f1c55ae6abde27c066512a726f67fc42f4b958a970445cd5e2b4a01"
+      }
+    }
+  },
+  "deduplication": {
+    "logical_native_tiffs": 18,
+    "logical_rgb_chains": 6,
+    "logical_rgb_lut_sets": 6,
+    "stored_native_tiff_blobs": 1,
+    "stored_rgb_chain_blobs": 1,
+    "stored_rgb_lut_blobs": 1
+  },
+  "native_provenance": {
+    "body_log_sha256": "98a533f76e45d03d3af1022abcbe74308ed4abf1385625657093ed1920f6d026",
+    "campaign_verification_sha256": "0faa5fae9a659ea661e15018397a73fe4c3c3acf13eb61784a93adbd1e1d0b50",
+    "campaign_verifier_sha256": "2da279e1f62622290c5aa674945ea47aab64fc0713818bfbc2ad3367d5c9ef3a",
+    "chain_hook_dll_sha256": "f2345851d59eca65e654c1a8b36acab58668d08791e7d4522fd62464fbe134f7",
+    "cleanup_report_sha256": "91aca65eb781bea93badda7bd9b45113b1b79490fc4ae6e5aa306b62c06d5202",
+    "deep_trace_source_sha256": "3c6f56fff35c9e38747d30c0e855d10049f6d76b6a529c7dd9ec7e5114822974",
+    "forced_manager_builder_sha256": "76f43ed7771b17054c94ced1229d71db0f399b7c6e3a59cb77e53a88001f4a5c",
+    "forced_manager_runner_sha256": "14ee32c148cb65e57fe4658120d1533502f700f6b029ceb848b2c572521ced73",
+    "lut_hook_dll_sha256": "7d7a68251029c4d26fd3de73d369d22623be0e604a02171761401a76766d98f6",
+    "pristine_flexcolor_dll_sha256": "f6f226553c7c42c9614dc712b2641eab0a38050bbc666054830a92f4e5aa3c17",
+    "reference_hook_dll_sha256": "14604c2db48aa8840ba0ec216d627eaab529ebaa9e933e9ee266664f6f42ee63",
+    "run_exact_tiff_sha256": "3b38588a819407862e368e0cfb61fa5bc6bf04e474fa326a835a30c264976179",
+    "run_oracle_sha256": "2bde6cd8242ab2915cd7203d361b5484fd86a16d4b36ee5f4ec9a6227150e825",
+    "source_manifest_sha256": "939bc4251d991f6375db28969c6b96092b08312b19209639d40736a790f02346"
+  },
+  "restore_proof": {
+    "body_status": 0,
+    "cleanup_status": 0,
+    "live_dll_sha256": "f6f226553c7c42c9614dc712b2641eab0a38050bbc666054830a92f4e5aa3c17",
+    "lock_absent": true,
+    "prefix_open": false,
+    "prehook_dll_sha256": "f6f226553c7c42c9614dc712b2641eab0a38050bbc666054830a92f4e5aa3c17",
+    "staged_artifacts_absent": true
+  },
+  "schema_version": 1,
+  "scope": {
+    "active_size": [
+      40,
+      24
+    ],
+    "classification": "all tested slider cells are inert for this exact cell only",
+    "path": "B4C3"
+  },
+  "sources": {
+    "apply-true-control": {
+      "c519_allocation": {
+        "bytes": 400000,
+        "offset": 78
+      },
+      "outside_c519_sha256": "63cdd8746c8f687de7d2a22d374e4e83ca9257ab0b94dade2350f4b8b9b3b258",
+      "semantic_difference": {
+        "ApplySliders": [
+          null,
+          true
+        ]
+      },
+      "source_sha256": "0a4bf9415dd3b962a84ca2a7676a810032d5cbb69fa42122959e6b5bf977fa8e"
+    },
+    "apply-true-zero": {
+      "c519_allocation": {
+        "bytes": 400000,
+        "offset": 78
+      },
+      "outside_c519_sha256": "63cdd8746c8f687de7d2a22d374e4e83ca9257ab0b94dade2350f4b8b9b3b258",
+      "semantic_difference": {
+        "ApplySliders": [
+          null,
+          true
+        ],
+        "GradationSliders": [
+          null,
+          [
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      "source_sha256": "5c30bec21e6395340b757d43037405301317dc2bfbf22504077edc53d3a6de03"
+    },
+    "axis0-10": {
+      "c519_allocation": {
+        "bytes": 400000,
+        "offset": 78
+      },
+      "outside_c519_sha256": "63cdd8746c8f687de7d2a22d374e4e83ca9257ab0b94dade2350f4b8b9b3b258",
+      "semantic_difference": {
+        "ApplySliders": [
+          null,
+          true
+        ],
+        "GradationSliders": [
+          null,
+          [
+            10,
+            0,
+            0
+          ]
+        ]
+      },
+      "source_sha256": "341d48456411699b41760c70db290565d69527c81fcc01525433f675cba8fe63"
+    },
+    "axis1-10": {
+      "c519_allocation": {
+        "bytes": 400000,
+        "offset": 78
+      },
+      "outside_c519_sha256": "63cdd8746c8f687de7d2a22d374e4e83ca9257ab0b94dade2350f4b8b9b3b258",
+      "semantic_difference": {
+        "ApplySliders": [
+          null,
+          true
+        ],
+        "GradationSliders": [
+          null,
+          [
+            0,
+            10,
+            0
+          ]
+        ]
+      },
+      "source_sha256": "60e00ffaf73c4d16aefb0ad7a2c0e07e2bb005cd2bdd58b31cd68b4040f72b18"
+    },
+    "axis2-10": {
+      "c519_allocation": {
+        "bytes": 400000,
+        "offset": 78
+      },
+      "outside_c519_sha256": "63cdd8746c8f687de7d2a22d374e4e83ca9257ab0b94dade2350f4b8b9b3b258",
+      "semantic_difference": {
+        "ApplySliders": [
+          null,
+          true
+        ],
+        "GradationSliders": [
+          null,
+          [
+            0,
+            0,
+            10
+          ]
+        ]
+      },
+      "source_sha256": "7ed08a58f0838002d01df164e124238029d61d6ed42255f6967e503085a5cbba"
+    },
+    "missing-baseline": {
+      "c519_allocation": {
+        "bytes": 400000,
+        "offset": 78
+      },
+      "outside_c519_sha256": "63cdd8746c8f687de7d2a22d374e4e83ca9257ab0b94dade2350f4b8b9b3b258",
+      "semantic_difference": {},
+      "source_sha256": "5b1845dacb9694c4a0906c1a01e92d33da6c2f617493d2a8a3514db9c4a0b426"
+    }
+  },
+  "status": "exact selected-C519 GradationSliders controlled native classification"
+}

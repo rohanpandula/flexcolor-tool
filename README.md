@@ -525,7 +525,13 @@ point the tools at your own FlexColor install.
   independently exact on the same baseline cell through the recovered native
   16,384-entry point-curve generator and row transform at 0/2,880. Explicit
   `ApplySliders=true` is native-identical to its missing-key default both alone
-  and paired with that Lightness cell; false and other combinations remain
+  and paired with that Lightness cell. The genuine combined spelling
+  `ApplySliders=true, GradationSliders=[0,0,0]` and isolated +10 on each of the
+  three stored slider axes are also native-identical metadata: all six TIFFs,
+  complete RGB chains, and 3×16,384 serializer tables are byte-identical. The
+  durable oracle bundle is in
+  `research/evidence/c519_gradation_sliders_v1/`. Only those exact vectors on
+  the isolated baseline cell are admitted; false and other combinations remain
   rejected. Isolated `Contrast=10/20` and `Brightness=10/20` are also exact on
   the baseline cell through the recovered native analytical curve composition;
   all four complete 3×16,384 final tables and decoded outputs match native.

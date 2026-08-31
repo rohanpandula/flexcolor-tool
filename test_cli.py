@@ -1490,6 +1490,70 @@ def test_exact_render_matches_native_apply_sliders_true_cells(tmp_path):
         main(["fff", str(source), "-o", str(output)])
 
 
+@pytest.mark.parametrize(
+    "gradation_sliders",
+    ([0, 0, 0], [10, 0, 0], [0, 10, 0], [0, 0, 10]),
+    ids=("neutral", "axis0-10", "axis1-10", "axis2-10"),
+)
+def test_exact_render_matches_native_gradation_slider_metadata_cells(
+    tmp_path, gradation_sliders,
+):
+    source = tmp_path / "gradation-sliders.fff"
+    output = tmp_path / "actual.tif"
+    build_synthetic_fff(
+        source, width=48, height=32, margins=(4, 4, 4, 4),
+        mosaic=_oracle(_ORACLE_MOSAIC_XZ, "<u2", (32, 48)),
+        current_ix=1, curve_gamma=(2, 2.2),
+    )
+    data = source.read_bytes()
+    settings = read_c519(data)
+    correction = settings["ImageSettings"][settings["CurrentIx"]]["ImageCorrection"]
+    correction.update({
+        "ApplySliders": True,
+        "GradationSliders": gradation_sliders,
+    })
+    source.write_bytes(replace_c519(data, settings))
+
+    assert main(["fff", str(source), "-o", str(output)]) == 0
+    pixels = np.asarray(Image.open(output).convert("RGB"))
+    assert hashlib.sha256(pixels.tobytes()).hexdigest() == (
+        "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c"
+    )
+
+
+@pytest.mark.parametrize(
+    ("changes", "dimensions"),
+    (
+        ({"GradationSliders": [0, 0, 0]}, (48, 32)),
+        ({"ApplySliders": False, "GradationSliders": [0, 0, 0]}, (48, 32)),
+        ({"ApplySliders": True, "GradationSliders": [9, 0, 0]}, (48, 32)),
+        ({"ApplySliders": True, "GradationSliders": [0, 0]}, (48, 32)),
+        ({"ApplySliders": True, "GradationSliders": [True, 0, 0]}, (48, 32)),
+        ({"ApplySliders": True, "GradationSliders": (0, 0, 0)}, (48, 32)),
+        ({
+            "ApplySliders": True,
+            "GradationSliders": [0, 0, 0],
+            "Lightness": 15,
+        }, (48, 32)),
+        ({"ApplySliders": True, "GradationSliders": [0, 0, 0]}, (50, 34)),
+    ),
+)
+def test_exact_render_rejects_unproven_gradation_slider_metadata_cells(
+    tmp_path, changes, dimensions,
+):
+    width, height = dimensions
+    source = tmp_path / "unsupported-gradation-sliders.fff"
+    build_synthetic_fff(
+        source, width=width, height=height, margins=(4, 4, 4, 4),
+        current_ix=1, curve_gamma=(2, 2.2),
+    )
+    fff = read_scanner_fff(source, load_ifd0_pixels=False)
+    fff.settings["ImageCorrection"].update(changes)
+
+    with pytest.raises(scanner_render.UnsupportedFFF):
+        scanner_render.validate_supported(fff)
+
+
 @pytest.mark.parametrize("field,value,expected_rgb8_sha256,expected_lut_sha256", (
     (
         "Contrast", 10,

@@ -105,6 +105,12 @@ _C519_3200_TINT_MULTIPLIERS = {
     "-0x1.47ae147ae147bp-7": (4096, 4157, 13318),
 }
 _C519_INERT_TINT_HEX = "0x1.47ae147ae147bp-7"
+_PROVEN_C519_GRADATION_SLIDER_SIGNATURES = frozenset({
+    (0, 0, 0),
+    (10, 0, 0),
+    (0, 10, 0),
+    (0, 0, 10),
+})
 _PROVEN_C519_COLOR_NOISE_SIGNATURES = frozenset({
     # Radius present, value, ApplyCNFilter present, value.
     (True, 0, False, None),
@@ -836,6 +842,8 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         embed_profile = correction.pop("EmbedProfile", None)
         has_apply_sliders = "ApplySliders" in correction
         apply_sliders = correction.pop("ApplySliders", None)
+        has_gradation_sliders = "GradationSliders" in correction
+        gradation_sliders = correction.pop("GradationSliders", None)
         has_apply_curves = "ApplyCurves" in correction
         apply_curves = correction.pop("ApplyCurves", None)
         has_apply_histogram = "ApplyHistogram" in correction
@@ -896,6 +904,8 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         embed_profile = None
         has_apply_sliders = False
         apply_sliders = None
+        has_gradation_sliders = False
+        gradation_sliders = None
         has_apply_curves = False
         apply_curves = None
         has_apply_histogram = False
@@ -960,6 +970,13 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         apply_cn_filter,
     )
     has_color_noise = has_color_noise_radius or has_apply_cn_filter
+    gradation_sliders_signature = None
+    if (
+        type(gradation_sliders) is list
+        and len(gradation_sliders) == 3
+        and all(type(value) is int for value in gradation_sliders)
+    ):
+        gradation_sliders_signature = tuple(gradation_sliders)
     gradations_signature = _gradations_signature(gradations)
     histogram_signature = None
     if (
@@ -1010,6 +1027,11 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         or (
             has_apply_sliders
             and (type(apply_sliders) is not bool or apply_sliders is not True)
+        )
+        or (
+            has_gradation_sliders
+            and gradation_sliders_signature
+            not in _PROVEN_C519_GRADATION_SLIDER_SIGNATURES
         )
         or (
             has_apply_curves
@@ -1236,6 +1258,40 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         and not has_histogram
     ):
         fail("exact ApplySliders policy requires the proven 40x24 C519 cell")
+    if has_gradation_sliders and not (
+        has_apply_sliders
+        and apply_sliders is True
+        and (active_w, active_h) == (40, 24)
+        and curve_gamma == (2, 2.2)
+        and film_type == 1
+        and baseline_controls
+        and usm_mode is None
+        and not has_inert_c519
+        and not has_color_noise
+        and not any((
+            has_apply_curves,
+            has_apply_histogram,
+            has_apply_cc,
+            has_contrast,
+            has_brightness,
+            has_endpoints,
+            has_saturation,
+            has_lightness,
+            has_color_corr,
+            has_auto_shadow,
+            has_auto_highlight,
+            has_dot_color,
+            has_ev,
+            has_color_temperature,
+            has_tint,
+            has_gradations,
+            has_histogram,
+        ))
+    ):
+        fail(
+            "exact GradationSliders metadata requires the proven isolated "
+            "40x24 C519 cell"
+        )
     if (has_contrast or has_brightness) and not (
         (active_w, active_h) == (40, 24)
         and curve_gamma == (2, 2.2)

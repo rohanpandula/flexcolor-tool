@@ -1,0 +1,109 @@
+{
+  "bundle": "c519_gradation_sliders_v1",
+  "files": {
+    "README.md": {
+      "compression": "none",
+      "kind": "documentation",
+      "original_bytes": 1608,
+      "original_sha256": "2715bda3e7b78630d57dab61f310372851bc3227349788b35b60289065bec774",
+      "stored_bytes": 1608,
+      "stored_sha256": "2715bda3e7b78630d57dab61f310372851bc3227349788b35b60289065bec774"
+    },
+    "apply-true-control.c519.gz": {
+      "compression": "gzip-9-mtime-0",
+      "kind": "source_c519_replacement",
+      "original_bytes": 400000,
+      "original_sha256": "7f05b6cdb78ef0da281cd44032d6e5fb792ced90f7c7dacdbc20840395badcc4",
+      "stored_bytes": 883,
+      "stored_sha256": "8a938c9b75094620a7ce65fd0820af9351bbfa45818ef7302a4987db47d63a38"
+    },
+    "apply-true-zero.c519.gz": {
+      "compression": "gzip-9-mtime-0",
+      "kind": "source_c519_replacement",
+      "original_bytes": 400000,
+      "original_sha256": "322e50c68bd893ba8e70744dd923ea00eb84b6658b68f527af1f160c66090f9b",
+      "stored_bytes": 910,
+      "stored_sha256": "a5c9e44902e9166d4c7b22b859f0f6837a5183dd5fa58d8a481bb74479b3b5ee"
+    },
+    "axis0-10.c519.gz": {
+      "compression": "gzip-9-mtime-0",
+      "kind": "source_c519_replacement",
+      "original_bytes": 400000,
+      "original_sha256": "5d148e8950d6845f45ffe293aefd9ea43b6fb4231760870c0c56d804dd8b6dc4",
+      "stored_bytes": 912,
+      "stored_sha256": "0b5b1c896c7c3c9ad11f04e5e3917113ab95c6e5df91a61d0c7f988670ecb580"
+    },
+    "axis1-10.c519.gz": {
+      "compression": "gzip-9-mtime-0",
+      "kind": "source_c519_replacement",
+      "original_bytes": 400000,
+      "original_sha256": "01ebf654c1342e253024b730119f8df098010c87800474c61ec8c50f08940b57",
+      "stored_bytes": 914,
+      "stored_sha256": "af84605e20e47a5efff25d0c03cdf68b9bca2eb5bbfa0477ed6270e80521b108"
+    },
+    "axis2-10.c519.gz": {
+      "compression": "gzip-9-mtime-0",
+      "kind": "source_c519_replacement",
+      "original_bytes": 400000,
+      "original_sha256": "4feb41d4ba35ba33669ae5efc3bd9609cb79d5aed34b83877b8ccbc69e9c4a4c",
+      "stored_bytes": 913,
+      "stored_sha256": "b8f74e0a0fdf8f87494ca6ba77b05f5520f0d7b6adc31bc8316ce509faf49aef"
+    },
+    "missing-baseline.fff.gz": {
+      "compression": "gzip-9-mtime-0",
+      "kind": "source_fff",
+      "original_bytes": 797004,
+      "original_sha256": "5b1845dacb9694c4a0906c1a01e92d33da6c2f617493d2a8a3514db9c4a0b426",
+      "stored_bytes": 124501,
+      "stored_sha256": "705e1c31fc7332dd662d7d437d101b158e0ae7ab76fff91a33eb0b1785bb7185"
+    },
+    "native.tif.gz": {
+      "compression": "gzip-9-mtime-0",
+      "kind": "deduplicated_native_rgb16_tiff",
+      "original_bytes": 6316,
+      "original_sha256": "b58cf80657d8e8dc65a3b57c4aae45eca40b8ff39d57499990c370a96bcf395e",
+      "stored_bytes": 2552,
+      "stored_sha256": "30e4e1673ed497acfdc363cc71b77dd2ca85fe81a1742d060e616ac12270ccd4"
+    },
+    "rgb-chain.bin.gz": {
+      "compression": "gzip-9-mtime-0",
+      "kind": "deduplicated_three_stage_rgb_chain",
+      "original_bytes": 17280,
+      "original_sha256": "798cad33305b74924ae20017d0e5a836e28b5672ba64fbe6c2f5e2217ffbaa59",
+      "stored_bytes": 10744,
+      "stored_sha256": "9bcf9d7edc6c2d368f472adcad0b52d2dc26fe3b42aa54f10e2022a48ff0bd65"
+    },
+    "rgb-luts.bin.gz": {
+      "compression": "gzip-9-mtime-0",
+      "kind": "deduplicated_serializer_luts",
+      "original_bytes": 98304,
+      "original_sha256": "9f590679da58edf6fcfc2c7b130c181ac6001e275ebdf370292f3a992f5da743",
+      "stored_bytes": 42915,
+      "stored_sha256": "cf15958c1cfddd67c2cad89f0911b097f1306a5637f84d0ddefb1c1fe878719f"
+    },
+    "session.json": {
+      "compression": "none",
+      "kind": "sanitized_session_metadata",
+      "original_bytes": 14179,
+      "original_sha256": "fb683c095a891c5a0857acd708900b989d61c9139ba1dae4afc51009b2b1c9cc",
+      "stored_bytes": 14179,
+      "stored_sha256": "fb683c095a891c5a0857acd708900b989d61c9139ba1dae4afc51009b2b1c9cc"
+    },
+    "verify.py": {
+      "compression": "none",
+      "kind": "offline_verifier",
+      "original_bytes": 14151,
+      "original_sha256": "de5ef001800d64880544dc3f52f1a683bcf6c977358acae3db3e018555fdad2d",
+      "stored_bytes": 14151,
+      "stored_sha256": "de5ef001800d64880544dc3f52f1a683bcf6c977358acae3db3e018555fdad2d"
+    }
+  },
+  "provenance": {
+    "capture_package": "c519-gradation-sliders-oracle-v3",
+    "compression": "Python gzip level 9, filename empty, mtime 0",
+    "flexcolor_version": "4.8.9",
+    "platform": "PE32 x86 under isolated Wine oracle",
+    "wine_required_for_offline_verification": false
+  },
+  "schema_version": 1
+}
