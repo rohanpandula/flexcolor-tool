@@ -408,9 +408,10 @@ point the tools at your own FlexColor install.
   104×80 tiled chart (0/24,960), and a full-range random 104×80 mosaic
   (0/24,960), a 320×240 scanner gradient (0/230,400), and a genuine
   full-source 640×480 cell (0/921,600), a 1024×1024 color chart
-  (0/3,145,728), 1024×1026, 1024×1248, 1024×1250, 1026×1024, and
-  1026×1026 color charts (0/3,151,872, 0/3,833,856, 0/3,840,000,
-  0/3,151,872, and 0/3,158,028), and a 1472×1472 chart (0/6,500,352).
+  (0/3,145,728), 1024×1026, 1024×1248, 1024×1250, 1024×2510,
+  1026×1024, and 1026×1026 color charts (0/3,151,872, 0/3,833,856,
+  0/3,840,000, 0/7,710,720, 0/3,151,872, and 0/3,158,028), and a
+  1472×1472 chart (0/6,500,352).
   FlexColor chooses between two exact noise-filter branches using a temporary
   buffer's address. Both branches match native instruction oracles
   independently (0/407,680 words over 38 adversarial planes), but they can
@@ -428,7 +429,7 @@ point the tools at your own FlexColor install.
   Zeroing IFD0 RGB and preview data leaves the reference
   unchanged: B4C3 supplies the pixels, B4C7 supplies geometry, and the selected
   C519 `ImageCorrection` record controls the exact correction and serializer-tail
-  LUTs. The exact path admits only nineteen oracle-proven active sizes, the native
+  LUTs. The exact path admits only twenty-two oracle-proven active sizes, the native
   fixtures' X5/949 FilmCurve/Gamma tuples 0/2.2, 2/0.0, 2/1.0, 2/1.8, 2/2.0,
   2/2.1, 2/2.2, 2/2.4, 2/4.0, 4/2.0, and 4/2.2, and four-pixel margins;
   the four newly generated Gamma cells remain restricted to their native-proven
@@ -510,8 +511,9 @@ point the tools at your own FlexColor install.
   plain 40×24 cell. Each native TIFF is byte-identical to the missing-field
   baseline; only those exact spellings are admitted, and combinations with
   other controls remain rejected. The
-  640×480, 1024×1024, 1024×1026, 1024×1248, 1024×1250, 1026×1024,
-  1026×1026, and 1472×1472 cells are narrower still:
+  640×480, 1024×1024, 1024×1026, 1024×1248, 1024×1250,
+  1024×2510, 1026×1024, 1026×1026, and 1472×1472 cells are narrower
+  still:
   only FilmType 1, FilmCurve
   2/Gamma 2.2 is admitted, using their captured full-source AP/CGradient
   routes. The 1026-wide tail also preserves native correction callback

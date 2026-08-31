@@ -20,6 +20,7 @@ PROVEN_STREAMING_SIZES = frozenset({
     (1024, 1026),
     (1024, 1248),
     (1024, 1250),
+    (1024, 2510),
     (1026, 1024),
     (1026, 1026),
     (1472, 1472),
@@ -55,7 +56,7 @@ def _vertical_bands(height: int) -> tuple[_VerticalBand, ...]:
         raise UnsupportedFFF(
             f"no exact streaming schedule for B4C3 height {height}"
         )
-    count = height // 250 + 1
+    count = min(8, height // 250 + 1)
     quotient = height // count
     bands = []
     for index in range(count):
@@ -64,10 +65,10 @@ def _vertical_bands(height: int) -> tuple[_VerticalBand, ...]:
         request_start = 0 if index == 0 else owner_start - 20
         request_stop = height if index == count - 1 else owner_stop + 20
 
-        # scanner_render anchors Bayer phase at global row zero. Odd native
-        # request starts therefore get one extra processing-halo row above;
-        # correction still receives exactly the native request below.
-        process_start = request_start & ~1
+        # Native descriptor construction aligns each worker's processing
+        # origin down to four rows.  Correction still receives exactly the
+        # native request below, so the extra rows are processing halo only.
+        process_start = request_start & ~3
         process_stop = min(height, (request_stop + 1) & ~1)
         bands.append(_VerticalBand(
             owner_start=owner_start,

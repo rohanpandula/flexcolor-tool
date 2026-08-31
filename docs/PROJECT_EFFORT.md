@@ -993,6 +993,9 @@ workspace:
 | 640×480 full-source phase chart, FilmCurve 2 / Gamma 2.2 | 0/921,600 | 0 |
 | 1024×1024 full-source color chart, FilmCurve 2 / Gamma 2.2 | 0/3,145,728 | 0 |
 | 1024×1026 full-source color chart, FilmCurve 2 / Gamma 2.2 | 0/3,151,872 | 0 |
+| 1024×1248 full-source color chart, FilmCurve 2 / Gamma 2.2 | 0/3,833,856 | 0 |
+| 1024×1250 full-source color chart, FilmCurve 2 / Gamma 2.2 | 0/3,840,000 | 0 |
+| 1024×2510 full-source color chart, FilmCurve 2 / Gamma 2.2 | 0/7,710,720 | 0 |
 | 1026×1024 full-source color chart, FilmCurve 2 / Gamma 2.2 | 0/3,151,872 | 0 |
 | 1026×1026 full-source color chart, FilmCurve 2 / Gamma 2.2 | 0/3,158,028 | 0 |
 | 1472×1472 full-source color chart, FilmCurve 2 / Gamma 2.2 | 0/6,500,352 | 0 |
@@ -1309,9 +1312,20 @@ the native TIFFs are
 and `afa5f18b72da2351ecfcca44167f330ec680ebf2e6e502f73a3997b60d6c9f6a`.
 Height 1248 uses five owner bands of 249/249/249/249/252 rows, while height
 1250 crosses to six bands of 208/208/208/208/208/210 rows. Python matches
-native at 0/3,833,856 and 0/3,840,000 RGB8 components. Production derives
-`floor(height / 250) + 1` only after the complete geometry has matched this
-seven-cell allowlist; neighboring heights remain rejected.
+native at 0/3,833,856 and 0/3,840,000 RGB8 components.
+
+The 1024×2510 campaign proves the next scheduling boundary. Native caps the
+candidate `floor(height / 250) + 1` count at eight workers, giving seven
+313-row owners and a 319-row final owner. Each request keeps the 20-row halo,
+but its processing origin is aligned down to four rows rather than merely to
+the Bayer pair. All eight captured pre-repair descriptors, post-demosaic
+requests, and corrected-X5 requests match Python exactly. The stitched X5
+RGB14 and decoded RGB8 hashes are respectively
+`8b98d170311811fc4f7c3bed9cc1219c6dd868016e6ab01db529ecb411c1d4ad`
+and `54e2552b4d839cdf05df9b0f6a7c5a6ee76a83b90ae5fa799f92b51151fe5915`;
+the final comparison is 0/7,710,720 components. Production applies the
+eight-worker cap and four-row origin only after the full geometry has matched
+the allowlist; neighboring heights remain rejected.
 
 The raw-stage harness separately reports:
 

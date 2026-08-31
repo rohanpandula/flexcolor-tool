@@ -34,6 +34,11 @@ _PROVEN_STREAM_HASHES = {
         ">u2",
         "b110ac394c66d89c8f697b887adf8371cf4ec46c24810756b63a786d328d8b8c",
     ),
+    (1024, 2510): (
+        "8b98d170311811fc4f7c3bed9cc1219c6dd868016e6ab01db529ecb411c1d4ad",
+        ">u2",
+        "54e2552b4d839cdf05df9b0f6a7c5a6ee76a83b90ae5fa799f92b51151fe5915",
+    ),
     (1026, 1024): (
         "8c88b95f192a44f77eb4d8b2c03b418164e52789651e6fd8163c08805a7d8909",
         "<u2",
@@ -80,8 +85,8 @@ def test_frozen_stream_hashes_cover_only_proven_geometries():
             (
                 (0, 205, 0, 225, 0, 226, 9),
                 (205, 410, 185, 430, 184, 430, 10),
-                (410, 615, 390, 635, 390, 636, 10),
-                (615, 820, 595, 840, 594, 840, 10),
+                (410, 615, 390, 635, 388, 636, 10),
+                (615, 820, 595, 840, 592, 840, 10),
                 (820, 1026, 800, 1026, 800, 1026, 10),
             ),
         ),
@@ -90,8 +95,8 @@ def test_frozen_stream_hashes_cover_only_proven_geometries():
             (
                 (0, 249, 0, 269, 0, 270, 11),
                 (249, 498, 229, 518, 228, 518, 12),
-                (498, 747, 478, 767, 478, 768, 12),
-                (747, 996, 727, 1016, 726, 1016, 12),
+                (498, 747, 478, 767, 476, 768, 12),
+                (747, 996, 727, 1016, 724, 1016, 12),
                 (996, 1248, 976, 1248, 976, 1248, 11),
             ),
         ),
@@ -111,10 +116,23 @@ def test_frozen_stream_hashes_cover_only_proven_geometries():
             (
                 (0, 245, 0, 265, 0, 266, 11),
                 (245, 490, 225, 510, 224, 510, 12),
-                (490, 735, 470, 755, 470, 756, 12),
-                (735, 980, 715, 1000, 714, 1000, 12),
+                (490, 735, 470, 755, 468, 756, 12),
+                (735, 980, 715, 1000, 712, 1000, 12),
                 (980, 1225, 960, 1245, 960, 1246, 12),
                 (1225, 1472, 1205, 1472, 1204, 1472, 11),
+            ),
+        ),
+        (
+            2510,
+            (
+                (0, 313, 0, 333, 0, 334, 14),
+                (313, 626, 293, 646, 292, 646, 15),
+                (626, 939, 606, 959, 604, 960, 15),
+                (939, 1252, 919, 1272, 916, 1272, 15),
+                (1252, 1565, 1232, 1585, 1232, 1586, 15),
+                (1565, 1878, 1545, 1898, 1544, 1898, 15),
+                (1878, 2191, 1858, 2211, 1856, 2212, 15),
+                (2191, 2510, 2171, 2510, 2168, 2510, 14),
             ),
         ),
     ),
@@ -138,7 +156,7 @@ def test_vertical_schedule_preserves_requests_owners_and_phase(height, expected)
         0, *(band.owner_stop for band in bands[:-1])
     ]
     assert bands[-1].owner_stop == height
-    assert all(not band.process_start & 1 for band in bands)
+    assert all(band.process_start % 4 == 0 for band in bands)
     assert all(not band.process_stop & 1 for band in bands)
 
 
@@ -215,7 +233,7 @@ def test_bounded_iterator_preserves_odd_request_phase_and_correction(monkeypatch
     assert np.array_equal(rgb8, (corrected >> 8).astype(np.uint8))
     assert [pair[0].shape[0] for pair in pairs] == [205, 205, 205, 205, 206]
     assert rebuild_calls == [
-        (0, 226), (184, 246), (390, 246), (594, 246), (800, 226),
+        (0, 226), (184, 246), (388, 248), (592, 248), (800, 226),
     ]
     assert render_widths == [512, 512, 98] * 5
     assert correction_calls == [
