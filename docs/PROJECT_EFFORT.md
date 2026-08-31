@@ -674,6 +674,24 @@ image only when their final RGB8 agrees. A known active 80×48 fixture
 (descriptor width 112) differs between branches in 12/11,520 RGB8 components,
 so the CLI rejects it rather than guessing the temporary allocation alignment.
 
+An independent odd-geometry oracle adds one bounded rule without extrapolating
+it to arbitrary crops. The 89×57 B4C3 source (active 81×49) has SHA-256
+`be6ea1790919ad4db6f03b093c1084722f1e514aa47e330b1f767507e6a47127`.
+A header-only live filter capture produced two 492-byte pre/post records and
+proved that native processes a 114×82 descriptor (18,696 bytes), rather than
+the unrounded 113×81 plane; the artifact SHA-256 is
+`e38b43cba1513a3b353337c62dff328898fe8d423052204589734c372b84fe8c`.
+The exact replay rounds the active extent to 82×50, uses the empirically pinned
+W114 unaligned boundary x96, renders that even Bayer-phase domain, and crops the
+top-left result back to 81×49. Its corrected descriptor SHA-256 is
+`968d03ff6c34fba694f654340d3594bc66e96cb9c4edb02f4415d8aaf1766457`.
+Against native TIFF
+`59fb1cbf52aac92149834888178074096c9d097d140f9cc1f91a471edb0b5bef`,
+the decoded output is exact at 0/11,907 components, SHA-256
+`c8f44d19449acd2e1c1713b7d75717f4f684eaaef884168d09e78b7420b2f0f1`.
+Whole-descriptor, overlapping-tail, and short-tail gradient layouts converge
+for this fixture, so it does not independently identify native gradient tiling.
+
 ### Native gradient demosaic and tail
 
 The large multi-pass `CGradientInterpolateSSE2` engine is implemented in
@@ -759,6 +777,7 @@ workspace:
 | 40×24 high-entropy mosaic | 0/2,880 | 0 |
 | 40×24 hot-pixel threshold sweep | 0/2,880 | 0 |
 | 42×26 unaligned-filter fixture | 0/3,276 | 0 |
+| 81×49 phase-preserving odd geometry | 0/11,907 | 0 |
 | 104×80 tiled chart | 0/24,960 | 0 |
 | 104×80 full-range random mosaic | 0/24,960 | 0 |
 | 320×240 edge-clamped RGB gradient (one descriptor pass) | 0/230,400 | 0 |

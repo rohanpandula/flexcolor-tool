@@ -126,6 +126,40 @@ def test_multitile_chart_matches_w136_native_oracle(tmp_path):
     )
 
 
+def test_odd_geometry_rounds_phase_then_matches_native_oracle(tmp_path):
+    # Native source be6ea1790919ad4db6f03b093c1084722f1e514aa47e330b1f767507e6a47127;
+    # TIFF 59fb1cbf52aac92149834888178074096c9d097d140f9cc1f91a471edb0b5bef.
+    source = tmp_path / "odd-geometry.fff"
+    output = tmp_path / "actual.tif"
+    y, x = np.indices((57, 89), dtype=np.uint64)
+    mosaic = (
+        (36440 + x * 40503 + y * 27611 + x * y * 7919) & 0xFFFF
+    ).astype(np.uint16)
+    assert hashlib.sha256(mosaic.astype(">u2").tobytes()).hexdigest() == (
+        "f20f7c2dd764e03fa8f9330a363edf995f352d3762e84aa6150bd5791c5d2f88"
+    )
+    build_synthetic_fff(
+        source, width=89, height=57, margins=(4, 4, 4, 4), mosaic=mosaic,
+        current_ix=1, curve_gamma=(2, 2.2),
+    )
+
+    fff = read_scanner_fff(source, load_ifd0_pixels=False)
+    descriptor = scanner_render.rebuild_native_descriptor(
+        fff.mosaic_u16, validate_supported(fff),
+    )
+    assert descriptor.shape == (82, 114)
+    assert hashlib.sha256(descriptor.astype("<u2", copy=False).tobytes()).hexdigest() == (
+        "968d03ff6c34fba694f654340d3594bc66e96cb9c4edb02f4415d8aaf1766457"
+    )
+
+    assert main(["fff", str(source), "-o", str(output)]) == 0
+    pixels = np.asarray(Image.open(output).convert("RGB"))
+    assert pixels.shape == (49, 81, 3)
+    assert hashlib.sha256(pixels.tobytes()).hexdigest() == (
+        "c8f44d19449acd2e1c1713b7d75717f4f684eaaef884168d09e78b7420b2f0f1"
+    )
+
+
 def test_full320_reconstructed_mosaic_matches_native_oracle(tmp_path):
     # B4C3 reconstructed from flexcolor-valid-320x240.fff:
     # 03789794a52c6c18601ff498893f7fbe3b5eab5fa99b760228ee74427921ac2a.

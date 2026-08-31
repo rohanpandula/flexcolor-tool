@@ -26,6 +26,7 @@ ACTIVE_HEIGHT = 24
 PROVEN_ACTIVE_SIZES = {
     (ACTIVE_WIDTH, ACTIVE_HEIGHT),
     (42, 26),
+    (81, 49),
     (80, 48),
     (96, 80),
     (104, 80),
@@ -984,6 +985,10 @@ def rebuild_native_descriptor(
     if not (0 <= active_x <= active_right - left - active_width
             and 0 <= active_y <= active_bottom - top - active_height):
         fail("requested B4C3 tile lies outside the active crop")
+    # Native preserves the Bayer phase by processing odd active extents through
+    # the next even boundary, then cropping the serialized image back down.
+    active_width += active_width & 1
+    active_height += active_height & 1
     descriptor = np.empty(
         (active_height + 32, active_width + 32), dtype=np.uint16,
     )
@@ -2396,7 +2401,9 @@ def render_rgb8(fff) -> np.ndarray:
         key in correction for key in ("Shadow", "Gray", "Highlight")
     ) and correction.get("ApplyHistogram") is not False
     active_w, active_h = full_w - left - right, full_h - top - bottom
-    width = active_w + 32
+    processing_w = active_w + (active_w & 1)
+    processing_h = active_h + (active_h & 1)
+    width = processing_w + 32
     full640 = (active_w, active_h) == (640, 480)
     full1024 = (active_w, active_h) == (1024, 1024)
     if (
@@ -2437,12 +2444,13 @@ def render_rgb8(fff) -> np.ndarray:
             )
         return output
     if width & 7:
-        return _render_tiles(
-            ap_filter(reduce_unaligned(descriptor)), active_w, active_h,
+        rendered = _render_tiles(
+            ap_filter(reduce_unaligned(descriptor)), processing_w, processing_h,
             film_curve, gamma, film_type,
             portra_gradations, histogram_exposure, saturation, color_corr,
             lightness, contrast, brightness,
         )
+        return rendered[:active_h, :active_w]
 
     aligned_descriptor = ap_filter(reduce_aligned(descriptor))
     unaligned_descriptor = ap_filter(reduce_unaligned(descriptor))
@@ -2453,22 +2461,23 @@ def render_rgb8(fff) -> np.ndarray:
                 portra_gradations, histogram_exposure, saturation, color_corr,
                 lightness, contrast, brightness,
             )
-        return _render_tiles(
-            aligned_descriptor, active_w, active_h,
+        rendered = _render_tiles(
+            aligned_descriptor, processing_w, processing_h,
             film_curve, gamma, film_type, portra_gradations,
             histogram_exposure, saturation, color_corr, lightness,
             contrast, brightness,
         )
+        return rendered[:active_h, :active_w]
     aligned = _render_tiles(
-        aligned_descriptor, active_w, active_h,
+        aligned_descriptor, processing_w, processing_h,
         film_curve, gamma, film_type, portra_gradations, histogram_exposure,
         saturation, color_corr, lightness, contrast, brightness,
-    )
+    )[:active_h, :active_w]
     unaligned = _render_tiles(
-        unaligned_descriptor, active_w, active_h,
+        unaligned_descriptor, processing_w, processing_h,
         film_curve, gamma, film_type, portra_gradations, histogram_exposure,
         saturation, color_corr, lightness, contrast, brightness,
-    )
+    )[:active_h, :active_w]
     if not np.array_equal(aligned, unaligned):
         fail("native noise branches produce pointer-dependent RGB8 output")
     return aligned

@@ -17,6 +17,9 @@ _UNALIGNED_CENTRAL_STOP = {
     72: 48,
     74: 48,
     112: 80,
+    # W114 metadata has equal aligned source/destination pointers; its exact
+    # final oracle pins x96. W112's source is displaced by eight bytes.
+    114: 96,
     128: 112,
     136: 112,
     352: 336,

@@ -377,6 +377,7 @@ DESTINATION_BYTES = b"C:\\ox_oracle.tif\0"
 FILTER_CAPTURE_WIDTH = int(os.environ.get("FC_FILTER_WIDTH", "72"))
 FILTER_CAPTURE_HEIGHT = int(os.environ.get("FC_FILTER_HEIGHT", "56"))
 FILTER_CAPTURE_BYTES = 2 * FILTER_CAPTURE_WIDTH * FILTER_CAPTURE_HEIGHT
+FILTER_HEADER_ONLY = os.environ.get("FC_FILTER_HEADER_ONLY") == "1"
 AP_CAPTURE_WIDTH = int(os.environ.get("FC_AP_WIDTH", "72"))
 AP_CAPTURE_HEIGHT = int(os.environ.get("FC_AP_HEIGHT", "56"))
 AP_CAPTURE_BYTES = 2 * AP_CAPTURE_WIDTH * AP_CAPTURE_HEIGHT
@@ -1164,7 +1165,7 @@ def build_hotpix_call_dump():
 
 
 def build_filter_call_dump():
-    """Append the virtual filter object and its source/destination buffers."""
+    """Append filter metadata and, unless requested otherwise, both buffers."""
     code = bytearray(b"\x56\x57\x8B\xFE\x8B\x76\x40")
 
     def snapshot(magic):
@@ -1174,13 +1175,14 @@ def build_filter_call_dump():
         skip.append(_near_jcc(code, 0x84))
         code.extend(b"\x8B\x46\x24\x85\xC0")
         skip.append(_near_jcc(code, 0x84))
-        for offset, value in (
-            (0x30, FILTER_CAPTURE_BYTES),
-            (0x34, FILTER_CAPTURE_WIDTH),
-            (0x38, FILTER_CAPTURE_HEIGHT),
-        ):
-            code.extend(b"\x81\x7E" + bytes((offset,)) + struct.pack("<I", value))
-            skip.append(_near_jcc(code, 0x85))
+        if not FILTER_HEADER_ONLY:
+            for offset, value in (
+                (0x30, FILTER_CAPTURE_BYTES),
+                (0x34, FILTER_CAPTURE_WIDTH),
+                (0x38, FILTER_CAPTURE_HEIGHT),
+            ):
+                code.extend(b"\x81\x7E" + bytes((offset,)) + struct.pack("<I", value))
+                skip.append(_near_jcc(code, 0x85))
         code.extend(b"\x6A\x00\x68\x80\x00\x00\x00\x6A\x04\x6A\x00\x6A\x00\x6A\x04")
         code.extend(b"\x68" + struct.pack("<I", FILTER_CALL_PATH))
         code.extend(b"\xFF\x15" + struct.pack("<I", IAT_CREATE_FILE_W))
@@ -1196,12 +1198,16 @@ def build_filter_call_dump():
         code.extend(b"\x8B\x06\x8B\x40\x04\x89\x44\x24\x20")
         code.extend(b"\x0F\xAE\x5C\x24\x20")  # stmxcsr diagnostic header word
         code.extend(b"\x8D\x54\x24\x04\x89\xE7")
-        for source, size in (
+        fields = [
             (b"\x52", 32),
             (b"\x56", 0x1CC),
-            (b"\xFF\x76\x24", FILTER_CAPTURE_BYTES),
-            (b"\x55", FILTER_CAPTURE_BYTES),
-        ):
+        ]
+        if not FILTER_HEADER_ONLY:
+            fields.extend((
+                (b"\xFF\x76\x24", FILTER_CAPTURE_BYTES),
+                (b"\x55", FILTER_CAPTURE_BYTES),
+            ))
+        for source, size in fields:
             code.extend(b"\x6A\x00\x57\x68" + struct.pack("<I", size) + source + b"\x53")
             code.extend(b"\xFF\x15" + struct.pack("<I", IAT_WRITE_FILE))
         code.extend(b"\x53\xFF\x15" + struct.pack("<I", IAT_CLOSE_HANDLE) + b"\x83\xC4\x24")
