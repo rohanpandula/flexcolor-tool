@@ -2160,6 +2160,96 @@ def test_exact_render_rejects_unproven_color_temperature_cells(
         scanner_render.render_rgb8(read_scanner_fff(source, load_ifd0_pixels=False))
 
 
+# Controlled sources and native TIFFs from c519-color-noise-radius-v1. The three
+# admitted sources retain outside-C519 SHA-256
+# 63cdd8746c8f687de7d2a22d374e4e83ca9257ab0b94dade2350f4b8b9b3b258,
+# and every native TIFF is the baseline
+# b58cf80657d8e8dc65a3b57c4aae45eca40b8ff39d57499990c370a96bcf395e.
+# Their full source SHA-256 values are, respectively:
+# 0727464a6c1633aa2d71bcf864957379021161d22eb264fac2ff360400e63397,
+# 13f4af5b10abd0a5b2605aee7b73e246804a8507efda37b6125fe0a43dde5449,
+# e02d1730e9086619906ba5259c5ca6eb14d834a48a09738e2abe7f56254e57ba.
+@pytest.mark.parametrize(
+    "changes",
+    (
+        {"ColorNoiseRadius": 0},
+        {"ColorNoiseRadius": 1},
+        {"ColorNoiseRadius": 10, "ApplyCNFilter": False},
+    ),
+    ids=("radius-zero", "radius-one", "radius-ten-gate-off"),
+)
+def test_exact_render_matches_native_c519_color_noise_noop_cells(
+    tmp_path, changes,
+):
+    source = tmp_path / "color-noise.fff"
+    output = tmp_path / "actual.tif"
+    fff = _build_c519_usm_fixture(source, changes)
+
+    x5 = scanner_render.render_x5_rgb14(fff)
+    assert hashlib.sha256(x5.astype("<u2", copy=False).tobytes()).hexdigest() == (
+        "7520d94480b0d1c5efdb6554bb91a6a9ed3647c0a8d37314a286adda0e2f1037"
+    )
+    assert main(["fff", str(source), "-o", str(output)]) == 0
+    assert hashlib.sha256(
+        np.asarray(Image.open(output).convert("RGB")).tobytes()
+    ).hexdigest() == (
+        "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c"
+    )
+
+
+def test_exact_render_rejects_active_c519_color_noise_radius(tmp_path):
+    source = tmp_path / "active-color-noise.fff"
+    fff = _build_c519_usm_fixture(source, {"ColorNoiseRadius": 10})
+
+    # Controlled source SHA-256
+    # cee90750824c4e49c43c38df1d4e92fe022d7d92d632bc974c4a4e3074543c3a.
+    # Native TIFF 424590fffced221511d5ec4ee7399f6ecaadcb01d38e097e101c03d09091439c
+    # differs from baseline in 279/2,880 components. Its first captured change
+    # is post-demosaic: 422/2,880 components, maximum absolute delta 2,590.
+    with pytest.raises(scanner_render.UnsupportedFFF, match="C519 ImageCorrection"):
+        scanner_render.validate_supported(fff)
+
+
+@pytest.mark.parametrize(("changes", "dimensions"), (
+    ({"ColorNoiseRadius": True}, (48, 32)),
+    ({"ColorNoiseRadius": 0.0}, (48, 32)),
+    ({"ColorNoiseRadius": "1"}, (48, 32)),
+    ({"ColorNoiseRadius": -1}, (48, 32)),
+    ({"ColorNoiseRadius": 2}, (48, 32)),
+    ({"ApplyCNFilter": False}, (48, 32)),
+    ({"ColorNoiseRadius": 0, "ApplyCNFilter": False}, (48, 32)),
+    ({"ColorNoiseRadius": 1, "ApplyCNFilter": False}, (48, 32)),
+    ({"ColorNoiseRadius": 10, "ApplyCNFilter": True}, (48, 32)),
+    ({"ColorNoiseRadius": 10, "ApplyCNFilter": 0}, (48, 32)),
+    ({"ColorNoiseRadius": 0, "Convert": True}, (48, 32)),
+    ({"ColorNoiseRadius": 0, "EV": 1.0}, (48, 32)),
+    ({"ColorNoiseRadius": 1, "Tint": 0.01}, (48, 32)),
+    ({**_C519_USM_DEFAULT, "ColorNoiseRadius": 1}, (48, 32)),
+    (
+        {"ColorNoiseRadius": 10, "ApplyCNFilter": False, "ApplyDust": True},
+        (48, 32),
+    ),
+    (
+        {"ColorNoiseRadius": 10, "ApplyCNFilter": False, "Gamma": 2.1},
+        (48, 32),
+    ),
+    ({"ColorNoiseRadius": 0}, (50, 34)),
+))
+def test_exact_render_rejects_unproven_c519_color_noise_cells(
+    tmp_path, changes, dimensions,
+):
+    width, height = dimensions
+    fff = _build_c519_usm_fixture(
+        tmp_path / "unsupported-color-noise.fff",
+        changes,
+        width=width,
+        height=height,
+    )
+
+    with pytest.raises(scanner_render.UnsupportedFFF):
+        scanner_render.validate_supported(fff)
+
+
 @pytest.mark.parametrize(("changes", "dimensions"), (
     ({"EV": True}, (48, 32)),
     ({"EV": 1}, (48, 32)),

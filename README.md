@@ -503,6 +503,14 @@ point the tools at your own FlexColor install.
   `(4096,4157,13318)`. All 18 hooked sessions were transparent and all six full
   LUT replays matched native at 0/2,880. Tint on other Kelvin values, negative
   zero, alternate types/values, combinations, and geometries remains rejected.
+  The isolated `ColorNoiseRadius` spellings integer 0 or 1 with
+  `ApplyCNFilter` absent, and integer 10 with the gate present as strict Boolean
+  false, are native-identical no-ops on the same plain baseline cell. Their X5
+  RGB14 and RGB8 outputs match the baseline hashes exactly. Radius 10 with the
+  gate absent is active, changing 279/2,880 final components and first diverging
+  at the captured post-demosaic stage; it remains rejected pending recovery of
+  native `CNoiseReduction`/`CRGBNoiseReduction`. Other values, types, gate
+  spellings, combinations, and geometries also remain rejected.
   `Lightness=15` is
   independently exact on the same baseline cell through the recovered native
   16,384-entry point-curve generator and row transform at 0/2,880. Explicit

@@ -105,6 +105,12 @@ _C519_3200_TINT_MULTIPLIERS = {
     "-0x1.47ae147ae147bp-7": (4096, 4157, 13318),
 }
 _C519_INERT_TINT_HEX = "0x1.47ae147ae147bp-7"
+_PROVEN_C519_COLOR_NOISE_SIGNATURES = frozenset({
+    # Radius present, value, ApplyCNFilter present, value.
+    (True, 0, False, None),
+    (True, 1, False, None),
+    (True, 10, True, False),
+})
 _C519_PROFILE_FIELDS = (
     "streamableVersion", "VRefNum", "ParID", "Name", "Path", "ReadOnly",
     "Type", "Creator",
@@ -859,6 +865,10 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         color_temperature = correction.pop("ColorTemperature", None)
         has_tint = "Tint" in correction
         tint = correction.pop("Tint", None)
+        has_color_noise_radius = "ColorNoiseRadius" in correction
+        color_noise_radius = correction.pop("ColorNoiseRadius", None)
+        has_apply_cn_filter = "ApplyCNFilter" in correction
+        apply_cn_filter = correction.pop("ApplyCNFilter", None)
         film_type = correction.pop("FilmType", None)
         has_gradations = "Gradations" in correction
         gradations = correction.pop("Gradations", None)
@@ -915,6 +925,10 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         color_temperature = None
         has_tint = False
         tint = None
+        has_color_noise_radius = False
+        color_noise_radius = None
+        has_apply_cn_filter = False
+        apply_cn_filter = None
         film_type = None
         has_gradations = False
         gradations = None
@@ -938,6 +952,13 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
     has_inert_c519 = any((
         has_apply_dust, has_dust_level, has_cmyk_profile, has_gray_profile,
     ))
+    color_noise_signature = (
+        has_color_noise_radius,
+        color_noise_radius,
+        has_apply_cn_filter,
+        apply_cn_filter,
+    )
+    has_color_noise = has_color_noise_radius or has_apply_cn_filter
     gradations_signature = _gradations_signature(gradations)
     histogram_signature = None
     if (
@@ -970,6 +991,15 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         or (has_apply_dust and type(apply_dust) is not bool)
         or (has_dust_level and type(dust_level) is not int)
         or inert_c519_signature not in _PROVEN_C519_INERT_SIGNATURES
+        or (
+            has_color_noise_radius
+            and type(color_noise_radius) is not int
+        )
+        or (has_apply_cn_filter and type(apply_cn_filter) is not bool)
+        or (
+            has_color_noise
+            and color_noise_signature not in _PROVEN_C519_COLOR_NOISE_SIGNATURES
+        )
         or type(convert) is not bool
         or type(embed_profile) is not bool
         or type(film_type) is not int
@@ -1428,6 +1458,38 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
     ):
         fail(
             "exact ColorTemperature/Tint differential requires the proven plain "
+            "40x24 C519 cell"
+        )
+    if has_color_noise and not (
+        (active_w, active_h) == (40, 24)
+        and curve_gamma == (2, 2.2)
+        and film_type == 1
+        and baseline_controls
+        and usm_mode is None
+        and not has_inert_c519
+        and not any((
+            has_apply_sliders,
+            has_apply_curves,
+            has_apply_histogram,
+            has_apply_cc,
+            has_contrast,
+            has_brightness,
+            has_endpoints,
+            has_saturation,
+            has_lightness,
+            has_color_corr,
+            has_auto_shadow,
+            has_auto_highlight,
+            has_dot_color,
+            has_ev,
+            has_color_temperature,
+            has_tint,
+            has_gradations,
+            has_histogram,
+        ))
+    ):
+        fail(
+            "exact ColorNoiseRadius differential requires the proven plain "
             "40x24 C519 cell"
         )
     return geometry

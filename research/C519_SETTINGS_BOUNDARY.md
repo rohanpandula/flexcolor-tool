@@ -1034,6 +1034,53 @@ with integer 3200 K. Missing Tint remains valid for the five admitted Kelvin
 values. Explicit Tint on every other Kelvin, negative zero, integers, booleans,
 other floats, other C519 settings, and other geometries remain fail-closed.
 
+### ColorNoiseRadius
+
+The completed five-cell `c519-color-noise-radius-v1` campaign isolated the
+missing-field baseline, integer radii 0, 1, and 10, and radius 10 with
+`ApplyCNFilter=false`. Their source SHA-256 values are respectively
+`5b1845dacb9694c4a0906c1a01e92d33da6c2f617493d2a8a3514db9c4a0b426`,
+`0727464a6c1633aa2d71bcf864957379021161d22eb264fac2ff360400e63397`,
+`13f4af5b10abd0a5b2605aee7b73e246804a8507efda37b6125fe0a43dde5449`,
+`cee90750824c4e49c43c38df1d4e92fe022d7d92d632bc974c4a4e3074543c3a`,
+and `e02d1730e9086619906ba5259c5ca6eb14d834a48a09738e2abe7f56254e57ba`.
+Every source retains outside-C519 SHA-256
+`63cdd8746c8f687de7d2a22d374e4e83ca9257ab0b94dade2350f4b8b9b3b258`.
+
+The baseline, explicit radius 0, radius 1, and radius 10 with the gate disabled
+have the same native TIFF SHA-256
+`b58cf80657d8e8dc65a3b57c4aae45eca40b8ff39d57499990c370a96bcf395e`
+and captured RGB-chain SHA-256
+`798cad33305b74924ae20017d0e5a836e28b5672ba64fbe6c2f5e2217ffbaa59`.
+Their exact Python X5 RGB14 and decoded RGB8 SHA-256 values are
+`7520d94480b0d1c5efdb6554bb91a6a9ed3647c0a8d37314a286adda0e2f1037`
+and `200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c`.
+The complete serializer LUT remains unchanged at SHA-256
+`9f590679da58edf6fcfc2c7b130c181ac6001e275ebdf370292f3a992f5da743`.
+
+Radius 10 with the missing gate is active because native defaults
+`ApplyCNFilter` to true. Its native TIFF and RGB-chain SHA-256 values are
+`424590fffced221511d5ec4ee7399f6ecaadcb01d38e097e101c03d09091439c`
+and `523d393916dd9dc1f842637bf033c79bdb2b468d2188c769b097407495bfef63`.
+It differs from radius 1 in 279/2,880 final components with maximum absolute
+delta 33,340; the first captured difference is the post-demosaic stage,
+422/2,880 components with maximum absolute delta 2,590. The captured
+`0x705142CF` derived float is zero in every cell because global word
+`0x707B6B90` is one, so that branch is not the effective algorithm here. Exact
+support for active radius 10 requires recovery of the radius-fed
+`CNoiseReduction`/`CRGBNoiseReduction` path, including the virtual filter call
+at `0x7052DD42`, its `0x705ADE60` implementation variants, object construction,
+boundary handling, and rounding.
+
+Admission is presence-sensitive and limited to strict integer radius 0 or 1
+with `ApplyCNFilter` absent, or strict integer radius 10 with the gate present
+and strict Boolean false, on the plain 40x24 FilmType-1, FilmCurve-2, Gamma-2.2
+baseline-control cell. Active radius 10, explicit true, alternate gate
+spellings, other radii or types, cross-combinations, and other geometries remain
+fail-closed. Independent replay of the package verifier was byte-identical to
+the frozen report at SHA-256
+`6cbcbb363fb8e8c7329853350cc5de086d110234711c87b0246fb3fbb0cd3067`.
+
 The controlled `Lightness=15` differential changes only that one field in the
 selected baseline record. Its source SHA-256 is
 `af11c0f83a8ae26af19deb6f6193d6e9b971d613c3af226cbbf3c798a5a3f31e`;
