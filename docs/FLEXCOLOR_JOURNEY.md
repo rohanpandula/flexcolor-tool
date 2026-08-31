@@ -157,8 +157,8 @@ Confirmed from disassembly:
   path (3-channel ushort sum + divide), not the curve interpolator.
 - **The neg-gamma LUT builder recovered** — `CGammaNegCurve` method @`0x70266310`
   builds a 256-entry 8-bit LUT with an x87 `_CIpow` loop (`0x7061c4a2`):
-  `lut[i] = round( gamma ** ((i/scale)**2 - 1) * 255 )`, where the exponent
-  `gamma` is validated to `[0.099, 10.1]` (fallback `0.2` = 1/Gamma) and
+  `lut[i] = trunc((1 - (i/scale)**2) ** (1/gamma) * 255)`, where `gamma`
+  is validated to `[0.099, 10.1]` (fallback `0.2`) and
   `scale` is `255.0` (or `275.5` in the alternative branch). So the curve is
   **power-law via the CRT `pow`**, not a spline. Implemented as
   `render.gamma_neg_table`. (The exact base/exponent orientation was pinned
@@ -209,8 +209,8 @@ interpolation question. Summary of what landed:
   min-size clamp** rather than a control-point span (attribution of
   `render.normalize_segment` now in doubt).
 - **Neg-gamma confirmed with two corrections**: the expression is
-  `(byte) trunc_toward_zero( 255.0 * (1/gamma)^(1-(i/scale)^2) )`
-  (= `gamma^((i/scale)^2-1)`), with FPU RC=round-to-zero and **low-byte wrap**
+  `(byte) trunc_toward_zero(255.0 * (1-(i/scale)^2)^(1/gamma))`,
+  with FPU RC=round-to-zero and **low-byte wrap**
   (values > 255 wrap mod 256, not clamp). `render.gamma_neg_table` updated
   accordingly. Constants read: scale 255.0 (default) / 275.5 (alt), gamma
   default 0.2, validation [0.099, 10.1].
@@ -336,7 +336,7 @@ multiplies the scale. Constants from .rdata:
 | --- | --- |
 | 8-bit scale | 255.0 (alt 275.5 when a this+0x1c→0x518 flag is set) |
 | 16-bit scale | 16383.0 (alt 17700.0) |
-| 16-bit default NegVarGamma | **100.0** (effective base 1/100) |
+| 16-bit default NegVarGamma | **100.0** (exponent 1/100) |
 
 The film plist's `Gamma = 2.0` is a *different parameter* (display/scanner
 gamma — cf. `NoScannerGamma`, `SetGrayProfileGamma` strings). The manual's

@@ -197,7 +197,7 @@ From decompilation of `FUN_70266310` (8-bit) and `FUN_702664e0` (16-bit):
   `StretchNegGamma` (default 1.0)
 - These are **name-keyed runtime store parameters**, separate from the film
   plist's `Gamma` value (typically 2.0/2.2)
-- Formula: `LUT[i] = round(scale * pow((i+1)/N, 1/gamma) * stretch²)`
+- Formula: `LUT[i] = trunc(out_max * pow(1-(i/scale)², 1/NegVarGamma))`
 - 8-bit variant: 256 entries, scale = 255.0
 - 16-bit variant: 16384 entries, scale = 16383.0 (or 17700.0 alt)
 

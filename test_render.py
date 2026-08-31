@@ -13,6 +13,15 @@ sys.path.insert(0, str(Path(__file__).parent))
 from flexcolor import render
 
 
+def test_gamma_neg_tables_use_native_pow_operand_order():
+    table8 = render.gamma_neg_table()
+    assert (int(table8[0]), int(table8[128]), int(table8[255])) == (255, 59, 0)
+
+    table16 = render.gamma_neg_table_16()
+    assert (int(table16[0]), int(table16[-1])) == (16383, 0)
+    assert table16.dtype == np.uint16
+
+
 def make_portra_like_profile():
     """Return a dict-equivalent via a temp profile plist (Portra-style)."""
     import plistlib

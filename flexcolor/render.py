@@ -82,27 +82,29 @@ def gamma_neg_table(gamma=0.2, scale=255.0, size=256, out_max=255.0):
 
     Constants read from .rdata: 8-bit scale 255.0 (alt 275.5 when a
     this+0x1c->0x518 flag is set); 16-bit variant scale 16383.0 (alt
-    17700.0) with default NegVarGamma **100.0** (effective base 1/100).
+    17700.0) with default NegVarGamma **100.0** (exponent 1/100).
 
-        lut[i] = (byte) trunc_toward_zero( gamma ** ((i/scale)**2 - 1) * out_max )
+        lut[i] = (byte) trunc_toward_zero(
+            (1 - (i/scale)**2) ** (1/gamma) * out_max
+        )
 
     The engine sets FPU RC=round-toward-zero before FISTP and stores only the
     low byte, so values > 255 wrap mod 256 rather than clamp.
     """
     i = np.arange(size, dtype=np.float64)
-    x = (i / scale) ** 2 - 1.0
-    v = np.power(gamma, x) * out_max
+    x = 1.0 - (i / scale) ** 2
+    v = np.power(x, 1.0 / gamma) * out_max
     lut = (v.astype(np.int64)) & 0xFF   # trunc toward zero + low-byte wrap
     return lut.astype(np.uint8)
 
 
 def gamma_neg_table_16(negvar_gamma=100.0, stretch=1.0, size=16384):
     """16-bit variant @0x702664e0: scale 16383*stretch (alt 17700), default
-    NegVarGamma 100.0, output range 0..65535 with mod-0x10000 wrap."""
+    NegVarGamma 100.0, output range 0..16383."""
     s = 16383.0 * stretch
     i = np.arange(size, dtype=np.float64)
-    v = np.power(negvar_gamma, (i / s) ** 2 - 1.0) * 65535.0
-    return (v.astype(np.int64) & 0xFFFF).astype(np.uint16)
+    v = np.power(1.0 - (i / s) ** 2, 1.0 / negvar_gamma) * 16383.0
+    return v.astype(np.uint16)
 
 
 def contrast_brightness(lin, contrast=0, brightness=0):
