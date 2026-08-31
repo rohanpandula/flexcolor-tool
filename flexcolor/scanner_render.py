@@ -27,6 +27,7 @@ PROVEN_ACTIVE_SIZES = {
     (ACTIVE_WIDTH, ACTIVE_HEIGHT),
     (42, 26),
     (81, 49),
+    (81, 50),
     (80, 48),
     (96, 80),
     (104, 80),

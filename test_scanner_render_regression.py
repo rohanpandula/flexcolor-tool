@@ -160,6 +160,41 @@ def test_odd_geometry_rounds_phase_then_matches_native_oracle(tmp_path):
     )
 
 
+def test_odd_width_even_height_matches_native_oracle(tmp_path):
+    # Geometry-only native source:
+    # 1b06a8588c2fd20ad0590f0ffd387fbbf823249eca4a011f3fe8830f8392e713.
+    # Native TIFF 5e7e411c5def9932fb8070a612493b75b785baba9f982e4f1327c188b90b3866.
+    source = tmp_path / "odd-width-even-height.fff"
+    output = tmp_path / "actual.tif"
+    y, x = np.indices((58, 89), dtype=np.uint64)
+    mosaic = (
+        (36440 + x * 40503 + y * 27611 + x * y * 7919) & 0xFFFF
+    ).astype(np.uint16)
+    assert hashlib.sha256(mosaic.astype(">u2").tobytes()).hexdigest() == (
+        "090144d2acb70119a9d26c0654246261cdc4f912f6efa05ac92fea95819b85d1"
+    )
+    build_synthetic_fff(
+        source, width=89, height=58, margins=(4, 4, 4, 4), mosaic=mosaic,
+        current_ix=1, curve_gamma=(2, 2.2),
+    )
+
+    fff = read_scanner_fff(source, load_ifd0_pixels=False)
+    descriptor = scanner_render.rebuild_native_descriptor(
+        fff.mosaic_u16, validate_supported(fff),
+    )
+    assert descriptor.shape == (82, 114)
+    assert hashlib.sha256(descriptor.astype("<u2", copy=False).tobytes()).hexdigest() == (
+        "b3cba43ecb12e278936f4290afee1f69e08b91b84dd623352d92e896ee0e4e12"
+    )
+
+    assert main(["fff", str(source), "-o", str(output)]) == 0
+    pixels = np.asarray(Image.open(output).convert("RGB"))
+    assert pixels.shape == (50, 81, 3)
+    assert hashlib.sha256(pixels.tobytes()).hexdigest() == (
+        "db3edc570bda104757d65f9d96e460d2c2a6466a5913e2d72b5dd921ca310f1b"
+    )
+
+
 def test_full320_reconstructed_mosaic_matches_native_oracle(tmp_path):
     # B4C3 reconstructed from flexcolor-valid-320x240.fff:
     # 03789794a52c6c18601ff498893f7fbe3b5eab5fa99b760228ee74427921ac2a.
@@ -338,10 +373,15 @@ def test_exact_renderer_rejects_unproven_configuration(tmp_path):
         validate_supported(fff)
 
 
-def test_exact_renderer_rejects_unproven_active_size(tmp_path):
-    source = tmp_path / "unproven-size.fff"
+@pytest.mark.parametrize(("width", "height"), (
+    (50, 32),
+    (90, 57),  # 82x49: native comparison differs at two RGB8 components.
+    (91, 59),  # 83x51: descriptor width 116 has no exact noise primitive.
+))
+def test_exact_renderer_rejects_unproven_active_size(tmp_path, width, height):
+    source = tmp_path / f"unproven-size-{width}x{height}.fff"
     build_synthetic_fff(
-        source, width=50, height=32, margins=(4, 4, 4, 4),
+        source, width=width, height=height, margins=(4, 4, 4, 4),
     )
     with pytest.raises(UnsupportedFFF, match="proven active B4C3 size"):
         validate_supported(read_scanner_fff(source, load_ifd0_pixels=False))
