@@ -14,6 +14,14 @@ from .inversion import LinearRGB
 
 _AXES = ("r", "g", "b")
 _AXIS_ORDERS = frozenset("".join(order) for order in itertools.permutations(_AXES))
+_UNHANDLED_LINEAR_TIFF_TAGS = {
+    301: "TransferFunction",
+    34675: "InterColorProfile",
+    40961: "ColorSpace",
+    42240: "Gamma",
+    50712: "LinearizationTable",
+    50940: "ProfileToneCurve",
+}
 
 
 def _layout_from_pattern(pattern, color_desc):
@@ -394,7 +402,24 @@ def load_linear_tiff(
     except ImportError as error:
         raise ImportError("linear TIFF input needs tifffile") from error
     path = Path(path)
-    pixels = tifffile.imread(path)
+    with tifffile.TiffFile(path) as tiff:
+        if len(tiff.pages) != 1:
+            raise ValueError("linear TIFF must contain exactly one image page")
+        page = tiff.pages[0]
+        if page.photometric != tifffile.PHOTOMETRIC.RGB:
+            raise ValueError(
+                "linear TIFF must declare RGB PhotometricInterpretation"
+            )
+        unhandled = [
+            name for code, name in _UNHANDLED_LINEAR_TIFF_TAGS.items()
+            if code in page.tags
+        ]
+        if unhandled:
+            raise ValueError(
+                "linear TIFF has unhandled color/transfer metadata: "
+                + ", ".join(unhandled)
+            )
+        pixels = page.asarray()
     if pixels.ndim != 3 or pixels.shape[2] != 3:
         raise ValueError(f"linear TIFF must be HxWx3 RGB, got {pixels.shape}")
     if pixels.dtype == np.uint16:

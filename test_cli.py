@@ -90,6 +90,7 @@ def test_invert_linear_tiff_uses_shared_tail_without_false_color_tag(
 
     assert main([
         "invert", str(source), "-o", str(output),
+        "--input-space", "linear-rgb",
         "--film-base", "1", "1", "1",
     ]) == 0
 
@@ -104,6 +105,17 @@ def test_invert_linear_tiff_uses_shared_tail_without_false_color_tag(
     stdout = capsys.readouterr().out
     assert "input space: linear-rgb" in stdout
     assert "uncalibrated preview: no camera-to-X5 transform" in stdout
+
+
+def test_invert_requires_explicit_linear_tiff_space(tmp_path):
+    source = tmp_path / "undeclared.tif"
+    tifffile.imwrite(
+        source, np.zeros((1, 1, 3), dtype=np.uint16),
+        photometric="rgb", metadata=None,
+    )
+
+    with pytest.raises(SystemExit, match="requires --input-space linear-rgb"):
+        main(["invert", str(source), "-o", str(tmp_path / "unused.tif")])
 
 
 def test_invert_uses_versioned_x5_density_calibration(tmp_path, capsys):
@@ -123,6 +135,7 @@ def test_invert_uses_versioned_x5_density_calibration(tmp_path, capsys):
 
     assert main([
         "invert", str(source), "-o", str(output),
+        "--input-space", "linear-rgb",
         "--film-base", "1", "1", "1",
         "--x5-calibration", str(calibration),
     ]) == 0
@@ -150,6 +163,7 @@ def test_invert_x5_calibration_rejects_whole_frame_base_fallback(tmp_path):
     with pytest.raises(SystemExit, match="requires --film-base or --base-rect"):
         main([
             "invert", str(source), "-o", str(output),
+            "--input-space", "linear-rgb",
             "--x5-calibration", str(tmp_path / "unused.json"),
         ])
     assert not output.exists()

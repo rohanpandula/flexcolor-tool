@@ -194,8 +194,13 @@ def main(argv=None):
             if path.suffix.lower() in (".tif", ".tiff") or (
                 path.suffix.lower() == ".dng" and args.input_space is not None
             ):
+                if args.input_space is None:
+                    sys.exit(
+                        "TIFF input requires --input-space linear-rgb or "
+                        "scanner-x5-rgb14"
+                    )
                 source = load_linear_tiff(
-                    path, space=(args.input_space or "linear-rgb"),
+                    path, space=args.input_space,
                 )
             elif path.suffix.lower() in (".arw", ".dng", ".3fr", ".raw"):
                 if args.input_space is not None:

@@ -107,3 +107,33 @@ def test_linear_tiff_adapter_rejects_ambiguous_rgb8(tmp_path):
 
     with pytest.raises(ValueError, match="16-bit or float"):
         load_linear_tiff(path)
+
+
+def test_linear_tiff_adapter_rejects_non_rgb_photometric_data(tmp_path):
+    path = tmp_path / "three-sample-grayscale.tif"
+    tifffile.imwrite(
+        path, np.zeros((2, 2, 3), np.uint16),
+        photometric="minisblack", planarconfig="contig", metadata=None,
+    )
+
+    with pytest.raises(ValueError, match="RGB PhotometricInterpretation"):
+        load_linear_tiff(path)
+
+
+@pytest.mark.parametrize(
+    "tag",
+    [
+        (34675, "B", 4, b"test", False),
+        (40961, "H", 1, 1, False),
+        (42240, "2I", 1, (1, 1), False),
+    ],
+)
+def test_linear_tiff_adapter_rejects_unhandled_color_metadata(tmp_path, tag):
+    path = tmp_path / "tagged-rgb.tif"
+    tifffile.imwrite(
+        path, np.zeros((2, 2, 3), np.uint16), photometric="rgb",
+        metadata=None, extratags=[tag],
+    )
+
+    with pytest.raises(ValueError, match="unhandled color/transfer metadata"):
+        load_linear_tiff(path)

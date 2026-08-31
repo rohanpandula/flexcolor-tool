@@ -14,7 +14,7 @@ python -m flexcolor lut      LUTTable39MPC.xml
 python -m flexcolor icc      Flextight_X5_949.icc --trc redTRC
 python -m flexcolor apply    Kodak_Portra_160_NC.xml in.tif -o out.tif
 python -m flexcolor fff      scan.fff --bits 8 -o scan.tif
-python -m flexcolor invert   linear-negative.tif -o positive.tif --base-rect X Y W H
+python -m flexcolor invert   linear-negative.tif --input-space linear-rgb -o positive.tif --base-rect X Y W H
 python -m flexcolor compare  cli.tif flexcolor-reference.tif
 ```
 
@@ -29,6 +29,8 @@ one calibrated-linear-RGB inversion and FlexColor color engine:
 - Camera or white-light input: Sony ARW/DNG, linear RGB TIFF, and three
   narrowband RGB-light RAW captures are decoded without white balance, a
   camera color matrix, gamma, or a falsely attached working-space ICC profile.
+  TIFF/DNG RGB input requires an explicit `--input-space` declaration and is
+  rejected if its photometric or color/transfer tags contradict that contract.
 
 For three flashlight captures, file order does not identify color: the adapter
 measures the camera-native response and assigns the red-, green-, and blue-light
