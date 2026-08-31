@@ -162,16 +162,27 @@ That result already equals the post-ICC native Gray14 image: the decoded Python
 RGB8 output differs in 0/50,692,380 components, maximum delta zero. Admission
 pins the complete non-pixel envelope while permitting the image strip to vary.
 
-Zero-based C519 history index 18 in the same public B&W file is a second exact
-cell. Its only rendering changes are `ApplyUSM=true` and `USMAmount=-60`; the
-exact order is LUT → Lightness 13 → RGB USM → binary64 RGB-to-gray. Python and
-native again differ in 0/50,692,380 components, maximum delta zero, with final
+Zero-based C519 history index 17 in the same public B&W file is a second exact
+cell. It selects `Shadow=[0,0,0,0]`, `ApplyUSM=true`, and `USMAmount=-60`, plus
+a distinct captured Mode-5 table whose three identical channels have combined
+SHA-256
+`f563ef3f9f5ddfe4f6f4d5ed7e937f6b90baf6d6f4830eae355762a6e57dd1ed`.
+The constructor-hooked and unhooked native TIFFs are byte-identical, and the
+full replay differs in 0/50,692,380 decoded RGB8 components, maximum delta
+zero. Admission pins `CurrentIx == 17` and its complete non-pixel envelope.
+
+Zero-based C519 history index 18 is a third exact cell. Its only rendering
+changes from the original selected record are `ApplyUSM=true` and
+`USMAmount=-60`; the exact order is LUT → Lightness 13 → RGB USM → binary64
+RGB-to-gray. Python and native again differ in 0/50,692,380 components,
+maximum delta zero, with final
 RGB8 SHA-256
 `e1d21f5c5cc352ab9c648b2c6594de3db46c1292c8287f88d0a39d0594f46279`.
-Together the two cells exercise every reachable Gray14 input from 16 through
-16,383; 0 through 15 are unreachable after the captured LUT and Lightness-13
-stage. Both non-pixel envelopes remain pinned, and the direct-RGB low-bit
-policy is still checked as pixels stream through the renderer.
+The original and index-18 cells exercise every reachable Gray14 input from 16
+through 16,383; 0 through 15 are unreachable after the captured LUT and
+Lightness-13 stage. All three non-pixel envelopes remain pinned, and the
+direct-RGB low-bit policy is still checked as pixels stream through the
+renderer.
 
 ## Why this is interesting
 
@@ -303,9 +314,9 @@ point the tools at your own FlexColor install.
   104×80 tiled chart (0/24,960), and a full-range random 104×80 mosaic
   (0/24,960), a 320×240 scanner gradient (0/230,400), and a genuine
   full-source 640×480 cell (0/921,600), a 1024×1024 color chart
-  (0/3,145,728), 1024×1026, 1026×1024, and 1026×1026 color charts
-  (0/3,151,872, 0/3,151,872, and 0/3,158,028), and a 1472×1472 chart
-  (0/6,500,352).
+  (0/3,145,728), 1024×1026, 1024×1248, 1024×1250, 1026×1024, and
+  1026×1026 color charts (0/3,151,872, 0/3,833,856, 0/3,840,000,
+  0/3,151,872, and 0/3,158,028), and a 1472×1472 chart (0/6,500,352).
   FlexColor chooses between two exact noise-filter branches using a temporary
   buffer's address. Both branches match native instruction oracles
   independently (0/407,680 words over 38 adversarial planes), but they can
@@ -400,8 +411,8 @@ point the tools at your own FlexColor install.
   plain 40×24 cell. Each native TIFF is byte-identical to the missing-field
   baseline; only those exact spellings are admitted, and combinations with
   other controls remain rejected. The
-  640×480, 1024×1024, 1024×1026, 1026×1024, 1026×1026, and 1472×1472
-  cells are narrower still:
+  640×480, 1024×1024, 1024×1026, 1024×1248, 1024×1250, 1026×1024,
+  1026×1026, and 1472×1472 cells are narrower still:
   only FilmType 1, FilmCurve
   2/Gamma 2.2 is admitted, using their captured full-source AP/CGradient
   routes. The 1026-wide tail also preserves native correction callback

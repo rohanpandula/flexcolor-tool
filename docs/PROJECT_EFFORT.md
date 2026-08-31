@@ -688,6 +688,17 @@ Lightness-13 stage. Admission now pins the complete non-pixel envelope (SHA-256
 `c8198fdd...`) while permitting alternate pixel strips under the same exact
 layout, acquisition, correction, description, and low-pair contract.
 
+History index 17 is a third exact B&W source/index cell. Its Shadow-0
+correction fingerprint is `713bad6f...`, its pinned non-pixel envelope is
+`dce0d8d5...`, and its Mode-5 constructor table is distinct from both the
+generic histogram candidate and the index-18 Shadow-960 table. The three
+channels are identical, so production stores one 16,384-word channel and
+repeats it; the expanded SHA-256 is `f563ef3f...`. The constructor-hooked and
+unhooked native TIFFs are byte-identical at SHA-256 `351883c0...`. The full
+Shadow-0 replay matches 0/16,897,460 Gray14 pixels and 0/50,692,380 decoded
+RGB8 components, maximum delta zero. Its final Gray14 and RGB8 hashes are
+`b7b1191b...` and `79953936...`; admission also requires `CurrentIx == 17`.
+
 The same file's C519 history index 18 is independently admitted as an exact
 source/index cell. It changes only `ApplyUSM` and amount -60, using the already
 proven RGB USM arithmetic before the RGB-to-gray transform. Its pre-USM,
@@ -1223,6 +1234,19 @@ Its mosaic, FFF, native TIFF, and decoded RGB8 SHA-256 values are respectively
 and `1181a4f1e4d25857428e4865547e26f6f5617b55b6e1780b03bfbd03aa9b9de7`.
 Both whole-frame and six-band scheduled correction match native at
 0/6,500,352 components.
+
+The 1024×1248 and 1024×1250 charts pin the native vertical worker-count
+transition. Their source SHA-256 values are respectively
+`f899c821e5e9cd39fff05967a68d5747e32f4e401fc6f28545df2f0d1f083d19`
+and `641b6f31e51b77b3579a4cf5ae2205636f004d2d6a463f6473d80247e09e32cc`;
+the native TIFFs are
+`7aaf7f11e6bd38dcc3e89ff1f5024d426b28965f64f3e955c5bcc5fed6fd193b`
+and `afa5f18b72da2351ecfcca44167f330ec680ebf2e6e502f73a3997b60d6c9f6a`.
+Height 1248 uses five owner bands of 249/249/249/249/252 rows, while height
+1250 crosses to six bands of 208/208/208/208/208/210 rows. Python matches
+native at 0/3,833,856 and 0/3,840,000 RGB8 components. Production derives
+`floor(height / 250) + 1` only after the complete geometry has matched this
+seven-cell allowlist; neighboring heights remain rejected.
 
 The raw-stage harness separately reports:
 
