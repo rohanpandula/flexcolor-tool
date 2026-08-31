@@ -1694,13 +1694,13 @@ def replay_phase_conversion(
     return neighbor_clamp(luminance, 8, height - 8, width), first, second
 
 
-def replay_directional_fill(
+def _replay_directional_fill_scalar(
     gradient: np.ndarray,
     source: np.ndarray,
     packed_directions: np.ndarray,
     width: int = WIDTH,
 ) -> np.ndarray:
-    """Replay 0x702A3450/0x702A3D00 for one source plane."""
+    """Scalar reference for 0x702A3450/0x702A3D00."""
     gradient = np.asarray(gradient, dtype=np.float32)
     source = np.asarray(source, dtype=np.float32)
     packed_directions = np.asarray(packed_directions, dtype=np.uint16)
@@ -1756,6 +1756,84 @@ def replay_directional_fill(
                 if mask & 1 << bit:
                     total = fadd(total, candidate)
             output[y, x] = fmul(total, reciprocals[count])
+    return output
+
+
+def replay_directional_fill(
+    gradient: np.ndarray,
+    source: np.ndarray,
+    packed_directions: np.ndarray,
+    width: int = WIDTH,
+) -> np.ndarray:
+    """Replay 0x702A3450/0x702A3D00 for one source plane."""
+    gradient = np.asarray(gradient, dtype=np.float32)
+    source = np.asarray(source, dtype=np.float32)
+    packed_directions = np.asarray(packed_directions, dtype=np.uint16)
+    output = source.copy()
+    offsets = ((-1, 0), (1, 0), (0, -1), (0, 1))  # N, S, W, E
+    pairs = (
+        (0, 1), (2, 3), (0, 1), (2, 3),
+        (0, 3), (1, 3), (1, 2), (2, 0),
+    )
+    reciprocals = np.array(
+        (0, 0x3F800000, 0x3F000000, 0x3EAAAAAB, 0x3E800000,
+         0x3E4CCCCD, 0x3E2AAAAB, 0x3E124924, 0x3E000000),
+        dtype=np.uint32,
+    ).view(np.float32)
+
+    height = source.shape[0]
+    for y_start, x_start in ((8, 9), (9, 8)):
+        y = np.arange(y_start, height - 8, 2, dtype=np.intp)[:, None]
+        x = np.arange(x_start, width - 8, 2, dtype=np.intp)[None, :]
+        if not y.size or not x.size:
+            continue
+
+        center = gradient[y, x]
+        neighbors = [
+            gradient[y + dy, x + dx] for dy, dx in offsets
+        ]
+        values = [source[y + dy, x + dx] for dy, dx in offsets]
+        distances = [
+            fadd(
+                np.float32(1),
+                fsub(
+                    np.maximum(center, neighbor),
+                    np.minimum(center, neighbor),
+                ),
+            )
+            for neighbor in neighbors
+        ]
+        candidates = []
+        for first, second in pairs:
+            denominator = fadd(
+                fadd(
+                    fmul(distances[first], neighbors[second]),
+                    fmul(distances[second], neighbors[first]),
+                ),
+                np.float32(1),
+            )
+            ratio = fdiv(center, denominator)
+            candidates.append(fmul(
+                fadd(
+                    fmul(distances[first], values[second]),
+                    fmul(distances[second], values[first]),
+                ),
+                ratio,
+            ))
+
+        packed = packed_directions[y, x]
+        mask, count = packed & np.uint16(0xFF), packed >> np.uint16(8)
+        bit_count = np.zeros_like(count)
+        for bit in range(8):
+            bit_count += (mask >> np.uint16(bit)) & np.uint16(1)
+        if np.any(count != bit_count) or np.any((count < 1) | (count > 8)):
+            fail("malformed CGradient direction mask")
+
+        total = np.zeros(center.shape, dtype=np.float32)
+        for bit, candidate in enumerate(candidates):
+            enabled = (mask & np.uint16(1 << bit)) != 0
+            total = np.where(enabled, fadd(total, candidate), total)
+        output[y, x] = fmul(total, reciprocals[count])
     return output
 
 

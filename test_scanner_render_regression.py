@@ -966,6 +966,64 @@ def test_malformed_direction_mask_uses_library_error(stage):
         stage(plane, plane, directions)
 
 
+@pytest.mark.parametrize(("height", "width", "seed"), (
+    (56, 72, 1),
+    (82, 96, 2),
+    (83, 114, 3),
+    (120, 512, 4),
+))
+def test_vector_directional_fill_matches_scalar_reference(height, width, seed):
+    rng = np.random.default_rng(seed)
+    gradient = rng.uniform(1, 65535, (height, 512)).astype(np.float32)
+    source = rng.uniform(-32768, 65535, (height, 512)).astype(np.float32)
+    masks = rng.integers(1, 256, (height, 512), dtype=np.uint16)
+    counts = np.zeros_like(masks)
+    for bit in range(8):
+        counts += (masks >> bit) & 1
+    directions = (counts << 8) | masks
+
+    scalar = scanner_render._replay_directional_fill_scalar(
+        gradient, source, directions, width,
+    )
+    vector = scanner_render.replay_directional_fill(
+        gradient, source, directions, width,
+    )
+
+    assert np.array_equal(scalar.view(np.uint32), vector.view(np.uint32))
+
+
+def test_vector_directional_fill_preserves_exceptional_float_bits():
+    bits = np.array(
+        (
+            0, 0x80000000, 1, 0x80000001, 0x3F800000,
+            0xBF800000, 0x7F800000, 0xFF800000,
+            0x7FC00001, 0xFFC01234,
+        ),
+        dtype=np.uint32,
+    )
+    tiled = np.resize(bits, 56 * 512).reshape(56, 512)
+    gradient = tiled.view(np.float32)
+    source = np.roll(tiled, 17, axis=1).view(np.float32)
+    masks = np.resize(
+        np.array((1, 2, 3, 5, 15, 16, 85, 127, 255), dtype=np.uint16),
+        56 * 512,
+    ).reshape(56, 512)
+    counts = np.zeros_like(masks)
+    for bit in range(8):
+        counts += (masks >> bit) & 1
+    directions = (counts << 8) | masks
+
+    with np.errstate(all="ignore"):
+        scalar = scanner_render._replay_directional_fill_scalar(
+            gradient, source, directions,
+        )
+        vector = scanner_render.replay_directional_fill(
+            gradient, source, directions,
+        )
+
+    assert np.array_equal(scalar.view(np.uint32), vector.view(np.uint32))
+
+
 def test_f470_rejects_malformed_direction_count():
     plane = np.zeros((56, 512), dtype=np.float32)
     directions = np.zeros((56, 512), dtype=np.uint16)
