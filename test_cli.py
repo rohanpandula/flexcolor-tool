@@ -145,9 +145,11 @@ def test_invert_uses_versioned_x5_density_calibration(tmp_path, capsys):
     tifffile.imwrite(source, values, photometric="rgb", metadata=None)
     calibration.write_text(json.dumps({
         "schema": "flexcolor-camera-to-x5-density",
-        "version": 1,
+        "version": 2,
         "density_matrix": [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
         "x5_clear_base_rgb14": [12000, 8000, 4000],
+        "source_space": "linear-rgb",
+        "raw_method": None,
     }), encoding="utf-8")
 
     assert main([
@@ -165,7 +167,7 @@ def test_invert_uses_versioned_x5_density_calibration(tmp_path, capsys):
     with Image.open(output) as image:
         np.testing.assert_array_equal(np.asarray(image), expected)
     stdout = capsys.readouterr().out
-    assert f"X5 calibration: {calibration} (schema version 1)" in stdout
+    assert f"X5 calibration: {calibration} (schema version 2)" in stdout
     assert "uncalibrated preview" not in stdout
 
 

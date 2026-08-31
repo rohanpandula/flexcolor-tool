@@ -71,11 +71,18 @@ def test_linear_contract_rejects_false_output_space_and_bad_ranges():
         )
 
 
-def _identity_x5_calibration(base=(12000, 8000, 4000)):
+def _identity_x5_calibration(
+    base=(12000, 8000, 4000),
+    *,
+    source_space="camera-native",
+    raw_method=None,
+):
     return X5Calibration(
-        version=1,
+        version=2,
         density_matrix=np.eye(3),
         x5_clear_base_rgb14=np.asarray(base),
+        source_space=source_space,
+        raw_method=raw_method,
     )
 
 
@@ -96,13 +103,14 @@ def test_identity_density_calibration_maps_clear_base_and_transmission_exactly()
 
 def test_density_matrix_rows_map_source_density_into_x5_channels():
     calibration = X5Calibration(
-        version=1,
+        version=2,
         density_matrix=np.array([
             [0, 1, 0],
             [0, 0, 1],
             [1, 0, 0],
         ]),
         x5_clear_base_rgb14=np.array([12000, 8000, 4000]),
+        source_space="camera-native",
     )
     transmission = np.array([[[0.5, 0.25, 0.125]]], dtype=np.float32)
 
@@ -147,6 +155,53 @@ def test_x5_calibration_requires_an_explicit_measured_film_base():
         )
 
 
+def test_x5_calibration_rejects_a_different_input_space():
+    source = LinearRGB(
+        np.ones((1, 1, 3), dtype=np.float32),
+        space="linear-rgb",
+        metadata={"adapter": "linear-tiff"},
+    )
+    ramp = np.arange(16384, dtype=np.uint16)
+
+    with pytest.raises(ValueError, match="does not match input space"):
+        render_linear_rgb8(
+            source,
+            np.stack((ramp, ramp, ramp)),
+            film_base=(1, 1, 1),
+            x5_calibration=_identity_x5_calibration(source_space="camera-native"),
+        )
+
+
+def test_camera_isolated_calibration_requires_the_same_raw_method():
+    source = LinearRGB(
+        np.ones((1, 1, 3), dtype=np.float32),
+        space="camera-isolated",
+        metadata={"adapter": "sony-rgb-lights", "method": "cfa"},
+    )
+    ramp = np.arange(16384, dtype=np.uint16)
+    luts = np.stack((ramp, ramp, ramp))
+
+    with pytest.raises(ValueError, match="does not match input raw method"):
+        render_linear_rgb8(
+            source,
+            luts,
+            film_base=(1, 1, 1),
+            x5_calibration=_identity_x5_calibration(
+                source_space="camera-isolated", raw_method="demosaic",
+            ),
+        )
+
+    rendered, _ = render_linear_rgb8(
+        source,
+        luts,
+        film_base=(1, 1, 1),
+        x5_calibration=_identity_x5_calibration(
+            source_space="camera-isolated", raw_method="cfa",
+        ),
+    )
+    np.testing.assert_array_equal(rendered, np.array([[[187, 125, 62]]]))
+
+
 def test_film_base_values_and_rectangle_are_mutually_exclusive():
     source = LinearRGB(
         np.ones((1, 1, 3), dtype=np.float32),
@@ -181,9 +236,11 @@ def test_already_corrected_x5_input_bypasses_film_base_normalization():
 def _calibration_document():
     return {
         "schema": X5_CALIBRATION_SCHEMA,
-        "version": 1,
+        "version": 2,
         "density_matrix": [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
         "x5_clear_base_rgb14": [12000, 8000, 4000],
+        "source_space": "camera-native",
+        "raw_method": None,
     }
 
 
@@ -191,10 +248,13 @@ def _calibration_document():
     ("change", "message"),
     [
         (lambda doc: doc.update(schema="wrong"), "schema"),
-        (lambda doc: doc.update(version=2), "version"),
+        (lambda doc: doc.update(version=3), "version"),
         (lambda doc: doc.update(density_matrix=[[1, 0], [0, 1]]), "3x3"),
         (lambda doc: doc.update(density_matrix=[[1, 0, 0]] * 3), "full rank"),
         (lambda doc: doc.update(x5_clear_base_rgb14=[12000, 0, 4000]), r"\[1, 16383\]"),
+        (lambda doc: doc.update(source_space="scanner-x5-rgb14"), "source_space"),
+        (lambda doc: doc.update(source_space="camera-isolated"), "raw_method"),
+        (lambda doc: doc.update(raw_method="demosaic"), "camera-isolated"),
         (lambda doc: doc.update(density_offset=[0, 0, 0]), "unknown"),
     ],
 )
@@ -214,7 +274,9 @@ def test_x5_calibration_json_loads_versioned_zero_intercept_model(tmp_path):
 
     calibration = load_x5_calibration(path)
 
-    assert calibration.version == 1
+    assert calibration.version == 2
+    assert calibration.source_space == "camera-native"
+    assert calibration.raw_method is None
     np.testing.assert_array_equal(calibration.density_matrix, np.eye(3))
     np.testing.assert_array_equal(
         calibration.x5_clear_base_rgb14, (12000, 8000, 4000),
@@ -235,6 +297,20 @@ def test_x5_calibration_json_saves_exact_schema_and_round_trips(tmp_path):
     np.testing.assert_array_equal(
         loaded.x5_clear_base_rgb14, calibration.x5_clear_base_rgb14,
     )
+    assert loaded.source_space == calibration.source_space
+    assert loaded.raw_method == calibration.raw_method
+
+
+def test_x5_calibration_v1_fails_with_provenance_migration_message(tmp_path):
+    document = _calibration_document()
+    document["version"] = 1
+    document.pop("source_space")
+    document.pop("raw_method")
+    path = tmp_path / "calibration-v1.json"
+    path.write_text(json.dumps(document), encoding="utf-8")
+
+    with pytest.raises(ValueError, match="version 1 lacks required input provenance"):
+        load_x5_calibration(path)
 
 
 def test_fit_x5_calibration_recovers_matrix_orientation_and_round_trips():
@@ -259,6 +335,7 @@ def test_fit_x5_calibration_recovers_matrix_orientation_and_round_trips():
 
     fit = fit_x5_calibration(
         camera_samples, x5_samples, camera_base, x5_base,
+        source_space="camera-native",
     )
 
     assert fit.sample_count == len(camera_samples)
@@ -296,6 +373,7 @@ def test_fit_x5_calibration_recovers_a_noisy_synthetic_model():
 
     fit = fit_x5_calibration(
         camera_samples, x5_samples, camera_base, x5_base,
+        source_space="camera-native",
     )
 
     np.testing.assert_allclose(
@@ -351,4 +429,6 @@ def _valid_x5_fit_inputs():
 )
 def test_fit_x5_calibration_fails_closed(invalidate, message):
     with pytest.raises(ValueError, match=message):
-        fit_x5_calibration(*invalidate(*_valid_x5_fit_inputs()))
+        fit_x5_calibration(
+            *invalidate(*_valid_x5_fit_inputs()), source_space="camera-native",
+        )

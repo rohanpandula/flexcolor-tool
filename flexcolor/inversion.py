@@ -12,13 +12,15 @@ import numpy as np
 
 MAX_RGB14 = 16383
 X5_CALIBRATION_SCHEMA = "flexcolor-camera-to-x5-density"
-X5_CALIBRATION_VERSION = 1
+X5_CALIBRATION_VERSION = 2
 _LINEAR_SPACES = frozenset((
     "camera-isolated",
     "camera-native",
     "linear-rgb",
     "scanner-x5-rgb14",
 ))
+_CALIBRATABLE_SPACES = _LINEAR_SPACES - {"scanner-x5-rgb14"}
+_RAW_METHODS = frozenset(("demosaic", "cfa"))
 
 
 @dataclass(frozen=True)
@@ -28,11 +30,28 @@ class X5Calibration:
     version: int
     density_matrix: np.ndarray
     x5_clear_base_rgb14: np.ndarray
+    source_space: str
+    raw_method: str | None = None
 
     def __post_init__(self):
         if type(self.version) is not int or self.version != X5_CALIBRATION_VERSION:
             raise ValueError(
                 f"X5 calibration version must be {X5_CALIBRATION_VERSION}"
+            )
+        if self.source_space not in _CALIBRATABLE_SPACES:
+            raise ValueError(
+                f"X5 calibration source_space must be one of "
+                f"{sorted(_CALIBRATABLE_SPACES)}"
+            )
+        if self.source_space == "camera-isolated":
+            if self.raw_method not in _RAW_METHODS:
+                raise ValueError(
+                    f"camera-isolated X5 calibration raw_method must be one of "
+                    f"{sorted(_RAW_METHODS)}"
+                )
+        elif self.raw_method is not None:
+            raise ValueError(
+                "X5 calibration raw_method applies only to camera-isolated input"
             )
         try:
             matrix = np.asarray(self.density_matrix, dtype=np.float64)
@@ -81,6 +100,9 @@ def fit_x5_calibration(
     corrected_x5_rgb14: Sequence[Sequence[int]],
     camera_film_base_rgb: Sequence[float],
     x5_clear_base_rgb14: Sequence[int],
+    *,
+    source_space: str,
+    raw_method: str | None = None,
 ) -> X5CalibrationFit:
     """Fit the zero-intercept camera-density to corrected-X5 transform."""
     try:
@@ -158,6 +180,8 @@ def fit_x5_calibration(
         version=X5_CALIBRATION_VERSION,
         density_matrix=coefficients.T,
         x5_clear_base_rgb14=x5_base,
+        source_space=source_space,
+        raw_method=raw_method,
     )
     residual = density_x5 - density_camera @ calibration.density_matrix.T
     return X5CalibrationFit(
@@ -169,7 +193,7 @@ def fit_x5_calibration(
 
 
 def load_x5_calibration(path: str | Path) -> X5Calibration:
-    """Load the exact version-1 JSON calibration schema, rejecting extensions."""
+    """Load the exact current JSON calibration schema, rejecting extensions."""
     path = Path(path)
     try:
         document = json.loads(path.read_text(encoding="utf-8"))
@@ -177,8 +201,21 @@ def load_x5_calibration(path: str | Path) -> X5Calibration:
         raise ValueError(f"cannot read X5 calibration {path}: {error}") from error
     if not isinstance(document, dict):
         raise ValueError("X5 calibration must be a JSON object")
+    if document.get("schema") != X5_CALIBRATION_SCHEMA:
+        raise ValueError(
+            f"X5 calibration schema must be {X5_CALIBRATION_SCHEMA!r}"
+        )
+    if document.get("version") != X5_CALIBRATION_VERSION:
+        detail = (
+            "; version 1 lacks required input provenance"
+            if document.get("version") == 1 else ""
+        )
+        raise ValueError(
+            f"X5 calibration version must be {X5_CALIBRATION_VERSION}{detail}"
+        )
     required = {
         "schema", "version", "density_matrix", "x5_clear_base_rgb14",
+        "source_space", "raw_method",
     }
     if set(document) != required:
         missing = sorted(required - set(document))
@@ -189,14 +226,12 @@ def load_x5_calibration(path: str | Path) -> X5Calibration:
         if unknown:
             details.append(f"unknown {unknown}")
         raise ValueError(f"invalid X5 calibration fields: {', '.join(details)}")
-    if document["schema"] != X5_CALIBRATION_SCHEMA:
-        raise ValueError(
-            f"X5 calibration schema must be {X5_CALIBRATION_SCHEMA!r}"
-        )
     return X5Calibration(
         version=document["version"],
         density_matrix=document["density_matrix"],
         x5_clear_base_rgb14=document["x5_clear_base_rgb14"],
+        source_space=document["source_space"],
+        raw_method=document["raw_method"],
     )
 
 
@@ -212,6 +247,8 @@ def save_x5_calibration(
         "version": calibration.version,
         "density_matrix": calibration.density_matrix.tolist(),
         "x5_clear_base_rgb14": calibration.x5_clear_base_rgb14.tolist(),
+        "source_space": calibration.source_space,
+        "raw_method": calibration.raw_method,
     }
     path = Path(path)
     try:
@@ -343,6 +380,21 @@ def render_linear_rgb8(
         rgb14 = np.rint(source.pixels * MAX_RGB14).astype(np.uint16)
         encoded = map_rgb14_luts(rgb14, luts)
         return (encoded >> 6).astype(np.uint8), None
+
+    if x5_calibration is not None:
+        if source.space != x5_calibration.source_space:
+            raise ValueError(
+                f"X5 calibration source space {x5_calibration.source_space!r} "
+                f"does not match input space {source.space!r}"
+            )
+        if (
+            source.space == "camera-isolated"
+            and source.metadata.get("method") != x5_calibration.raw_method
+        ):
+            raise ValueError(
+                f"X5 calibration raw method {x5_calibration.raw_method!r} "
+                f"does not match input raw method {source.metadata.get('method')!r}"
+            )
 
     if film_base is not None and film_base_rect is not None:
         raise ValueError(
