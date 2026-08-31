@@ -647,6 +647,17 @@ the selected Gamma-2.2 tail through that shared engine reproduces the exact
 scanner RGB8 output. These codes are X5 device-space transmission values, not
 sRGB or a standard scene-linear space.
 
+The public 3.9.3 Mac positive direct cell is now exact too. Its 4233x5269
+source admits only the native-proven zero/`10` low-pair values, exposes
+source-oriented corrected-X5 hash
+`6dac3fc71f4a97e860bf617a6b81cbf621a0b138231dfb3b02e670fd28340854`,
+then applies captured positive channel LUTs, Saturation 6, and the captured
+amount-50/noise-3 USM tone and gate. The source-oriented stream is invariant at
+17, 64, and 257 rows; physical 90-degree CCW output matches the 5269x4233
+native image in 0/66,911,031 components with maximum delta zero. The final
+pixel SHA-256 is
+`cc191ebccdd77b2a361a6c7d5b71e88a0d6e483354cd9039b09c0b81f26fb717`.
+
 The RawPy contract disables camera/automatic white balance, the camera color
 matrix, nonlinear gamma, auto-brightening, and orientation changes. It scales
 the black-subtracted camera values by their measured sensor range. On the local

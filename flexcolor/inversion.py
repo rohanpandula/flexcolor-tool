@@ -565,7 +565,7 @@ def apply_c519_post_lut_color_controls(
         raise ValueError("post-LUT RGB14 source must use an integer dtype")
     if source.size and (int(source.min()) < 0 or int(source.max()) > MAX_RGB14):
         raise ValueError("post-LUT RGB14 source is outside [0, 16383]")
-    if type(saturation) is not int or saturation not in (0, 15):
+    if type(saturation) is not int or saturation not in (0, 6, 15):
         raise ValueError(f"unsupported Saturation: {saturation}")
     if color_corr is not None:
         try:

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+from dataclasses import dataclass
 from functools import cache
 import hashlib
 import lzma
@@ -14,6 +15,11 @@ import tempfile
 import numpy as np
 
 from .inversion import apply_c519_post_lut_color_controls, map_rgb14_luts
+from ._scanner_positive_data import (
+    POSITIVE_DIRECT_RGB_LUTS_B85,
+    POSITIVE_DIRECT_USM_GATE_B85,
+    POSITIVE_DIRECT_USM_TONE_B85,
+)
 from .scanner_fff import UnsupportedFFF
 
 
@@ -32,12 +38,31 @@ _LEGACY_DIRECT_CORRECTION_SHA256 = (
 _LEGACY_DIRECT_LUT_SHA256 = (
     "f0e501cfbd89cf96816070a1042152948f5d96db4202190d0df8030ac37791ca"
 )
-_LEGACY_DIRECT_CELL = (
+_POSITIVE_DIRECT_LUT_SHA256 = (
+    "3b8eb3547107bd438261c69a6d524c75adf9ff65fdd52e508d0ebbba1ffa3b33"
+)
+_POSITIVE_DIRECT_USM_TONE_SHA256 = (
+    "0bfd64fc07111dc583462da3b5a32be0532a892cd6f3055af12d0e33c507d513"
+)
+_POSITIVE_DIRECT_USM_GATE_SHA256 = (
+    "ce0a37f660c1bb6ed8740765595f9eb1575179ee2a9b54372f1d8138db49fee7"
+)
+_LEGACY_NEGATIVE_DIRECT_CELL = (
     4877,
     4916,
     2198,
     101,
     _LEGACY_DIRECT_CORRECTION_SHA256,
+)
+_POSITIVE_DIRECT_CELL = (
+    4233,
+    5269,
+    1097,
+    114,
+    "5d3d26ffb8e705c8b9cc36c52682a8a722de2421b93711e0c401a5954a4b5f01",
+)
+_POSITIVE_DIRECT_DESCRIPTION_SHA256 = (
+    "71647172750737c544f822cdf8305d06aa72458e0469a4391798d8f474693ff0"
 )
 _DIRECT_USM_TONE_SHA256 = (
     "54ce96e113f1483bbf53a4df544034f5bb57aa68a1eb5d6654df9ed57c5f6e9e"
@@ -69,6 +94,29 @@ _DIRECT_CELLS = {
 _USM_WING = 3678
 _USM_CENTER = 10000
 _USM_WEIGHT_SUM = 17356
+
+
+@dataclass(frozen=True)
+class _DirectCell:
+    lut_family: str
+    apply_usm: bool
+    usm_amount: int = 0
+    usm_noise_limit: int = 0
+    saturation: int = 0
+    lightness: int = 0
+    allowed_low_bits: int = 0
+    rotation_k: int = 0
+
+
+_MODERN_USM_OFF_CELL = _DirectCell("modern", False)
+_MODERN_USM_ON_CELL = _DirectCell("modern", True, usm_amount=250)
+_LEGACY_NEGATIVE_CELL = _DirectCell(
+    "legacy", True, usm_amount=-60, saturation=15, lightness=8,
+)
+_LEGACY_POSITIVE_CELL = _DirectCell(
+    "positive", True, usm_amount=50, usm_noise_limit=3,
+    saturation=6, allowed_low_bits=2, rotation_k=1,
+)
 _DIRECT_RGB_LUTS_B85 = (
     b"{Wp48S^xk9=GL@E0stWa8~^|S5YJf5;eY=>JY4{PkL&y$|M&mYfeN2=bA<XZ5vFL(R0`E(>MV=P;+2<v)PK86@i{2CTHc&<5{^0J"
     b"n&{*8*k6syfR;DeeHp7OZ%6!G)fQ;Zt09^h4n|cky`w4Fs#6^2bqGoKMJ0P@%15xU4w?u=(M<L#h{j)7BIOvRgwyo3DIXeHq=@1a"
@@ -463,12 +511,34 @@ def legacy_direct_rgb_luts() -> np.ndarray:
 
 
 @cache
+def positive_direct_rgb_luts() -> np.ndarray:
+    """Return the captured FlexColor 3.9.3 positive channel tables."""
+    payload = lzma.decompress(base64.b85decode(POSITIVE_DIRECT_RGB_LUTS_B85))
+    if hashlib.sha256(payload).hexdigest() != _POSITIVE_DIRECT_LUT_SHA256:
+        raise ValueError("positive direct RGB LUT payload failed SHA-256 validation")
+    tables = np.frombuffer(payload, dtype="<u2").reshape(3, 16384)
+    tables.flags.writeable = False
+    return tables
+
+
+@cache
 def direct_usm_tone_lut(amount: int = 250) -> np.ndarray:
     """Return native's reversed USM tone table for one signed amount."""
     if type(amount) is not int:
         raise ValueError(f"USM amount must be an integer, got {amount!r}")
     if amount <= 0:
         table = np.full(16384, amount, dtype=np.int32)
+        table.flags.writeable = False
+        return table
+    if amount == 50:
+        payload = lzma.decompress(
+            base64.b85decode(POSITIVE_DIRECT_USM_TONE_B85)
+        )
+        if hashlib.sha256(payload).hexdigest() != _POSITIVE_DIRECT_USM_TONE_SHA256:
+            raise ValueError("positive direct USM tone payload failed SHA-256 validation")
+        table = np.frombuffer(payload, dtype="<i4")
+        if table.shape != (16384,):
+            raise ValueError("positive direct USM tone payload has the wrong shape")
         table.flags.writeable = False
         return table
     if amount != 250:
@@ -498,6 +568,19 @@ def direct_usm_tone_lut(amount: int = 250) -> np.ndarray:
     payload = table.astype("<i4", copy=False).tobytes()
     if hashlib.sha256(payload).hexdigest() != _DIRECT_USM_TONE_SHA256:
         raise ValueError("direct USM tone LUT failed SHA-256 validation")
+    table.flags.writeable = False
+    return table
+
+
+@cache
+def positive_direct_usm_gate_lut() -> np.ndarray:
+    """Return native's captured noise-limit-3 USM gate table."""
+    payload = lzma.decompress(base64.b85decode(POSITIVE_DIRECT_USM_GATE_B85))
+    if hashlib.sha256(payload).hexdigest() != _POSITIVE_DIRECT_USM_GATE_SHA256:
+        raise ValueError("positive direct USM gate payload failed SHA-256 validation")
+    table = np.frombuffer(payload, dtype=np.uint8)
+    if table.shape != (16384,):
+        raise ValueError("positive direct USM gate payload has the wrong shape")
     table.flags.writeable = False
     return table
 
@@ -533,6 +616,7 @@ def _apply_usm_rgb14_rows(
     output_rows: int,
     image_height: int,
     amount: int = 250,
+    noise_limit: int = 0,
 ) -> np.ndarray:
     """Sharpen output rows from a mapped RGB14 block and one-row halo."""
     rgb14 = np.asarray(rgb14_halo, dtype=np.int32)
@@ -540,6 +624,12 @@ def _apply_usm_rgb14_rows(
         raise ValueError(f"RGB14 halo shape must be HxWx3, got {rgb14.shape}")
     if output_rows <= 0 or image_height <= 0:
         raise ValueError("output_rows and image_height must be positive")
+    if type(noise_limit) is not int or noise_limit not in (0, 3):
+        raise ValueError(f"unsupported USM noise limit: {noise_limit!r}")
+    if (amount == 50) != (noise_limit == 3):
+        raise ValueError(
+            "USM amount 50 and noise limit 3 are admitted only as one native pair"
+        )
     output_stop = output_start + output_rows
     required_start = max(0, output_start - 1)
     required_stop = min(image_height, output_stop + 1)
@@ -570,11 +660,18 @@ def _apply_usm_rgb14_rows(
     ) // _USM_WEIGHT_SUM
     center_luma = luma[center_ix]
     high_pass = center_luma - vertical
-    numerator = high_pass * direct_usm_tone_lut(amount)[center_luma]
+    numerator = (
+        high_pass.astype(np.int64)
+        * direct_usm_tone_lut(amount)[center_luma].astype(np.int64)
+    )
+    divisor = 100
+    if noise_limit == 3:
+        numerator *= positive_direct_usm_gate_lut()[np.abs(high_pass)]
+        divisor = 25500
     delta = np.where(
         numerator >= 0,
-        numerator // 100,
-        -((-numerator) // 100),
+        numerator // divisor,
+        -((-numerator) // divisor),
     )
     corrected = np.clip(
         rgb14[center_ix] + delta[..., None], 0, 16383,
@@ -582,8 +679,8 @@ def _apply_usm_rgb14_rows(
     return corrected.astype(np.uint16)
 
 
-def _validated_direct_cell(fff) -> tuple[bool, bool]:
-    """Return ``(is_legacy, apply_usm)`` for one admitted direct cell."""
+def _validated_direct_cell(fff) -> _DirectCell:
+    """Return the complete processing contract for one admitted direct cell."""
     if getattr(fff, "has_b4c3_tag", False):
         raise UnsupportedFFF("B4C3-tagged files belong to the mosaic adapter")
     facts = (
@@ -626,9 +723,20 @@ def _validated_direct_cell(fff) -> tuple[bool, bool]:
         fingerprint,
     )
     if modern and cell in _DIRECT_CELLS:
-        return False, _DIRECT_CELLS[cell]
-    if legacy and cell == _LEGACY_DIRECT_CELL:
-        return True, True
+        return _MODERN_USM_ON_CELL if _DIRECT_CELLS[cell] else _MODERN_USM_OFF_CELL
+    if legacy and cell == _LEGACY_NEGATIVE_DIRECT_CELL:
+        return _LEGACY_NEGATIVE_CELL
+    if legacy and cell == _POSITIVE_DIRECT_CELL:
+        description = (fff.settings or {}).get("ImageDescription")
+        if (
+            not isinstance(description, dict)
+            or correction_fingerprint(description)
+            != _POSITIVE_DIRECT_DESCRIPTION_SHA256
+        ):
+            raise UnsupportedFFF(
+                "unsupported exact direct-RGB ImageDescription/rotation cell"
+            )
+        return _LEGACY_POSITIVE_CELL
     raise UnsupportedFFF(
         "unsupported exact direct-RGB geometry/holder/C519 cell"
     )
@@ -636,7 +744,7 @@ def _validated_direct_cell(fff) -> tuple[bool, bool]:
 
 def validate_supported(fff) -> bool:
     """Validate the admitted direct-RGB cell and return its ApplyUSM mode."""
-    return _validated_direct_cell(fff)[1]
+    return _validated_direct_cell(fff).apply_usm
 
 
 def _source_rgb14_block(
@@ -646,15 +754,20 @@ def _source_rgb14_block(
     *,
     checked_start: int | None = None,
     checked_stop: int | None = None,
+    allowed_low_bits: int = 0,
 ) -> np.ndarray:
     """Load stored direct RGB and validate the rows exposed by this block."""
     stored = np.asarray(source[start:stop])
     checked_start = start if checked_start is None else checked_start
     checked_stop = stop if checked_stop is None else checked_stop
     checked = stored[checked_start - start:checked_stop - start]
-    bad = int(np.count_nonzero(checked & 3))
+    if type(allowed_low_bits) is not int or allowed_low_bits not in (0, 2):
+        raise ValueError(f"unsupported direct-RGB low-bit policy: {allowed_low_bits!r}")
+    low_bits = checked & 3
+    bad = int(np.count_nonzero(low_bits & (3 ^ allowed_low_bits)))
     if bad:
-        raise UnsupportedFFF(f"IFD 0: {bad} components have non-zero low bits")
+        label = "non-zero" if allowed_low_bits == 0 else "unsupported"
+        raise UnsupportedFFF(f"IFD 0: {bad} components have {label} low bits")
     return (stored >> 2).astype(np.uint16)
 
 
@@ -662,12 +775,14 @@ def iter_x5_rgb14(fff, rows_per_block: int = 64):
     """Yield ordered corrected-X5 RGB14 blocks from an admitted direct FFF."""
     if rows_per_block <= 0:
         raise ValueError("rows_per_block must be positive")
-    validate_supported(fff)
+    cell = _validated_direct_cell(fff)
     source = fff.mapped_ifd0_u16()
     try:
         for y in range(0, fff.height, rows_per_block):
             stop = min(y + rows_per_block, fff.height)
-            yield _source_rgb14_block(source, y, stop)
+            yield _source_rgb14_block(
+                source, y, stop, allowed_low_bits=cell.allowed_low_bits,
+            )
     finally:
         del source
 
@@ -676,15 +791,23 @@ def render_blocks(fff, rows_per_block: int = 64):
     """Yield exact RGB8 row blocks while validating scanner low bits."""
     if rows_per_block <= 0:
         raise ValueError("rows_per_block must be positive")
-    legacy, apply_usm = _validated_direct_cell(fff)
+    cell = _validated_direct_cell(fff)
     source = fff.mapped_ifd0_u16()
-    tables = legacy_direct_rgb_luts() if legacy else direct_rgb_luts()
+    if cell.lut_family == "modern":
+        tables = direct_rgb_luts()
+    elif cell.lut_family == "legacy":
+        tables = legacy_direct_rgb_luts()
+    elif cell.lut_family == "positive":
+        tables = positive_direct_rgb_luts()
+    else:
+        raise ValueError(f"unknown direct-RGB LUT family: {cell.lut_family!r}")
     try:
         for y in range(0, fff.height, rows_per_block):
             output_stop = min(y + rows_per_block, fff.height)
-            halo_start = max(0, y - 1) if apply_usm else y
+            halo_start = max(0, y - 1) if cell.apply_usm else y
             halo_stop = (
-                min(fff.height, output_stop + 1) if apply_usm else output_stop
+                min(fff.height, output_stop + 1)
+                if cell.apply_usm else output_stop
             )
             rgb14 = _source_rgb14_block(
                 source,
@@ -692,33 +815,39 @@ def render_blocks(fff, rows_per_block: int = 64):
                 halo_stop,
                 checked_start=y,
                 checked_stop=output_stop,
+                allowed_low_bits=cell.allowed_low_bits,
             )
             mapped = map_rgb14_luts(rgb14, tables)
-            if legacy:
+            if cell.saturation or cell.lightness:
                 mapped = apply_c519_post_lut_color_controls(
-                    mapped, saturation=15, lightness=8,
+                    mapped,
+                    saturation=cell.saturation,
+                    lightness=cell.lightness,
                 )
-            if apply_usm:
+            if cell.apply_usm:
                 mapped = _apply_usm_rgb14_rows(
                     mapped,
                     halo_start=halo_start,
                     output_start=y,
                     output_rows=output_stop - y,
                     image_height=fff.height,
-                    amount=-60 if legacy else 250,
+                    amount=cell.usm_amount,
+                    noise_limit=cell.usm_noise_limit,
                 )
             yield (mapped >> 6).astype(np.uint8)
     finally:
         del source
 
 
-def write_rgb8(fff, destination, rows_per_block: int = 64) -> None:
-    """Stream one exact direct-RGB TIFF to an atomic destination."""
+def write_rgb8(
+    fff, destination, rows_per_block: int = 64,
+) -> tuple[int, int]:
+    """Stream one exact direct-RGB TIFF and return output ``(width, height)``."""
     try:
         import tifffile
     except ImportError as error:
         raise ImportError("direct scanner output needs tifffile") from error
-    validate_supported(fff)
+    cell = _validated_direct_cell(fff)
     destination = Path(destination)
     destination.parent.mkdir(parents=True, exist_ok=True)
     handle = tempfile.NamedTemporaryFile(
@@ -727,20 +856,57 @@ def write_rgb8(fff, destination, rows_per_block: int = 64) -> None:
     )
     temporary = Path(handle.name)
     handle.close()
+    rotated = None
     try:
-        tifffile.imwrite(
-            temporary,
-            data=render_blocks(fff, rows_per_block),
-            shape=(fff.height, fff.width, 3),
-            dtype=np.uint8,
-            photometric="rgb",
-            planarconfig="contig",
-            rowsperstrip=rows_per_block,
-            compression=None,
-            metadata=None,
-        )
+        if cell.rotation_k == 0:
+            tifffile.imwrite(
+                temporary,
+                data=render_blocks(fff, rows_per_block),
+                shape=(fff.height, fff.width, 3),
+                dtype=np.uint8,
+                photometric="rgb",
+                planarconfig="contig",
+                rowsperstrip=rows_per_block,
+                compression=None,
+                metadata=None,
+            )
+            output_size = (fff.width, fff.height)
+        elif cell.rotation_k == 1:
+            rotated = tifffile.memmap(
+                temporary,
+                shape=(fff.width, fff.height, 3),
+                dtype=np.uint8,
+                photometric="rgb",
+                planarconfig="contig",
+                metadata=None,
+            )
+            source_row = 0
+            for block in render_blocks(fff, rows_per_block):
+                stop = source_row + len(block)
+                if (
+                    block.ndim != 3
+                    or block.shape[1:] != (fff.width, 3)
+                    or stop > fff.height
+                ):
+                    raise ValueError(
+                        f"invalid direct-RGB render block at row {source_row}: "
+                        f"{block.shape}"
+                    )
+                rotated[:, source_row:stop] = block[:, ::-1].transpose(1, 0, 2)
+                source_row = stop
+            if source_row != fff.height:
+                raise ValueError(
+                    f"direct-RGB render produced {source_row}/{fff.height} rows"
+                )
+            rotated.flush()
+            rotated = None
+            output_size = (fff.height, fff.width)
+        else:
+            raise ValueError(f"unsupported direct-RGB output rotation: {cell.rotation_k}")
         os.replace(temporary, destination)
+        return output_size
     except Exception:
+        rotated = None
         temporary.unlink(missing_ok=True)
         raise
 

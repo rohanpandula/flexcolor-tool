@@ -60,6 +60,11 @@ def test_c519_lightness_rejects_unproven_values(lightness):
 
 @pytest.mark.parametrize(("controls", "expected"), (
     (
+        {"saturation": 6},
+        [[[10000, 4700, 460], [460, 10000, 4700], [4700, 460, 10000],
+          [4000, 4000, 4000]]],
+    ),
+    (
         {"saturation": 15},
         [[[10000, 4250, 0], [0, 10000, 4250], [4250, 0, 10000],
           [4000, 4000, 4000]]],

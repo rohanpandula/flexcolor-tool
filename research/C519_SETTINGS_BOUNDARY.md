@@ -77,6 +77,66 @@ Admission remains limited to this exact acquisition, geometry, and correction
 fingerprint. The oracle was used only to recover and verify immutable tables;
 the runtime is pure Python.
 
+### Public 3.9.3 positive cell
+
+The public `color_positive.fff` is independently exact at 4233x5269, 1097
+PPI, holder 114, on scanner `FX02111002`. Its source SHA-256 is
+`17ad0258bf6f3da2d8e821b60b79d2f9b0957c29ab6c7e454566d3b1fc3517bb`;
+the selected `ImageCorrection` fingerprint is
+`5d3d26ffb8e705c8b9cc36c52682a8a722de2421b93711e0c401a5954a4b5f01`
+and the separately bound `ImageDescription` fingerprint is
+`71647172750737c544f822cdf8305d06aa72458e0469a4391798d8f474693ff0`.
+The latter prevents the output `Rotation=270` from being changed outside the
+selected correction record.
+
+Its stored RGB16 payload contains 66,845,329 low-pair-zero components and
+65,702 low-pair-`10` components, with no `01` or `11` residues. Native evidence
+proves the input operation is still `word >> 2`; the adapter therefore admits
+only zero and binary `10` for this cell and continues to reject the other two
+residues. The resulting corrected-X5 RGB14 stream has SHA-256
+`6dac3fc71f4a97e860bf617a6b81cbf621a0b138231dfb3b02e670fd28340854`.
+
+A guarded normal-call capture proves the next exact boundary:
+
+```text
+source >> 2 -> captured RGB LUTs -> Saturation 6 -> pre-USM RGB14
+```
+
+The three-table payload SHA-256 is
+`3b8eb3547107bd438261c69a6d524c75adf9ff65fdd52e508d0ebbba1ffa3b33`;
+the R/G/B table hashes are respectively
+`decabcf88806765921896d1538175685ef9b3c76a74d25d7ce89260757e7e716`,
+`b4a9ac54e7a309b591b4219aea7c723a09e660d4f9440c7282be403056cca922`,
+and `5013359a549630a28da7cab5627a8e0fd4bf54dd78e3a0daf0888d190758a99b`.
+That replay matches the 133,822,062-byte pre-USM capture in 0/66,911,031
+components; both have SHA-256
+`aec51e042a55a1a2f32bd9c6863baa421e22eea482d1f0f69cd9a23f900c95a7`.
+
+The optimized USM process uses amount 50, dark pivot 640, noise threshold 192,
+and the same separable `[3678, 10000, 3678] / 17356` blur. Its captured signed
+tone table has SHA-256
+`0bfd64fc07111dc583462da3b5a32be0532a892cd6f3055af12d0e33c507d513`;
+the noise gate has SHA-256
+`ce0a37f660c1bb6ed8740765595f9eb1575179ee2a9b54372f1d8138db49fee7`.
+The exact delta is:
+
+```text
+delta = trunc_toward_zero(
+    highpass * tone[Y] * gate[abs(highpass)] / 25500
+)
+```
+
+Replaying those tables and physically rotating source-oriented output 90° CCW
+matches native in 0/66,911,031 RGB8 components, maximum delta zero. The
+source-oriented post-USM hash is
+`5397710ef36d21864acf775299cd1d994183ec2cad0f6ea9c864e80ab58da2a0`;
+the final 5269x4233 native/Python pixel hash is
+`cc191ebccdd77b2a361a6c7d5b71e88a0d6e483354cd9039b09c0b81f26fb717`.
+No TIFF Orientation tag is used. The pure-Python CLI comparison reports exact
+yes with zero differing components.
+
+### Modern 4.8.9 direct corpus expansion
+
 The same fixed LUT and streamed USM replay also matches the genuine F06
 2000-PPI frame (1961x2963, holder 59), source SHA-256
 `17bd0ee2f46ae3c36a3df93d13b4ccb7d7bad9cbf6d9fe06094d7021f63a09e3`.

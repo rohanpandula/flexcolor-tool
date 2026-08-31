@@ -13,6 +13,8 @@ from flexcolor.scanner_direct import (
     direct_usm_tone_lut,
     iter_x5_rgb14,
     legacy_direct_rgb_luts,
+    positive_direct_rgb_luts,
+    positive_direct_usm_gate_lut,
     render_blocks,
     validate_supported,
     write_rgb8,
@@ -38,6 +40,27 @@ _LEGACY_PUBLIC_SOURCE_SHA256 = (
 )
 _LEGACY_PUBLIC_NATIVE_RGB8_SHA256 = (
     "c2fcdd746e460c7f384769643bfc9860c9d540131fae7d6a41a678aaf2bd673e"
+)
+_POSITIVE_PUBLIC_SOURCE = Path(
+    "/private/tmp/3f-public-samples/color_positive.fff"
+)
+_POSITIVE_PUBLIC_SOURCE_SHA256 = (
+    "17ad0258bf6f3da2d8e821b60b79d2f9b0957c29ab6c7e454566d3b1fc3517bb"
+)
+_POSITIVE_PUBLIC_NATIVE = Path(
+    "/private/tmp/public-3f-positive-usm-state-v2/native.tif"
+)
+_POSITIVE_PUBLIC_NATIVE_SHA256 = (
+    "32830a50ae7024b4a629bd994e140e18e761a348b9768fc871c7d88b93877168"
+)
+_POSITIVE_PUBLIC_X5_SHA256 = (
+    "6dac3fc71f4a97e860bf617a6b81cbf621a0b138231dfb3b02e670fd28340854"
+)
+_POSITIVE_PUBLIC_SOURCE_ORIENTED_RGB8_SHA256 = (
+    "5397710ef36d21864acf775299cd1d994183ec2cad0f6ea9c864e80ab58da2a0"
+)
+_POSITIVE_PUBLIC_NATIVE_PIXEL_SHA256 = (
+    "cc191ebccdd77b2a361a6c7d5b71e88a0d6e483354cd9039b09c0b81f26fb717"
 )
 _USM_OFF_NATIVE_RGB8_SHA256 = (
     "a5645768e5bb4cebb463ac363f5cfbe571d6af675f1e14ccb6cc8aef3cf2eda3"
@@ -294,6 +317,45 @@ def test_legacy_direct_rgb_lut_capture_has_durable_native_hashes():
     )
 
 
+def test_positive_direct_capture_assets_have_durable_native_hashes():
+    tables = positive_direct_rgb_luts()
+    table_payload = tables.astype("<u2", copy=False).tobytes()
+    tone = direct_usm_tone_lut(50)
+    tone_payload = tone.astype("<i4", copy=False).tobytes()
+    gate = positive_direct_usm_gate_lut()
+
+    assert tables.shape == (3, 16384)
+    assert tables.dtype == np.dtype("uint16")
+    assert not tables.flags.writeable
+    assert hashlib.sha256(table_payload).hexdigest() == (
+        "3b8eb3547107bd438261c69a6d524c75adf9ff65fdd52e508d0ebbba1ffa3b33"
+    )
+    assert tuple(
+        hashlib.sha256(table_payload[channel * 32768:(channel + 1) * 32768]).hexdigest()
+        for channel in range(3)
+    ) == (
+        "decabcf88806765921896d1538175685ef9b3c76a74d25d7ce89260757e7e716",
+        "b4a9ac54e7a309b591b4219aea7c723a09e660d4f9440c7282be403056cca922",
+        "5013359a549630a28da7cab5627a8e0fd4bf54dd78e3a0daf0888d190758a99b",
+    )
+    assert tone.shape == (16384,)
+    assert tone.dtype == np.dtype("int32")
+    assert not tone.flags.writeable
+    assert hashlib.sha256(tone_payload).hexdigest() == (
+        "0bfd64fc07111dc583462da3b5a32be0532a892cd6f3055af12d0e33c507d513"
+    )
+    assert (int(tone.min()), int(tone.max()), np.unique(tone).size) == (-100, 50, 151)
+    assert gate.shape == (16384,)
+    assert gate.dtype == np.dtype("uint8")
+    assert not gate.flags.writeable
+    assert hashlib.sha256(gate.tobytes()).hexdigest() == (
+        "ce0a37f660c1bb6ed8740765595f9eb1575179ee2a9b54372f1d8138db49fee7"
+    )
+    assert np.all(gate[:65] == 0)
+    np.testing.assert_array_equal(gate[65:193], np.arange(1, 256, 2, dtype=np.uint8))
+    assert np.all(gate[192:] == 255)
+
+
 def _legacy_direct_stub():
     width, height = 4877, 4916
     return SimpleNamespace(
@@ -381,7 +443,9 @@ def test_legacy_direct_pipeline_is_block_invariant(monkeypatch):
         mapped_ifd0_u16=lambda: stored,
     )
     monkeypatch.setattr(
-        scanner_direct, "_validated_direct_cell", lambda _fff: (True, True),
+        scanner_direct,
+        "_validated_direct_cell",
+        lambda _fff: scanner_direct._LEGACY_NEGATIVE_CELL,
     )
 
     digests = []
@@ -413,6 +477,139 @@ def test_public_legacy_direct_rgb_matches_native_zero_tolerance():
 
     assert rows == 4916
     assert decoded_digest.hexdigest() == _LEGACY_PUBLIC_NATIVE_RGB8_SHA256
+
+
+def test_public_positive_x5_boundary_preserves_only_proven_low_bit_residue():
+    if not _POSITIVE_PUBLIC_SOURCE.is_file():
+        pytest.skip("public FlexColor 3.9.3 positive fixture is not installed")
+    source_digest = hashlib.sha256()
+    with _POSITIVE_PUBLIC_SOURCE.open("rb") as source:
+        for chunk in iter(lambda: source.read(1024 * 1024), b""):
+            source_digest.update(chunk)
+    assert source_digest.hexdigest() == _POSITIVE_PUBLIC_SOURCE_SHA256
+    fff = read_scanner_fff(_POSITIVE_PUBLIC_SOURCE, load_ifd0_pixels=False)
+
+    assert validate_supported(fff) is True
+    decoded_digest = hashlib.sha256()
+    rows = 0
+    for block in iter_x5_rgb14(fff, rows_per_block=64):
+        decoded_digest.update(block.astype("<u2", copy=False).tobytes())
+        rows += len(block)
+
+    assert rows == 5269
+    assert decoded_digest.hexdigest() == _POSITIVE_PUBLIC_X5_SHA256
+
+
+def test_public_positive_source_oriented_stream_is_block_invariant():
+    if not _POSITIVE_PUBLIC_SOURCE.is_file():
+        pytest.skip("public FlexColor 3.9.3 positive fixture is not installed")
+    fff = read_scanner_fff(_POSITIVE_PUBLIC_SOURCE, load_ifd0_pixels=False)
+
+    for rows_per_block in (17, 64, 257):
+        decoded_digest = hashlib.sha256()
+        rows = 0
+        for block in render_blocks(fff, rows_per_block=rows_per_block):
+            decoded_digest.update(block.tobytes())
+            rows += len(block)
+        assert rows == 5269
+        assert decoded_digest.hexdigest() == (
+            _POSITIVE_PUBLIC_SOURCE_ORIENTED_RGB8_SHA256
+        )
+
+
+def test_public_positive_rotated_tiff_matches_native_zero_tolerance(tmp_path):
+    if not _POSITIVE_PUBLIC_SOURCE.is_file() or not _POSITIVE_PUBLIC_NATIVE.is_file():
+        pytest.skip("public positive source/native evidence is not installed")
+    import tifffile
+
+    assert hashlib.sha256(_POSITIVE_PUBLIC_NATIVE.read_bytes()).hexdigest() == (
+        _POSITIVE_PUBLIC_NATIVE_SHA256
+    )
+    fff = read_scanner_fff(_POSITIVE_PUBLIC_SOURCE, load_ifd0_pixels=False)
+    output = tmp_path / "positive-exact.tif"
+
+    assert write_rgb8(fff, output, rows_per_block=257) == (5269, 4233)
+    actual = tifffile.memmap(output)
+    native = tifffile.memmap(_POSITIVE_PUBLIC_NATIVE)
+    assert actual.shape == native.shape == (4233, 5269, 3)
+    assert actual.dtype == native.dtype == np.uint8
+    actual_digest = hashlib.sha256()
+    different = 0
+    for start in range(0, 4233, 64):
+        block = np.asarray(actual[start:start + 64])
+        actual_digest.update(np.ascontiguousarray(block).tobytes())
+        different += int(np.count_nonzero(block != native[start:start + 64]))
+    assert actual_digest.hexdigest() == _POSITIVE_PUBLIC_NATIVE_PIXEL_SHA256
+    assert different == 0
+    with tifffile.TiffFile(output) as container:
+        assert 274 not in container.pages[0].tags
+
+
+@pytest.mark.parametrize(("scope", "field", "value", "message"), (
+    ("description", "Rotation", 0, "ImageDescription/rotation cell"),
+    ("description", "Mirror", True, "ImageDescription/rotation cell"),
+    ("acquisition", "ppi", 1098, "geometry/holder/C519 cell"),
+    ("acquisition", "frame_holder", 101, "geometry/holder/C519 cell"),
+    ("correction", "Saturation", 7, "geometry/holder/C519 cell"),
+))
+def test_public_positive_rejects_unproven_metadata(
+    scope, field, value, message,
+):
+    if not _POSITIVE_PUBLIC_SOURCE.is_file():
+        pytest.skip("public FlexColor 3.9.3 positive fixture is not installed")
+    fff = read_scanner_fff(_POSITIVE_PUBLIC_SOURCE, load_ifd0_pixels=False)
+    if scope == "description":
+        fff.settings["ImageDescription"][field] = value
+    elif scope == "correction":
+        fff.settings["ImageCorrection"][field] = value
+    else:
+        fff.acquisition[field] = value
+
+    with pytest.raises(UnsupportedFFF, match=message):
+        validate_supported(fff)
+
+
+def test_positive_low_bit_policy_accepts_only_zero_and_binary_10():
+    stored = np.array([[[0, 2, 4], [6, 8, 10]]], dtype=np.uint16)
+    expected = np.array([[[0, 0, 1], [1, 2, 2]]], dtype=np.uint16)
+    np.testing.assert_array_equal(
+        scanner_direct._source_rgb14_block(
+            stored, 0, 1, allowed_low_bits=2,
+        ),
+        expected,
+    )
+
+    for residue in (1, 3):
+        invalid = stored.copy()
+        invalid[0, 0, 0] = residue
+        with pytest.raises(UnsupportedFFF, match="1 components have unsupported low bits"):
+            scanner_direct._source_rgb14_block(
+                invalid, 0, 1, allowed_low_bits=2,
+            )
+
+
+def test_rotated_direct_write_preserves_destination_on_stream_failure(
+    tmp_path, monkeypatch,
+):
+    fff = SimpleNamespace(width=3, height=2)
+    destination = tmp_path / "existing.tif"
+    destination.write_bytes(b"preserved")
+
+    def fail_after_one_block(_fff, _rows_per_block):
+        yield np.zeros((1, 3, 3), dtype=np.uint8)
+        raise RuntimeError("injected render failure")
+
+    monkeypatch.setattr(
+        scanner_direct,
+        "_validated_direct_cell",
+        lambda _fff: scanner_direct._LEGACY_POSITIVE_CELL,
+    )
+    monkeypatch.setattr(scanner_direct, "render_blocks", fail_after_one_block)
+
+    with pytest.raises(RuntimeError, match="injected render failure"):
+        write_rgb8(fff, destination, rows_per_block=1)
+    assert destination.read_bytes() == b"preserved"
+    assert list(tmp_path.glob(f".{destination.name}.*.tmp.tif")) == []
 
 
 def test_direct_usm_tone_lut_has_durable_native_hash():
@@ -530,7 +727,11 @@ def test_direct_x5_boundary_rejects_nonzero_low_bits(monkeypatch):
             pixels[1, 2, 1] = 1
             return pixels
 
-    monkeypatch.setattr(scanner_direct, "validate_supported", lambda _fff: False)
+    monkeypatch.setattr(
+        scanner_direct,
+        "_validated_direct_cell",
+        lambda _fff: scanner_direct._MODERN_USM_OFF_CELL,
+    )
     with pytest.raises(UnsupportedFFF, match="1 components have non-zero low bits"):
         list(iter_x5_rgb14(StubFFF(), rows_per_block=1))
 

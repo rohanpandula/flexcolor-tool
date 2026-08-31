@@ -130,6 +130,18 @@ and the final Python/native RGB8 pixel SHA-256 is
 The capture is bundled as immutable data; Wine/FlexColor is never a runtime
 dependency.
 
+The public 3.9.3 Mac `color_positive.fff` from the same `FX02111002` family is
+also admitted at its exact 4233×5269, 1097-PPI, holder-114 acquisition. Its
+selected-C519 and ImageDescription fingerprints bind the captured positive
+tables and physical 270° rotation. The source contains 65,702 components with
+the proven binary-`10` low-bit residue; those are shifted away, while residues
+`01` and `11` remain rejected. The exact path is three captured channel LUTs
+→ Saturation 6 → USM amount 50/noise limit 3 → a physical 90° CCW output.
+Captured tone and gate tables replay all 66,911,031 RGB8 components at zero
+difference, maximum delta zero. The final decoded pixel SHA-256 is
+`cc191ebccdd77b2a361a6c7d5b71e88a0d6e483354cd9039b09c0b81f26fb717`;
+the corrected-X5 export remains in the original 4233×5269 source orientation.
+
 ## Why this is interesting
 
 The Flextight scanners have a beloved, distinctive "Flextight look" people

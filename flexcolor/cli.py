@@ -498,10 +498,13 @@ def main(argv=None):
                 else:
                     from . import scanner_direct
                     try:
-                        scanner_direct.write_rgb8(fff, args.out)
+                        output_size = scanner_direct.write_rgb8(fff, args.out)
                     except scanner_fff.UnsupportedFFF as e:
                         sys.exit(f"unsupported exact scanner render: {e}")
-                    width, height = fff.width, fff.height
+                    width, height = (
+                        (fff.width, fff.height)
+                        if output_size is None else output_size
+                    )
                 label = "exact FlexColor RGB8"
             else:
                 # This is an explicit source export, not a rendered image.

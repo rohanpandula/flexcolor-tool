@@ -455,7 +455,9 @@ def _streaming_cli_stub():
     )
 
 
-def test_fff_cli_dispatches_non_mosaic_to_direct_adapter(tmp_path, monkeypatch):
+def test_fff_cli_dispatches_non_mosaic_to_direct_adapter(
+    tmp_path, monkeypatch, capsys,
+):
     from flexcolor import scanner_direct, scanner_fff
 
     source = _direct_cli_stub()
@@ -464,14 +466,16 @@ def test_fff_cli_dispatches_non_mosaic_to_direct_adapter(tmp_path, monkeypatch):
         scanner_fff, "read_scanner_fff",
         lambda path, load_ifd0_pixels: source,
     )
-    monkeypatch.setattr(
-        scanner_direct, "write_rgb8",
-        lambda fff, destination: called.append((fff, destination)),
-    )
+    def write_rotated(fff, destination):
+        called.append((fff, destination))
+        return 1400, 1859
+
+    monkeypatch.setattr(scanner_direct, "write_rgb8", write_rotated)
     output = tmp_path / "direct.tif"
 
     assert main(["fff", "direct.fff", "-o", str(output)]) == 0
     assert called == [(source, str(output))]
+    assert f"wrote {output} (1400x1859, exact FlexColor RGB8)" in capsys.readouterr().out
 
 
 def test_fff_cli_dispatches_direct_x5_export(tmp_path, monkeypatch):
