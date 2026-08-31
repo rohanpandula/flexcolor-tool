@@ -13,6 +13,7 @@ from flexcolor.scanner_direct import (
     _rgb14_to_gray14,
     bw_direct_rgb_luts,
     bw_shadow0_direct_rgb_luts,
+    bw_shadow0_gray127_direct_rgb_luts,
     direct_rgb_luts,
     direct_usm_tone_lut,
     iter_x5_rgb14,
@@ -157,6 +158,34 @@ _BW_SHADOW0_GRAY8_SHA256 = (
 )
 _BW_SHADOW0_RGB8_SHA256 = (
     "799539364f5dc2a1e89b0ef1e16aa379479a0204e4d5c0037cd41bbfcfc2fea7"
+)
+_BW_SHADOW0_GRAY127_PUBLIC_SOURCE = Path(
+    "/private/tmp/public-3f-c519-next-gray127-v1/"
+    "black-and-white-index17-shadow0-gray-r127.fff"
+)
+_BW_SHADOW0_GRAY127_PUBLIC_SOURCE_SHA256 = (
+    "9e975200eb3e24395a063e75aa506cf9f9a933902d381cadb5e175e82bbf9d83"
+)
+_BW_SHADOW0_GRAY127_PUBLIC_NATIVE = Path(
+    "/private/tmp/public-3f-c519-next-gray127-v1/gray127-reference-native.tif"
+)
+_BW_SHADOW0_GRAY127_HOOKED_NATIVE = Path(
+    "/private/tmp/public-3f-c519-next-gray127-v1/gray127-hooked-native.tif"
+)
+_BW_SHADOW0_GRAY127_PUBLIC_NATIVE_SHA256 = (
+    "6989793d3867eb072848004471f4ea252767918657f752b0d49b6b54628549b1"
+)
+_BW_SHADOW0_GRAY127_GRAY14_SHA256 = (
+    "0bc35ec43920cc389c1e297b63ef5f46fdf6320138714dae272386d0b9c27822"
+)
+_BW_SHADOW0_GRAY127_NATIVE_WORDS_SHA256 = (
+    "85eaa1257e2b94c6a2cecb046be29105e1b5dc90037b15e4ac9f78e6ca4cb4a4"
+)
+_BW_SHADOW0_GRAY127_GRAY8_SHA256 = (
+    "ca103a97b26df007fddb6a40340f6d29acb852a62a22e4eb03f1cb91346c901c"
+)
+_BW_SHADOW0_GRAY127_RGB8_SHA256 = (
+    "23238349230086b041466bd3dc027346f901b9a2abea9f99f5aa124c2556b08e"
 )
 _USM_OFF_NATIVE_RGB8_SHA256 = (
     "a5645768e5bb4cebb463ac363f5cfbe571d6af675f1e14ccb6cc8aef3cf2eda3"
@@ -517,6 +546,28 @@ def test_bw_shadow0_capture_asset_has_durable_native_hashes():
         "233eb0f779dccdbd0365337268cd6ee25d9de82cacb15c448ebf417aa6efe124",
         "233eb0f779dccdbd0365337268cd6ee25d9de82cacb15c448ebf417aa6efe124",
         "233eb0f779dccdbd0365337268cd6ee25d9de82cacb15c448ebf417aa6efe124",
+    )
+
+
+def test_bw_shadow0_gray127_capture_asset_has_durable_native_hashes():
+    tables = bw_shadow0_gray127_direct_rgb_luts()
+    payload = tables.astype("<u2", copy=False).tobytes()
+
+    assert tables.shape == (3, 16384)
+    assert tables.dtype == np.dtype("uint16")
+    assert not tables.flags.writeable
+    assert not np.array_equal(tables[0], tables[1])
+    assert np.array_equal(tables[1], tables[2])
+    assert hashlib.sha256(payload).hexdigest() == (
+        "9af941549f6e4eaf8bbce1727e8055ad6982ad064ef4fc9dcb082944038035cb"
+    )
+    assert tuple(
+        hashlib.sha256(payload[channel * 32768:(channel + 1) * 32768]).hexdigest()
+        for channel in range(3)
+    ) == (
+        "233eb0f779dccdbd0365337268cd6ee25d9de82cacb15c448ebf417aa6efe124",
+        "63177d9e98cb8b01dee634899c3af1b85614a2986c727ad31f75d3cca2f1bb86",
+        "63177d9e98cb8b01dee634899c3af1b85614a2986c727ad31f75d3cca2f1bb86",
     )
 
 
@@ -1144,6 +1195,89 @@ def test_public_bw_shadow0_full_output_matches_native_zero_tolerance():
     assert (different, rows * 3356 * 3, maximum) == (0, 50_692_380, 0)
 
 
+def test_public_bw_shadow0_gray127_full_output_matches_native_zero_tolerance(
+    monkeypatch,
+):
+    if not all(path.is_file() for path in (
+        _BW_SHADOW0_GRAY127_PUBLIC_SOURCE,
+        _BW_SHADOW0_GRAY127_PUBLIC_NATIVE,
+        _BW_SHADOW0_GRAY127_HOOKED_NATIVE,
+    )):
+        pytest.skip("public B&W Shadow-0 Gray-127 native evidence is not installed")
+    import tifffile
+
+    assert hashlib.sha256(
+        _BW_SHADOW0_GRAY127_PUBLIC_SOURCE.read_bytes()
+    ).hexdigest() == _BW_SHADOW0_GRAY127_PUBLIC_SOURCE_SHA256
+    assert {
+        hashlib.sha256(path.read_bytes()).hexdigest()
+        for path in (
+            _BW_SHADOW0_GRAY127_PUBLIC_NATIVE,
+            _BW_SHADOW0_GRAY127_HOOKED_NATIVE,
+        )
+    } == {_BW_SHADOW0_GRAY127_PUBLIC_NATIVE_SHA256}
+
+    fff = read_scanner_fff(
+        _BW_SHADOW0_GRAY127_PUBLIC_SOURCE, load_ifd0_pixels=False,
+    )
+    assert fff.current_ix == 17
+    assert fff.settings["ImageCorrection"]["Gray"] == [128, 127, 128, 128]
+    assert scanner_direct.correction_fingerprint(
+        fff.settings["ImageCorrection"]
+    ) == "2d844ffc62117f74f94feeb8611d62fb359f2cbf7101cd1d0be7e64f75ed9acd"
+    assert scanner_direct.correction_fingerprint(
+        fff.settings["ImageDescription"]
+    ) == "84f05e16cf092b5b7bd0679d4454b4703266798401a578019d9b4a3a772beb11"
+    assert scanner_direct._validated_direct_cell(fff) == (
+        scanner_direct._LEGACY_BW_SHADOW0_GRAY127_USM_CELL
+    )
+
+    native = tifffile.memmap(_BW_SHADOW0_GRAY127_PUBLIC_NATIVE)
+    assert native.shape == (5035, 3356)
+    native_words = hashlib.sha256()
+    native_gray14 = hashlib.sha256()
+    native_gray8 = hashlib.sha256()
+    actual_gray14 = hashlib.sha256()
+    actual_rgb8 = hashlib.sha256()
+    native_low_bits = np.zeros(4, dtype=np.int64)
+    checked_rows = 0
+    different = 0
+    maximum = 0
+    original_to_gray = scanner_direct._rgb14_to_gray14
+
+    def checked_to_gray(rgb14):
+        nonlocal checked_rows, different, maximum
+        actual = original_to_gray(rgb14)
+        stop = checked_rows + len(actual)
+        words = np.asarray(native[checked_rows:stop], dtype=np.uint16)
+        reference = words >> 2
+        delta = np.abs(actual.astype(np.int32) - reference.astype(np.int32))
+        actual_gray14.update(actual.astype("<u2", copy=False).tobytes())
+        native_words.update(words.astype("<u2", copy=False).tobytes())
+        native_gray14.update(reference.astype("<u2", copy=False).tobytes())
+        native_gray8.update((words >> 8).astype(np.uint8).tobytes())
+        native_low_bits[:] += np.bincount((words & 3).ravel(), minlength=4)
+        different += int(np.count_nonzero(delta))
+        maximum = max(maximum, int(delta.max(initial=0)))
+        checked_rows = stop
+        return actual
+
+    monkeypatch.setattr(scanner_direct, "_rgb14_to_gray14", checked_to_gray)
+    output_rows = 0
+    for block in render_blocks(fff, rows_per_block=257):
+        actual_rgb8.update(block.tobytes())
+        output_rows += len(block)
+
+    assert checked_rows == output_rows == 5035
+    assert actual_gray14.hexdigest() == _BW_SHADOW0_GRAY127_GRAY14_SHA256
+    assert native_words.hexdigest() == _BW_SHADOW0_GRAY127_NATIVE_WORDS_SHA256
+    assert native_gray14.hexdigest() == _BW_SHADOW0_GRAY127_GRAY14_SHA256
+    assert native_gray8.hexdigest() == _BW_SHADOW0_GRAY127_GRAY8_SHA256
+    assert actual_rgb8.hexdigest() == _BW_SHADOW0_GRAY127_RGB8_SHA256
+    assert native_low_bits.tolist() == [16_897_460, 0, 0, 0]
+    assert (different, checked_rows * 3356, maximum) == (0, 16_897_460, 0)
+
+
 def test_public_bw_shadow0_rejects_wrong_history_and_cross_pair():
     if not _BW_SHADOW0_PUBLIC_SOURCE.is_file():
         pytest.skip("public B&W Shadow-0 fixture is not installed")
@@ -1155,6 +1289,36 @@ def test_public_bw_shadow0_rejects_wrong_history_and_cross_pair():
     fff = read_scanner_fff(_BW_SHADOW0_PUBLIC_SOURCE, load_ifd0_pixels=False)
     fff.settings = fff.all_settings[18]
     with pytest.raises(UnsupportedFFF, match="exact B&W source payload"):
+        validate_supported(fff)
+
+
+def test_public_bw_shadow0_gray127_rejects_wrong_history_and_cross_pair():
+    if not _BW_SHADOW0_GRAY127_PUBLIC_SOURCE.is_file():
+        pytest.skip("public B&W Shadow-0 Gray-127 fixture is not installed")
+    fff = read_scanner_fff(
+        _BW_SHADOW0_GRAY127_PUBLIC_SOURCE, load_ifd0_pixels=False,
+    )
+    fff.current_ix = 18
+    with pytest.raises(UnsupportedFFF, match="C519 history index"):
+        validate_supported(fff)
+
+    fff = read_scanner_fff(
+        _BW_SHADOW0_GRAY127_PUBLIC_SOURCE, load_ifd0_pixels=False,
+    )
+    fff.settings["ImageCorrection"]["Gray"][1] = 128
+    with pytest.raises(UnsupportedFFF, match="exact B&W source payload"):
+        validate_supported(fff)
+
+
+def test_public_bw_shadow0_gray127_rejects_wrong_description_fingerprint():
+    if not _BW_SHADOW0_GRAY127_PUBLIC_SOURCE.is_file():
+        pytest.skip("public B&W Shadow-0 Gray-127 fixture is not installed")
+    fff = read_scanner_fff(
+        _BW_SHADOW0_GRAY127_PUBLIC_SOURCE, load_ifd0_pixels=False,
+    )
+    fff.settings["ImageDescription"]["Rotation"] = 90
+
+    with pytest.raises(UnsupportedFFF, match="ImageDescription/rotation cell"):
         validate_supported(fff)
 
 
@@ -1239,7 +1403,12 @@ def test_public_bw_rejects_an_unpinned_source_payload(tmp_path):
 
 @pytest.mark.parametrize(
     "source",
-    (_BW_PUBLIC_SOURCE, _BW_USM_PUBLIC_SOURCE, _BW_SHADOW0_PUBLIC_SOURCE),
+    (
+        _BW_PUBLIC_SOURCE,
+        _BW_USM_PUBLIC_SOURCE,
+        _BW_SHADOW0_PUBLIC_SOURCE,
+        _BW_SHADOW0_GRAY127_PUBLIC_SOURCE,
+    ),
 )
 def test_public_bw_accepts_a_different_pixel_strip_with_the_pinned_envelope(
     source, tmp_path,
@@ -1261,7 +1430,12 @@ def test_public_bw_accepts_a_different_pixel_strip_with_the_pinned_envelope(
 
 @pytest.mark.parametrize(
     "source",
-    (_BW_PUBLIC_SOURCE, _BW_USM_PUBLIC_SOURCE, _BW_SHADOW0_PUBLIC_SOURCE),
+    (
+        _BW_PUBLIC_SOURCE,
+        _BW_USM_PUBLIC_SOURCE,
+        _BW_SHADOW0_PUBLIC_SOURCE,
+        _BW_SHADOW0_GRAY127_PUBLIC_SOURCE,
+    ),
 )
 def test_public_bw_rejects_a_changed_non_pixel_envelope(source, tmp_path):
     if not source.is_file():

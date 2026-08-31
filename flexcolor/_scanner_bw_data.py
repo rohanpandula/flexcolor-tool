@@ -1,4 +1,4 @@
-"""Captured exact assets for the admitted legacy B&W scanner cell."""
+"""Captured exact assets for admitted legacy B&W scanner cells."""
 
 BW_DIRECT_LUT_B85 = (
     b'{Wp48S^xk9=GL@E0stWa8~^|S5YJf5;D7%UA6)={kL&y$|M&mYfeN2=bA<XZ5vFOUkC6-Bq)>(jEt&9;uZ?zmyQk!~3(#J%fx+zl'
@@ -137,4 +137,14 @@ BW_SHADOW0_DIRECT_LUT_B85 = (
     b'g~cLP9_xYw#ZsJ#v1L!1P)jJw+?vJOMYG8+d(ewUcBJ!4{^z;XtRX0WhsgAV4YN?`--zd6N+}z*6&f3w|6V~h*YoZVk)OtcI6_Pi'
     b'#>{R~!*~<Tuai6+s2W@d)Q*%`{aIf`%G+cfX5^{l6OVL$3)Ga|r$$U~plzaiK3rIPCxEB>ihP<%js*As00000xjT@j)n)1d00GS_'
     b'fPex3n+Ry;vBYQl0ssI200dcD'
+)
+
+BW_SHADOW0_GRAY127_GB_DELTA_B85 = (
+    b'{Wp48S^xk9=GL@E0stWa761SMbT8$j;D7%Csa*g7Z~g!OqqqM@K1daEIbl(_k|^e*h4{T#S*Fw{8_iZ=#=0KkV(;7TZ@Tl-;N0Tt'
+    b'jt$7{Cp*qA4cFICQ{H+wwTyn<nY<hCBJeA6L$t#``>w^uOZ%bYF$FParkk8uoC!PLP#zW`L)sUr7qP#mjo2i!#;t(fN)?M54h@!l'
+    b'oqi6E1r7V0Tw6Ay&|rsaCLdd`Erjk*gcu6`wbMl~2ykE%Kk0c^2q^Ww2D@jvEB4dpSGY<4bha!EI_{*5BZq62xyn|*EfNd18(d_)'
+    b'vBmTzkmb5^etch_b>}U7`VW^~7fOIZ{&bq(uf0R*>wr7=$PlxZk1n@&3+%wk!&sEwoMMUS3^D_qRE0e*QoY${*k;~nnw(vV*EH$a'
+    b'PYkR(Z?n4n6DF{{asM{(m2~7`J}4lF=WcN^`=|>CEm8dj5;p$sim9js<MLEyV>+Q=s*-Pn*dy8%?jKyAoER2g=^8{#tN1ymMXc6M'
+    b'B@0-!|2>e@K1&9jb^sXA`XLLv+eA&W_<xTJ(X4JIutKMvq6OCUV#b{_{lXm|fx-YeJ?;(w00000$HyWPF?d;Q00G4VfPex3GwzD}'
+    b'vBYQl0ssI200dcD'
 )

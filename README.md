@@ -171,7 +171,17 @@ The constructor-hooked and unhooked native TIFFs are byte-identical, and the
 full replay differs in 0/50,692,380 decoded RGB8 components, maximum delta
 zero. Admission pins `CurrentIx == 17` and its complete non-pixel envelope.
 
-Zero-based C519 history index 18 is a third exact cell. Its only rendering
+The same index-17 cell with the surgically isolated
+`Gray=[128,127,128,128]` setting is admitted independently. Its captured red
+table remains the Shadow-0 table, while green and blue share a second table;
+the combined LUT SHA-256 is
+`9af941549f6e4eaf8bbce1727e8055ad6982ad064ef4fc9dcb082944038035cb`.
+Hooked and unhooked native TIFFs are byte-identical, and all 16,897,460 Gray14
+pixels replay at zero difference and maximum delta zero. Admission requires
+the exact correction and description fingerprints, `CurrentIx == 17`, and its
+independently pinned non-pixel envelope.
+
+Zero-based C519 history index 18 is a fourth exact cell. Its only rendering
 changes from the original selected record are `ApplyUSM=true` and
 `USMAmount=-60`; the exact order is LUT → Lightness 13 → RGB USM → binary64
 RGB-to-gray. Python and native again differ in 0/50,692,380 components,

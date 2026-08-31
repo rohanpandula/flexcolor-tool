@@ -170,8 +170,35 @@ correction and description fingerprints, `CurrentIx == 17`, and the exact
 non-pixel envelope; the identical-correction history index 16 remains
 unadvertised because it has no independent native full-output oracle.
 
-Zero-based history index 18 is independently exact. A surgical source changes
-only the root `CurrentIx` bytes from `20` to `18`; its SHA-256 is
+The surgically isolated index-17 `Gray=[128,127,128,128]` variant is a third
+exact Mode-5 B&W cell. Its source SHA-256 is
+`9e975200eb3e24395a063e75aa506cf9f9a933902d381cadb5e175e82bbf9d83`,
+its correction fingerprint is
+`2d844ffc62117f74f94feeb8611d62fb359f2cbf7101cd1d0be7e64f75ed9acd`,
+and its unchanged description fingerprint is
+`84f05e16cf092b5b7bd0679d4454b4703266798401a578019d9b4a3a772beb11`.
+The independently pinned non-pixel-envelope SHA-256 is
+`b8fac0fc1c7cf50185737b9a357d01f39e12e17bd88fcd54e262417acf4ff885`.
+
+The constructor capture classifies the edit exactly: red retains the Shadow-0
+channel SHA-256 `233eb0f7...`, while green and blue share channel SHA-256
+`63177d9e...`; the expanded 3x16,384-word LUT SHA-256 is `9af94154...`.
+Production stores only the compressed signed delta from the already admitted
+red table and validates the delta, all three reconstructed channels, and the
+combined payload. The unchanged pipeline produces Gray14 SHA-256
+`0bc35ec43920cc389c1e297b63ef5f46fdf6320138714dae272386d0b9c27822`
+and native-word SHA-256
+`85eaa1257e2b94c6a2cecb046be29105e1b5dc90037b15e4ac9f78e6ca4cb4a4`.
+Constructor-hooked and unhooked native TIFFs are byte-identical at SHA-256
+`6989793d3867eb072848004471f4ea252767918657f752b0d49b6b54628549b1`;
+replay differs in 0/16,897,460 Gray14 pixels, maximum delta zero, and every
+native low pair is zero. Admission additionally requires `CurrentIx == 17`;
+the non-pixel envelope prevents cross-pairing this correction with either the
+original Shadow-0 source or another history record while allowing the proven
+pixel strip to vary under the existing low-bit policy.
+
+Zero-based history index 18 is a fourth independently exact cell. A surgical
+source changes only the root `CurrentIx` bytes from `20` to `18`; its SHA-256 is
 `2758eba3c58c8e33d312c85d9c7e8436f4bd8c2f53368c01b475414f6b240ce0`.
 Its non-pixel-envelope SHA-256 is
 `089b3e7eac1e29019ea4fac08d42ffa3ef3293026e431e363b5a6f9a07a8d499`.

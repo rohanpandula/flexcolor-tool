@@ -699,6 +699,21 @@ Shadow-0 replay matches 0/16,897,460 Gray14 pixels and 0/50,692,380 decoded
 RGB8 components, maximum delta zero. Its final Gray14 and RGB8 hashes are
 `b7b1191b...` and `79953936...`; admission also requires `CurrentIx == 17`.
 
+The same public index-17 source with only its selected `Gray[1]` value changed
+to `Gray=[128,127,128,128]` is now a fourth independently admitted B&W cell.
+Its source, correction, description, and non-pixel-envelope SHA-256 values are
+`9e975200...`, `2d844ffc...`, `84f05e16...`, and `b8fac0fc...`. The captured
+red LUT retains channel hash `233eb0f7...`; green and blue share `63177d9e...`,
+and the combined 3x16,384-word hash is `9af94154...`. Production stores only a
+compressed signed delta from the existing red table and validates the delta,
+component, and combined hashes. Hooked and unhooked native TIFFs are
+byte-identical at `6989793d...`; their canonical words hash is `85eaa125...`.
+The complete production replay matches 0/16,897,460 Gray14 pixels, maximum
+delta zero, with Gray14 SHA-256 `0bc35ec4...` and native low pairs all zero.
+Admission pins the exact correction and description fingerprints,
+`CurrentIx == 17`, and the independent non-pixel envelope while retaining the
+proven pixel-strip and low-bit policy.
+
 The same file's C519 history index 18 is independently admitted as an exact
 source/index cell. It changes only `ApplyUSM` and amount -60, using the already
 proven RGB USM arithmetic before the RGB-to-gray transform. Its pre-USM,
