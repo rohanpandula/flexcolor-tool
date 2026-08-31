@@ -49,9 +49,10 @@ python -m flexcolor invert red.arw green.arw blue.arw --rgb-lights \
 `--film-base R G B` accepts a separately measured clear-film base.
 `--base-rect` instead measures a clear-film patch in the aligned input and is
 the preferred in-frame calibration; the two options are mutually exclusive.
-Without an X5 calibration, omitting both uses a 99.9th-percentile estimate for
-an explicitly uncalibrated preview. Calibrated runs require one of the measured
-base options and never use that whole-frame heuristic.
+Without an X5 calibration, omitting both fails closed. `--uncalibrated-preview`
+explicitly opts into a 99.9th-percentile whole-frame estimate for rough
+inspection only. Calibrated runs require one of the measured base options and
+never use that whole-frame heuristic.
 
 Camera transmission is not already in the Flextight X5 corrected-RGB
 coordinate system. `--x5-calibration camera-to-x5.json` supplies a versioned,
@@ -236,8 +237,10 @@ point the tools at your own FlexColor install.
   W116 84×49 case (0/12,348), a W118 86×49 case (0/12,642), a
   104×80 tiled chart (0/24,960), and a full-range random 104×80 mosaic
   (0/24,960), a 320×240 scanner gradient (0/230,400), and a genuine
-  full-source 640×480 cell (0/921,600), and a 1024×1024 color chart
-  (0/3,145,728).
+  full-source 640×480 cell (0/921,600), a 1024×1024 color chart
+  (0/3,145,728), 1024×1026, 1026×1024, and 1026×1026 color charts
+  (0/3,151,872, 0/3,151,872, and 0/3,158,028), and a 1472×1472 chart
+  (0/6,500,352).
   FlexColor chooses between two exact noise-filter branches using a temporary
   buffer's address. Both branches match native instruction oracles
   independently (0/407,680 words over 38 adversarial planes), but they can
@@ -255,7 +258,7 @@ point the tools at your own FlexColor install.
   Zeroing IFD0 RGB and preview data leaves the reference
   unchanged: B4C3 supplies the pixels, B4C7 supplies geometry, and the selected
   C519 `ImageCorrection` record controls the exact correction and serializer-tail
-  LUTs. The exact path admits only fifteen oracle-proven active sizes, the native
+  LUTs. The exact path admits only nineteen oracle-proven active sizes, the native
   fixtures' X5/949 FilmCurve/Gamma tuples 0/2.2, 2/0.0, 2/1.0, 2/1.8, 2/2.0,
   2/2.1, 2/2.2, 2/2.4, 2/4.0, 4/2.0, and 4/2.2, and four-pixel margins;
   the four newly generated Gamma cells remain restricted to their native-proven
@@ -320,9 +323,13 @@ point the tools at your own FlexColor install.
   the baseline cell through the recovered native analytical curve composition;
   all four complete 3×16,384 final tables and decoded outputs match native.
   Other values and combinations remain rejected. The
-  640×480 and 1024×1024 cells are narrower still: only FilmType 1, FilmCurve
+  640×480, 1024×1024, 1024×1026, 1026×1024, 1026×1026, and 1472×1472
+  cells are narrower still:
+  only FilmType 1, FilmCurve
   2/Gamma 2.2 is admitted, using their captured full-source AP/CGradient
-  routes. Arbitrary
+  routes. The 1026-wide tail also preserves native correction callback
+  boundaries: nine-row calls in the first 204 owned rows leave two scalar
+  pixels per call, while later ten-row calls are entirely SIMD. Arbitrary
   negatives or C519 settings remain unsupported. Unproven sizes,
   gains, orientations, or render settings are rejected instead of using an
   approximate demosaic. A
@@ -337,3 +344,4 @@ point the tools at your own FlexColor install.
 - `docs/FLEXCOLOR_FORMAT.md` — the recovered format spec.
 - `docs/FLEXCOLOR_JOURNEY.md` — the chronological unpacking account.
 - `docs/FLEXCOLOR_BLOG.md` — the written-up story.
+- `research/B4C3_LARGE_GEOMETRY.md` — recovered native large-image split schedule.

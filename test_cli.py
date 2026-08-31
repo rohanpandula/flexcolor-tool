@@ -121,6 +121,53 @@ def test_invert_requires_explicit_linear_tiff_space(tmp_path):
         main(["invert", str(source), "-o", str(tmp_path / "unused.tif")])
 
 
+def test_invert_requires_base_or_explicit_uncalibrated_preview(tmp_path, capsys):
+    source = tmp_path / "linear-negative.tif"
+    output = tmp_path / "inverted.tif"
+    tifffile.imwrite(
+        source, np.array([[[16384, 32768, 49152]]], dtype=np.uint16),
+        photometric="rgb", metadata=None,
+    )
+
+    with pytest.raises(SystemExit, match="--uncalibrated-preview"):
+        main([
+            "invert", str(source), "-o", str(output),
+            "--input-space", "linear-rgb",
+        ])
+    assert not output.exists()
+
+    assert main([
+        "invert", str(source), "-o", str(output),
+        "--input-space", "linear-rgb", "--uncalibrated-preview",
+    ]) == 0
+    assert output.exists()
+    assert "uncalibrated preview: no camera-to-X5 transform" in capsys.readouterr().out
+
+
+def test_invert_reports_adapter_value_errors_without_traceback(tmp_path):
+    source = tmp_path / "rgb8-is-not-proven-linear.tif"
+    tifffile.imwrite(
+        source, np.zeros((1, 1, 3), dtype=np.uint8),
+        photometric="rgb", metadata=None,
+    )
+
+    with pytest.raises(
+        SystemExit, match="cannot invert input: linear TIFF must contain 16-bit or float",
+    ):
+        main([
+            "invert", str(source), "-o", str(tmp_path / "unused.tif"),
+            "--input-space", "linear-rgb", "--film-base", "1", "1", "1",
+        ])
+
+
+def test_three_file_inversion_requires_explicit_rgb_lights_intent(tmp_path):
+    with pytest.raises(SystemExit, match="requires --rgb-lights"):
+        main([
+            "invert", "red.arw", "green.arw", "blue.arw",
+            "-o", str(tmp_path / "unused.tif"),
+        ])
+
+
 @pytest.mark.parametrize("gamma", ("0", "1.1", "3.0"))
 def test_invert_cli_rejects_unproven_gamma_choice(tmp_path, capsys, gamma):
     with pytest.raises(SystemExit) as error:

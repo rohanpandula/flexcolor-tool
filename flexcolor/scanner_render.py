@@ -39,6 +39,10 @@ PROVEN_ACTIVE_SIZES = {
     (320, 240),
     (640, 480),
     (1024, 1024),
+    (1024, 1026),
+    (1026, 1024),
+    (1026, 1026),
+    (1472, 1472),
 }
 _EXACT_ALIGNED_NOISE_WIDTHS = frozenset((72, 112, 128, 136, 352))
 
@@ -904,8 +908,14 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
     )
     if (active_w, active_h) == (640, 480) and not full_source_setting:
         fail("exact 640x480 renderer requires the proven full-source C519 cell")
-    if (active_w, active_h) == (1024, 1024) and not full_source_setting:
-        fail("exact 1024x1024 renderer requires the proven full-source C519 cell")
+    if (active_w, active_h) in (
+        (1024, 1024), (1024, 1026), (1026, 1024), (1026, 1026),
+        (1472, 1472),
+    ) and not full_source_setting:
+        fail(
+            f"exact {active_w}x{active_h} renderer requires the proven "
+            "full-source C519 cell"
+        )
     if not baseline_controls and not (
         (active_w, active_h) == (40, 24)
         and curve_gamma == (2, 2.2)
@@ -2362,9 +2372,23 @@ def x5_949_lut0(film_curve: int = 4) -> np.ndarray:
     return lut
 
 
-def correct_rgb16(rgb16: np.ndarray, film_curve: int = 4) -> np.ndarray:
-    """Apply the state-free exact X5/949 CRawColorCorrection boundary."""
-    return correct_x5_949(rgb16, x5_949_lut0(film_curve))
+def correct_rgb16(
+    rgb16: np.ndarray, film_curve: int = 4, *, rows_per_call: int | None = None,
+) -> np.ndarray:
+    """Apply the exact X5/949 correction, optionally preserving native row calls."""
+    source = np.asarray(rgb16, dtype=np.uint16)
+    lut0 = x5_949_lut0(film_curve)
+    if rows_per_call is None:
+        return correct_x5_949(source, lut0)
+    if source.ndim != 3 or source.shape[2] != 3:
+        raise ValueError("row-chunked correction requires an HxWx3 RGB array")
+    if type(rows_per_call) is not int or rows_per_call <= 0:
+        raise ValueError("rows_per_call must be a positive integer")
+    output = np.empty_like(source)
+    for start in range(0, source.shape[0], rows_per_call):
+        stop = min(start + rows_per_call, source.shape[0])
+        output[start:stop] = correct_x5_949(source[start:stop], lut0)
+    return output
 
 
 def _c519_truncate_u14(values: np.ndarray) -> np.ndarray:
@@ -2985,6 +3009,16 @@ def _render_tiles_rgb16(
     return output
 
 
+def _finish_1026_tail(
+    rgb16: np.ndarray, finish, first_owner_rows: int,
+) -> np.ndarray:
+    """Finish the proven 66-pixel tail at the native vertical ownership split."""
+    return np.concatenate((
+        finish(rgb16[:first_owner_rows], rows_per_call=9),
+        finish(rgb16[first_owner_rows:], rows_per_call=10),
+    ))
+
+
 def _render_geometry(
     fff, geometry: tuple[int, int, int, int, int, int], finish,
     output_dtype, pointer_output: str, exposure: float = 1.0,
@@ -2996,9 +3030,13 @@ def _render_geometry(
     processing_h = active_h + (active_h & 1)
     width = processing_w + 32
     full640 = (active_w, active_h) == (640, 480)
-    full1024 = (active_w, active_h) == (1024, 1024)
+    full_tiled = (active_w, active_h) in {
+        (1024, 1024), (1024, 1026), (1026, 1024), (1026, 1026),
+        (1472, 1472),
+    }
+    full1026 = (active_w, active_h) in ((1026, 1024), (1026, 1026))
     if (
-        not (full640 or full1024)
+        not (full640 or full_tiled)
         and not width & 7
         and width not in _EXACT_ALIGNED_NOISE_WIDTHS
     ):
@@ -3020,16 +3058,28 @@ def _render_geometry(
                 output[y:y + kept_height, x:x + 320] = rendered[:kept_height]
         return output
     descriptor = rebuild_native_descriptor(fff.mosaic_u16, geometry)
-    if full1024:
+    if full_tiled:
         # Native's overlapping vertical windows agree exactly, so retain the
         # complete vertical halo and split only at its fixed 512-wide state.
         descriptor = ap_filter(descriptor)
         output = np.empty((active_h, active_w, 3), dtype=output_dtype)
-        for x, tile_w in ((0, 512), (480, 512), (960, 96)):
-            output[:, x:x + tile_w - 32] = finish(_render_descriptor_rgb16(
-                descriptor[:, x:x + tile_w],
-                exposure,
-            ))
+        for x in range(0, active_w, 480):
+            tile_w = min(512, descriptor.shape[1] - x)
+            rgb16 = _render_descriptor_rgb16(
+                descriptor[:, x:x + tile_w], exposure,
+            )
+            if full1026 and x == 960:
+                # The callback path corrects the packed 66-pixel top tail in
+                # nine-row calls.  Each call has two scalar remainder pixels;
+                # the stitcher keeps its first 204 rows, then later bands use
+                # ten-row calls and remain entirely SIMD.
+                first_owner_rows = {1024: 204, 1026: 205}[active_h]
+                rendered = _finish_1026_tail(
+                    rgb16, finish, first_owner_rows,
+                )
+            else:
+                rendered = finish(rgb16)
+            output[:, x:x + tile_w - 32] = rendered
         return output
     if width & 7:
         return finish(_render_tiles_rgb16(
@@ -3073,8 +3123,14 @@ def render_x5_rgb14(fff) -> np.ndarray:
     film_curve = correction.get("FilmCurve", 0)
     exposure = correction.get("EV", 1.0)
 
-    def finish(rgb16: np.ndarray) -> np.ndarray:
-        return _correct_x5_rgb14(rgb16, film_curve)
+    def finish(
+        rgb16: np.ndarray, *, rows_per_call: int | None = None,
+    ) -> np.ndarray:
+        return (
+            correct_rgb16(
+                rgb16, film_curve, rows_per_call=rows_per_call,
+            ) >> 2
+        ).astype(np.uint16, copy=False)
 
     return _render_geometry(
         fff, geometry, finish, np.uint16, "corrected X5 RGB14", exposure,
@@ -3114,9 +3170,13 @@ def render_rgb8(fff) -> np.ndarray:
             tuple(correction[key]) for key in ("Shadow", "Gray", "Highlight")
         )
 
-    def finish(rgb16: np.ndarray) -> np.ndarray:
+    def finish(
+        rgb16: np.ndarray, *, rows_per_call: int | None = None,
+    ) -> np.ndarray:
         return rgb8_tail(
-            correct_rgb16(rgb16, film_curve), gamma, film_type,
+            correct_rgb16(
+                rgb16, film_curve, rows_per_call=rows_per_call,
+            ), gamma, film_type,
             portra_gradations, histogram_exposure, saturation, color_corr,
             lightness, contrast, brightness, dot_color,
         )

@@ -58,6 +58,10 @@ def main(argv=None):
                         help="clear-film patch in adapter output coordinates")
     p_invert.add_argument("--base-percentile", type=float, default=99.9,
                           help="uncalibrated-preview whole-frame film-base percentile")
+    p_invert.add_argument(
+        "--uncalibrated-preview", action="store_true",
+        help="allow unmeasured whole-frame film-base estimation for a preview",
+    )
     p_invert.add_argument("--gamma", type=float, default=2.0,
                           choices=(1.0, 1.8, 2.0, 2.1, 2.2, 2.4, 4.0),
                           help="native-proven FlexColor serializer Gamma")
@@ -193,34 +197,46 @@ def main(argv=None):
             and args.base_rect is None
         ):
             sys.exit("--x5-calibration requires --film-base or --base-rect")
-        if len(args.inputs) == 3:
-            if args.input_space is not None:
-                sys.exit("--input-space applies only to a linear TIFF/DNG")
-            source = load_rgb_light_stack(
-                args.inputs, axis_order=args.axis_order, method=args.raw_method,
-            )
-        elif len(args.inputs) == 1 and not args.rgb_lights:
-            path = Path(args.inputs[0])
-            if path.suffix.lower() in (".tif", ".tiff") or (
-                path.suffix.lower() == ".dng" and args.input_space is not None
-            ):
-                if args.input_space is None:
-                    sys.exit(
-                        "TIFF input requires --input-space linear-rgb or "
-                        "scanner-x5-rgb14"
-                    )
-                source = load_linear_tiff(
-                    path, space=args.input_space,
-                )
-            elif path.suffix.lower() in (".arw", ".dng", ".3fr", ".raw"):
+        try:
+            if args.rgb_lights:
+                if len(args.inputs) != 3:
+                    sys.exit("RGB-light inversion requires exactly three distinct RAW files")
                 if args.input_space is not None:
                     sys.exit("--input-space applies only to a linear TIFF/DNG")
-                source = load_raw_linear(path)
+                source = load_rgb_light_stack(
+                    args.inputs, axis_order=args.axis_order, method=args.raw_method,
+                )
+            elif len(args.inputs) == 1:
+                path = Path(args.inputs[0])
+                if path.suffix.lower() in (".tif", ".tiff") or (
+                    path.suffix.lower() == ".dng" and args.input_space is not None
+                ):
+                    if args.input_space is None:
+                        sys.exit(
+                            "TIFF input requires --input-space linear-rgb or "
+                            "scanner-x5-rgb14"
+                        )
+                    source = load_linear_tiff(
+                        path, space=args.input_space,
+                    )
+                elif path.suffix.lower() in (".arw", ".dng", ".3fr", ".raw"):
+                    if args.input_space is not None:
+                        sys.exit("--input-space applies only to a linear TIFF/DNG")
+                    source = load_raw_linear(path)
+                else:
+                    sys.exit("invert accepts a linear TIFF, ARW/DNG/RAW, or three RGB-light RAWs")
             else:
-                sys.exit("invert accepts a linear TIFF, ARW/DNG/RAW, or three RGB-light RAWs")
-        else:
-            sys.exit("RGB-light inversion requires exactly three distinct RAW files")
-        try:
+                sys.exit("three-file RGB-light inversion requires --rgb-lights")
+            if (
+                source.space != "scanner-x5-rgb14"
+                and args.film_base is None
+                and args.base_rect is None
+                and not args.uncalibrated_preview
+            ):
+                raise ValueError(
+                    "camera/linear input requires --film-base, --base-rect, or "
+                    "--uncalibrated-preview"
+                )
             calibration = (
                 load_x5_calibration(args.x5_calibration)
                 if args.x5_calibration else None
@@ -232,6 +248,7 @@ def main(argv=None):
                 film_base_rect=(tuple(args.base_rect) if args.base_rect else None),
                 film_base_percentile=args.base_percentile,
                 x5_calibration=calibration,
+                allow_uncalibrated_preview=args.uncalibrated_preview,
             )
         except ValueError as error:
             sys.exit(f"cannot invert input: {error}")

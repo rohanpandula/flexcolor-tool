@@ -4,13 +4,17 @@ import numpy as np
 import pytest
 import tifffile
 
+import flexcolor.input_adapters as input_adapters
 from flexcolor.input_adapters import (
+    _align,
     _assign_axis_summaries,
+    _estimate_shift,
     _layout_from_pattern,
     _linear_postprocess_kwargs,
     _raw_camera_model,
     _raw_preprocessing_revision,
     load_linear_tiff,
+    load_rgb_light_stack,
 )
 
 
@@ -62,7 +66,7 @@ def test_raw_preprocessing_revision_binds_adapter_and_decoder_versions():
     assert _raw_preprocessing_revision(
         fake_rawpy, "sony-rgb-lights", fake_cv2,
     ) == (
-        "sony-rgb-lights-v1/rawpy-0.27.0/libraw-0.22.1/opencv-4.13.0"
+        "sony-rgb-lights-v2/rawpy-0.27.0/libraw-0.22.1/opencv-4.13.0"
     )
 
 
@@ -95,6 +99,126 @@ def test_rgb_light_assignment_uses_unique_dominant_native_axes():
     assert [assigned[axis]["path"] for axis in "rgb"] == [
         "red.arw", "green.arw", "blue.arw"
     ]
+
+
+def test_explicit_axis_order_rejects_strong_native_axis_contradiction():
+    summaries = [
+        {"path": "red.arw", "dominant_axis": "r", "dominance_ratio": 6.5},
+        {"path": "green.arw", "dominant_axis": "g", "dominance_ratio": 4.1},
+        {"path": "blue.arw", "dominant_axis": "b", "dominance_ratio": 2.3},
+    ]
+
+    with pytest.raises(ValueError, match="contradicts strong native-axis"):
+        _assign_axis_summaries(summaries, "gbr", 1.1)
+
+    ambiguous = [dict(summary, dominance_ratio=1.05) for summary in summaries]
+    assigned = _assign_axis_summaries(ambiguous, "gbr", 1.1)
+    assert [assigned[axis]["path"] for axis in "rgb"] == [
+        "blue.arw", "red.arw", "green.arw"
+    ]
+
+
+def test_registration_estimate_and_alignment_use_the_same_shift_sign():
+    y, x = np.mgrid[:128, :160]
+    reference = (
+        np.exp(-((x - 37.0) ** 2 + (y - 44.0) ** 2) / 180.0)
+        + 0.75 * np.exp(-((x - 112.0) ** 2 / 500.0 + (y - 83.0) ** 2 / 90.0))
+        + 0.3 * np.exp(-((x - 75.0) ** 2 / 40.0 + (y - 22.0) ** 2 / 250.0))
+    ).astype(np.float32)
+    moving = np.zeros_like(reference)
+    moving[5:, 7:] = reference[:-5, :-7]
+
+    shift, response = _estimate_shift(reference, moving)
+    aligned = _align(moving, shift)
+
+    np.testing.assert_allclose(shift, (7.0, 5.0), atol=0.05, rtol=0)
+    assert response > 0.9
+    valid = (slice(3, -8), slice(3, -10))
+    before = np.mean((moving[valid] - reference[valid]) ** 2)
+    after = np.mean((aligned[valid] - reference[valid]) ** 2)
+    assert after < before * 0.001
+
+
+def test_cfa_crop_uses_frame_shifts_plus_photosite_offsets(monkeypatch):
+    summaries = tuple(
+        {
+            "path": f"{axis}.arw",
+            "camera_model": "test camera",
+            "preprocessing_revision": "test-revision",
+            "dominant_axis": axis,
+            "dominance_ratio": 2.0,
+        }
+        for axis in "rgb"
+    )
+    assigned = dict(zip("rgb", summaries))
+    offsets = {"r": (0.25, 0.25), "g": (0.0, 0.0), "b": (-0.25, -0.25)}
+    monkeypatch.setattr(
+        input_adapters, "_assign_rgb_lights",
+        lambda *_args: (assigned, summaries),
+    )
+
+    def fake_decode(_path, axis):
+        plane = np.full((20, 20), ("rgb".index(axis) + 1) / 10, np.float32)
+        return plane, plane, offsets[axis]
+
+    monkeypatch.setattr(input_adapters, "_decode_rgb_light", fake_decode)
+    estimates = iter((((0.0, 0.0), 0.9), ((-0.9, 0.0), 0.9)))
+    monkeypatch.setattr(
+        input_adapters, "_estimate_shift", lambda *_args: next(estimates),
+    )
+    aligned_shifts = []
+
+    def fake_align(plane, shift):
+        aligned_shifts.append(shift)
+        return plane
+
+    monkeypatch.setattr(input_adapters, "_align", fake_align)
+
+    result = load_rgb_light_stack(("r", "g", "b"), method="cfa")
+
+    assert aligned_shifts == [(0.25, 0.25), (0.0, 0.0), (-1.15, -0.25)]
+    assert result.pixels.shape == (14, 12, 3)
+    np.testing.assert_allclose(result.pixels[0, 0], (0.1, 0.2, 0.3))
+    assert result.metadata["registration_shift_units"] == (
+        "half-resolution output pixels"
+    )
+
+
+def test_rgb_light_stack_rejects_excessive_or_nonfinite_shift(monkeypatch):
+    with pytest.raises(ValueError, match="finite and nonnegative"):
+        load_rgb_light_stack((), max_registration_shift=float("inf"))
+
+    summaries = tuple(
+        {
+            "path": f"{axis}.arw",
+            "camera_model": "test camera",
+            "preprocessing_revision": "test-revision",
+            "dominant_axis": axis,
+            "dominance_ratio": 2.0,
+        }
+        for axis in "rgb"
+    )
+    monkeypatch.setattr(
+        input_adapters, "_assign_rgb_lights",
+        lambda *_args: (dict(zip("rgb", summaries)), summaries),
+    )
+    monkeypatch.setattr(
+        input_adapters, "_decode_rgb_light",
+        lambda _path, _axis: (
+            np.zeros((8, 8), np.float32),
+            np.zeros((8, 8), np.float32),
+            (0.0, 0.0),
+        ),
+    )
+    estimates = iter((((0.0, 0.0), 0.9), ((1.01, 0.0), 0.9)))
+    monkeypatch.setattr(
+        input_adapters, "_estimate_shift", lambda *_args: next(estimates),
+    )
+
+    with pytest.raises(ValueError, match="exceeds configured maximum"):
+        load_rgb_light_stack(
+            ("r", "g", "b"), max_registration_shift=1.0,
+        )
 
 
 def test_linear_tiff_adapter_preserves_rgb_order_and_linear_values(tmp_path):

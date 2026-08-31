@@ -157,7 +157,8 @@ def test_identity_density_calibration_is_monotone_through_dense_black():
     np.testing.assert_array_equal(rgb14[0, -1], (0, 0, 0))
 
 
-def test_x5_calibration_requires_an_explicit_measured_film_base():
+@pytest.mark.parametrize("allow_preview", (False, True))
+def test_x5_calibration_requires_an_explicit_measured_film_base(allow_preview):
     source = LinearRGB(
         np.ones((1, 1, 3), dtype=np.float32),
         space="camera-native",
@@ -173,7 +174,29 @@ def test_x5_calibration_requires_an_explicit_measured_film_base():
         render_linear_rgb8(
             source, np.stack((ramp, ramp, ramp)),
             x5_calibration=_identity_x5_calibration(),
+            allow_uncalibrated_preview=allow_preview,
         )
+
+
+def test_whole_frame_base_estimation_requires_explicit_preview_opt_in():
+    pixels = np.array(
+        [[[0.25, 0.5, 0.75], [0.5, 0.75, 1.0]]], dtype=np.float32,
+    )
+    source = LinearRGB(
+        pixels, space="linear-rgb", metadata={"adapter": "linear-tiff"},
+    )
+    ramp = np.arange(16384, dtype=np.uint16)
+    luts = np.stack((ramp, ramp, ramp))
+
+    with pytest.raises(ValueError, match="requires explicit preview opt-in"):
+        render_linear_rgb8(source, luts)
+
+    rendered, used_base = render_linear_rgb8(
+        source, luts, allow_uncalibrated_preview=True,
+    )
+
+    np.testing.assert_allclose(used_base, (0.49975, 0.74975, 0.99975), atol=1e-7)
+    assert rendered.shape == pixels.shape
 
 
 def test_x5_calibration_rejects_a_different_input_space():

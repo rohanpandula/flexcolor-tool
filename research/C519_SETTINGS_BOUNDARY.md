@@ -215,7 +215,8 @@ All three native TIFFs are byte-for-byte identical, SHA-256
 `b58cf80657d8e8dc65a3b57c4aae45eca40b8ff39d57499990c370a96bcf395e`.
 The 40×24 FilmCurve-2/Gamma-2.2 cell therefore admits the baseline plus either
 one-field boolean differential and rejects non-boolean spellings. Untested
-cross-combinations and other cells remain rejected. The 640×480 and 1024×1024
+cross-combinations and other cells remain rejected. The 640×480, 1024×1024,
+1024×1026, 1026×1024, 1026×1026, and 1472×1472
 cells remain restricted to their separately proven `Convert=False`,
 `EmbedProfile=True` configuration. This does not establish that other C519
 fields are inert.

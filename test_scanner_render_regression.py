@@ -94,6 +94,33 @@ def test_raw_color_correction_scalar_tail_matches_instruction_oracle():
     assert np.array_equal(scanner_render.correct_rgb16(source, 2), expected)
 
 
+def test_raw_color_correction_preserves_native_row_call_remainders():
+    source = np.zeros((64, 66, 3), dtype=np.uint16)
+    source[62, 64] = (15200, 16677, 16982)
+
+    whole = scanner_render.correct_rgb16(source, 2)
+    chunked = scanner_render.correct_rgb16(source, 2, rows_per_call=9)
+
+    assert whole[62, 64].tolist() == [41036, 45298, 48857]
+    assert chunked[62, 64].tolist() == [41231, 45262, 48665]
+
+
+def test_full1026_tail_uses_native_vertical_ownership_boundary():
+    source = np.zeros((216, 66, 3), dtype=np.uint16)
+    source[197, 64] = (15200, 16677, 16982)
+    source[215, 64] = (15200, 16677, 16982)
+
+    def finish(block, *, rows_per_call):
+        return scanner_render.correct_rgb16(
+            block, 2, rows_per_call=rows_per_call,
+        )
+
+    corrected = scanner_render._finish_1026_tail(source, finish, 204)
+
+    assert corrected[197, 64].tolist() == [41231, 45262, 48665]
+    assert corrected[215, 64].tolist() == [41036, 45298, 48857]
+
+
 def test_render_x5_rgb14_matches_corrected_boundary_oracle(tmp_path):
     pixels = _render_x5_oracle(tmp_path, "x5-base", (2, 2.2))
 
@@ -595,6 +622,88 @@ def test_full1024_color_chart_matches_native_oracle(tmp_path):
     assert hashlib.sha256(pixels.tobytes()).hexdigest() == (
         "68c2161ca55a23ac1fac27490a1e20929073ec251b2ed1b0a7d383c58d1abe27"
     )
+
+
+@pytest.mark.parametrize(
+    (
+        "active_w", "active_h", "source_sha256", "native_tiff_sha256",
+        "mosaic_sha256", "rgb8_sha256",
+    ),
+    (
+        (
+            1024, 1026,
+            "6a1bb0a92164152760289acf35a7ac1f5aeadcb6e1a31b05f4f5c1fdd4c32acd",
+            "21a34750d9c90814a77e10d749a8f1868f7f9d9bc8171da65acb37383c96fb3c",
+            "9c4b1a062eef3777b2aad6ec101147372a8f8de1b5c156dfbd2e8f33ae3986a4",
+            "6d8ebfceca0d263c337801e0623619d473988fb81652781b427c84ffcf6c7b64",
+        ),
+        (
+            1026, 1024,
+            "71d6fcc2794381842d177a7093ced884000ffb13c9063b8a9570c1af0398d75c",
+            "8a8aaebdaae137665963bc308ecfed5cf1390adf33b6fb89ca26ded45fb2b0e6",
+            "872c5b2c6c0e78183fd23493a4c7bab5118ab6a8ac4cf3e6b0d781dcabcf8a42",
+            "15e92ed573e9359bfe96d88b52bfa6b2cb99f02111b19a0c278d237291c209d2",
+        ),
+        (
+            1026, 1026,
+            "bc200736d8f23d3d53403067a96625e631124f61dd1057de9bcaadbd9e14aaaf",
+            "09ef4593b6614c53a9e68e61e93de35bc493937d1d78cf85c38b7988c01bafd9",
+            "1b75fae5328aec7be12404875767fa4b2687bd65ad2ffd37fad59aa5e82f1ea9",
+            "0e8bb830a5e1b6ecd9b3ebedcbb9c8b058b06815261af84594084c0985b57d44",
+        ),
+        (
+            1472, 1472,
+            "3e73dac266c04cc9dcf652153970bb5b34f76e0365c6530b8a802c51b091d794",
+            "118dce7534bfa0757b1a1e73a5430bfb81cdd84e12a66eb1926277c682bacbe7",
+            "a34448f3cfd4367fec94e1c90d6f605f5f9f53edbbf70c76205122ea459c911a",
+            "1181a4f1e4d25857428e4865547e26f6f5617b55b6e1780b03bfbd03aa9b9de7",
+        ),
+    ),
+)
+def test_large_color_chart_matches_native_oracle(
+    tmp_path, active_w, active_h, source_sha256, native_tiff_sha256,
+    mosaic_sha256, rgb8_sha256,
+):
+    # The source and TIFF hashes bind each parameter row to its native oracle.
+    assert len(source_sha256) == len(native_tiff_sha256) == 64
+    source = tmp_path / f"full{active_w}x{active_h}.fff"
+    output = tmp_path / "actual.tif"
+    border = 4
+    y, x = np.indices((active_h + 2 * border, active_w + 2 * border), dtype=np.int64)
+    sx = np.clip(x - border, 0, active_w - 1)
+    sy = np.clip(y - border, 0, active_h - 1)
+    levels = np.array((0, 16384, 32768, 49148, 65532), dtype=np.uint16)
+    patches_across = (active_w + 7) // 8
+    patch = (sy // 8) * patches_across + sx // 8
+    red = levels[patch % 5]
+    green = levels[(patch // 5) % 5]
+    blue = levels[(patch // 25) % 5]
+    mosaic = np.where(
+        (y & 1) == 0,
+        np.where((x & 1) == 0, red, green),
+        np.where((x & 1) == 0, green, blue),
+    ).astype(np.uint16)
+    assert hashlib.sha256(
+        mosaic.astype(">u2", copy=False).tobytes()
+    ).hexdigest() == mosaic_sha256
+    build_synthetic_fff(
+        source, width=active_w + 8, height=active_h + 8,
+        margins=(4, 4, 4, 4), mosaic=mosaic,
+        current_ix=1, curve_gamma=(2, 2.2),
+    )
+    unsupported = read_scanner_fff(source, load_ifd0_pixels=False)
+    unsupported.settings["ImageCorrection"]["Gamma"] = 2.0
+    with pytest.raises(
+        UnsupportedFFF, match=rf"exact {active_w}x{active_h} renderer",
+    ):
+        validate_supported(unsupported)
+
+    assert main(["fff", str(source), "-o", str(output)]) == 0
+    pixels = np.asarray(Image.open(output).convert("RGB"))
+    assert pixels.shape == (active_h, active_w, 3)
+    if active_w == 1026:
+        assert pixels[62, 1024].tolist() == [17, 4, 0]
+    assert hashlib.sha256(pixels.tobytes()).hexdigest() == rgb8_sha256
 
 
 def test_exact_renderer_rejects_unproven_configuration(tmp_path):

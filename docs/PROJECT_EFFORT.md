@@ -872,6 +872,10 @@ workspace:
 | 320×240 edge-clamped RGB gradient (one descriptor pass) | 0/230,400 | 0 |
 | 640×480 full-source phase chart, FilmCurve 2 / Gamma 2.2 | 0/921,600 | 0 |
 | 1024×1024 full-source color chart, FilmCurve 2 / Gamma 2.2 | 0/3,145,728 | 0 |
+| 1024×1026 full-source color chart, FilmCurve 2 / Gamma 2.2 | 0/3,151,872 | 0 |
+| 1026×1024 full-source color chart, FilmCurve 2 / Gamma 2.2 | 0/3,151,872 | 0 |
+| 1026×1026 full-source color chart, FilmCurve 2 / Gamma 2.2 | 0/3,158,028 | 0 |
+| 1472×1472 full-source color chart, FilmCurve 2 / Gamma 2.2 | 0/6,500,352 | 0 |
 
 The controlled partial-width geometry matrix distinguishes forced-unaligned
 descriptor widths, odd/even active extents, all four global-correction
@@ -1106,6 +1110,52 @@ smooth full-range phase pattern) made FlexColor fail before its render worker
 started, so they produced no native oracle and add no exactness evidence. A
 second native-valid or genuine source remains required to broaden that corpus.
 
+The 1026×1024 endpoint extends the same native-valid chart by two active
+columns. Its B4C3 mosaic has SHA-256
+`872c5b2c6c0e78183fd23493a4c7bab5118ab6a8ac4cf3e6b0d781dcabcf8a42`;
+the complete FFF and native TIFF have SHA-256
+`71d6fcc2794381842d177a7093ced884000ffb13c9063b8a9570c1af0398d75c` and
+`8a8aaebdaae137665963bc308ecfed5cf1390adf33b6fb89ca26ded45fb2b0e6`.
+The decoded native RGB8 hash is
+`15e92ed573e9359bfe96d88b52bfa6b2cb99f02111b19a0c278d237291c209d2`.
+
+Native renders the 1058-wide descriptor in horizontal windows starting at
+0, 480, and 960. The final window produces 66 live columns. In the first
+204 owned rows, correction callbacks contain nine rows, so every 66×9 call
+ends with two scalar pixels; later ten-row calls are divisible by four and
+remain SIMD. Replaying those call boundaries fixes the sole former difference,
+red at `(1024, 62)`, from 18 to native 17. The complete Python RGB8 output now
+matches the native TIFF at 0/3,151,872 components. This is another synthetic
+geometry proof and remains restricted to the proven full-source C519 cell.
+
+The square 1026×1026 variant independently exercises a 205-row first owner
+instead of 204. Its mosaic, FFF, native TIFF, and decoded RGB8 SHA-256 values
+are respectively
+`1b75fae5328aec7be12404875767fa4b2687bd65ad2ffd37fad59aa5e82f1ea9`,
+`bc200736d8f23d3d53403067a96625e631124f61dd1057de9bcaadbd9e14aaaf`,
+`09ef4593b6614c53a9e68e61e93de35bc493937d1d78cf85c38b7988c01bafd9`,
+and `0e8bb830a5e1b6ecd9b3ebedcbb9c8b058b06815261af84594084c0985b57d44`.
+The scheduled pure-Python output matches all 3,158,028 native RGB8 components.
+
+The 1024×1026 vertical variant keeps a correction-aligned 64-column tail and
+therefore matches with either whole-frame or native-scheduled correction. Its
+mosaic, FFF, native TIFF, and decoded RGB8 SHA-256 values are respectively
+`9c4b1a062eef3777b2aad6ec101147372a8f8de1b5c156dfbd2e8f33ae3986a4`,
+`6a1bb0a92164152760289acf35a7ac1f5aeadcb6e1a31b05f4f5c1fdd4c32acd`,
+`21a34750d9c90814a77e10d749a8f1868f7f9d9bc8171da65acb37383c96fb3c`,
+and `6d8ebfceca0d263c337801e0623619d473988fb81652781b427c84ffcf6c7b64`.
+The result is exact at 0/3,151,872 components.
+
+The 1472×1472 chart proves a fourth horizontal tile: three 512-pixel inputs
+own 480 output columns apiece, then a 64-pixel input owns the final 32.
+Its mosaic, FFF, native TIFF, and decoded RGB8 SHA-256 values are respectively
+`a34448f3cfd4367fec94e1c90d6f605f5f9f53edbbf70c76205122ea459c911a`,
+`3e73dac266c04cc9dcf652153970bb5b34f76e0365c6530b8a802c51b091d794`,
+`118dce7534bfa0757b1a1e73a5430bfb81cdd84e12a66eb1926277c682bacbe7`,
+and `1181a4f1e4d25857428e4865547e26f6f5617b55b6e1780b03bfbd03aa9b9de7`.
+Both whole-frame and six-band scheduled correction match native at
+0/6,500,352 components.
+
 The raw-stage harness separately reports:
 
 - Exact repair versus native pre-stage: 0/960.
@@ -1114,7 +1164,7 @@ The raw-stage harness separately reports:
 - `CRawColorCorrection` replay versus native: 0/2,880.
 - Bilinear negative control versus native: 2,809/2,880 differences.
 
-The full Python suite reports 222 passed, 11 skipped, and 2 subtests passed.
+The full Python suite reports 314 passed, 11 skipped, and 2 subtests passed.
 The accepted input contract remains deliberately narrow and fail-closed.
 
 ### External adversarial review
@@ -1281,7 +1331,7 @@ pixel-correction port.
 - Current exact-render tests include frozen RGB hashes, IFD0 independence,
   malformed direction masks/counts, randomized correction checks, threshold
   fixtures, multiple geometries, and tile stitching.
-- The present working tree reports 222 passed, 11 skipped, and 2 subtests passed,
+- The present working tree reports 314 passed, 11 skipped, and 2 subtests passed,
   plus the separate
   raw-stage and native-TIFF comparisons listed
   above.
@@ -1323,6 +1373,6 @@ one person.
   differences. The bilinear negative control remains 2,809/2,880 different.
 - The recovered gamma tail matches all 16,384 inputs and 0/2,880 fixture
   components.
-- `py_compile`, the 86-pass test suite, and `git diff --check` pass.
+- `py_compile`, the 314-pass test suite, and `git diff --check` pass.
 - The live oracle DLL was restored and verifies as SHA-256
   `f6f226553c7c42c9614dc712b2641eab0a38050bbc666054830a92f4e5aa3c17`.

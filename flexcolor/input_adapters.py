@@ -15,7 +15,7 @@ from .inversion import LinearRGB
 _AXES = ("r", "g", "b")
 _AXIS_ORDERS = frozenset("".join(order) for order in itertools.permutations(_AXES))
 _RAW_LINEAR_PREPROCESSING_VERSION = 1
-_RGB_LIGHT_PREPROCESSING_VERSION = 1
+_RGB_LIGHT_PREPROCESSING_VERSION = 2
 _LINEAR_TIFF_PREPROCESSING_REVISION = "linear-tiff-v1"
 _UNHANDLED_LINEAR_TIFF_TAGS = {
     301: "TransferFunction",
@@ -278,7 +278,16 @@ def _assign_axis_summaries(summaries, axis_order="auto", min_dominance_ratio=1.1
         return assigned
     if axis_order not in _AXIS_ORDERS:
         raise ValueError(f"axis order must be auto or one of {sorted(_AXIS_ORDERS)}")
-    return dict(zip(axis_order, summaries))
+    assigned = dict(zip(axis_order, summaries))
+    if any(
+        summary["dominance_ratio"] >= min_dominance_ratio
+        and summary["dominant_axis"] != axis
+        for axis, summary in zip(axis_order, summaries)
+    ):
+        raise ValueError(
+            "explicit RGB-light axis order contradicts strong native-axis response"
+        )
+    return assigned
 
 
 def _assign_rgb_lights(paths, axis_order, min_dominance_ratio):
@@ -375,10 +384,16 @@ def load_rgb_light_stack(
     method: str = "demosaic",
     min_dominance_ratio: float = 1.1,
     min_registration_response: float = 0.2,
+    max_registration_shift: float = 64.0,
 ) -> LinearRGB:
-    """Decode, identify, register, and stack three narrowband Bayer RAWs."""
+    """Decode, identify, register, and stack three narrowband Bayer RAWs.
+
+    Registration shifts are measured in half-resolution adapter-output pixels.
+    """
     if method not in ("demosaic", "cfa"):
         raise ValueError("RGB-light method must be demosaic or cfa")
+    if not math.isfinite(max_registration_shift) or max_registration_shift < 0:
+        raise ValueError("max registration shift must be finite and nonnegative")
     assigned, summaries = _assign_rgb_lights(
         paths, axis_order, min_dominance_ratio,
     )
@@ -396,16 +411,26 @@ def load_rgb_light_stack(
             or responses[axis] < min_registration_response
         ):
             raise ValueError(f"unreliable {axis.upper()} registration")
+        if max(map(abs, shifts[axis])) > max_registration_shift:
+            raise ValueError(
+                f"{axis.upper()} registration shift exceeds configured maximum"
+            )
     if method == "demosaic":
-        planes = [_align(gray[axis], shifts[axis]) for axis in _AXES]
+        alignment_shifts = shifts
+        sources = gray
     else:
-        direct_shifts = {
+        alignment_shifts = {
             axis: (shifts[axis][0] + offsets[axis][0], shifts[axis][1] + offsets[axis][1])
             for axis in _AXES
         }
-        planes = [_align(direct[axis], direct_shifts[axis]) for axis in _AXES]
-    margin_x = math.ceil(max(abs(value[0]) for value in shifts.values())) + 2
-    margin_y = math.ceil(max(abs(value[1]) for value in shifts.values())) + 2
+        sources = direct
+    planes = [_align(sources[axis], alignment_shifts[axis]) for axis in _AXES]
+    margin_x = math.ceil(
+        max(abs(value[0]) for value in alignment_shifts.values())
+    ) + 2
+    margin_y = math.ceil(
+        max(abs(value[1]) for value in alignment_shifts.values())
+    ) + 2
     if margin_x * 2 >= planes[0].shape[1] or margin_y * 2 >= planes[0].shape[0]:
         raise ValueError("registration leaves no common image")
     pixels = np.stack(
@@ -425,6 +450,7 @@ def load_rgb_light_stack(
                 axis: assigned[axis]["dominance_ratio"] for axis in _AXES
             },
             "registration_shift": shifts,
+            "registration_shift_units": "half-resolution output pixels",
             "registration_response": responses,
             "source_summaries": summaries,
             "icc_profile": None,

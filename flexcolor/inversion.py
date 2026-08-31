@@ -468,6 +468,7 @@ def render_linear_rgb8(
     film_base_rect: tuple[int, int, int, int] | None = None,
     film_base_percentile: float = 99.9,
     x5_calibration: X5Calibration | None = None,
+    allow_uncalibrated_preview: bool = False,
 ) -> tuple[np.ndarray, np.ndarray | None]:
     """Reach corrected X5 RGB14, then apply the exact shared C519 LUT tail."""
     if source.space == "scanner-x5-rgb14":
@@ -527,6 +528,15 @@ def render_linear_rgb8(
         and film_base_rect is None
     ):
         raise ValueError("X5 calibration requires an explicit measured film base")
+    if (
+        film_base is None
+        and film_base_rect is None
+        and not allow_uncalibrated_preview
+    ):
+        raise ValueError(
+            "whole-frame film-base estimation is uncalibrated and requires "
+            "explicit preview opt-in"
+        )
 
     base = (
         np.asarray(film_base, dtype=np.float32)
