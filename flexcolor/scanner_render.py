@@ -61,6 +61,8 @@ PROVEN_ACTIVE_SIZES = {
     (640, 480),
     (1024, 1024),
     (1024, 1026),
+    (1024, 1248),
+    (1024, 1250),
     (1026, 1024),
     (1026, 1026),
     (1472, 1472),
@@ -1071,7 +1073,8 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
     if (active_w, active_h) == (640, 480) and not full_source_setting:
         fail("exact 640x480 renderer requires the proven full-source C519 cell")
     if (active_w, active_h) in (
-        (1024, 1024), (1024, 1026), (1026, 1024), (1026, 1026),
+        (1024, 1024), (1024, 1026), (1024, 1248), (1024, 1250),
+        (1026, 1024), (1026, 1026),
         (1472, 1472),
     ) and not full_source_setting:
         fail(
@@ -3146,7 +3149,8 @@ def _render_geometry(
     width = processing_w + 32
     full640 = (active_w, active_h) == (640, 480)
     full_tiled = (active_w, active_h) in {
-        (1024, 1024), (1024, 1026), (1026, 1024), (1026, 1026),
+        (1024, 1024), (1024, 1026), (1024, 1248), (1024, 1250),
+        (1026, 1024), (1026, 1026),
         (1472, 1472),
     }
     full1026 = (active_w, active_h) in ((1026, 1024), (1026, 1026))

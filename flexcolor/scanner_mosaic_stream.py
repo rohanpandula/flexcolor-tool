@@ -18,11 +18,15 @@ from .scanner_fff import UnsupportedFFF
 PROVEN_STREAMING_SIZES = frozenset({
     (1024, 1024),
     (1024, 1026),
+    (1024, 1248),
+    (1024, 1250),
     (1026, 1024),
     (1026, 1026),
     (1472, 1472),
 })
-_PROVEN_VERTICAL_WORKERS = {1024: 5, 1026: 5, 1472: 6}
+_PROVEN_VERTICAL_HEIGHTS = frozenset(
+    height for _width, height in PROVEN_STREAMING_SIZES
+)
 
 
 @dataclass(frozen=True)
@@ -47,12 +51,11 @@ class _StreamContext:
 
 def _vertical_bands(height: int) -> tuple[_VerticalBand, ...]:
     """Return the frozen native request/owner schedule for one proven height."""
-    try:
-        count = _PROVEN_VERTICAL_WORKERS[height]
-    except KeyError as error:
+    if height not in _PROVEN_VERTICAL_HEIGHTS:
         raise UnsupportedFFF(
             f"no exact streaming schedule for B4C3 height {height}"
-        ) from error
+        )
+    count = height // 250 + 1
     quotient = height // count
     bands = []
     for index in range(count):
@@ -94,7 +97,7 @@ def _stream_context(fff) -> _StreamContext:
         correction["FilmType"],
     )
     if curve_gamma_film != (2, 2.2, 1):
-        # validate_supported currently enforces this for all five cells. Keep
+        # validate_supported currently enforces this for all seven cells. Keep
         # the streaming boundary independently fail-closed if that changes.
         raise UnsupportedFFF(
             "bounded-memory B4C3 rendering requires the proven "

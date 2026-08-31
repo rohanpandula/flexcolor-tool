@@ -1,7 +1,8 @@
 # Selected-C519 B4C3 large-geometry schedule
 
-These conclusions use preserved native TIFF oracles and local Python replay.
-No Wine was used for the comparisons in this document.
+These conclusions compare preserved native TIFF oracles with local Python
+replay. The 1024×1248 and 1024×1250 oracles were produced under the isolated
+Wine reference; Wine is not part of the Python runtime.
 
 ## Static schedule
 
@@ -33,11 +34,15 @@ No Wine was used for the comparisons in this document.
 | Active size | Logical horizontal tiles `(start,input,owned)` | Result |
 |---|---|---|
 | 1024×1026 | `(0,512,480)`, `(480,512,480)`, `(960,96,64)` | 0/3,151,872 |
+| 1024×1248 | `(0,512,480)`, `(480,512,480)`, `(960,96,64)` | 0/3,833,856 |
+| 1024×1250 | `(0,512,480)`, `(480,512,480)`, `(960,96,64)` | 0/3,840,000 |
 | 1026×1024 | `(0,512,480)`, `(480,512,480)`, `(960,98,66)` | 0/3,151,872 |
 | 1026×1026 | `(0,512,480)`, `(480,512,480)`, `(960,98,66)` | 0/3,158,028 |
 | 1472×1472 | `(0,512,480)`, `(480,512,480)`, `(960,512,480)`, `(1440,64,32)` | 0/6,500,352 |
 
 For `H=1024`, `n=5` and `q=204`. For `H=1026`, `n=5` and `q=205`.
+For `H=1248`, `n=5` and `q=249`; for `H=1250`, the formula crosses to
+`n=6` and `q=208`.
 For `H=1472`, `n=6` and `q=245`.
 
 The 1026-wide top request uses nine-row correction calls. A 66×9 call has
@@ -51,6 +56,8 @@ so their callback partitions cannot change SIMD/scalar membership.
 Native decoded RGB8 SHA-256 values:
 
 - 1024×1026: `6d8ebfceca0d263c337801e0623619d473988fb81652781b427c84ffcf6c7b64`
+- 1024×1248: `837bc6e9c644262895b2cd1384b2c3f8e3d25552f199428771889d4abc9508ea`
+- 1024×1250: `b110ac394c66d89c8f697b887adf8371cf4ec46c24810756b63a786d328d8b8c`
 - 1026×1024: `15e92ed573e9359bfe96d88b52bfa6b2cb99f02111b19a0c278d237291c209d2`
 - 1026×1026: `0e8bb830a5e1b6ecd9b3ebedcbb9c8b058b06815261af84594084c0985b57d44`
 - 1472×1472: `1181a4f1e4d25857428e4865547e26f6f5617b55b6e1780b03bfbd03aa9b9de7`

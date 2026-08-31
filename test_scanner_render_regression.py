@@ -648,50 +648,81 @@ def test_full1024_color_chart_matches_native_oracle(tmp_path):
 
 @pytest.mark.parametrize(
     (
-        "active_w", "active_h", "source_sha256", "native_tiff_sha256",
-        "mosaic_sha256", "x5_sha256", "rgb8_sha256",
+        "active_w", "active_h", "oracle_source_sha256",
+        "reconstruction_sha256", "native_tiff_sha256", "mosaic_sha256",
+        "x5_byteorder", "x5_sha256", "rgb8_sha256",
     ),
     (
         (
             1024, 1026,
             "6a1bb0a92164152760289acf35a7ac1f5aeadcb6e1a31b05f4f5c1fdd4c32acd",
+            None,
             "21a34750d9c90814a77e10d749a8f1868f7f9d9bc8171da65acb37383c96fb3c",
             "9c4b1a062eef3777b2aad6ec101147372a8f8de1b5c156dfbd2e8f33ae3986a4",
+            "<u2",
             "7b546a226eaef09011972f51504f0745810392a0644ba883ed275edb34fe53ab",
             "6d8ebfceca0d263c337801e0623619d473988fb81652781b427c84ffcf6c7b64",
         ),
         (
+            1024, 1248,
+            "f899c821e5e9cd39fff05967a68d5747e32f4e401fc6f28545df2f0d1f083d19",
+            "ae87ce7964f4f7671061573eada0c3b346bce10c90c4f5636ad9586c06d27ccd",
+            "7aaf7f11e6bd38dcc3e89ff1f5024d426b28965f64f3e955c5bcc5fed6fd193b",
+            "b237d7c81c2bd8d2dd36831412f39a1aa4f321b3b92f11c5c2dd0d0361ba12da",
+            ">u2",
+            "6261e930acfe0452be0d0f61aec41b25c2287362cf9ed0037295783c9813c996",
+            "837bc6e9c644262895b2cd1384b2c3f8e3d25552f199428771889d4abc9508ea",
+        ),
+        (
+            1024, 1250,
+            "641b6f31e51b77b3579a4cf5ae2205636f004d2d6a463f6473d80247e09e32cc",
+            "b89af613663c1f5e73f1f59be50ede70424e6a918600d4471ae174da17a996ba",
+            "afa5f18b72da2351ecfcca44167f330ec680ebf2e6e502f73a3997b60d6c9f6a",
+            "e64fd4d00dbd5bad56204baf6976f3aa741beeff9c1b7361f6fa12997c0b93e7",
+            ">u2",
+            "27a913cf2324faeef8e4510fbde0fe9e7e8d3d4b4581324e08b13df49141d728",
+            "b110ac394c66d89c8f697b887adf8371cf4ec46c24810756b63a786d328d8b8c",
+        ),
+        (
             1026, 1024,
             "71d6fcc2794381842d177a7093ced884000ffb13c9063b8a9570c1af0398d75c",
+            None,
             "8a8aaebdaae137665963bc308ecfed5cf1390adf33b6fb89ca26ded45fb2b0e6",
             "872c5b2c6c0e78183fd23493a4c7bab5118ab6a8ac4cf3e6b0d781dcabcf8a42",
+            "<u2",
             "8c88b95f192a44f77eb4d8b2c03b418164e52789651e6fd8163c08805a7d8909",
             "15e92ed573e9359bfe96d88b52bfa6b2cb99f02111b19a0c278d237291c209d2",
         ),
         (
             1026, 1026,
             "bc200736d8f23d3d53403067a96625e631124f61dd1057de9bcaadbd9e14aaaf",
+            None,
             "09ef4593b6614c53a9e68e61e93de35bc493937d1d78cf85c38b7988c01bafd9",
             "1b75fae5328aec7be12404875767fa4b2687bd65ad2ffd37fad59aa5e82f1ea9",
+            "<u2",
             "6c42d7e45d13cbd69fe982cb47a2090b047e4345e75cb7e67a5c0efe3382bbf0",
             "0e8bb830a5e1b6ecd9b3ebedcbb9c8b058b06815261af84594084c0985b57d44",
         ),
         (
             1472, 1472,
             "3e73dac266c04cc9dcf652153970bb5b34f76e0365c6530b8a802c51b091d794",
+            None,
             "118dce7534bfa0757b1a1e73a5430bfb81cdd84e12a66eb1926277c682bacbe7",
             "a34448f3cfd4367fec94e1c90d6f605f5f9f53edbbf70c76205122ea459c911a",
+            "<u2",
             "757d0361a000de84477d53f44d8184c3cf21bd81571cd6ed3ec31da861acbe7b",
             "1181a4f1e4d25857428e4865547e26f6f5617b55b6e1780b03bfbd03aa9b9de7",
         ),
     ),
 )
 def test_large_color_chart_matches_native_oracle(
-    tmp_path, active_w, active_h, source_sha256, native_tiff_sha256,
-    mosaic_sha256, x5_sha256, rgb8_sha256,
+    tmp_path, active_w, active_h, oracle_source_sha256,
+    reconstruction_sha256, native_tiff_sha256, mosaic_sha256,
+    x5_byteorder, x5_sha256, rgb8_sha256,
 ):
-    # The source and TIFF hashes bind each parameter row to its native oracle.
-    assert len(source_sha256) == len(native_tiff_sha256) == 64
+    # The oracle source and TIFF hashes bind each row to its native campaign.
+    # Keep oracle-input and current deterministic-reconstruction hashes distinct.
+    assert len(oracle_source_sha256) == len(native_tiff_sha256) == 64
     source = tmp_path / f"full{active_w}x{active_h}.fff"
     output = tmp_path / "actual.tif"
     x5_output = tmp_path / "actual-x5.tif"
@@ -718,6 +749,8 @@ def test_large_color_chart_matches_native_oracle(
         margins=(4, 4, 4, 4), mosaic=mosaic,
         current_ix=1, curve_gamma=(2, 2.2),
     )
+    if reconstruction_sha256 is not None:
+        assert hashlib.sha256(source.read_bytes()).hexdigest() == reconstruction_sha256
     unsupported = read_scanner_fff(source, load_ifd0_pixels=False)
     unsupported.settings["ImageCorrection"]["Gamma"] = 2.0
     with pytest.raises(
@@ -734,7 +767,7 @@ def test_large_color_chart_matches_native_oracle(
     assert x5.shape == (active_h, active_w, 3)
     assert x5.dtype == np.uint16
     assert hashlib.sha256(
-        x5.astype("<u2", copy=False).tobytes()
+        x5.astype(x5_byteorder, copy=False).tobytes()
     ).hexdigest() == x5_sha256
     pixels = np.asarray(Image.open(output).convert("RGB"))
     assert pixels.shape == (active_h, active_w, 3)

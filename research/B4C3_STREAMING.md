@@ -1,8 +1,9 @@
 # Exact bounded-memory B4C3 replay
 
-The admitted 1024/1026/1472 B4C3 cells can be rendered a vertical owner band
-at a time without changing their pixels. This is a local replay result; it does
-not admit a new scanner geometry or replace the native-oracle requirement.
+The admitted 1024/1026/1248/1250/1472-height B4C3 cells can be rendered a
+vertical owner band at a time without changing their pixels. This is a local
+replay result; it does not admit a new scanner geometry or replace the
+native-oracle requirement.
 
 ## Schedule
 
@@ -37,6 +38,16 @@ endian `uint16` RGB14 codes in row-major order.
 | 1026x1026 | `6c42d7e45d13cbd69fe982cb47a2090b047e4345e75cb7e67a5c0efe3382bbf0` | `0e8bb830a5e1b6ecd9b3ebedcbb9c8b058b06815261af84594084c0985b57d44` | 151.753 | 108.016 MiB |
 | 1472x1472 | `757d0361a000de84477d53f44d8184c3cf21bd81571cd6ed3ec31da861acbe7b` | `1181a4f1e4d25857428e4865547e26f6f5617b55b6e1780b03bfbd03aa9b9de7` | 297.691 | 146.250 MiB |
 
+The worker-count threshold is independently native-proven on two more
+1024-wide charts. At height 1248, five workers own
+`249,249,249,249,252` rows; at height 1250, six own
+`208,208,208,208,208,210`. Their big-endian corrected-X5 hashes are
+`6261e930acfe0452be0d0f61aec41b25c2287362cf9ed0037295783c9813c996`
+and `27a913cf2324faeef8e4510fbde0fe9e7e8d3d4b4581324e08b13df49141d728`;
+their RGB8 hashes are `837bc6e9c644262895b2cd1384b2c3f8e3d25552f199428771889d4abc9508ea`
+and `b110ac394c66d89c8f697b887adf8371cf4ec46c24810756b63a786d328d8b8c`.
+Both native comparisons have zero differing components.
+
 Saved full-plane pre-correction RGB16 baselines were available for 1024x1026,
 1026x1026, and 1472x1472. Their band-concatenated RGB16 comparisons were zero
 difference, and their corrected-X5 hashes above also match. The other two X5
@@ -56,7 +67,7 @@ image height.
 
 `flexcolor.scanner_mosaic_stream` exposes ordered corrected-X5 and RGB8 band
 iterators plus atomic, fixed-strip TIFF writers. It deliberately recognizes
-only the five sizes above and calls `scanner_render.validate_supported` before
+only the seven sizes above and calls `scanner_render.validate_supported` before
 selecting its stricter FilmCurve-2/Gamma-2.2/FilmType-1 boundary.
 
 This solves the immediate height-dependent memory failure, but it does not yet

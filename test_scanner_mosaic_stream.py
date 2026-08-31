@@ -11,26 +11,42 @@ from flexcolor.scanner_fff import UnsupportedFFF
 
 
 # Local full-plane/band equivalence plus preserved native RGB8 comparisons.
+# The byte-order marker records how each X5 campaign hashed its uint16 stream.
 # The key-set assertion makes adding a streamable geometry require new evidence.
 _PROVEN_STREAM_HASHES = {
     (1024, 1024): (
         "df28f1854d1ffefa3146fdc5232f3f8be42707b8adb3ae01ac0df63634a59ddf",
+        "<u2",
         "68c2161ca55a23ac1fac27490a1e20929073ec251b2ed1b0a7d383c58d1abe27",
     ),
     (1024, 1026): (
         "7b546a226eaef09011972f51504f0745810392a0644ba883ed275edb34fe53ab",
+        "<u2",
         "6d8ebfceca0d263c337801e0623619d473988fb81652781b427c84ffcf6c7b64",
+    ),
+    (1024, 1248): (
+        "6261e930acfe0452be0d0f61aec41b25c2287362cf9ed0037295783c9813c996",
+        ">u2",
+        "837bc6e9c644262895b2cd1384b2c3f8e3d25552f199428771889d4abc9508ea",
+    ),
+    (1024, 1250): (
+        "27a913cf2324faeef8e4510fbde0fe9e7e8d3d4b4581324e08b13df49141d728",
+        ">u2",
+        "b110ac394c66d89c8f697b887adf8371cf4ec46c24810756b63a786d328d8b8c",
     ),
     (1026, 1024): (
         "8c88b95f192a44f77eb4d8b2c03b418164e52789651e6fd8163c08805a7d8909",
+        "<u2",
         "15e92ed573e9359bfe96d88b52bfa6b2cb99f02111b19a0c278d237291c209d2",
     ),
     (1026, 1026): (
         "6c42d7e45d13cbd69fe982cb47a2090b047e4345e75cb7e67a5c0efe3382bbf0",
+        "<u2",
         "0e8bb830a5e1b6ecd9b3ebedcbb9c8b058b06815261af84594084c0985b57d44",
     ),
     (1472, 1472): (
         "757d0361a000de84477d53f44d8184c3cf21bd81571cd6ed3ec31da861acbe7b",
+        "<u2",
         "1181a4f1e4d25857428e4865547e26f6f5617b55b6e1780b03bfbd03aa9b9de7",
     ),
 }
@@ -41,8 +57,8 @@ def test_frozen_stream_hashes_cover_only_proven_geometries():
         scanner_mosaic_stream.PROVEN_STREAMING_SIZES
     )
     assert all(
-        len(x5_hash) == len(rgb8_hash) == 64
-        for x5_hash, rgb8_hash in _PROVEN_STREAM_HASHES.values()
+        len(x5_hash) == len(rgb8_hash) == 64 and byteorder in ("<u2", ">u2")
+        for x5_hash, byteorder, rgb8_hash in _PROVEN_STREAM_HASHES.values()
     )
 
 
@@ -67,6 +83,27 @@ def test_frozen_stream_hashes_cover_only_proven_geometries():
                 (410, 615, 390, 635, 390, 636, 10),
                 (615, 820, 595, 840, 594, 840, 10),
                 (820, 1026, 800, 1026, 800, 1026, 10),
+            ),
+        ),
+        (
+            1248,
+            (
+                (0, 249, 0, 269, 0, 270, 11),
+                (249, 498, 229, 518, 228, 518, 12),
+                (498, 747, 478, 767, 478, 768, 12),
+                (747, 996, 727, 1016, 726, 1016, 12),
+                (996, 1248, 976, 1248, 976, 1248, 11),
+            ),
+        ),
+        (
+            1250,
+            (
+                (0, 208, 0, 228, 0, 228, 10),
+                (208, 416, 188, 436, 188, 436, 10),
+                (416, 624, 396, 644, 396, 644, 10),
+                (624, 832, 604, 852, 604, 852, 10),
+                (832, 1040, 812, 1060, 812, 1060, 10),
+                (1040, 1250, 1020, 1250, 1020, 1250, 10),
             ),
         ),
         (
@@ -103,6 +140,11 @@ def test_vertical_schedule_preserves_requests_owners_and_phase(height, expected)
     assert bands[-1].owner_stop == height
     assert all(not band.process_start & 1 for band in bands)
     assert all(not band.process_stop & 1 for band in bands)
+
+
+def test_vertical_schedule_formula_remains_restricted_to_proven_heights():
+    with pytest.raises(UnsupportedFFF, match="no exact streaming schedule"):
+        scanner_mosaic_stream._vertical_bands(1251)
 
 
 def test_bounded_iterator_preserves_odd_request_phase_and_correction(monkeypatch):
