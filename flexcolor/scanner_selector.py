@@ -262,10 +262,7 @@ def _score_planes(source, residual, width):
     return scores_a, scores_b
 
 
-def _cardinal_candidates(source, horizontal, vertical, y, block):
-    lane = np.arange(4, dtype=np.int64)
-    x = block * 8 + 2 * lane + (y & 1)
-    k = block * 4 + lane
+def _cardinal_candidates(source, horizontal, vertical, y, x, k):
     sf, hf, vf = source.reshape(-1), horizontal.reshape(-1), vertical.reshape(-1)
     center = _gather(sf, y * STRIDE + x)
     north = _fmul(_gather(vf, (y - 1) * STRIDE + k), center)
@@ -279,10 +276,7 @@ def _cardinal_candidates(source, horizontal, vertical, y, block):
     return np.stack((north, east, south, west))
 
 
-def _diagonal_candidates(source, metric, y, block):
-    lane = np.arange(4, dtype=np.int64)
-    x = block * 8 + 2 * lane + (y & 1)
-    k = block * 4 + lane
+def _diagonal_candidates(source, metric, y, x, k):
     sf, mf = source.reshape(-1), metric.reshape(-1)
     center = _gather(sf, y * STRIDE + x)
     ur = _gather(sf, (y - 1) * STRIDE + x + 1)
@@ -347,33 +341,38 @@ def _ordered_sum(candidates, odd):
 
 
 def _score_thresholds(a, b):
-    amin, amax = int(np.min(a)), int(np.max(a))
+    def sat16(value):
+        return np.clip(np.asarray(value, dtype=np.int32), -32768, 32767)
+
+    amin = np.min(a, axis=0).astype(np.int32)
+    amax = np.max(a, axis=0).astype(np.int32)
     alo, ahi = amin >> 1, amax >> 1
-    quarter = _sat16(ahi - alo) >> 2
-    ta = max(50, _sat16(_sat16(alo * 3) + _sat16(quarter - (quarter >> 2))))
-    bmin, bmax = int(np.min(b)), int(np.max(b))
+    quarter = sat16(ahi - alo) >> 2
+    ta = np.maximum(
+        50,
+        sat16(sat16(alo * 3) + sat16(quarter - (quarter >> 2))),
+    )
+    bmin = np.min(b, axis=0).astype(np.int32)
+    bmax = np.max(b, axis=0).astype(np.int32)
     blo, bhi = bmin >> 1, bmax >> 1
-    tb = max(400, _sat16(_sat16(blo * 3) + _sat16(bhi - blo)))
+    tb = np.maximum(400, sat16(sat16(blo * 3) + sat16(bhi - blo)))
     return ta, tb
 
 
 def _complex_mask(a, b):
-    result = np.zeros(4, np.uint16)
-    for lane in range(4):
-        ta, tb = _score_thresholds(a[:, lane], b[:, lane])
-        for direction in range(8):
-            if int(a[direction, lane]) < ta and int(b[direction, lane]) < tb:
-                result[lane] |= np.uint16(1 << direction)
-    return result
+    ta, tb = _score_thresholds(a, b)
+    bits = _DIRECTION_BITS.reshape((8,) + (1,) * (a.ndim - 1))
+    enabled = (a < ta[None, ...]) & (b < tb[None, ...])
+    return np.bitwise_or.reduce(np.where(enabled, bits, 0), axis=0).astype(np.uint16)
 
 
 def _selected_aggregates(candidates, center, mask, odd):
     order = (0, 2, 3, 1, 4, 5, 6, 7) if odd else (0, 2, 1, 3, 4, 5, 6, 7)
-    total = np.zeros(4, np.float32)
-    low = np.full(4, np.float32(65535))
-    high = np.zeros(4, np.float32)
-    closest = np.full(4, np.float32(131070))
-    closest_mask = np.zeros(4, np.uint32)
+    total = np.zeros(mask.shape, np.float32)
+    low = np.full(mask.shape, np.float32(65535))
+    high = np.zeros(mask.shape, np.float32)
+    closest = np.full(mask.shape, np.float32(131070))
+    closest_mask = np.zeros(mask.shape, np.uint32)
     for direction in order:
         enabled = (mask & np.uint16(1 << direction)) != 0
         value = np.where(enabled, candidates[direction], np.float32(0)).astype(np.float32)
@@ -389,9 +388,7 @@ def _selected_aggregates(candidates, center, mask, odd):
     return total, low, high, closest, closest_mask
 
 
-def _special_eligibility(horizontal, vertical, y, block, mask):
-    lane = np.arange(4, dtype=np.int64)
-    k = block * 4 + lane
+def _special_eligibility(horizontal, vertical, y, k, mask):
     hf, vf = horizontal.reshape(-1), vertical.reshape(-1)
     north = _gather(vf, (y - 1) * STRIDE + k)
     south = _gather(vf, (y + 1) * STRIDE + k)
@@ -419,18 +416,77 @@ _RECIPROCALS = np.array(
     np.uint32,
 ).view(np.float32)
 _SPECIAL_RATIO = np.array([0x3E8354B3], np.uint32).view(np.float32)[0]
+_DIRECTION_BITS = np.uint16(1) << np.arange(8, dtype=np.uint16)
+
+
+def _mask_bit_counts(mask):
+    count = np.zeros(np.asarray(mask).shape, dtype=np.uint16)
+    for direction in range(8):
+        count += (mask >> np.uint16(direction)) & np.uint16(1)
+    return count
 
 
 def _simple_mask(a, b):
     ta, tb = _score_thresholds(a, b)
-    ma = sum(1 << direction for direction in range(8) if int(a[direction]) < ta)
-    mb = sum(1 << direction for direction in range(8) if int(b[direction]) < tb)
+    bits = _DIRECTION_BITS.reshape((8,) + (1,) * (a.ndim - 1))
+    ma = np.bitwise_or.reduce(np.where(a < ta[None, ...], bits, 0), axis=0)
+    mb = np.bitwise_or.reduce(np.where(b < tb[None, ...], bits, 0), axis=0)
     mask = ma & mb
-    if not mask:
-        mask = ma
-    if not mask:
-        mask = 0xFF
-    return np.uint16((mask.bit_count() << 8) | mask)
+    mask = np.where(mask != 0, mask, ma)
+    mask = np.where(mask != 0, mask, np.uint16(0xFF)).astype(np.uint16)
+    return (_mask_bit_counts(mask) << np.uint16(8)) | mask
+
+
+def _select_row(
+    source_float, horizontal, vertical, compact, scores_a, scores_b,
+    y, x, k, simple_x,
+):
+    odd = bool(y & 1)
+    candidates = np.concatenate((
+        _cardinal_candidates(source_float, horizontal, vertical, y, x, k),
+        _diagonal_candidates(source_float, compact, y, x, k),
+    ))
+    a, b = scores_a[:, y, x], scores_b[:, y, x]
+    mask = _complex_mask(a, b)
+    count = _mask_bit_counts(mask).astype(np.int32)
+    center = source_float[y, x]
+    total, low, high, closest, closest_mask = _selected_aggregates(
+        candidates, center, mask, odd,
+    )
+    all_sum = _ordered_sum(candidates, odd)
+    eligible = _special_eligibility(horizontal, vertical, y, k, mask)
+    min_cardinal = np.min(a[:4], axis=0)
+    min_diagonal = np.min(a[4:], axis=0)
+    selected_scores = np.where(
+        (mask[None, ...] & _DIRECTION_BITS[:, None, None]) != 0,
+        a,
+        np.int16(0),
+    )
+    max_selected_score = np.max(selected_scores, axis=0)
+    range_ok = _fmul(_fadd(low, high), _SPECIAL_RATIO) < _fsub(high, low)
+    special = (
+        (min_diagonal > min_cardinal)
+        & (np.minimum(min_cardinal, min_diagonal) > (max_selected_score >> 1))
+        & eligible
+        & (count > 2)
+        & (count < 6)
+        & range_ok
+    )
+    normal = _fmul(total, _RECIPROCALS[count])
+    empty = count == 0
+    normal = np.where(empty, _fmul(all_sum, _RECIPROCALS[8]), normal)
+    selected = np.where(special, closest, normal).astype(np.float32)
+    selected_mask = np.where(
+        special,
+        np.uint16(0x100) | closest_mask.astype(np.uint16),
+        np.where(
+            empty,
+            np.uint16(0x8FF),
+            (count.astype(np.uint16) << np.uint16(8)) | mask,
+        ),
+    ).astype(np.uint16)
+    simple_mask = _simple_mask(scores_a[:, y, simple_x], scores_b[:, y, simple_x])
+    return selected, selected_mask, simple_mask
 
 
 def replay_selector(
@@ -449,57 +505,19 @@ def replay_selector(
     out = np.zeros((height, STRIDE), np.float32)
     packed = np.zeros((height, STRIDE), np.uint16)
 
+    block = np.arange((width + 7) // 8, dtype=np.int64)[:, None]
+    lane = np.arange(4, dtype=np.int64)[None, :]
+    k = block * 4 + lane
+    even_x = block * 8 + 2 * lane
+    odd_x = even_x + 1
     for y in range(4, height - 4):
-        odd = bool(y & 1)
-        for block in range((width + 7) // 8):
-            candidates = np.concatenate((
-                _cardinal_candidates(source_float, horizontal, vertical, y, block),
-                _diagonal_candidates(source_float, compact, y, block),
-            ))
-            physical = 2 * np.arange(4) + (y & 1)
-            x = block * 8 + physical
-            a, b = scores_a[:, y, x], scores_b[:, y, x]
-            mask = _complex_mask(a, b)
-            count = np.array([int(value).bit_count() for value in mask], np.int32)
-            center = source_float[y, x]
-            total, low, high, closest, closest_mask = _selected_aggregates(
-                candidates, center, mask, odd,
-            )
-            all_sum = _ordered_sum(candidates, odd)
-            eligible = _special_eligibility(horizontal, vertical, y, block, mask)
-            min_cardinal = np.min(a[:4], axis=0)
-            min_diagonal = np.min(a[4:], axis=0)
-            selected_scores = np.where(
-                (mask[None, :] & (np.uint16(1) << np.arange(8, dtype=np.uint16)[:, None])) != 0,
-                a,
-                np.int16(0),
-            )
-            max_selected_score = np.max(selected_scores, axis=0)
-            range_ok = _fmul(_fadd(low, high), _SPECIAL_RATIO) < _fsub(high, low)
-            special = (
-                (min_diagonal > min_cardinal)
-                & (np.minimum(min_cardinal, min_diagonal) > (max_selected_score >> 1))
-                & eligible
-                & (count > 2)
-                & (count < 6)
-                & range_ok
-            )
-            normal = _fmul(total, _RECIPROCALS[count])
-            empty = count == 0
-            normal = np.where(empty, _fmul(all_sum, _RECIPROCALS[8]), normal)
-            out[y, x] = np.where(special, closest, normal).astype(np.float32)
-            packed[y, x] = np.where(
-                special,
-                np.uint16(0x100) | closest_mask.astype(np.uint16),
-                np.where(empty, np.uint16(0x8FF), (count.astype(np.uint16) << 8) | mask),
-            ).astype(np.uint16)
-
-            simple_physical = 2 * np.arange(4) + (1 - (y & 1))
-            simple_x = block * 8 + simple_physical
-            out[y, simple_x] = source_float[y, simple_x]
-            for lane, sx in zip(simple_physical, simple_x):
-                packed[y, sx] = _simple_mask(
-                    scores_a[:, y, block * 8 + lane],
-                    scores_b[:, y, block * 8 + lane],
-                )
+        x, simple_x = (odd_x, even_x) if y & 1 else (even_x, odd_x)
+        selected, selected_mask, simple_mask = _select_row(
+            source_float, horizontal, vertical, compact, scores_a, scores_b,
+            y, x, k, simple_x,
+        )
+        out[y, x] = selected
+        packed[y, x] = selected_mask
+        out[y, simple_x] = source_float[y, simple_x]
+        packed[y, simple_x] = simple_mask
     return out, packed

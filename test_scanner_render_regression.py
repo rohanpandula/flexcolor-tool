@@ -8,7 +8,7 @@ from PIL import Image
 import pytest
 import tifffile
 
-from flexcolor import scanner_render
+from flexcolor import scanner_render, scanner_selector
 from flexcolor.cli import main
 from flexcolor.scanner_fff import (
     T_B4C3,
@@ -242,6 +242,55 @@ def test_score_planes_shifts_residual_before_zero_copy_window(monkeypatch):
     _score_planes(source, residual, width)
 
     assert residual_views == [True]
+
+
+def _replay_selector_per_block(
+    source, residual, source_float, horizontal, vertical, compact, width,
+):
+    height = source.shape[0]
+    scores_a, scores_b = _score_planes(source, residual, width)
+    out = np.zeros((height, 512), np.float32)
+    packed = np.zeros((height, 512), np.uint16)
+    block = np.arange((width + 7) // 8, dtype=np.int64)[:, None]
+    lane = np.arange(4, dtype=np.int64)[None, :]
+    k = block * 4 + lane
+    even_x = block * 8 + 2 * lane
+    odd_x = even_x + 1
+    for y in range(4, height - 4):
+        x, simple_x = (odd_x, even_x) if y & 1 else (even_x, odd_x)
+        for index in range(block.shape[0]):
+            selected = slice(index, index + 1)
+            value, selected_mask, simple_mask = scanner_selector._select_row(
+                source_float, horizontal, vertical, compact, scores_a, scores_b,
+                y, x[selected], k[selected], simple_x[selected],
+            )
+            out[y, x[selected]] = value
+            packed[y, x[selected]] = selected_mask
+            out[y, simple_x[selected]] = source_float[y, simple_x[selected]]
+            packed[y, simple_x[selected]] = simple_mask
+    return out, packed
+
+
+def test_row_batched_selector_matches_per_block_high_entropy():
+    height, width = 82, 496
+    y, x = np.indices((height, 512), dtype=np.uint32)
+    source = (
+        (x * 40503 + y * 27611 + x * y * 7919 + 12345) & 0xFFFF
+    ).astype(np.uint16)
+    _, residual = scanner_render.replay_prefilters(source, width)
+    source_float = source.astype(np.float32)
+    horizontal, vertical = scanner_render.replay_e790(source_float, width)
+    compact = scanner_render.replay_f118(horizontal, vertical, width)
+
+    scalar_f0, scalar_directions = _replay_selector_per_block(
+        source, residual, source_float, horizontal, vertical, compact, width,
+    )
+    batched_f0, batched_directions = replay_selector(
+        source, residual, source_float, horizontal, vertical, compact, width,
+    )
+
+    assert np.array_equal(scalar_f0.view(np.uint32), batched_f0.view(np.uint32))
+    assert np.array_equal(scalar_directions, batched_directions)
 
 
 def test_multitile_chart_matches_w136_native_oracle(tmp_path):
