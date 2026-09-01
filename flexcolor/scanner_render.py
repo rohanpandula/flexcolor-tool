@@ -1124,6 +1124,14 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         apply_cn_filter,
     )
     has_color_noise = has_color_noise_radius or has_apply_cn_filter
+    neutral_contrast_brightness = (
+        has_contrast
+        and has_brightness
+        and type(contrast) is int
+        and contrast == 0
+        and type(brightness) is int
+        and brightness == 0
+    )
     default_field_signature = (
         has_enhanced_shadow,
         enhanced_shadow,
@@ -1253,12 +1261,27 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
             has_apply_cc
             and (type(apply_cc) is not bool or apply_cc is not False)
         )
-        or (has_contrast and (type(contrast) is not int or contrast not in (10, 20)))
+        or (
+            has_contrast
+            and (
+                type(contrast) is not int
+                or (
+                    contrast not in (10, 20)
+                    and not neutral_contrast_brightness
+                )
+            )
+        )
         or (
             has_brightness
-            and (type(brightness) is not int or brightness not in (10, 20))
+            and (
+                type(brightness) is not int
+                or (
+                    brightness not in (10, 20)
+                    and not neutral_contrast_brightness
+                )
+            )
         )
-        or (has_contrast and has_brightness)
+        or (has_contrast and has_brightness and not neutral_contrast_brightness)
         or output_controls not in {
             (False, True, 1),
             (True, True, 1),

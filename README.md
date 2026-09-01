@@ -657,8 +657,16 @@ point the tools at your own FlexColor install.
   rejected. Isolated `Contrast=10/20` and `Brightness=10/20` are also exact on
   the baseline cell through the recovered native analytical curve composition;
   all four complete 3×16,384 final tables and decoded outputs match native.
-  Other values and combinations remain rejected. Selected-C519 USM is also
-  exact on the plain baseline 40×24 cell. The coherent six-key bundle admits
+  The genuine strict-integer pair `Contrast=0, Brightness=0`, found in 24/24
+  selected and 59/59 historical records across the 24 surveyed scanner FFFs,
+  is a native-identical no-op against the missing-both baseline: TIFF, complete
+  RGB chain, decoded RGB16, all three captured stages, and decoded RGB8 compare
+  at zero tolerance. Its durable two-session, no-retry evidence is in
+  `research/evidence/c519_contrast_zero_brightness_zero_v1/`. Only that exact
+  pair on the plain 40×24 FilmType-1/FilmCurve-2/Gamma-2.2 cell is added;
+  missing both remains the baseline, while isolated zero, other pairs, values,
+  types, combinations, and geometries remain rejected. Selected-C519 USM is
+  also exact on the plain baseline 40×24 cell. The coherent six-key bundle admits
   only explicit defaults, disabled amount 250, or enabled amount 250; the first
   two are native-identical to the missing-key baseline, while the active cell
   runs the proven `CSharpenYcc` arithmetic after C519 RGB14 mapping and matches

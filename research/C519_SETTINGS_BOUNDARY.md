@@ -1500,8 +1500,31 @@ The existing `--native-live-f440-rgb-luts` hook captured each complete
 and `7069b34fbbe4b2757f2ff55d9ab8e8741e0bb4b0bf04c5097cc21a552c6bd13d`.
 The Python analytical composition matches every captured word across all four
 tables (0/196,608), and each CLI output compares at 0/2,880 decoded components.
-Only these isolated values on the baseline 40×24 FilmType-1, FilmCurve-2,
-Gamma-2.2 cell are admitted; other values and combinations fail closed.
+
+A separate sealed campaign compared the missing-both reference source SHA-256
+`5b1845dacb9694c4a0906c1a01e92d33da6c2f617493d2a8a3514db9c4a0b426`
+with the genuine strict-integer `Contrast=0, Brightness=0` candidate SHA-256
+`27e7ce16115e8f6b66f9996baa3641df5b683529cc8a0c4e1d7b0416ea04f1fe`.
+The candidate retains outside-C519 SHA-256
+`63cdd8746c8f687de7d2a22d374e4e83ca9257ab0b94dade2350f4b8b9b3b258`.
+Reference and candidate have identical native TIFF, complete RGB-chain,
+decoded RGB16, and decoded RGB8 SHA-256 values:
+`b58cf80657d8e8dc65a3b57c4aae45eca40b8ff39d57499990c370a96bcf395e`,
+`798cad33305b74924ae20017d0e5a836e28b5672ba64fbe6c2f5e2217ffbaa59`,
+`4c474596c8b68a896df48d9147ae32e9e9473d622a57ba1eab5b6b1b508a9265`,
+and `200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c`.
+All three captured RGB-chain stages compare at 0/2,880 words, and final RGB8
+compares at 0/2,880 components with maximum delta zero. Exactly two cold
+sessions ran without retry. The strict pair appears in 24/24 selected and
+59/59 historical records across the 24 surveyed genuine scanner FFFs. The
+durable evidence is
+`research/evidence/c519_contrast_zero_brightness_zero_v1/`.
+
+Admission remains limited to isolated strict-integer Contrast 10/20 or
+Brightness 10/20, or the exact strict-integer zero/zero pair, on the plain
+40×24 FilmType-1, FilmCurve-2, Gamma-2.2 cell. Missing both fields remains the
+baseline. Isolated zero, any other pair, other values or types, combinations,
+and geometries fail closed.
 
 ## Selected B4C3 USM
 

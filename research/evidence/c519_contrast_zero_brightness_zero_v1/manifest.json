@@ -1,0 +1,141 @@
+{
+  "files": {
+    "README.md": {
+      "compression": "none",
+      "kind": "documentation",
+      "original_bytes": 1618,
+      "original_sha256": "bfb72a4782ee21b713e2bd8753882f7066935a1060737ed4e6c92f0d2445184b",
+      "stored_bytes": 1618,
+      "stored_sha256": "bfb72a4782ee21b713e2bd8753882f7066935a1060737ed4e6c92f0d2445184b"
+    },
+    "attempts.tsv.gz": {
+      "compression": "gzip-9-mtime-0",
+      "kind": "ordered_attempt_ledger",
+      "original_bytes": 568,
+      "original_sha256": "73212f2adc496dd5be4cb27f82c3df78dd3565b33c47ad8daca423bfafa8cacd",
+      "stored_bytes": 264,
+      "stored_sha256": "ac8920dbddd8f12213a04610dd56aa6714f3713ae8d3da641d29440a56f1deeb"
+    },
+    "cleanup-report.txt.gz": {
+      "compression": "gzip-9-mtime-0",
+      "kind": "pristine_cleanup_proof",
+      "original_bytes": 293,
+      "original_sha256": "d01fa48d4cf3c24fad52b4e7e130c3d515e7f2aca1dd7ffe190d0032961dca02",
+      "stored_bytes": 165,
+      "stored_sha256": "2f7bb1921bb523eb8374cb0203a39efdbdde33753c7b827f7f5a148ddc36d0a3"
+    },
+    "contrast0-brightness0-native.tif.gz": {
+      "compression": "gzip-9-mtime-0",
+      "kind": "candidate_native_tiff",
+      "original_bytes": 6316,
+      "original_sha256": "b58cf80657d8e8dc65a3b57c4aae45eca40b8ff39d57499990c370a96bcf395e",
+      "stored_bytes": 2552,
+      "stored_sha256": "30e4e1673ed497acfdc363cc71b77dd2ca85fe81a1742d060e616ac12270ccd4"
+    },
+    "contrast0-brightness0-rgb-chain.bin.gz": {
+      "compression": "gzip-9-mtime-0",
+      "kind": "candidate_rgb_chain",
+      "original_bytes": 17280,
+      "original_sha256": "798cad33305b74924ae20017d0e5a836e28b5672ba64fbe6c2f5e2217ffbaa59",
+      "stored_bytes": 10744,
+      "stored_sha256": "9bcf9d7edc6c2d368f472adcad0b52d2dc26fe3b42aa54f10e2022a48ff0bd65"
+    },
+    "contrast0-brightness0.c519.gz": {
+      "compression": "gzip-9-mtime-0",
+      "kind": "candidate_c519_allocation",
+      "original_bytes": 400000,
+      "original_sha256": "6bcc4889ffd99c174fedf7dc70e54ff740f3773c5f6345b6a9b29771d68f1dfd",
+      "stored_bytes": 895,
+      "stored_sha256": "f9c84f1cb5abdd741f768dee64a94465eac730c01259c31b8d94e6e7ff0533d6"
+    },
+    "immutable-sha256.txt.gz": {
+      "compression": "gzip-9-mtime-0",
+      "kind": "frozen_checksum_ledger",
+      "original_bytes": 1049,
+      "original_sha256": "4d6e1737538917a610770bd9bc76251e9cf70e4a408627a620448ce99b660eaf",
+      "stored_bytes": 628,
+      "stored_sha256": "50362e6bfc6f44262154e49a581060f10c81a7a1b8fc9f06c022b40078385982"
+    },
+    "preflight.json.gz": {
+      "compression": "gzip-9-mtime-0",
+      "kind": "frozen_preflight",
+      "original_bytes": 2395,
+      "original_sha256": "b90206f4c40569e7dcde369bec97f719c9521bf414aa99c0613e279edb7ebe63",
+      "stored_bytes": 1089,
+      "stored_sha256": "a644efe70cd5b0ce7035ae105d5d04f49d6ba8c471cc0c63ed5fd73433877a23"
+    },
+    "reference-native.tif.gz": {
+      "compression": "gzip-9-mtime-0",
+      "kind": "reference_native_tiff",
+      "original_bytes": 6316,
+      "original_sha256": "b58cf80657d8e8dc65a3b57c4aae45eca40b8ff39d57499990c370a96bcf395e",
+      "stored_bytes": 2552,
+      "stored_sha256": "30e4e1673ed497acfdc363cc71b77dd2ca85fe81a1742d060e616ac12270ccd4"
+    },
+    "reference-rgb-chain.bin.gz": {
+      "compression": "gzip-9-mtime-0",
+      "kind": "reference_rgb_chain",
+      "original_bytes": 17280,
+      "original_sha256": "798cad33305b74924ae20017d0e5a836e28b5672ba64fbe6c2f5e2217ffbaa59",
+      "stored_bytes": 10744,
+      "stored_sha256": "9bcf9d7edc6c2d368f472adcad0b52d2dc26fe3b42aa54f10e2022a48ff0bd65"
+    },
+    "reference.fff.gz": {
+      "compression": "gzip-9-mtime-0",
+      "kind": "reference_source_fff",
+      "original_bytes": 797004,
+      "original_sha256": "5b1845dacb9694c4a0906c1a01e92d33da6c2f617493d2a8a3514db9c4a0b426",
+      "stored_bytes": 124501,
+      "stored_sha256": "705e1c31fc7332dd662d7d437d101b158e0ae7ab76fff91a33eb0b1785bb7185"
+    },
+    "restore.log.gz": {
+      "compression": "gzip-9-mtime-0",
+      "kind": "restore_log",
+      "original_bytes": 147,
+      "original_sha256": "b0a0ac16304c9478e066cd1d895a3cc906d8495e681db7a49ff444ebc78c1518",
+      "stored_bytes": 44,
+      "stored_sha256": "7645aa9d9fc873e8cb1ed929b8da085b3b97268a6edd5863ac0b70cfde23844a"
+    },
+    "run_oracle.sh.gz": {
+      "compression": "gzip-9-mtime-0",
+      "kind": "frozen_launcher",
+      "original_bytes": 9897,
+      "original_sha256": "d22fe3b7ce18b524cd482f1fbbcc32a6e4f0abd085a2dead6ee00b0704593828",
+      "stored_bytes": 3213,
+      "stored_sha256": "4b9ab45c1baca0813b54c09f8edc538506aa2dd4b0884cc95e27af64ab64ce6e"
+    },
+    "session.json": {
+      "compression": "none",
+      "kind": "sanitized_session_metadata",
+      "original_bytes": 3874,
+      "original_sha256": "b21173035133254be4a2bf3b85dc7dc3872d91c593bf307f6a03250afc6b5cff",
+      "stored_bytes": 3874,
+      "stored_sha256": "b21173035133254be4a2bf3b85dc7dc3872d91c593bf307f6a03250afc6b5cff"
+    },
+    "source-manifest.json.gz": {
+      "compression": "gzip-9-mtime-0",
+      "kind": "frozen_source_manifest",
+      "original_bytes": 3465,
+      "original_sha256": "6c2dc2157553d2bb71c471f37d367cbaa96915dd6ae349a003b88a7274c3a32e",
+      "stored_bytes": 1507,
+      "stored_sha256": "970550b08bc7cafa5bf6a0d529eae6e4ace9e8964aee2e21675a7c16e029d779"
+    },
+    "verification.json.gz": {
+      "compression": "gzip-9-mtime-0",
+      "kind": "native_verification",
+      "original_bytes": 3547,
+      "original_sha256": "374334c70f11756f31c77a6d26061c9940ff322b84f14d766bf113cbd4ca8bd2",
+      "stored_bytes": 1072,
+      "stored_sha256": "e979ea58ad337ae339239b0de1303fc65b2fb4eab23ec3c260f4b9b4525e587c"
+    },
+    "verify.py": {
+      "compression": "none",
+      "kind": "offline_verifier",
+      "original_bytes": 27962,
+      "original_sha256": "a801427237da72e6f17ca33924d7f5cef3cde05d0def92e3d102899f747ec96a",
+      "stored_bytes": 27962,
+      "stored_sha256": "a801427237da72e6f17ca33924d7f5cef3cde05d0def92e3d102899f747ec96a"
+    }
+  },
+  "format": "flexcolor-native-evidence-v1"
+}

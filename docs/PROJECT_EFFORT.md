@@ -1088,6 +1088,7 @@ workspace:
 | 40×24 Contrast 20 differential / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
 | 40×24 Brightness 10 differential / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
 | 40×24 Brightness 20 differential / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
+| 40×24 strict Contrast 0 / Brightness 0 neutral pair | 0/2,880 | 0 |
 | 40×24 explicit USM defaults / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
 | 40×24 disabled USM amount 250 / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
 | 40×24 active USM amount 250 / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
@@ -1513,6 +1514,25 @@ The admitted isolated values are Contrast 10/20 and Brightness 10/20; their
 four CLI outputs each match native at 0/2,880. Other values, explicit slider
 policy combinations, and combinations with any other C519 payload fail closed.
 
+The genuine strict-integer `Contrast=0, Brightness=0` pair is also admitted on
+that controlled cell as an exact no-op against the missing-both baseline. The
+reference and candidate source SHA-256 values are
+`5b1845dacb9694c4a0906c1a01e92d33da6c2f617493d2a8a3514db9c4a0b426`
+and `27e7ce16115e8f6b66f9996baa3641df5b683529cc8a0c4e1d7b0416ea04f1fe`;
+outside-C519 SHA-256 remains
+`63cdd8746c8f687de7d2a22d374e4e83ca9257ab0b94dade2350f4b8b9b3b258`.
+Reference and candidate share native TIFF, RGB-chain, decoded RGB16, and RGB8
+SHA-256 values
+`b58cf80657d8e8dc65a3b57c4aae45eca40b8ff39d57499990c370a96bcf395e`,
+`798cad33305b74924ae20017d0e5a836e28b5672ba64fbe6c2f5e2217ffbaa59`,
+`4c474596c8b68a896df48d9147ae32e9e9473d622a57ba1eab5b6b1b508a9265`,
+and `200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c`.
+All three stages compare at 0/2,880, and the two cold sessions completed without
+retry. This spelling occurs in 24/24 selected and 59/59 historical records
+across the 24 surveyed scanner FFFs. Evidence is archived in
+`research/evidence/c519_contrast_zero_brightness_zero_v1/`. Missing both remains
+the baseline; isolated zero, other pairs, and other geometries remain rejected.
+
 Selected-C519 USM is now independently exact on the plain 40×24
 FilmType-1, FilmCurve-2, Gamma-2.2 cell. All six keys absent, all six explicit
 defaults, and `ApplyUSM=false` with amount 250 produce the same native output.
@@ -1660,7 +1680,7 @@ The raw-stage harness separately reports:
 - `CRawColorCorrection` replay versus native: 0/2,880.
 - Bilinear negative control versus native: 2,809/2,880 differences.
 
-The full Python suite reports 818 passed, 15 skipped, and 2 subtests passed.
+The full Python suite reports 823 passed, 15 skipped, and 2 subtests passed.
 The accepted input contract remains deliberately narrow and fail-closed.
 
 ### External adversarial review
@@ -1827,7 +1847,7 @@ pixel-correction port.
 - Current exact-render tests include frozen RGB hashes, IFD0 independence,
   malformed direction masks/counts, randomized correction checks, threshold
   fixtures, multiple geometries, and tile stitching.
-- The present working tree reports 818 passed, 15 skipped, and 2 subtests passed,
+- The present working tree reports 823 passed, 15 skipped, and 2 subtests passed,
   plus the separate
   raw-stage and native-TIFF comparisons listed
   above.

@@ -1888,17 +1888,51 @@ def test_exact_render_matches_native_contrast_brightness_cells(
         main(["fff", str(source), "-o", str(output)])
 
 
-def test_exact_render_rejects_combined_contrast_and_brightness(tmp_path):
+def test_exact_render_matches_native_zero_contrast_brightness_cell(tmp_path):
+    source = tmp_path / "zero-contrast-brightness.fff"
+    output = tmp_path / "actual.tif"
+    evidence = (
+        Path(__file__).resolve().parent
+        / "research/evidence/c519_contrast_zero_brightness_zero_v1/reference.fff.gz"
+    )
+    source.write_bytes(gzip.decompress(evidence.read_bytes()))
+    data = source.read_bytes()
+    settings = read_c519(data)
+    correction = settings["ImageSettings"][settings["CurrentIx"]]["ImageCorrection"]
+    correction.update({"Contrast": 0, "Brightness": 0})
+    source.write_bytes(replace_c519(data, settings))
+
+    assert hashlib.sha256(source.read_bytes()).hexdigest() == (
+        "27e7ce16115e8f6b66f9996baa3641df5b683529cc8a0c4e1d7b0416ea04f1fe"
+    )
+    assert main(["fff", str(source), "-o", str(output)]) == 0
+    assert hashlib.sha256(
+        np.asarray(Image.open(output).convert("RGB")).tobytes()
+    ).hexdigest() == (
+        "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c"
+    )
+
+
+@pytest.mark.parametrize(("changes", "dimensions"), (
+    ({"Contrast": 10, "Brightness": 10}, (48, 32)),
+    ({"Contrast": 0}, (48, 32)),
+    ({"Brightness": 0}, (48, 32)),
+    ({"Contrast": 0, "Brightness": False}, (48, 32)),
+    ({"Contrast": 0, "Brightness": 0}, (50, 34)),
+))
+def test_exact_render_rejects_unproven_combined_contrast_and_brightness(
+    tmp_path, changes, dimensions,
+):
     source = tmp_path / "contrast-brightness.fff"
+    width, height = dimensions
     build_synthetic_fff(
-        source, width=48, height=32, margins=(4, 4, 4, 4),
-        mosaic=_oracle(_ORACLE_MOSAIC_XZ, "<u2", (32, 48)),
+        source, width=width, height=height, margins=(4, 4, 4, 4),
         current_ix=1, curve_gamma=(2, 2.2),
     )
     data = source.read_bytes()
     settings = read_c519(data)
     correction = settings["ImageSettings"][settings["CurrentIx"]]["ImageCorrection"]
-    correction.update({"Contrast": 10, "Brightness": 10})
+    correction.update(changes)
     source.write_bytes(replace_c519(data, settings))
     with pytest.raises(SystemExit, match="unsupported exact scanner render"):
         main(["fff", str(source), "-o", str(tmp_path / "actual.tif")])
