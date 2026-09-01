@@ -1305,7 +1305,7 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         )
         or (
             has_ev
-            and (type(exposure) is not float or exposure not in (1.0, 2.0))
+            and (type(exposure) is not float or exposure not in (1.0, 1.5, 2.0))
         )
         or (
             has_color_temperature
@@ -3780,13 +3780,15 @@ def finish_rgb8(
 def _apply_c519_ev(descriptor: np.ndarray, exposure: float) -> np.ndarray:
     """Replay the proven equal-gain EV precondition before CGradient."""
     source = np.asarray(descriptor, dtype=np.uint16)
-    if type(exposure) is not float or exposure not in (1.0, 2.0):
+    if type(exposure) is not float or exposure not in (1.0, 1.5, 2.0):
         raise ValueError(f"unsupported EV: {exposure!r}")
     if exposure == 1.0:
         return source
-    # EV=2.0 keeps native's 12-bit fixed-point shift and uses multiplier
-    # trunc(2.0 * (1 << 12)) = 8192 before clamping to uint16 range.
-    return np.clip(source.astype(np.uint32) * 8192 >> 12, 1, 65535).astype(np.uint16)
+    # These are the captured native 12-bit multipliers, not a general EV rule.
+    multiplier = 6144 if exposure == 1.5 else 8192
+    return np.clip(
+        source.astype(np.uint32) * multiplier >> 12, 1, 65535,
+    ).astype(np.uint16)
 
 
 def _apply_c519_color_temperature(

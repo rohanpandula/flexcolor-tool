@@ -939,14 +939,16 @@ fail-closed.
 
 ## EV
 
-Three controlled sources isolate the exposure field. The field-absent baseline
+Four controlled sources isolate the exposure field. The field-absent baseline
 has SHA-256
-`5b1845dacb9694c4a0906c1a01e92d33da6c2f617493d2a8a3514db9c4a0b426`;
-adding only `EV=1.0` or `EV=2.0` to selected C519 record 1 gives respectively
-`a0f2db7eb80a95eb92e657685d12fd0c9a6938cda542cc46c8aecf84e3ee6c4a`
+`5b1845dacb9694c4a0906c1a01e92d33da6c2f617493d2a8a3514db9c4a0b426`.
+Adding only `EV=1.0`, `EV=1.5`, or `EV=2.0` to selected C519 record 1 gives
+SHA-256 values
+`a0f2db7eb80a95eb92e657685d12fd0c9a6938cda542cc46c8aecf84e3ee6c4a`,
+`d07b8e805b7f53beea1b735cbe3605b5b7032282b5196c97141552a06712cb15`,
 and
 `af4d0e3c5b42463c49748728eae7a7d15b6716e93b75e02261685ea014ca3fd0`.
-All three retain outside-C519 SHA-256
+All four retain outside-C519 SHA-256
 `63cdd8746c8f687de7d2a22d374e4e83ca9257ab0b94dade2350f4b8b9b3b258`.
 The explicit 1.0 source is native-identical to the missing-field baseline.
 
@@ -954,21 +956,21 @@ The loader at `0x702D8021` reads `EV` through the virtual double getter at
 `+0x24` and stores it at `settings+0x1230`; a loaded zero is normalized to
 1.0. `0x7003480B` copies it to `render+0x5D8`, and the live path
 `0x7003630B -> 0x701D6580 -> 0x702FD950` installs the scalar in the CGradient
-input descriptor. The raw source buffer is byte-identical across EV 1.0 and
-2.0, SHA-256
+input descriptor. The raw source buffer is byte-identical across the captured
+EV values, SHA-256
 `566211ec3ea5a0d98e78870b903855101d89bbd1561df774ec325c3d333d4972`.
 The post-reduce/AP descriptor is also identical before exposure is applied,
 SHA-256
 `7501c9ed66ffd8a3f960cff624c9256aa68af995ef640ecef7df6dfbd7893c66`.
 
-At EV 2.0 the maximum descriptor gain remains below the next shift threshold,
-so native retains shift 12 and truncates each equal-gain multiplier to 8192.
-The pixel loop at `0x702EE580..0x702EE63A` performs unsigned sample load,
-integer multiplication, right shift, and clamping. For this isolated cell its
-exact transform is therefore:
+At EV 1.5 and 2.0 the maximum descriptor gain remains below the next shift
+threshold, so native retains shift 12 and uses equal-gain multipliers 6144 and
+8192 respectively. The pixel loop at `0x702EE580..0x702EE63A` performs
+unsigned sample load, integer multiplication, right shift, and clamping:
 
 ```text
-scaled = (uint32(sample) * 8192) >> 12
+multiplier = 6144  # EV 1.5; 8192 for EV 2.0
+scaled = (uint32(sample) * multiplier) >> 12
 out = clip(scaled, 1, 65535)
 ```
 
@@ -977,33 +979,39 @@ immediately before `_render_descriptor_rgb16` enters CGradient demosaic.
 Applying the same scale to the full descriptor before reduction leaves 358
 word differences and is not equivalent.
 
-The accepted EV-1 and EV-2 RGB-chain captures each contain three 40×24 RGB16
-stages. Their artifact SHA-256 values are
-`798cad33305b74924ae20017d0e5a836e28b5672ba64fbe6c2f5e2217ffbaa59`
+The accepted EV-1, EV-1.5, and EV-2 RGB-chain captures each contain three
+40×24 RGB16 stages. Their artifact SHA-256 values are
+`798cad33305b74924ae20017d0e5a836e28b5672ba64fbe6c2f5e2217ffbaa59`,
+`0ee2ee685ed7cb8bf83ca00dc2e9d87c14a51fa870ba0148c5131be5ca369402`,
 and
 `1eb8d8637f93de62c34552a39f78df5d586505c4e390029208081f540a7e89b1`.
-Applying the fixed-point transform to the proven Python post-reduce/AP
-descriptor reproduces the EV-2 demosaic stage at 0/2,880 words, SHA-256
-`337de3c840836cbe51b73fffd02b29bca656f89dbee0760602b6cbc2d6ae9b82`.
-The existing correction replay then reproduces the next native stage at
-0/2,880 words, SHA-256
-`1f4b4beff9f59c9dcd9e25f4eaf7b3fbd218227a0be521791ce7a005ac329619`;
-the following captured stage is byte-identical. The complete 3×16,384 C519
-serializer LUT remains unchanged, SHA-256
+For EV 1.5, the frozen pre-native Python prediction matches all three native
+stages at 0/8,640 words. Its post-demosaic and corrected-stage SHA-256 values
+are
+`50511921a1074b146b192aaef7eefe7f80e7e3662a1260c47dfab601fb750388`
+and
+`c15f58053da5471e7cf2d2d2f0b4993f8465603a1c355ddd75b62b544b8b2988`;
+the serializer-input stage is byte-identical to the corrected stage. The
+complete 3×16,384 C519 serializer LUT remains unchanged, SHA-256
 `9f590679da58edf6fcfc2c7b130c181ac6001e275ebdf370292f3a992f5da743`.
 
-The pure-Python full replay matches the native EV-2 TIFF at 0/2,880 decoded
-components. The corrected X5 RGB14 SHA-256 is
-`04b7ce9963d957ed07667f4d1a6f13c3882aeedb20e0da5f6525fbe1feb07b66`;
-native TIFF and decoded RGB8 SHA-256 values are
-`ccfa48363aad1a7a6597501f37a8269a7029bf4a1c7c80ebd37139288b109647`
-and
-`f349ef2a2f26aa1362b535f98cd9c6abd5f1184ba54403344286cb302a919f8f`.
-The exact CLI admits only explicit Python-float `EV=1.0` and `EV=2.0` as an
-isolated field on the plain 40×24 FilmType-1, FilmCurve-2, Gamma-2.2
-baseline-control cell. Integer spellings, non-integer exposure values,
+The EV-1.5 decoded native RGB16, corrected X5 RGB14, and final RGB8 SHA-256
+values are respectively
+`be7f3f629f68865b3fdea2a5c3192939727ef7c35c33252bbb76f5b9a2787ce3`,
+`c1fe2a340cf63b7dc2fc7c5be0c23532c192d5e1fbdcf95d6b4c2058010b6897`,
+and `b82b59e7c7f1a8848ac0580f1e4259f27788ab39b9795de67da46e733c00c876`.
+The native TIFF SHA-256 is
+`785e319cb4280e8184afbd20605e560e85769aea2b8cc0f1d7f50fc655e6ba5c`.
+For EV 2.0, corrected X5, native TIFF, and decoded RGB8 SHA-256 values remain
+`04b7ce9963d957ed07667f4d1a6f13c3882aeedb20e0da5f6525fbe1feb07b66`,
+`ccfa48363aad1a7a6597501f37a8269a7029bf4a1c7c80ebd37139288b109647`,
+and `f349ef2a2f26aa1362b535f98cd9c6abd5f1184ba54403344286cb302a919f8f`.
+
+The exact CLI admits only explicit Python-float `EV=1.0`, `EV=1.5`, and
+`EV=2.0` as an isolated field on the plain 40×24 FilmType-1, FilmCurve-2,
+Gamma-2.2 baseline-control cell. Integer spellings, uncaptured float values,
 cross-combinations, and other geometries remain fail-closed; no general EV
-arithmetic is inferred from this integer differential.
+arithmetic is inferred beyond these captured multipliers.
 
 ## ColorTemperature
 

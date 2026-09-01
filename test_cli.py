@@ -2339,9 +2339,12 @@ def test_exact_render_rejects_unproven_dot_color_cells(
 # 5b1845dacb9694c4a0906c1a01e92d33da6c2f617493d2a8a3514db9c4a0b426
 # by adding only EV to selected C519 record 1:
 #   EV=1.0: a0f2db7eb80a95eb92e657685d12fd0c9a6938cda542cc46c8aecf84e3ee6c4a
+#   EV=1.5: d07b8e805b7f53beea1b735cbe3605b5b7032282b5196c97141552a06712cb15
 #   EV=2.0: af4d0e3c5b42463c49748728eae7a7d15b6716e93b75e02261685ea014ca3fd0
-# Both retain outside-C519 SHA-256 63cdd8746c8f687de7d2a22d374e4e83ca9257ab0b94dade2350f4b8b9b3b258.
+# All retain outside-C519 SHA-256 63cdd8746c8f687de7d2a22d374e4e83ca9257ab0b94dade2350f4b8b9b3b258.
 # EV=1.0 yielded baseline TIFF/RGB8 hashes b58cf806... / 200850a8....
+# EV=1.5 yielded TIFF/RGB8 hashes 785e319c... / b82b59e7... and its
+# 17,280-byte RGB chain matched the frozen pre-native prediction at 0/8,640.
 # EV=2.0 yielded TIFF/RGB8 hashes ccfa4836... / f349ef2a.... Its accepted
 # 17,280-byte RGB chain has SHA-256 1eb8d863..., and the unchanged complete
 # 3x16,384 C519 LUT capture has SHA-256 9f590679....
@@ -2350,6 +2353,11 @@ def test_exact_render_rejects_unproven_dot_color_cells(
         1.0,
         "7520d94480b0d1c5efdb6554bb91a6a9ed3647c0a8d37314a286adda0e2f1037",
         "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c",
+    ),
+    (
+        1.5,
+        "c1fe2a340cf63b7dc2fc7c5be0c23532c192d5e1fbdcf95d6b4c2058010b6897",
+        "b82b59e7c7f1a8848ac0580f1e4259f27788ab39b9795de67da46e733c00c876",
     ),
     (
         2.0,
@@ -2388,13 +2396,17 @@ def test_exact_render_matches_native_ev_cells(
     assert hashlib.sha256(pixels.tobytes()).hexdigest() == rgb8_sha256
 
 
-def test_ev_two_precondition_matches_native_fixed_point_edges():
+def test_ev_precondition_matches_native_fixed_point_edges():
     source = np.array((0, 1, 32767, 32768, 65535), dtype=np.uint16)
-    expected = np.array((1, 2, 65534, 65535, 65535), dtype=np.uint16)
+    expected_one_point_five = np.array((1, 1, 49150, 49152, 65535), dtype=np.uint16)
+    expected_two = np.array((1, 2, 65534, 65535, 65535), dtype=np.uint16)
 
-    np.testing.assert_array_equal(scanner_render._apply_c519_ev(source, 2.0), expected)
+    np.testing.assert_array_equal(
+        scanner_render._apply_c519_ev(source, 1.5), expected_one_point_five,
+    )
+    np.testing.assert_array_equal(scanner_render._apply_c519_ev(source, 2.0), expected_two)
     assert scanner_render._apply_c519_ev(source, 1.0) is source
-    for unsupported in (True, 1, 0.0, 1.5, 2.5):
+    for unsupported in (True, 1, 0.0, 1.25, 2.5):
         with pytest.raises(ValueError, match="unsupported EV"):
             scanner_render._apply_c519_ev(source, unsupported)
 
@@ -2687,7 +2699,7 @@ def test_exact_render_rejects_unproven_c519_color_noise_cells(
     ({"EV": True}, (48, 32)),
     ({"EV": 1}, (48, 32)),
     ({"EV": 0.0}, (48, 32)),
-    ({"EV": 1.5}, (48, 32)),
+    ({"EV": 1.25}, (48, 32)),
     ({"EV": 2.5}, (48, 32)),
     ({"EV": 2.0, "Gamma": 2.1}, (48, 32)),
     ({"EV": 2.0, "Convert": True}, (48, 32)),

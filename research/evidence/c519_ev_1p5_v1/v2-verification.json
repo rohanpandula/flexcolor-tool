@@ -1,0 +1,471 @@
+{
+  "artifacts": {
+    "ev1p5_chain_sha256": "0ee2ee685ed7cb8bf83ca00dc2e9d87c14a51fa870ba0148c5131be5ca369402",
+    "ev1p5_decoded_rgb16_sha256": "be7f3f629f68865b3fdea2a5c3192939727ef7c35c33252bbb76f5b9a2787ce3",
+    "ev1p5_rgb8_sha256": "b82b59e7c7f1a8848ac0580f1e4259f27788ab39b9795de67da46e733c00c876",
+    "ev1p5_tiff_sha256": "785e319cb4280e8184afbd20605e560e85769aea2b8cc0f1d7f50fc655e6ba5c",
+    "ev1p5_x5_rgb14_sha256": "c1fe2a340cf63b7dc2fc7c5be0c23532c192d5e1fbdcf95d6b4c2058010b6897",
+    "reference_chain_sha256": "798cad33305b74924ae20017d0e5a836e28b5672ba64fbe6c2f5e2217ffbaa59",
+    "reference_tiff_sha256": "b58cf80657d8e8dc65a3b57c4aae45eca40b8ff39d57499990c370a96bcf395e"
+  },
+  "attempt_events": [
+    {
+      "attempt": "1",
+      "chain_bytes": "-",
+      "event": "start",
+      "fixture_sha256": "5b1845dacb9694c4a0906c1a01e92d33da6c2f617493d2a8a3514db9c4a0b426",
+      "label": "reference",
+      "output_bytes": "-",
+      "runner_status": "-",
+      "timestamp_utc": "2026-09-01T01:28:04Z"
+    },
+    {
+      "attempt": "1",
+      "chain_bytes": "17280",
+      "event": "finish",
+      "fixture_sha256": "5b1845dacb9694c4a0906c1a01e92d33da6c2f617493d2a8a3514db9c4a0b426",
+      "label": "reference",
+      "output_bytes": "6316",
+      "runner_status": "0",
+      "timestamp_utc": "2026-09-01T01:28:28Z"
+    },
+    {
+      "attempt": "2",
+      "chain_bytes": "-",
+      "event": "start",
+      "fixture_sha256": "d07b8e805b7f53beea1b735cbe3605b5b7032282b5196c97141552a06712cb15",
+      "label": "ev1p5",
+      "output_bytes": "-",
+      "runner_status": "-",
+      "timestamp_utc": "2026-09-01T01:28:29Z"
+    },
+    {
+      "attempt": "2",
+      "chain_bytes": "17280",
+      "event": "finish",
+      "fixture_sha256": "d07b8e805b7f53beea1b735cbe3605b5b7032282b5196c97141552a06712cb15",
+      "label": "ev1p5",
+      "output_bytes": "6316",
+      "runner_status": "0",
+      "timestamp_utc": "2026-09-01T01:28:51Z"
+    }
+  ],
+  "checks": {
+    "baseline_chain_known": true,
+    "baseline_tiff_known": true,
+    "candidate_chain_byte_exact": true,
+    "candidate_low_two_bits_zero": true,
+    "candidate_native_pixel_exact": true,
+    "candidate_rgb8_exact": true,
+    "candidate_x5_exact": true
+  },
+  "fixed_point": {
+    "formula": "clip((uint32(sample) * 6144) >> 12, 1, 65535)",
+    "multiplier": 6144,
+    "placement": "post-reduce/AP descriptor immediately before CGradient demosaic",
+    "shift": 12
+  },
+  "native_effect": {
+    "decoded_rgb16": {
+      "different_components": 1192,
+      "equal": false,
+      "first_locations": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          2
+        ],
+        [
+          0,
+          1,
+          0
+        ],
+        [
+          0,
+          1,
+          1
+        ],
+        [
+          0,
+          1,
+          2
+        ],
+        [
+          0,
+          2,
+          0
+        ],
+        [
+          0,
+          2,
+          1
+        ],
+        [
+          0,
+          2,
+          2
+        ],
+        [
+          0,
+          3,
+          0
+        ],
+        [
+          0,
+          3,
+          1
+        ],
+        [
+          0,
+          3,
+          2
+        ],
+        [
+          0,
+          4,
+          0
+        ],
+        [
+          0,
+          4,
+          2
+        ],
+        [
+          0,
+          5,
+          0
+        ],
+        [
+          0,
+          5,
+          2
+        ],
+        [
+          0,
+          6,
+          0
+        ]
+      ],
+      "maximum_absolute_delta": 65296,
+      "maximum_delta": 308,
+      "minimum_delta": -65296,
+      "total_components": 2880
+    },
+    "rgb_chain_stages": [
+      {
+        "different_components": 2880,
+        "equal": false,
+        "first_locations": [
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            1
+          ],
+          [
+            0,
+            0,
+            2
+          ],
+          [
+            0,
+            1,
+            0
+          ],
+          [
+            0,
+            1,
+            1
+          ],
+          [
+            0,
+            1,
+            2
+          ],
+          [
+            0,
+            2,
+            0
+          ],
+          [
+            0,
+            2,
+            1
+          ],
+          [
+            0,
+            2,
+            2
+          ],
+          [
+            0,
+            3,
+            0
+          ],
+          [
+            0,
+            3,
+            1
+          ],
+          [
+            0,
+            3,
+            2
+          ],
+          [
+            0,
+            4,
+            0
+          ],
+          [
+            0,
+            4,
+            1
+          ],
+          [
+            0,
+            4,
+            2
+          ],
+          [
+            0,
+            5,
+            0
+          ]
+        ],
+        "maximum_absolute_delta": 26421,
+        "maximum_delta": 26421,
+        "minimum_delta": -2271,
+        "total_components": 2880
+      },
+      {
+        "different_components": 2150,
+        "equal": false,
+        "first_locations": [
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            2
+          ],
+          [
+            0,
+            1,
+            0
+          ],
+          [
+            0,
+            1,
+            1
+          ],
+          [
+            0,
+            1,
+            2
+          ],
+          [
+            0,
+            2,
+            0
+          ],
+          [
+            0,
+            2,
+            1
+          ],
+          [
+            0,
+            2,
+            2
+          ],
+          [
+            0,
+            3,
+            0
+          ],
+          [
+            0,
+            3,
+            1
+          ],
+          [
+            0,
+            3,
+            2
+          ],
+          [
+            0,
+            4,
+            0
+          ],
+          [
+            0,
+            4,
+            2
+          ],
+          [
+            0,
+            5,
+            0
+          ],
+          [
+            0,
+            5,
+            2
+          ],
+          [
+            0,
+            6,
+            0
+          ]
+        ],
+        "maximum_absolute_delta": 51784,
+        "maximum_delta": 51784,
+        "minimum_delta": -217,
+        "total_components": 2880
+      },
+      {
+        "different_components": 2150,
+        "equal": false,
+        "first_locations": [
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            2
+          ],
+          [
+            0,
+            1,
+            0
+          ],
+          [
+            0,
+            1,
+            1
+          ],
+          [
+            0,
+            1,
+            2
+          ],
+          [
+            0,
+            2,
+            0
+          ],
+          [
+            0,
+            2,
+            1
+          ],
+          [
+            0,
+            2,
+            2
+          ],
+          [
+            0,
+            3,
+            0
+          ],
+          [
+            0,
+            3,
+            1
+          ],
+          [
+            0,
+            3,
+            2
+          ],
+          [
+            0,
+            4,
+            0
+          ],
+          [
+            0,
+            4,
+            2
+          ],
+          [
+            0,
+            5,
+            0
+          ],
+          [
+            0,
+            5,
+            2
+          ],
+          [
+            0,
+            6,
+            0
+          ]
+        ],
+        "maximum_absolute_delta": 51784,
+        "maximum_delta": 51784,
+        "minimum_delta": -217,
+        "total_components": 2880
+      }
+    ]
+  },
+  "prediction_differences": {
+    "decoded_native_rgb16": {
+      "different_components": 0,
+      "equal": true,
+      "first_locations": [],
+      "maximum_absolute_delta": 0,
+      "maximum_delta": 0,
+      "minimum_delta": 0,
+      "total_components": 2880
+    },
+    "rgb8": {
+      "different_components": 0,
+      "equal": true,
+      "first_locations": [],
+      "maximum_absolute_delta": 0,
+      "maximum_delta": 0,
+      "minimum_delta": 0,
+      "total_components": 2880
+    },
+    "rgb_chain": {
+      "different_components": 0,
+      "equal": true,
+      "first_locations": [],
+      "maximum_absolute_delta": 0,
+      "maximum_delta": 0,
+      "minimum_delta": 0,
+      "total_components": 8640
+    },
+    "x5_rgb14": {
+      "different_components": 0,
+      "equal": true,
+      "first_locations": [],
+      "maximum_absolute_delta": 0,
+      "maximum_delta": 0,
+      "minimum_delta": 0,
+      "total_components": 2880
+    }
+  },
+  "status": "exact pre-native prediction matched"
+}

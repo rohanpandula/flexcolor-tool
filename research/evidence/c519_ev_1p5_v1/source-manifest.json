@@ -1,0 +1,28 @@
+{
+  "campaign": "selected-C519 EV=1.5 boundary",
+  "native_plan": {
+    "automatic_retries": false,
+    "same_transparent_rgb_chain_hook": true,
+    "session_count": 2,
+    "sessions": [
+      "reference",
+      "EV=1.5"
+    ]
+  },
+  "preparation_only": true,
+  "source": {
+    "baseline_sha256": "5b1845dacb9694c4a0906c1a01e92d33da6c2f617493d2a8a3514db9c4a0b426",
+    "baseline_source_sha256": "5b1845dacb9694c4a0906c1a01e92d33da6c2f617493d2a8a3514db9c4a0b426",
+    "bytes": 797004,
+    "c519_allocation": 400000,
+    "c519_offset": 78,
+    "candidate_sha256": "d07b8e805b7f53beea1b735cbe3605b5b7032282b5196c97141552a06712cb15",
+    "current_ix": 1,
+    "outside_c519_sha256": "63cdd8746c8f687de7d2a22d374e4e83ca9257ab0b94dade2350f4b8b9b3b258",
+    "strict_semantic_difference": {
+      "added_key": "EV",
+      "type": "float",
+      "value": 1.5
+    }
+  }
+}

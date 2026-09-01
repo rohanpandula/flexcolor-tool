@@ -1,0 +1,27 @@
+{
+  "fixed_point": {
+    "formula": "clip((uint32(sample) * 6144) >> 12, 1, 65535)",
+    "multiplier": 6144,
+    "placement": "post-reduce/AP descriptor immediately before CGradient demosaic",
+    "shift": 12
+  },
+  "immutable_files": 17,
+  "rgb8_sha256": "b82b59e7c7f1a8848ac0580f1e4259f27788ab39b9795de67da46e733c00c876",
+  "source": {
+    "baseline_sha256": "5b1845dacb9694c4a0906c1a01e92d33da6c2f617493d2a8a3514db9c4a0b426",
+    "baseline_source_sha256": "5b1845dacb9694c4a0906c1a01e92d33da6c2f617493d2a8a3514db9c4a0b426",
+    "bytes": 797004,
+    "c519_allocation": 400000,
+    "c519_offset": 78,
+    "candidate_sha256": "d07b8e805b7f53beea1b735cbe3605b5b7032282b5196c97141552a06712cb15",
+    "current_ix": 1,
+    "outside_c519_sha256": "63cdd8746c8f687de7d2a22d374e4e83ca9257ab0b94dade2350f4b8b9b3b258",
+    "strict_semantic_difference": {
+      "added_key": "EV",
+      "type": "float",
+      "value": 1.5
+    }
+  },
+  "status": "immutable preflight exact",
+  "x5_rgb14_sha256": "c1fe2a340cf63b7dc2fc7c5be0c23532c192d5e1fbdcf95d6b4c2058010b6897"
+}

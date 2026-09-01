@@ -1074,6 +1074,7 @@ workspace:
 | 40×24 explicit DotColor default / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
 | 40×24 DotColor 25/230 differential / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
 | 40×24 explicit EV 1.0 / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
+| 40×24 EV 1.5 differential / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
 | 40×24 EV 2.0 differential / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
 | 40×24 Lightness 15 differential / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
 | 40×24 ApplySliders true differential / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
@@ -1323,20 +1324,22 @@ The isolated exposure differential is recovered at the live pre-demosaic
 boundary rather than in the C519 serializer tables. The explicit `EV=1.0`
 source SHA-256 is
 `a0f2db7eb80a95eb92e657685d12fd0c9a6938cda542cc46c8aecf84e3ee6c4a`;
-it is native-identical to the missing-field baseline. The `EV=2.0` source
-SHA-256 is
+it is native-identical to the missing-field baseline. The `EV=1.5` and
+`EV=2.0` source SHA-256 values are
+`d07b8e805b7f53beea1b735cbe3605b5b7032282b5196c97141552a06712cb15`
+and
 `af4d0e3c5b42463c49748728eae7a7d15b6716e93b75e02261685ea014ca3fd0`.
-Both were made from baseline source
+All three were made from baseline source
 `5b1845dacb9694c4a0906c1a01e92d33da6c2f617493d2a8a3514db9c4a0b426`
-by adding only `EV` to selected C519 record 1, and all three retain
+by adding only `EV` to selected C519 record 1, and all four sources retain
 outside-C519 SHA-256
 `63cdd8746c8f687de7d2a22d374e4e83ca9257ab0b94dade2350f4b8b9b3b258`.
 
 The raw-load buffer, post-noise/AP descriptor, and complete 3×16,384 C519
-LUT are unchanged between EV 1.0 and 2.0. Native applies EV 2.0 to the reduced,
-AP-filtered descriptor immediately before CGradient demosaic as
-`clip((uint32(sample) * 8192) >> 12, 1, 65535)`. Pure Python reproduces the
-accepted EV-2 demosaic and correction-stage captures at 0/2,880 words, with
+LUT are unchanged across the captured cells. Native applies EV 1.5 and 2.0 to
+the reduced, AP-filtered descriptor immediately before CGradient demosaic with
+12-bit multipliers 6144 and 8192. Pure Python reproduces the accepted EV-2
+demosaic and correction-stage captures at 0/2,880 words, with
 SHA-256 values
 `337de3c840836cbe51b73fffd02b29bca656f89dbee0760602b6cbc2d6ae9b82`
 and
@@ -1347,10 +1350,16 @@ the native TIFF and decoded RGB8 SHA-256 values are
 `ccfa48363aad1a7a6597501f37a8269a7029bf4a1c7c80ebd37139288b109647`
 and
 `f349ef2a2f26aa1362b535f98cd9c6abd5f1184ba54403344286cb302a919f8f`.
-The CLI matches the full decoded native output at 0/2,880. Admission is limited
-to exact Python floats 1.0 and 2.0 as isolated fields on the plain 40×24
-FilmType-1, FilmCurve-2, Gamma-2.2 baseline-control cell. Integer spellings,
-non-integer EV values, cross-combinations, and other geometries fail closed.
+For EV 1.5, the frozen pre-native Python chain SHA-256
+`0ee2ee685ed7cb8bf83ca00dc2e9d87c14a51fa870ba0148c5131be5ca369402`
+matches native at 0/8,640 words; corrected X5 and RGB8 SHA-256 values are
+`c1fe2a340cf63b7dc2fc7c5be0c23532c192d5e1fbdcf95d6b4c2058010b6897`
+and `b82b59e7c7f1a8848ac0580f1e4259f27788ab39b9795de67da46e733c00c876`.
+The CLI matches each full decoded native output at 0/2,880. Admission is
+limited to exact Python floats 1.0, 1.5, and 2.0 as isolated fields on the
+plain 40×24 FilmType-1, FilmCurve-2, Gamma-2.2 baseline-control cell. Integer
+spellings, uncaptured float values, cross-combinations, and other geometries
+fail closed.
 
 Five isolated integer `ColorTemperature` cells are exact: 2000, 3200, 4000,
 6500, and 10000 K. Static recovery of `CColorTempConversion` shows its
@@ -1572,7 +1581,7 @@ The raw-stage harness separately reports:
 - `CRawColorCorrection` replay versus native: 0/2,880.
 - Bilinear negative control versus native: 2,809/2,880 differences.
 
-The full Python suite reports 809 passed, 15 skipped, and 2 subtests passed.
+The full Python suite reports 810 passed, 15 skipped, and 2 subtests passed.
 The accepted input contract remains deliberately narrow and fail-closed.
 
 ### External adversarial review
@@ -1739,7 +1748,7 @@ pixel-correction port.
 - Current exact-render tests include frozen RGB hashes, IFD0 independence,
   malformed direction masks/counts, randomized correction checks, threshold
   fixtures, multiple geometries, and tile stitching.
-- The present working tree reports 809 passed, 15 skipped, and 2 subtests passed,
+- The present working tree reports 810 passed, 15 skipped, and 2 subtests passed,
   plus the separate
   raw-stage and native-TIFF comparisons listed
   above.

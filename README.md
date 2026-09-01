@@ -534,14 +534,16 @@ point the tools at your own FlexColor install.
   admitted; combined auto fields, other values/settings, and `AutoLevels` itself
   remain rejected.
   Explicit `EV=1.0` is native-identical to the missing-field baseline. The
-  isolated `EV=2.0` differential is exact by applying native's 12-bit
-  fixed-point multiply-by-two and `[1, 65535]` clamp after noise/AP reduction
+  isolated `EV=1.5` and `EV=2.0` differentials are exact using captured 12-bit
+  multipliers 6144 and 8192 with a `[1, 65535]` clamp after noise/AP reduction
   and immediately before CGradient demosaic; the complete C519 serializer LUT
-  remains unchanged. The corrected X5 boundary and final decoded RGB8 both
-  match their native captures exactly. Only these two explicit float values on
-  the plain baseline 40×24 cell are admitted; integer spellings,
-  non-integer values, other settings, combinations, and geometries remain
-  rejected.
+  remains unchanged. The native EV 1.5 chain, corrected X5 boundary, and final
+  decoded RGB8 match the frozen pre-native Python prediction at zero tolerance.
+  Only these three explicit float values on the plain baseline 40×24 cell are
+  admitted; integer spellings, uncaptured float values, other settings,
+  combinations, and geometries remain rejected. The EV 1.5 campaign, including
+  its frozen pre-native prediction, is archived in
+  `research/evidence/c519_ev_1p5_v1/`.
   Isolated integer `ColorTemperature` values 2000, 3200, 4000, 6500, and
   10000 are exact on the same plain 40×24 cell. Native's zero-tint Robertson
   mapper compiles them to Bayer-phase 12-bit `(R,G,B)` multipliers

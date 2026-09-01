@@ -1,0 +1,62 @@
+{
+  "artifacts": {
+    "predicted-ev1p5-native-rgb16.bin": {
+      "bytes": 5760,
+      "sha256": "be7f3f629f68865b3fdea2a5c3192939727ef7c35c33252bbb76f5b9a2787ce3"
+    },
+    "predicted-ev1p5-rgb-chain.bin": {
+      "bytes": 17280,
+      "sha256": "0ee2ee685ed7cb8bf83ca00dc2e9d87c14a51fa870ba0148c5131be5ca369402"
+    },
+    "predicted-ev1p5-rgb8.bin": {
+      "bytes": 2880,
+      "sha256": "b82b59e7c7f1a8848ac0580f1e4259f27788ab39b9795de67da46e733c00c876"
+    },
+    "predicted-ev1p5-scaled-descriptor.bin": {
+      "bytes": 8064,
+      "sha256": "f9d5efc41d785c607bea7e492d9ad2b22d482363e98386a82c3da32034d292be"
+    },
+    "predicted-ev1p5-x5-rgb14.bin": {
+      "bytes": 5760,
+      "sha256": "c1fe2a340cf63b7dc2fc7c5be0c23532c192d5e1fbdcf95d6b4c2058010b6897"
+    }
+  },
+  "fixed_point": {
+    "formula": "clip((uint32(sample) * 6144) >> 12, 1, 65535)",
+    "multiplier": 6144,
+    "placement": "post-reduce/AP descriptor immediately before CGradient demosaic",
+    "shift": 12
+  },
+  "hashes": {
+    "baseline_chain": "798cad33305b74924ae20017d0e5a836e28b5672ba64fbe6c2f5e2217ffbaa59",
+    "baseline_descriptor": "7501c9ed66ffd8a3f960cff624c9256aa68af995ef640ecef7df6dfbd7893c66",
+    "corrected": "c15f58053da5471e7cf2d2d2f0b4993f8465603a1c355ddd75b62b544b8b2988",
+    "native_rgb16": "be7f3f629f68865b3fdea2a5c3192939727ef7c35c33252bbb76f5b9a2787ce3",
+    "post_demosaic": "50511921a1074b146b192aaef7eefe7f80e7e3662a1260c47dfab601fb750388",
+    "rgb8": "b82b59e7c7f1a8848ac0580f1e4259f27788ab39b9795de67da46e733c00c876",
+    "rgb_chain": "0ee2ee685ed7cb8bf83ca00dc2e9d87c14a51fa870ba0148c5131be5ca369402",
+    "scaled_descriptor": "f9d5efc41d785c607bea7e492d9ad2b22d482363e98386a82c3da32034d292be",
+    "x5_rgb14": "c1fe2a340cf63b7dc2fc7c5be0c23532c192d5e1fbdcf95d6b4c2058010b6897"
+  },
+  "repository_inputs": {
+    "scanner_fff.py": "53fab6ba74104d782b5ecf871d8ac0c9e3b565d64531cdcfb8e25a72d3c5b1cc",
+    "scanner_render.py": "516f3f4b389b9e4bcfac0e7f8f5fd1084279ed2ddbdff8798ce915a27c10e7f4"
+  },
+  "shape": {
+    "descriptor": [
+      56,
+      72
+    ],
+    "rgb": [
+      24,
+      40,
+      3
+    ]
+  },
+  "source_sha256": "d07b8e805b7f53beea1b735cbe3605b5b7032282b5196c97141552a06712cb15",
+  "status": "frozen before native execution",
+  "versions": {
+    "numpy": "2.4.0",
+    "python": "3.14.7"
+  }
+}
