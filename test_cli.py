@@ -2633,26 +2633,61 @@ def test_exact_render_matches_native_c519_color_noise_noop_cells(
     )
 
 
-def test_exact_render_matches_native_active_c519_color_noise_radius(tmp_path):
+# Native sources outside-C519 SHA-256:
+# 63cdd8746c8f687de7d2a22d374e4e83ca9257ab0b94dade2350f4b8b9b3b258.
+# Radius 2 source/TIFF/chain SHA-256:
+# 943f6fff7f78b69c448ad86052adbec9848a9d34c32b30a5c4f194fcf5f1b1b6,
+# 9a338df243314502eae98bf59db2057975eac1d7161ebd36dc1c14deb07e3e0a,
+# 90b42c2bb075aa36d2beed7c4d90d5cc99ebb5a4cfbc72b9a9a4e20387ce1d28.
+# Radius 10 source/TIFF/chain SHA-256:
+# cee90750824c4e49c43c38df1d4e92fe022d7d92d632bc974c4a4e3074543c3a,
+# 424590fffced221511d5ec4ee7399f6ecaadcb01d38e097e101c03d09091439c,
+# 523d393916dd9dc1f842637bf033c79bdb2b468d2188c769b097407495bfef63.
+@pytest.mark.parametrize((
+    "radius", "post_demosaic_sha256", "post_correction_sha256",
+    "x5_sha256", "rgb8_sha256",
+), (
+    (
+        2,
+        "88b89494efa4256a027c04a3729b42fa7897dad729d2cdaaf245a08a895cf3c5",
+        "5350ec0c3afcc931535cf23d7daa4fd8d560c2fc2902d3e901dbb87efbbb5b3f",
+        "5e940515791b1b81177afe7ee330c60f4260d9cd04b649b48f0fadf7d7fca583",
+        "7021699e913f5801b718466e9519fd79a098095f132c83e136eac532488bc67c",
+    ),
+    (
+        10,
+        "e509f60a3d0fb16ad649d0795411f8164b245073f6ed2607f8d8613ba586e55f",
+        "79474d037568c623a0991de8d5d1f6da370f08257db95ba88ec1bc94e4cfe549",
+        "edf776d357548e71a270d79595ca646f5ce2d919ffa0d8059030913e7e95e2cf",
+        "d75b14f5843a00d2429d69e769e0d26ef4882738a62480885aecbd976d2084e8",
+    ),
+), ids=("radius-two", "radius-ten"))
+def test_exact_render_matches_native_active_c519_color_noise_radius(
+    tmp_path, radius, post_demosaic_sha256, post_correction_sha256,
+    x5_sha256, rgb8_sha256,
+):
     source = tmp_path / "active-color-noise.fff"
     output = tmp_path / "actual.tif"
-    fff = _build_c519_usm_fixture(source, {"ColorNoiseRadius": 10})
+    fff = _build_c519_usm_fixture(source, {"ColorNoiseRadius": radius})
 
-    # Controlled source SHA-256
-    # cee90750824c4e49c43c38df1d4e92fe022d7d92d632bc974c4a4e3074543c3a.
-    # Native TIFF 424590fffced221511d5ec4ee7399f6ecaadcb01d38e097e101c03d09091439c
-    # differs from baseline in 279/2,880 components. Its first captured change
-    # is post-demosaic: 422/2,880 components, maximum absolute delta 2,590.
-    x5 = scanner_render.render_x5_rgb14(fff)
-    assert hashlib.sha256(x5.astype("<u2", copy=False).tobytes()).hexdigest() == (
-        "edf776d357548e71a270d79595ca646f5ce2d919ffa0d8059030913e7e95e2cf"
+    post_demosaic = scanner_render._render_color_noise_rgb16(
+        fff, (48, 32, 4, 4, 4, 4), radius,
     )
+    assert hashlib.sha256(
+        post_demosaic.astype("<u2", copy=False).tobytes()
+    ).hexdigest() == post_demosaic_sha256
+    post_correction = scanner_render.correct_rgb16(post_demosaic, 2)
+    assert hashlib.sha256(
+        post_correction.astype("<u2", copy=False).tobytes()
+    ).hexdigest() == post_correction_sha256
+    x5 = scanner_render.render_x5_rgb14(fff)
+    assert hashlib.sha256(
+        x5.astype("<u2", copy=False).tobytes()
+    ).hexdigest() == x5_sha256
     assert main(["fff", str(source), "-o", str(output)]) == 0
     assert hashlib.sha256(
         np.asarray(Image.open(output).convert("RGB")).tobytes()
-    ).hexdigest() == (
-        "d75b14f5843a00d2429d69e769e0d26ef4882738a62480885aecbd976d2084e8"
-    )
+    ).hexdigest() == rgb8_sha256
 
 
 @pytest.mark.parametrize(("changes", "dimensions"), (
@@ -2660,7 +2695,6 @@ def test_exact_render_matches_native_active_c519_color_noise_radius(tmp_path):
     ({"ColorNoiseRadius": 0.0}, (48, 32)),
     ({"ColorNoiseRadius": "1"}, (48, 32)),
     ({"ColorNoiseRadius": -1}, (48, 32)),
-    ({"ColorNoiseRadius": 2}, (48, 32)),
     ({"ApplyCNFilter": False}, (48, 32)),
     ({"ColorNoiseRadius": 0, "ApplyCNFilter": False}, (48, 32)),
     ({"ColorNoiseRadius": 1, "ApplyCNFilter": False}, (48, 32)),

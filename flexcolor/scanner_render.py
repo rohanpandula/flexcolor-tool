@@ -118,6 +118,7 @@ _PROVEN_C519_COLOR_NOISE_SIGNATURES = frozenset({
     # Radius present, value, ApplyCNFilter present, value.
     (True, 0, False, None),
     (True, 1, False, None),
+    (True, 2, False, None),
     (True, 10, False, None),
     (True, 10, True, False),
 })
@@ -2004,13 +2005,13 @@ def rebuild_native_descriptor(
     return descriptor
 
 
-def _rebuild_color_noise_radius10_descriptor(
+def _rebuild_color_noise_descriptor(
     full: np.ndarray,
     geometry: tuple[int, int, int, int, int, int],
 ) -> np.ndarray:
-    """Rebuild the captured 102x86 radius-10 descriptor from B4C3."""
+    """Rebuild the captured 102x86 active color-noise descriptor from B4C3."""
     if geometry != (48, 32, 4, 4, 4, 4):
-        fail("radius-10 color noise requires the proven 40x24 B4C3 cell")
+        fail("active color noise requires the proven 40x24 B4C3 cell")
     full_w, full_h, left, top, right, bottom = geometry
     active_bottom = full_h - bottom
     flat = np.asarray(full).reshape(-1)
@@ -2029,7 +2030,7 @@ def _rebuild_color_noise_radius10_descriptor(
             source_x = left + (2 if (x - left) & 1 == 0 else 1) if x <= left else x
             source_index = source_y * full_w + source_x
             if not 0 <= source_index < flat.size:
-                fail("B4C3 allocation is too small for the radius-10 descriptor halo")
+                fail("B4C3 allocation is too small for the color-noise descriptor halo")
             descriptor[output_y, output_x] = flat[source_index]
     correct_pixel_plane([memoryview(row) for row in descriptor])
     return descriptor
@@ -3854,20 +3855,20 @@ def _render_descriptor_rgb16(
     return finish_demosaic(descriptor, f0, directions)
 
 
-def _render_color_noise_radius10_rgb16(
-    fff, geometry: tuple[int, int, int, int, int, int],
+def _render_color_noise_rgb16(
+    fff, geometry: tuple[int, int, int, int, int, int], radius: int,
 ) -> np.ndarray:
-    """Render the captured active radius-10 40x24 CGradient owner."""
+    """Render a captured active color-noise 40x24 CGradient owner."""
     from . import scanner_color_noise
 
     logical = ap_filter(
-        _rebuild_color_noise_radius10_descriptor(fff.mosaic_u16, geometry)
+        _rebuild_color_noise_descriptor(fff.mosaic_u16, geometry)
     )
     if logical.shape != (
         scanner_color_noise.LOGICAL_HEIGHT,
         scanner_color_noise.LOGICAL_WIDTH,
     ):
-        fail("radius-10 descriptor geometry drift")
+        fail("color-noise descriptor geometry drift")
 
     # The helper rounds 102x86 to a 104x88 slot.  Native leaves the two tail
     # rows/columns stale; deterministic zeroes reproduce every value observed
@@ -3928,7 +3929,7 @@ def _render_color_noise_radius10_rgb16(
     scratch1_slot = full_slot(filtered1, "<f4")
     amount_slot = full_slot(amount, "<f4")
     work_slot = np.zeros_like(amount_slot)
-    scanner_color_noise.apply_color_noise_radius10(
+    scanner_color_noise.apply_color_noise(
         direction_slot,
         luminance_slot,
         chroma0_slot,
@@ -3937,6 +3938,7 @@ def _render_color_noise_radius10_rgb16(
         scratch1_slot,
         amount_slot,
         work_slot,
+        radius=radius,
     )
 
     height = scanner_color_noise.CAPTURED_HEIGHT
@@ -3949,7 +3951,7 @@ def _render_color_noise_radius10_rgb16(
         margin=32,
     )
     if rgb16.shape != (24, 40, 3):
-        fail(f"radius-10 owner geometry drift: {rgb16.shape}")
+        fail(f"color-noise owner geometry drift: {rgb16.shape}")
     return rgb16
 
 
@@ -4023,14 +4025,14 @@ def _render_geometry(
     full1026 = (active_w, active_h) in ((1026, 1024), (1026, 1026))
     if color_noise_radius is not None:
         if (
-            color_noise_radius != 10
+            color_noise_radius not in (2, 10)
             or (active_w, active_h) != (40, 24)
             or exposure != 1.0
             or color_temperature is not None
             or tint is not None
         ):
-            fail("active color noise requires the proven radius-10 40x24 cell")
-        return finish(_render_color_noise_radius10_rgb16(fff, geometry))
+            fail("active color noise requires a proven radius-2/radius-10 40x24 cell")
+        return finish(_render_color_noise_rgb16(fff, geometry, color_noise_radius))
     if (
         not (full640 or full_tiled)
         and not width & 7
@@ -4141,8 +4143,8 @@ def render_x5_rgb14(fff) -> np.ndarray:
     color_temperature = correction.get("ColorTemperature")
     tint = correction.get("Tint")
     color_noise_radius = (
-        10
-        if correction.get("ColorNoiseRadius") == 10
+        correction.get("ColorNoiseRadius")
+        if correction.get("ColorNoiseRadius") in (2, 10)
         and "ApplyCNFilter" not in correction
         else None
     )
@@ -4191,8 +4193,8 @@ def render_rgb8(fff) -> np.ndarray:
     color_temperature = correction.get("ColorTemperature")
     tint = correction.get("Tint")
     color_noise_radius = (
-        10
-        if correction.get("ColorNoiseRadius") == 10
+        correction.get("ColorNoiseRadius")
+        if correction.get("ColorNoiseRadius") in (2, 10)
         and "ApplyCNFilter" not in correction
         else None
     )

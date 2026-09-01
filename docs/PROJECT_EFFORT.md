@@ -1047,6 +1047,7 @@ workspace:
 | --- | ---: | ---: |
 | 40×24 base, FilmCurve 4 / Gamma 2.0 | 0/2,880 | 0 |
 | 40×24 base, FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
+| 40×24 active ColorNoiseRadius 2 / missing ApplyCNFilter | 0/2,880 | 0 |
 | 40×24 active ColorNoiseRadius 10 / missing ApplyCNFilter | 0/2,880 | 0 |
 | 40×24 base, FilmCurve 4 / Gamma 2.2 | 0/2,880 | 0 |
 | 40×24 base, FilmCurve 2 / Gamma 2.0 | 0/2,880 | 0 |
@@ -1114,10 +1115,34 @@ workspace:
 | 1472×1472 full-source color chart, FilmCurve 2 / Gamma 2.2 | 0/6,500,352 | 0 |
 | 2048×2510 full-source color chart, FilmCurve 2 / Gamma 2.2 | 0/15,421,440 | 0 |
 
-The active ColorNoiseRadius cell uses the selected `CGradient` object state
-`+0x30=10/+0x34=10` and its exact H1/H2 passes. Its 102×86 logical descriptor
-is right/bottom padded to the captured 104×88 slot, then cropped to the 40×24
-owner. The durable full-state bundle is
+The two active ColorNoiseRadius cells use selected `CGradient` object states
+`(0,2,2)` and `(0,10,10)` and exact one-pass H1/H2 dispatch. Both use the
+captured 102×86 logical descriptor, right/bottom padded to 104×88 and cropped
+back to the 40×24 owner.
+
+For radius 2, source, native TIFF, RGB chain, corrected X5 RGB14, and decoded
+RGB8 SHA-256 values are
+`943f6fff7f78b69c448ad86052adbec9848a9d34c32b30a5c4f194fcf5f1b1b6`,
+`9a338df243314502eae98bf59db2057975eac1d7161ebd36dc1c14deb07e3e0a`,
+`90b42c2bb075aa36d2beed7c4d90d5cc99ebb5a4cfbc72b9a9a4e20387ce1d28`,
+`5e940515791b1b81177afe7ee330c60f4260d9cd04b649b48f0fadf7d7fca583`,
+and `7021699e913f5801b718466e9519fd79a098095f132c83e136eac532488bc67c`.
+Its post-demosaic, post-raw-correction, and serializer-input hashes are
+`88b89494efa4256a027c04a3729b42fa7897dad729d2cdaaf245a08a895cf3c5`,
+`5350ec0c3afcc931535cf23d7daa4fd8d560c2fc2902d3e901dbb87efbbb5b3f`,
+and `5350ec0c3afcc931535cf23d7daa4fd8d560c2fc2902d3e901dbb87efbbb5b3f`.
+Kernel-table index 6 at `0x706e19a0` has SHA-256
+`a5378d24d39d30febb5f676699be4dd6ddadd053d48f8eddcd8a1f3ec7563388`.
+The durable full-state bundle is
+`research/evidence/c519_color_noise_radius2_v1/`; H1 and H2 change 32,337 and
+82,417 captured bytes respectively, and the independent replay matches all
+relevant 88×512 plane blocks. The bytes outside C519 retain SHA-256
+`63cdd8746c8f687de7d2a22d374e4e83ca9257ab0b94dade2350f4b8b9b3b258`.
+The public comparison is 0/2,880 with maximum delta zero, and the live DLL was
+restored to pristine SHA-256
+`f6f226553c7c42c9614dc712b2641eab0a38050bbc666054830a92f4e5aa3c17`.
+
+The radius-10 durable full-state bundle remains
 `research/evidence/c519_color_noise_radius_v3/`; its H1-pre, H1-mid, and H2-post
 uncompressed SHA-256 values are
 `e31355b76935df48a4b6bca963898c447389405838eb037c3303e50cf2197bc3`,
@@ -1126,8 +1151,9 @@ and `9618de8ede2eb72c601b6acc91bec295a127b4987f55a16f147cb26752dd077d`.
 Production X5 RGB14 and decoded RGB8 SHA-256 values are
 `edf776d357548e71a270d79595ca646f5ce2d919ffa0d8059030913e7e95e2cf`
 and `d75b14f5843a00d2429d69e769e0d26ef4882738a62480885aecbd976d2084e8`.
-Admission remains limited to strict integer radius 10 with an absent gate on
-the plain 40×24 FilmType-1/FilmCurve-2/Gamma-2.2 baseline-control cell.
+Admission remains limited to strict integer radius 2 or 10 with an absent gate
+on the plain 40×24 FilmType-1/FilmCurve-2/Gamma-2.2 baseline-control cell; no
+other radius, type, gate spelling, combination, or geometry is inferred.
 
 The controlled partial-width geometry matrix distinguishes forced-unaligned
 descriptor widths, odd/even active extents, all four global-correction
@@ -1581,7 +1607,7 @@ The raw-stage harness separately reports:
 - `CRawColorCorrection` replay versus native: 0/2,880.
 - Bilinear negative control versus native: 2,809/2,880 differences.
 
-The full Python suite reports 810 passed, 15 skipped, and 2 subtests passed.
+The full Python suite reports 812 passed, 15 skipped, and 2 subtests passed.
 The accepted input contract remains deliberately narrow and fail-closed.
 
 ### External adversarial review
@@ -1748,7 +1774,7 @@ pixel-correction port.
 - Current exact-render tests include frozen RGB hashes, IFD0 independence,
   malformed direction masks/counts, randomized correction checks, threshold
   fixtures, multiple geometries, and tile stitching.
-- The present working tree reports 810 passed, 15 skipped, and 2 subtests passed,
+- The present working tree reports 812 passed, 15 skipped, and 2 subtests passed,
   plus the separate
   raw-stage and native-TIFF comparisons listed
   above.
@@ -1790,6 +1816,6 @@ one person.
   differences. The bilinear negative control remains 2,809/2,880 different.
 - The recovered gamma tail matches all 16,384 inputs and 0/2,880 fixture
   components.
-- `py_compile`, the 738-pass test suite, and `git diff --check` pass.
+- `py_compile`, the 812-pass test suite, and `git diff --check` pass.
 - The live oracle DLL was restored and verifies as SHA-256
   `f6f226553c7c42c9614dc712b2641eab0a38050bbc666054830a92f4e5aa3c17`.

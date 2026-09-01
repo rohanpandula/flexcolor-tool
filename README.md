@@ -560,21 +560,41 @@ point the tools at your own FlexColor install.
   zero, alternate types/values, combinations, and geometries remains rejected.
   The isolated `ColorNoiseRadius` spellings integer 0 or 1 with
   `ApplyCNFilter` absent, and integer 10 with the gate present as strict Boolean
-  false, are native-identical no-ops on the same plain baseline cell. Radius 10
-  with the gate absent is now exact through the selected `CGradient` route
-  (`+0x2c=0`, `+0x30=10`, `+0x34=10`), not the unrelated
-  `CNoiseReduction`/`CRGBNoiseReduction` path. Native expands the 40×24 owner
-  to a 102×86 logical descriptor, pads its right and bottom to a 104×88 slot,
-  and runs the recovered H1/H2 float32 passes before cropping the owner. The
-  offline full-state evidence is in
+  false, are native-identical no-ops on the same plain baseline cell. Radii 2
+  and 10 with the gate absent are exact through the selected `CGradient` route,
+  not the unrelated `CNoiseReduction`/`CRGBNoiseReduction` path. For radius 2,
+  native selects object state `(0,2,2)`, calls H1 and H2 once each, and uses
+  H2 kernel-table index 6 at `0x706e19a0`, whose 64 bytes have SHA-256
+  `a5378d24d39d30febb5f676699be4dd6ddadd053d48f8eddcd8a1f3ec7563388`.
+  The source, native TIFF, RGB chain, corrected X5, and decoded RGB8 SHA-256
+  values are respectively
+  `943f6fff7f78b69c448ad86052adbec9848a9d34c32b30a5c4f194fcf5f1b1b6`,
+  `9a338df243314502eae98bf59db2057975eac1d7161ebd36dc1c14deb07e3e0a`,
+  `90b42c2bb075aa36d2beed7c4d90d5cc99ebb5a4cfbc72b9a9a4e20387ce1d28`,
+  `5e940515791b1b81177afe7ee330c60f4260d9cd04b649b48f0fadf7d7fca583`,
+  and `7021699e913f5801b718466e9519fd79a098095f132c83e136eac532488bc67c`.
+  Bytes outside C519 retain SHA-256
+  `63cdd8746c8f687de7d2a22d374e4e83ca9257ab0b94dade2350f4b8b9b3b258`.
+  Its post-demosaic, post-raw-correction, and serializer-input hashes are
+  `88b89494efa4256a027c04a3729b42fa7897dad729d2cdaaf245a08a895cf3c5`,
+  `5350ec0c3afcc931535cf23d7daa4fd8d560c2fc2902d3e901dbb87efbbb5b3f`,
+  and `5350ec0c3afcc931535cf23d7daa4fd8d560c2fc2902d3e901dbb87efbbb5b3f`;
+  `flexcolor compare` reports 0/2,880 differences. In the complete full-state
+  evidence, H1 changes 32,337 bytes and H2 changes another 82,417 bytes. The
+  bundle is `research/evidence/c519_color_noise_radius2_v1/`; oracle cleanup
+  restored the live DLL to SHA-256
+  `f6f226553c7c42c9614dc712b2641eab0a38050bbc666054830a92f4e5aa3c17`.
+  Both active radii expand the 40×24 owner to a 102×86 logical descriptor,
+  pad its right and bottom to a 104×88 slot, and crop back to the owner after
+  the H1/H2 float32 passes. The radius-10 full-state evidence remains in
   `research/evidence/c519_color_noise_radius_v3/`; Python produces X5 RGB14
   SHA-256 `edf776d357548e71a270d79595ca646f5ce2d919ffa0d8059030913e7e95e2cf`
   and decoded RGB8 SHA-256
   `d75b14f5843a00d2429d69e769e0d26ef4882738a62480885aecbd976d2084e8`,
-  with `flexcolor compare` at 0/2,880 differences. This active admission is
-  restricted to strict integer radius 10, an absent gate, and the plain 40×24
-  FilmType-1/FilmCurve-2/Gamma-2.2 cell. Other values, types, gate spellings,
-  combinations, and geometries remain rejected.
+  also with `flexcolor compare` at 0/2,880 differences. Active admission remains
+  restricted to strict integer radius 2 or 10, an absent gate, and the plain
+  40×24 FilmType-1/FilmCurve-2/Gamma-2.2 cell. Other values, types, gate
+  spellings, combinations, and geometries remain rejected.
   `Lightness=15` is
   independently exact on the same baseline cell through the recovered native
   16,384-entry point-curve generator and row transform at 0/2,880. Explicit

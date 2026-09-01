@@ -1,7 +1,7 @@
-"""Exact pure-Python replay of FlexColor 4.8.9's radius-10 color-noise path.
+"""Exact pure-Python replay of captured FlexColor 4.8.9 color-noise paths.
 
-This module is intentionally fail-closed around the one native call contract that
-has been captured and compared bit-for-bit. It does not load or execute native
+This module is intentionally fail-closed around the native call contracts that
+have been captured and compared bit-for-bit. It does not load or execute native
 code. The low-level routines preserve the observed SSE/x87 operation and store
 order; public helpers accept the actual 512x512 slot-plane allocations.
 """
@@ -26,15 +26,44 @@ __all__ = [
     "OWNER_X",
     "OWNER_Y",
     "PREFILTER_KERNEL_SHA256",
+    "RADIUS2_KERNEL_SHA256",
     "RADIUS10_KERNEL_SHA256",
+    "apply_color_noise",
     "apply_color_noise_radius10",
+    "replay_h1",
     "replay_h1_radius10",
+    "replay_h2",
     "replay_h2_radius10",
 ]
 
 
 F32 = np.dtype("<f4")
 U32 = np.dtype("<u4")
+
+# 0x706E1820 + 64 * 6 == 0x706E19A0, in memory order.
+RADIUS2_KERNEL_BITS = np.array(
+    [
+        0x3EE3ED91,
+        0x3F63ED91,
+        0x3EE3ED91,
+        0x00000000,
+        0x3F800000,
+        0x3EA5F2B5,
+        0x3EE9C38E,
+        0x00000000,
+        0x3EA4A815,
+        0x3F24A815,
+        0x3EA4A815,
+        0x00000000,
+        0x3F800000,
+        0x3E6FC388,
+        0x3D55F475,
+        0x00000000,
+    ],
+    dtype=U32,
+)
+RADIUS2_KERNEL = RADIUS2_KERNEL_BITS.view(F32)
+RADIUS2_KERNEL_SHA256 = hashlib.sha256(RADIUS2_KERNEL_BITS.tobytes()).hexdigest()
 
 # 0x706E1820 + 64 * 14 == 0x706E1BA0, in memory order.
 RADIUS10_KERNEL_BITS = np.array(
@@ -60,6 +89,7 @@ RADIUS10_KERNEL_BITS = np.array(
 )
 RADIUS10_KERNEL = RADIUS10_KERNEL_BITS.view(F32)
 RADIUS10_KERNEL_SHA256 = hashlib.sha256(RADIUS10_KERNEL_BITS.tobytes()).hexdigest()
+_RADIUS_KERNELS = {2: RADIUS2_KERNEL, 10: RADIUS10_KERNEL}
 
 MASK_FORWARD = np.array([0, 0, 0xFFFFFFFF, 0], dtype=U32).view(F32)
 MASK_REVERSE = np.array([0, 0xFFFFFFFF, 0, 0], dtype=U32).view(F32)
@@ -858,12 +888,15 @@ def _replay_h2_70572b10_flat(
 ) -> None:
     """Replay H2 ``0x70572B10`` with its native argument order.
 
-    The proven radius-10 route has no post-filter extension stage.  Other
-    radius table cells remain fail-closed because their coefficients and
-    reached cleanup branch have not been admitted here.
+    The proven radius-2 and radius-10 routes have no post-filter extension
+    stage. Other radius table cells remain fail-closed because their
+    coefficients and reached cleanup branch have not been admitted here.
     """
-    if type(radius) is not int or radius != CAPTURED_RADIUS:
-        raise ValueError(f"only captured radius {CAPTURED_RADIUS} is admitted")
+    if type(radius) is not int or radius not in _RADIUS_KERNELS:
+        raise ValueError(
+            f"only captured radii {tuple(_RADIUS_KERNELS)} are admitted"
+        )
+    kernel = _RADIUS_KERNELS[radius]
     required = _validate_dimensions(
         border,
         width,
@@ -917,14 +950,14 @@ def _replay_h2_70572b10_flat(
             index = row_base + column
             amount[index], energy[index] = _normalize_h2_value(amount[index])
 
-    # 0x70572E22..0x70572EC7: the radius+4 table index is 14 for radius 10.
+    # 0x70572E22..0x70572EC7: select table index radius+4.
     filter_70583250(
         chroma0[filter_offset:],
         filtered0[filter_offset:],
         stride=stride,
         n=filter_n,
         rows=filter_rows,
-        kernel=RADIUS10_KERNEL,
+        kernel=kernel,
         hi=_f32(65534.0),
         lo=_f32(-65534.0),
     )
@@ -934,7 +967,7 @@ def _replay_h2_70572b10_flat(
         stride=stride,
         n=filter_n,
         rows=filter_rows,
-        kernel=RADIUS10_KERNEL,
+        kernel=kernel,
         hi=_f32(65534.0),
         lo=_f32(-65534.0),
     )
@@ -961,19 +994,22 @@ def _validate_call_contract(
     stride: int,
     full_rows: int,
 ) -> None:
-    expected = (
-        CAPTURED_RADIUS,
+    expected_geometry = (
         CAPTURED_BORDER,
         CAPTURED_WIDTH,
         CAPTURED_HEIGHT,
         CAPTURED_STRIDE,
         CAPTURED_FULL_ROWS,
     )
-    actual = (radius, border, width, height, stride, full_rows)
+    actual_geometry = (border, width, height, stride, full_rows)
+    actual = (radius, *actual_geometry)
     if any(type(value) is not int for value in actual):
         raise ValueError("the captured call contract requires native ints")
-    if actual != expected:
-        raise ValueError(f"only captured radius/geometry {expected} is admitted")
+    if radius not in _RADIUS_KERNELS or actual_geometry != expected_geometry:
+        raise ValueError(
+            f"only captured radii {tuple(_RADIUS_KERNELS)} and geometry "
+            f"{expected_geometry} are admitted"
+        )
 
 
 def _slot_plane(
@@ -1011,7 +1047,7 @@ def _slot_u16(value: np.ndarray, name: str) -> tuple[np.ndarray, np.ndarray]:
     return _slot_plane(value, name, U16, write=False)
 
 
-def replay_h1_radius10(
+def replay_h1(
     packed_directions: np.ndarray,
     luminance: np.ndarray,
     chroma0: np.ndarray,
@@ -1030,7 +1066,7 @@ def replay_h1_radius10(
 
     ``work`` receives filtered luminance. ``amount`` is attenuated in place.
     The geometry arguments exist only to make unsupported calls fail explicitly;
-    values other than the captured radius-10 contract are rejected.
+    values outside the captured radius-2/radius-10 contracts are rejected.
     """
     _validate_call_contract(radius, border, width, height, stride, full_rows)
     directions_2d, directions = _slot_u16(packed_directions, "packed_directions")
@@ -1065,7 +1101,7 @@ def replay_h1_radius10(
     )
 
 
-def replay_h2_radius10(
+def replay_h2(
     chroma0: np.ndarray,
     chroma1: np.ndarray,
     scratch0: np.ndarray,
@@ -1082,7 +1118,7 @@ def replay_h2_radius10(
 ) -> tuple[np.ndarray, np.ndarray]:
     """Replay H2 at ``0x70572B10`` and return the mutated chroma planes.
 
-    ``scratch0`` and ``scratch1`` receive radius-10 filtered chroma. ``work``
+    ``scratch0`` and ``scratch1`` receive radius-selected filtered chroma. ``work``
     is cleared across its full allocation and reused for native energy values.
     """
     _validate_call_contract(radius, border, width, height, stride, full_rows)
@@ -1120,7 +1156,7 @@ def replay_h2_radius10(
     return chroma0_2d, chroma1_2d
 
 
-def apply_color_noise_radius10(
+def apply_color_noise(
     packed_directions: np.ndarray,
     luminance: np.ndarray,
     chroma0: np.ndarray,
@@ -1137,7 +1173,7 @@ def apply_color_noise_radius10(
     stride: int = CAPTURED_STRIDE,
     full_rows: int = CAPTURED_FULL_ROWS,
 ) -> tuple[np.ndarray, np.ndarray]:
-    """Apply the proven H1→H2 radius-10 transition to eight slot planes.
+    """Apply a proven H1→H2 radius transition to eight slot planes.
 
     Every float plane is mutated exactly as the native helpers mutate it.
     Direction and luminance are read-only. The returned objects are the same
@@ -1156,7 +1192,7 @@ def apply_color_noise_radius10(
         ("work", _slot_f32(work, "work", write=True)[0]),
     )
     _require_distinct(named)
-    replay_h1_radius10(
+    replay_h1(
         packed_directions,
         luminance,
         chroma0,
@@ -1170,7 +1206,7 @@ def apply_color_noise_radius10(
         stride=stride,
         full_rows=full_rows,
     )
-    return replay_h2_radius10(
+    return replay_h2(
         chroma0,
         chroma1,
         scratch0,
@@ -1184,3 +1220,10 @@ def apply_color_noise_radius10(
         stride=stride,
         full_rows=full_rows,
     )
+
+
+# Preserve the original radius-10 public entry points. Their default radius
+# remains 10; callers selecting another captured radius pass it explicitly.
+replay_h1_radius10 = replay_h1
+replay_h2_radius10 = replay_h2
+apply_color_noise_radius10 = apply_color_noise

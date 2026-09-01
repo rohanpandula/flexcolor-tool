@@ -11,7 +11,9 @@ from flexcolor.scanner_color_noise import (
     OWNER_X,
     OWNER_Y,
     PREFILTER_KERNEL_SHA256,
+    RADIUS2_KERNEL_SHA256,
     RADIUS10_KERNEL_SHA256,
+    apply_color_noise,
     apply_color_noise_radius10,
     replay_h1_radius10,
     replay_h2_radius10,
@@ -29,6 +31,30 @@ _EVIDENCE = (
     / "evidence"
     / "c519_color_noise_radius_v3"
 )
+_RADIUS2_EVIDENCE = (
+    Path(__file__).resolve().parent
+    / "research"
+    / "evidence"
+    / "c519_color_noise_radius2_v1"
+)
+_SYNTHETIC_HASHES = {
+    2: {
+        0x100: "6fe55df231e3095962cbf782bf3902ee45b62b8973b4660183bea9ee4a7b2afe",
+        0x104: "468964aa30b81cd5d3e7021587239ce352c0f52fa4bb206d04a11c312379df51",
+        0x108: "c53fe7c8c212bf725f2436fe31cf9916eb15fe62bb49785fe8ca66fa0ad3a58c",
+        0x10C: "c3ba0bb1c49003e650877d1fd52403d8617c2f13bffb80b47d0810c8efbebbbf",
+        0x11C: "d7c34745af7428ae3e4d2462e89710712fdc86cd34f89afac1f35e800cbd5587",
+        0x120: "cc08ff461d59ce8ceaa27a4b9192f0255e3d1d5380e00ffa872151966620fd23",
+    },
+    10: {
+        0x100: "0bfc6e5ba78730ab70b7aa786f2d350baac57c6a76f2271846ff338cdab80a00",
+        0x104: "2bebef1974900b9c69b14559c58875a8c385f91fe66e9431239e87d0a6580a29",
+        0x108: "6b4867192eba1e18459c6335ad8dcbbb2455155ee92671f205202dc013bb50f8",
+        0x10C: "d6540ad4dc798556c1491aeb7644c3a9d61f92e02191a9c6eb02957f0a0042fa",
+        0x11C: "d7c34745af7428ae3e4d2462e89710712fdc86cd34f89afac1f35e800cbd5587",
+        0x120: "cc08ff461d59ce8ceaa27a4b9192f0255e3d1d5380e00ffa872151966620fd23",
+    },
+}
 
 
 def _empty_planes():
@@ -64,9 +90,22 @@ def native_capture():
     return verifier.load_capture()
 
 
+@pytest.fixture(scope="module")
+def native_radius2_capture():
+    path = _RADIUS2_EVIDENCE / "verify.py"
+    spec = importlib.util.spec_from_file_location("_c519_color_noise_radius2_evidence", path)
+    assert spec is not None and spec.loader is not None
+    verifier = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(verifier)
+    return verifier.load_capture()
+
+
 def test_captured_geometry_and_kernel_hashes_are_pinned():
     assert (LOGICAL_WIDTH, LOGICAL_HEIGHT) == (102, 86)
     assert (OWNER_X, OWNER_Y) == (slice(32, 72), slice(32, 56))
+    assert RADIUS2_KERNEL_SHA256 == (
+        "a5378d24d39d30febb5f676699be4dd6ddadd053d48f8eddcd8a1f3ec7563388"
+    )
     assert RADIUS10_KERNEL_SHA256 == (
         "2de46fb8d93ab5adeee3c4c97d7ffe3f242400dcc8b0187a0654132b65bf2a1b"
     )
@@ -129,6 +168,29 @@ def test_chained_replay_matches_native_full_captured_state(native_capture):
     _assert_captured_state(planes, snapshots["h2_post"])
 
 
+def test_radius2_chained_replay_matches_native_full_captured_state(
+    native_radius2_capture,
+):
+    snapshots = native_radius2_capture["snapshots"]
+    planes = _expand_snapshot(snapshots["h1_pre"])
+
+    result = apply_color_noise(
+        planes[0x70],
+        planes[0xF8],
+        planes[0x100],
+        planes[0x104],
+        planes[0x108],
+        planes[0x10C],
+        planes[0x11C],
+        planes[0x120],
+        radius=2,
+    )
+
+    assert result[0] is planes[0x100]
+    assert result[1] is planes[0x104]
+    _assert_captured_state(planes, snapshots["h2_post"])
+
+
 def test_h1_opposite_diagonal_special_case_and_count_semantics():
     planes = _empty_planes()
     planes[0x100][30, 30] = np.float32(0.75)
@@ -154,7 +216,8 @@ def test_h1_opposite_diagonal_special_case_and_count_semantics():
     assert planes[0x11C][36, 50].view("<u4") == 0
 
 
-def test_deterministic_synthetic_chain_hashes():
+@pytest.mark.parametrize("radius", (2, 10))
+def test_deterministic_synthetic_chain_hashes(radius):
     planes = _empty_planes()
     planes[0x108].fill(np.float32(-123.25))
     planes[0x10C].fill(np.float32(456.5))
@@ -183,7 +246,7 @@ def test_deterministic_synthetic_chain_hashes():
         (x * 349 + y * 607 + x * y * 43) & 511
     ).astype(np.float32) + np.float32(20.0)
 
-    apply_color_noise_radius10(
+    apply_color_noise(
         planes[0x70],
         planes[0xF8],
         planes[0x100],
@@ -192,16 +255,10 @@ def test_deterministic_synthetic_chain_hashes():
         planes[0x10C],
         planes[0x11C],
         planes[0x120],
+        radius=radius,
     )
 
-    expected = {
-        0x100: "0bfc6e5ba78730ab70b7aa786f2d350baac57c6a76f2271846ff338cdab80a00",
-        0x104: "2bebef1974900b9c69b14559c58875a8c385f91fe66e9431239e87d0a6580a29",
-        0x108: "6b4867192eba1e18459c6335ad8dcbbb2455155ee92671f205202dc013bb50f8",
-        0x10C: "d6540ad4dc798556c1491aeb7644c3a9d61f92e02191a9c6eb02957f0a0042fa",
-        0x11C: "d7c34745af7428ae3e4d2462e89710712fdc86cd34f89afac1f35e800cbd5587",
-        0x120: "cc08ff461d59ce8ceaa27a4b9192f0255e3d1d5380e00ffa872151966620fd23",
-    }
+    expected = _SYNTHETIC_HASHES[radius]
     assert {
         field: hashlib.sha256(planes[field].tobytes()).hexdigest() for field in expected
     } == expected
@@ -212,7 +269,7 @@ def test_replay_fails_closed_before_mutating_unsupported_calls():
     planes[0x11C].fill(np.float32(123.0))
     before = planes[0x11C].copy()
 
-    with pytest.raises(ValueError, match="only captured radius/geometry"):
+    with pytest.raises(ValueError, match="only captured radii"):
         replay_h1_radius10(
             planes[0x70],
             planes[0xF8],
@@ -221,6 +278,20 @@ def test_replay_fails_closed_before_mutating_unsupported_calls():
             planes[0x11C],
             planes[0x120],
             width=102,
+        )
+    assert np.array_equal(planes[0x11C], before)
+
+    with pytest.raises(ValueError, match="only captured radii"):
+        apply_color_noise(
+            planes[0x70],
+            planes[0xF8],
+            planes[0x100],
+            planes[0x104],
+            planes[0x108],
+            planes[0x10C],
+            planes[0x11C],
+            planes[0x120],
+            radius=3,
         )
     assert np.array_equal(planes[0x11C], before)
 

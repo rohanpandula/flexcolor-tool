@@ -1142,6 +1142,46 @@ and `200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c`.
 The complete serializer LUT remains unchanged at SHA-256
 `9f590679da58edf6fcfc2c7b130c181ac6001e275ebdf370292f3a992f5da743`.
 
+An independent two-session campaign adds the active radius-2 cell. The only
+semantic change from the same missing-field reference is strict integer
+`ColorNoiseRadius=2`; `ApplyCNFilter` remains absent and therefore defaults to
+true. Its source SHA-256 is
+`943f6fff7f78b69c448ad86052adbec9848a9d34c32b30a5c4f194fcf5f1b1b6`,
+and its bytes outside C519 retain SHA-256
+`63cdd8746c8f687de7d2a22d374e4e83ca9257ab0b94dade2350f4b8b9b3b258`.
+The native TIFF and complete RGB-chain SHA-256 values are
+`9a338df243314502eae98bf59db2057975eac1d7161ebd36dc1c14deb07e3e0a`
+and `90b42c2bb075aa36d2beed7c4d90d5cc99ebb5a4cfbc72b9a9a4e20387ce1d28`.
+The chain's post-demosaic, post-raw-color-correction, and serializer-input
+SHA-256 values are
+`88b89494efa4256a027c04a3729b42fa7897dad729d2cdaaf245a08a895cf3c5`,
+`5350ec0c3afcc931535cf23d7daa4fd8d560c2fc2902d3e901dbb87efbbb5b3f`,
+and `5350ec0c3afcc931535cf23d7daa4fd8d560c2fc2902d3e901dbb87efbbb5b3f`.
+
+The selected `CGradient` object uses fields `+0x2c=0`, `+0x30=2`, and
+`+0x34=2`. Native calls H1 at `0x70573180` once and H2 at `0x70572B10` once.
+The radius-2 H2 selector uses kernel-table index 6 at VA `0x706e19a0`; its
+64-byte SHA-256 is
+`a5378d24d39d30febb5f676699be4dd6ddadd053d48f8eddcd8a1f3ec7563388`.
+The owner and descriptor geometry are again `(4,4,44,28)`, logical 102×86,
+and padded 104×88. This is an independently captured radius-2 cell, not a
+generalized radius-to-geometry rule.
+
+The durable `research/evidence/c519_color_noise_radius2_v1/` bundle contains
+complete H1-pre, H1-post, and H2-post working-state snapshots with SHA-256
+values
+`c8e4e6c68b444d25d89d56b4552aa8ec0830b774643b3c77455b754d133cf8b8`,
+`79e1887932826a2752fdf77c3c7e91edb1d2f2685b20a4959ddb45cc9fd4c5a1`,
+and `52ad8ce064dcb89345d4a28ceb989309501dfdc237ad0b5f86b63ce1227a410f`.
+H1 changes exactly 32,337 captured bytes; H2 then changes 82,417 bytes. The
+independent replay matches every relevant 88×512 plane block. Production's
+corrected X5 RGB14 and decoded RGB8 SHA-256 values are
+`5e940515791b1b81177afe7ee330c60f4260d9cd04b649b48f0fadf7d7fca583`
+and `7021699e913f5801b718466e9519fd79a098095f132c83e136eac532488bc67c`;
+`flexcolor compare` reports 0/2,880 differing components with maximum delta
+zero. The campaign ended with the live DLL restored to pristine SHA-256
+`f6f226553c7c42c9614dc712b2641eab0a38050bbc666054830a92f4e5aa3c17`.
+
 Radius 10 with the missing gate is active because native defaults
 `ApplyCNFilter` to true. Its native TIFF and RGB-chain SHA-256 values are
 `424590fffced221511d5ec4ee7399f6ecaadcb01d38e097e101c03d09091439c`
@@ -1182,8 +1222,8 @@ delta zero.
 Admission is presence-sensitive and limited to strict integer radius 0 or 1
 with `ApplyCNFilter` absent, or strict integer radius 10 with the gate present
 and strict Boolean false, on the plain 40×24 FilmType-1, FilmCurve-2, Gamma-2.2
-baseline-control cell. The same cell now also admits strict integer radius 10
-with `ApplyCNFilter` absent as the active route. Explicit true, alternate gate
+baseline-control cell. The same cell also admits strict integer radius 2 or 10
+with `ApplyCNFilter` absent as active routes. Explicit true, alternate gate
 spellings, other radii or types, cross-combinations, and other geometries remain
 fail-closed.
 
