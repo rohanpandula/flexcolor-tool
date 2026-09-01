@@ -459,9 +459,12 @@ point the tools at your own FlexColor install.
   Portra 160 NC `Gradations` payload is also exact on the baseline 40×24
   FilmType 1 / FilmCurve 2 / Gamma 2.2 cell through its captured channel tail
   table. On that exact payload, explicit `ApplyCurves=false` suppresses the
-  curve and matches the native baseline at 0/2,880. `EndPoints=[25, 25]` is
-  proven byte-identical to the field-absent
-  native result on that baseline cell. `Saturation=15` is exact on the same
+  curve and matches the native baseline at 0/2,880. `EndPoints=[25, 25]` and
+  the genuine strict-integer `EndPoints=[1, 1]` spelling are each proven
+  byte-identical to the field-absent native result on that baseline cell. The
+  latter occurs in all 24/24 selected and 59/59 historical records in the
+  surveyed scanner-FFF corpus; its two-session, no-retry evidence is in
+  `research/evidence/c519_endpoints_one_v1/`. `Saturation=15` is exact on the same
   baseline cell through its recovered post-LUT 14-bit transform and matches
   native at 0/2,880 components. The controlled
   `ColorCorr=[100, 0, ..., 0]` vector is exact through that same recovered

@@ -1063,6 +1063,7 @@ workspace:
 | 40×24 FilmType 2 / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
 | 40×24 Portra 160 NC Gradations / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
 | 40×24 EndPoints [25,25] differential / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
+| 40×24 genuine EndPoints [1,1] differential / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
 | 40×24 Saturation 15 differential / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
 | 40×24 ColorCorr red-100 differential / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
 | 40×24 Shadow/Gray/Highlight differential / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
@@ -1292,8 +1293,19 @@ three serializer-tail tables retain their baseline hashes. S1 demosaic, S2
 correction, and S3 serializer-input buffers each compare at 0/2,880, and the
 canonical replay-semantic correction state is identical, including both
 65,536-entry correction LUTs and the color grid. The CLI admits only that
-exact one-field value on the baseline cell; other endpoint values and
-cross-combinations fail closed.
+exact one-field value on the baseline cell.
+
+The genuine strict-integer `EndPoints=[1, 1]` one-field differential is also
+byte-identical to the missing-field baseline. Its source SHA-256 is
+`6737586ef56cfbe5d330795cefabad8fae0a0043398e2ece96a3fb28682143ad`,
+and its outside-C519 SHA-256 remains
+`63cdd8746c8f687de7d2a22d374e4e83ca9257ab0b94dade2350f4b8b9b3b258`.
+The native TIFF, decoded RGB16/RGB8, and all three 2,880-component RGB-chain
+stages exactly match the reference. The two cold sessions ran without retry.
+This spelling appears in 24/24 selected and 59/59 historical records across
+the surveyed 24-file genuine corpus; its offline-verifiable evidence is in
+`research/evidence/c519_endpoints_one_v1/`. Other endpoint values, types,
+cross-combinations, and geometries fail closed.
 
 The controlled `Saturation=15` differential is pixel-effective after the
 three channel tail LUTs. Native compiles the zero `ColorCorr` vector and
@@ -1680,7 +1692,7 @@ The raw-stage harness separately reports:
 - `CRawColorCorrection` replay versus native: 0/2,880.
 - Bilinear negative control versus native: 2,809/2,880 differences.
 
-The full Python suite reports 823 passed, 15 skipped, and 2 subtests passed.
+The full Python suite reports 832 passed, 16 skipped, and 2 subtests passed.
 The accepted input contract remains deliberately narrow and fail-closed.
 
 ### External adversarial review
@@ -1847,7 +1859,7 @@ pixel-correction port.
 - Current exact-render tests include frozen RGB hashes, IFD0 independence,
   malformed direction masks/counts, randomized correction checks, threshold
   fixtures, multiple geometries, and tile stitching.
-- The present working tree reports 823 passed, 15 skipped, and 2 subtests passed,
+- The present working tree reports 832 passed, 16 skipped, and 2 subtests passed,
   plus the separate
   raw-stage and native-TIFF comparisons listed
   above.
@@ -1889,6 +1901,6 @@ one person.
   differences. The bilinear negative control remains 2,809/2,880 different.
 - The recovered gamma tail matches all 16,384 inputs and 0/2,880 fixture
   components.
-- `py_compile`, the 818-pass test suite, and `git diff --check` pass.
+- `py_compile`, the 832-pass test suite, and `git diff --check` pass.
 - The live oracle DLL was restored and verifies as SHA-256
   `f6f226553c7c42c9614dc712b2641eab0a38050bbc666054830a92f4e5aa3c17`.

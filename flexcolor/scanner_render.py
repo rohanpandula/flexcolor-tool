@@ -1294,7 +1294,7 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
                 type(endpoints) is not list
                 or len(endpoints) != 2
                 or any(type(value) is not int for value in endpoints)
-                or endpoints != [25, 25]
+                or endpoints not in ([1, 1], [25, 25])
             )
         )
         or (

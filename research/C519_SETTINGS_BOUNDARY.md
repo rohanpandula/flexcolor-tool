@@ -718,8 +718,26 @@ padding are excluded, the complete replay-semantic correction state is
 identical too (SHA-256
 `fca957ebfba93a3bcc9a0b2ff6e2ed583883087ccababa058ae4b821c04cbcb5`),
 including both 65,536-entry correction LUTs and the color grid. The CLI
-therefore admits only this exact one-field differential on that cell; other
-values and cross-combinations fail closed.
+therefore admits this exact one-field differential on that cell.
+
+A separate sealed two-session campaign adds only the genuine strict-integer
+`EndPoints=[1, 1]` spelling. The reference and candidate source SHA-256 values
+are `5b1845dacb9694c4a0906c1a01e92d33da6c2f617493d2a8a3514db9c4a0b426`
+and `6737586ef56cfbe5d330795cefabad8fae0a0043398e2ece96a3fb28682143ad`;
+outside-C519 SHA-256 remains
+`63cdd8746c8f687de7d2a22d374e4e83ca9257ab0b94dade2350f4b8b9b3b258`.
+The native TIFF, decoded RGB16/RGB8, and complete RGB chain are byte-identical
+to the missing-field reference, with 0/2,880 differences at each of the three
+captured stages and the final output. Both cold sessions succeeded without
+retry, and the live and prehook DLLs were restored to SHA-256
+`f6f226553c7c42c9614dc712b2641eab0a38050bbc666054830a92f4e5aa3c17`.
+This exact field type and value occurs in 24/24 selected and 59/59 historical
+records across the 24-file genuine scanner-FFF survey. The durable evidence is
+in `research/evidence/c519_endpoints_one_v1/`.
+
+Admission remains limited to isolated strict-integer `[1, 1]` or `[25, 25]`
+on the proven baseline cell. Other values, types, cross-combinations, and
+geometries fail closed.
 
 `Saturation=15` is pixel-effective on the same baseline cell, but it does not
 select either captured LUT family. The controlled variant source SHA-256 is

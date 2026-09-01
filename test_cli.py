@@ -1402,6 +1402,65 @@ def test_exact_render_matches_inert_native_endpoints_cell(tmp_path):
         main(["fff", str(source), "-o", str(output)])
 
 
+def test_exact_render_matches_native_genuine_endpoints_one_cell(tmp_path):
+    source = tmp_path / "endpoints-one.fff"
+    output = tmp_path / "actual.tif"
+    evidence = (
+        Path(__file__).resolve().parent
+        / "research/evidence/c519_endpoints_one_v1/reference.fff.gz"
+    )
+    source.write_bytes(gzip.decompress(evidence.read_bytes()))
+    data = source.read_bytes()
+    settings = read_c519(data)
+    correction = settings["ImageSettings"][settings["CurrentIx"]]["ImageCorrection"]
+    correction["EndPoints"] = [1, 1]
+    source.write_bytes(replace_c519(data, settings))
+
+    assert hashlib.sha256(source.read_bytes()).hexdigest() == (
+        "6737586ef56cfbe5d330795cefabad8fae0a0043398e2ece96a3fb28682143ad"
+    )
+    assert main(["fff", str(source), "-o", str(output)]) == 0
+    assert hashlib.sha256(
+        np.asarray(Image.open(output).convert("RGB")).tobytes()
+    ).hexdigest() == (
+        "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c"
+    )
+
+    data = source.read_bytes()
+    settings = read_c519(data)
+    correction = settings["ImageSettings"][settings["CurrentIx"]]["ImageCorrection"]
+    correction["Saturation"] = 15
+    source.write_bytes(replace_c519(data, settings))
+    with pytest.raises(SystemExit, match="unsupported exact scanner render"):
+        main(["fff", str(source), "-o", str(output)])
+
+
+@pytest.mark.parametrize(("endpoints", "dimensions"), (
+    ([1, 2], (48, 32)),
+    ([True, 1], (48, 32)),
+    ([1, 1.0], (48, 32)),
+    ([1], (48, 32)),
+    (False, (48, 32)),
+    ([1, 1], (50, 34)),
+))
+def test_exact_render_rejects_unproven_endpoints_one_cells(
+    tmp_path, endpoints, dimensions,
+):
+    source = tmp_path / "endpoints-unproven.fff"
+    width, height = dimensions
+    build_synthetic_fff(
+        source, width=width, height=height, margins=(4, 4, 4, 4),
+        current_ix=1, curve_gamma=(2, 2.2),
+    )
+    data = source.read_bytes()
+    settings = read_c519(data)
+    correction = settings["ImageSettings"][settings["CurrentIx"]]["ImageCorrection"]
+    correction["EndPoints"] = endpoints
+    source.write_bytes(replace_c519(data, settings))
+    with pytest.raises(SystemExit, match="unsupported exact scanner render"):
+        main(["fff", str(source), "-o", str(tmp_path / "actual.tif")])
+
+
 def test_exact_render_matches_native_saturation_15_cell(tmp_path):
     source = tmp_path / "saturation-15.fff"
     output = tmp_path / "actual.tif"

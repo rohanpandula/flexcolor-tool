@@ -1,0 +1,100 @@
+{
+  "acceptance": {
+    "candidate_native_tiff_identical_to_reference": true,
+    "candidate_rgb_chain_identical_to_reference": true,
+    "cleanup_restored_pristine_dll": true,
+    "outside_c519_identical": true,
+    "reference_then_candidate_without_retry": true,
+    "strict_integer_endpoints_one_only": true
+  },
+  "final_boundaries": {
+    "decoded_rgb16_sha256": "4c474596c8b68a896df48d9147ae32e9e9473d622a57ba1eab5b6b1b508a9265",
+    "native_tiff_sha256": "b58cf80657d8e8dc65a3b57c4aae45eca40b8ff39d57499990c370a96bcf395e",
+    "rgb8_sha256": "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c",
+    "rgb_chain_sha256": "798cad33305b74924ae20017d0e5a836e28b5672ba64fbe6c2f5e2217ffbaa59",
+    "stage_sha256": [
+      "b6fea330134ff86556e8b24ee677c6f63dfd6d2b81988662508029da3b65cce5",
+      "5844300e3a5442766d02a8e17e39fb9ea7313dc2e21f4bfeb86cff3b1cace05f",
+      "5844300e3a5442766d02a8e17e39fb9ea7313dc2e21f4bfeb86cff3b1cace05f"
+    ]
+  },
+  "fixture": {
+    "active_size": [
+      40,
+      24
+    ],
+    "candidate_c519_allocation_bytes": 400000,
+    "candidate_sha256": "6737586ef56cfbe5d330795cefabad8fae0a0043398e2ece96a3fb28682143ad",
+    "c519_offset": 78,
+    "outside_c519_sha256": "63cdd8746c8f687de7d2a22d374e4e83ca9257ab0b94dade2350f4b8b9b3b258",
+    "reference_sha256": "5b1845dacb9694c4a0906c1a01e92d33da6c2f617493d2a8a3514db9c4a0b426",
+    "semantic_additions": [
+      {
+        "key": "EndPoints",
+        "type": "list[integer,integer]",
+        "value": [
+          1,
+          1
+        ]
+      }
+    ]
+  },
+  "genuine_type_survey": {
+    "all_observed": true,
+    "corpus": "current 24-file genuine scanner-FFF corpus",
+    "files": 24,
+    "historical_records": 59,
+    "selected_records": 24,
+    "signature": {
+      "EndPoints": {
+        "python_type": "list[int,int]",
+        "value": [
+          1,
+          1
+        ]
+      }
+    },
+    "subcorpora": {
+      "local_superia800": {
+        "files": 21,
+        "historical_records": 21,
+        "selected_records": 21
+      },
+      "public_samples": {
+        "files": 3,
+        "historical_records": 38,
+        "selected_records": 3,
+        "source_sha256": {
+          "black_and_white": "c1d8c860377587e538d9dc1ab73fa1bce0bf52bc5467f13dae12dbf491c1af39",
+          "color_negative": "e15fbef9a35c8647860ef0fdbfb63a7cca27669cfd3377e397d32ddc99f7a976",
+          "color_positive": "17ad0258bf6f3da2d8e821b60b79d2f9b0957c29ab6c7e454566d3b1fc3517bb"
+        }
+      }
+    }
+  },
+  "native": {
+    "flexcolor_version": "4.8.9",
+    "platform": "PE32 x86 under isolated Wine reference oracle",
+    "pristine_dll_sha256": "f6f226553c7c42c9614dc712b2641eab0a38050bbc666054830a92f4e5aa3c17",
+    "transparent_rgb_chain_hook_sha256": "f2345851d59eca65e654c1a8b36acab58668d08791e7d4522fd62464fbe134f7"
+  },
+  "provenance": {
+    "campaign": "c519-endpoints-one-v1",
+    "frozen_checksum_ledger_sha256": "04ca264b40ee87b6768f0e6cb98d4fdd4ac07d7d7ba202009112c382d7ac3708",
+    "frozen_launcher_sha256": "a8f1eabc7ba084905a5ebddff20f9b554cf6d86bcc63f2f8a74bd58be1f3d3f8",
+    "frozen_source_manifest_sha256": "a788296e42c818e86502f3e20006510903a53c081b2eedbf7cca4e869ec0f40e",
+    "native_verification_sha256": "5a96b6148d1d49df392913aac4e6b5adae1d10bd1dd28b9783ead833dc6c6241"
+  },
+  "restore_proof": {
+    "body_status": 0,
+    "cleanup_status": 0,
+    "live_dll_sha256": "f6f226553c7c42c9614dc712b2641eab0a38050bbc666054830a92f4e5aa3c17",
+    "lock_absent": true,
+    "prefix_open": false,
+    "prehook_dll_sha256": "f6f226553c7c42c9614dc712b2641eab0a38050bbc666054830a92f4e5aa3c17",
+    "restore_invocations": 7,
+    "staged_artifacts_absent": true
+  },
+  "schema_version": 1,
+  "status": "exact strict EndPoints=[1,1] output-equivalence evidence"
+}
