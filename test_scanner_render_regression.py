@@ -8,7 +8,7 @@ from PIL import Image
 import pytest
 import tifffile
 
-from flexcolor import scanner_render, scanner_selector
+from flexcolor import scanner_mosaic_stream, scanner_render, scanner_selector
 from flexcolor.cli import main
 from flexcolor.scanner_fff import (
     T_B4C3,
@@ -628,7 +628,7 @@ def test_full320_reconstructed_mosaic_matches_native_oracle(tmp_path):
     )
 
 
-def test_full640_reconstructed_mosaic_matches_native_oracle(tmp_path):
+def test_full640_reconstructed_mosaic_matches_native_oracle(tmp_path, monkeypatch):
     # Native source 33139932c2521f54e704e227e3fd7e3d89379114aa1162fea905049555e8de59;
     # native TIFF f2599517cb52bb5cd8c01af30014ff28dc8f9acac88ce0c5c00c52b0e1e7a157.
     source = tmp_path / "full640.fff"
@@ -658,6 +658,22 @@ def test_full640_reconstructed_mosaic_matches_native_oracle(tmp_path):
     unsupported.settings["ImageCorrection"]["Gamma"] = 2.0
     with pytest.raises(UnsupportedFFF, match="exact 640x480 renderer"):
         validate_supported(unsupported)
+
+    fff = read_scanner_fff(source, load_ifd0_pixels=False)
+    with monkeypatch.context() as context:
+        context.setattr(
+            scanner_mosaic_stream,
+            "PROVEN_STREAMING_SIZES",
+            scanner_mosaic_stream.PROVEN_STREAMING_SIZES - {(640, 480)},
+        )
+        full_x5 = scanner_render.render_x5_rgb14(fff)
+    streamed_x5 = scanner_render.render_x5_rgb14(fff)
+    assert np.array_equal(full_x5, streamed_x5)
+    assert hashlib.sha256(
+        streamed_x5.astype("<u2", copy=False).tobytes()
+    ).hexdigest() == (
+        "0a917b84a786d6ae8cf2a1fbf4d4222fb8f23089f987de70d621a5f62686ec6c"
+    )
 
     assert main(["fff", str(source), "-o", str(output)]) == 0
     pixels = np.asarray(Image.open(output).convert("RGB"))

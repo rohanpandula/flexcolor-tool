@@ -16,6 +16,7 @@ from .scanner_fff import UnsupportedFFF
 
 # These are geometry proofs, not a formula for arbitrary scanner frames.
 PROVEN_STREAMING_SIZES = frozenset({
+    (640, 480),
     (1024, 1024),
     (1024, 1026),
     (1024, 1248),
@@ -99,7 +100,7 @@ def _stream_context(fff) -> _StreamContext:
         correction["FilmType"],
     )
     if curve_gamma_film != (2, 2.2, 1):
-        # validate_supported currently enforces this for all seven cells. Keep
+        # validate_supported currently enforces this for every stream cell. Keep
         # the streaming boundary independently fail-closed if that changes.
         raise UnsupportedFFF(
             "bounded-memory B4C3 rendering requires the proven "

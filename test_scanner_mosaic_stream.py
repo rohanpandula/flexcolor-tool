@@ -14,6 +14,11 @@ from flexcolor.scanner_fff import UnsupportedFFF
 # The byte-order marker records how each X5 campaign hashed its uint16 stream.
 # The key-set assertion makes adding a streamable geometry require new evidence.
 _PROVEN_STREAM_HASHES = {
+    (640, 480): (
+        "0a917b84a786d6ae8cf2a1fbf4d4222fb8f23089f987de70d621a5f62686ec6c",
+        "<u2",
+        "abbc39097fbf600a0f041d5a49513f68a8e077c2d7e2707a55f79bdae14fb39f",
+    ),
     (1024, 1024): (
         "df28f1854d1ffefa3146fdc5232f3f8be42707b8adb3ae01ac0df63634a59ddf",
         "<u2",
@@ -75,6 +80,13 @@ def test_frozen_stream_hashes_cover_only_proven_geometries():
 @pytest.mark.parametrize(
     ("height", "expected"),
     (
+        (
+            480,
+            (
+                (0, 240, 0, 260, 0, 260, 11),
+                (240, 480, 220, 480, 220, 480, 11),
+            ),
+        ),
         (
             1024,
             (
@@ -394,7 +406,7 @@ def test_stream_rejects_geometry_without_frozen_schedule(monkeypatch):
     monkeypatch.setattr(
         scanner_mosaic_stream.scanner_render,
         "validate_supported",
-        lambda value: (640, 480, 0, 0, 0, 0),
+        lambda value: (320, 240, 0, 0, 0, 0),
     )
     with pytest.raises(UnsupportedFFF, match="no exact bounded-memory"):
         next(scanner_mosaic_stream.iter_x5_rgb14(fff))
