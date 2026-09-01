@@ -1188,6 +1188,15 @@ separate 672-wide aligned noise-filter routine: its captured output still
 differs from the current Python noise primitive, so other 672-wide paths and
 all other 640×480 C519 pairs remain rejected.
 
+The admitted 640×480 cell now uses the same bounded-memory owner-band streamer
+as the larger synthetic proofs. Its two requests are exactly rows 0–259 and
+220–479; choosing the contiguous 240/240 output owners within their identical
+40-row overlap preserves both the full-path corrected-X5 hash
+`0a917b84a786d6ae8cf2a1fbf4d4222fb8f23089f987de70d621a5f62686ec6c`
+and the native RGB8 hash above. Five additional zero, full, checkerboard,
+high-entropy, and sparse-impulse mosaics also produce identical full and
+streamed X5/RGB8 arrays. This changes memory routing only, not input admission.
+
 The shipped Kodak Portra 160 NC `Gradations` payload is independently
 pixel-effective on the 40×24 FilmType 1 / FilmCurve 2 / Gamma 2.2 cell. It
 changes 618/2,880 native RGB8 components (maximum delta 26) by selecting a
@@ -1530,6 +1539,18 @@ stitched-X5, and RGB8 hashes are `b13917ac68597db6737ae1afb67937d66234f92433fe3e
 `e0206ae8366e4aebf396aaa978f223c047b721d01b7ac2fa52373e3b47c9efc4`,
 `cb1e832e6d1dc2edc68cb7836bc3732f43823dda9e1a8f1b9379f9131caa0a7c`,
 and `277f0feff50464159c9abdb323d0b1b7cf8299d6ab47fa3824bd285a197ea629`.
+
+The same frozen 2048×2510 cell is also the practical-size performance gate.
+On the development host, its first 313-row owner band originally took 31.489
+seconds and peaked at 122.9 MiB RSS: 28.658 seconds were spent in the five
+gradient selectors. Preserving the native operation order while batching each
+selector row reduced a representative 366×512 selector from 5.7–8.2 seconds
+to a 0.132-second median, and the complete owner band to 3.663 seconds. Peak
+RSS for that band fell to 99.6 MiB. The score windows now remain zero-copy,
+descriptor correction no longer creates full Python integer lists, and halo
+rows are copied with bounded NumPy indexing. All frozen selector, descriptor,
+stitched-X5, seam, and RGB8 hashes remained unchanged. These are observations
+from one machine, not throughput guarantees.
 
 The raw-stage harness separately reports:
 
