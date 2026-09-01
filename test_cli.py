@@ -1666,6 +1666,113 @@ def test_exact_render_rejects_unproven_selected_metadata_cells(
 
 
 @pytest.mark.parametrize(
+    ("changes", "expected_rgb8_sha256"),
+    (
+        ({"EnhancedShadow": False}, "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c"),
+        ({"EnhancedShadow": True}, "ccb60dc0a9bbf6e09127fdc87c010f8fa5c8206687427b4a1afa8beb9e0f81a3"),
+        ({"SoftProof": False}, "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c"),
+        ({"SoftProof": True}, "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c"),
+        ({"VignetteAmount": 0}, "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c"),
+        ({"VignetteAmount": 100}, "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c"),
+        ({"VignetteAmount": 200}, "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c"),
+        (
+            {"EnhancedShadow": False, "SoftProof": False, "VignetteAmount": 100},
+            "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c",
+        ),
+        ({"Mode": 0, "SoftProof": False}, "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c"),
+        ({"Mode": 0, "SoftProof": True}, "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c"),
+    ),
+    ids=(
+        "enhanced-false",
+        "enhanced-true",
+        "soft-proof-false",
+        "soft-proof-true",
+        "vignette-0",
+        "vignette-100",
+        "vignette-200",
+        "explicit-defaults",
+        "mode0-soft-proof-false",
+        "mode0-soft-proof-true",
+    ),
+)
+def test_exact_render_matches_native_selected_default_field_cells(
+    tmp_path, changes, expected_rgb8_sha256,
+):
+    source = tmp_path / "selected-default-fields.fff"
+    output = tmp_path / "actual.tif"
+    build_synthetic_fff(
+        source,
+        width=48,
+        height=32,
+        margins=(4, 4, 4, 4),
+        mosaic=_oracle(_ORACLE_MOSAIC_XZ, "<u2", (32, 48)),
+        current_ix=1,
+        curve_gamma=(2, 2.2),
+    )
+    data = source.read_bytes()
+    settings = read_c519(data)
+    settings["ImageSettings"][settings["CurrentIx"]]["ImageCorrection"].update(changes)
+    source.write_bytes(replace_c519(data, settings))
+
+    assert main(["fff", str(source), "-o", str(output)]) == 0
+    pixels = np.asarray(Image.open(output).convert("RGB"))
+    assert hashlib.sha256(pixels.tobytes()).hexdigest() == expected_rgb8_sha256
+
+
+def test_enhanced_shadow_rgb_lut_matches_native_capture():
+    lut = c519_rgb_luts(2.2, 1, enhanced_shadow=True)
+    assert hashlib.sha256(lut.astype("<u2", copy=False).tobytes()).hexdigest() == (
+        "0ae192e76ece3c95433b4effd15ee593a3f9f98b859b22bd452a562f974c1cdc"
+    )
+    assert not lut.flags.writeable
+
+
+@pytest.mark.parametrize(
+    ("changes", "dimensions"),
+    (
+        ({"EnhancedShadow": 0}, (48, 32)),
+        ({"EnhancedShadow": 1}, (48, 32)),
+        ({"EnhancedShadow": []}, (48, 32)),
+        ({"SoftProof": 0}, (48, 32)),
+        ({"SoftProof": 1}, (48, 32)),
+        ({"VignetteAmount": True}, (48, 32)),
+        ({"VignetteAmount": 100.0}, (48, 32)),
+        ({"VignetteAmount": -1}, (48, 32)),
+        ({"VignetteAmount": 50}, (48, 32)),
+        ({"EnhancedShadow": True, "SoftProof": False}, (48, 32)),
+        ({"SoftProof": True, "VignetteAmount": 100}, (48, 32)),
+        ({"EnhancedShadow": False, "VignetteAmount": 0}, (48, 32)),
+        (
+            {"EnhancedShadow": False, "SoftProof": False, "VignetteAmount": 0},
+            (48, 32),
+        ),
+        ({"Mode": 0, "EnhancedShadow": False}, (48, 32)),
+        ({"Mode": 0, "VignetteAmount": 100}, (48, 32)),
+        ({"SoftProof": True, "Lightness": 15}, (48, 32)),
+        ({"SoftProof": True}, (50, 34)),
+    ),
+)
+def test_exact_render_rejects_unproven_selected_default_field_cells(
+    tmp_path, changes, dimensions,
+):
+    width, height = dimensions
+    source = tmp_path / "unsupported-selected-default-fields.fff"
+    build_synthetic_fff(
+        source,
+        width=width,
+        height=height,
+        margins=(4, 4, 4, 4),
+        current_ix=1,
+        curve_gamma=(2, 2.2),
+    )
+    fff = read_scanner_fff(source, load_ifd0_pixels=False)
+    fff.settings["ImageCorrection"].update(changes)
+
+    with pytest.raises(scanner_render.UnsupportedFFF):
+        scanner_render.validate_supported(fff)
+
+
+@pytest.mark.parametrize(
     ("changes", "dimensions"),
     (
         ({"Threshold": 0}, (48, 32)),

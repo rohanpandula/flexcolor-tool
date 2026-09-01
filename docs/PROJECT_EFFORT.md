@@ -988,6 +988,56 @@ separately proven and shares Curve 4's correction table byte-for-byte. An
 omitted Gamma is proven equivalent to 0.0 only with FilmCurve 2. Arbitrary
 Gamma values and other C519 combinations remain unsupported and fail closed.
 
+### Selected default-field campaign
+
+An eleven-cell campaign isolates selected `EnhancedShadow`, `SoftProof`, and
+`VignetteAmount` on the plain 40×24 FilmType-1/FilmCurve-2/Gamma-2.2 cell.
+Each cell ran in three serialized cold sessions: an unmodified reference, a
+transparent selected-state plus three-stage RGB-chain capture, and a complete
+3×16,384 serializer-LUT capture. All 33 sessions completed without retries;
+every hooked TIFF was byte-identical to its per-cell reference, and every
+captured-table replay matched at 0/2,880 components.
+
+The 15-byte selected-state capture pins the missing-key defaults as
+`EnhancedShadow=false`, `SoftProof=false`, and `VignetteAmount=100`.
+`EnhancedShadow=true` is the only active differential. It leaves the common
+RGB chain unchanged at SHA-256
+`798cad33305b74924ae20017d0e5a836e28b5672ba64fbe6c2f5e2217ffbaa59`,
+then selects a captured serializer table with SHA-256
+`0ae192e76ece3c95433b4effd15ee593a3f9f98b859b22bd452a562f974c1cdc`.
+Its native TIFF, RGB16, and decoded RGB8 hashes are respectively
+`bd719a22801446c492aa071c2fd1455085fecf241581d26c4345823cd40f2724`,
+`a843a53e6e7be408e7d30d2944a5c551deca301875ca96a1617aefc5097020d6`,
+and `ccb60dc0a9bbf6e09127fdc87c010f8fa5c8206687427b4a1afa8beb9e0f81a3`.
+Against the default cell it changes 48,062/49,152 LUT values,
+1,828/2,880 RGB16 components, and 803/2,880 RGB8 components; the maximum
+RGB8 delta is 17.
+
+Explicit `EnhancedShadow=false` is inert in Mode 1. Either strict Boolean
+`SoftProof` value is inert in both Mode 1 and the isolated Mode-0 control.
+Isolated integer `VignetteAmount` 0, 100, or 200 is inert only under this
+cell's disabled lens-correction branch; that result does not generalize to an
+active vignetting path. The Mode-1 default native TIFF, RGB16, decoded RGB8,
+and LUT hashes are respectively
+`b58cf80657d8e8dc65a3b57c4aae45eca40b8ff39d57499990c370a96bcf395e`,
+`4c474596c8b68a896df48d9147ae32e9e9473d622a57ba1eab5b6b1b508a9265`,
+`200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c`,
+and `9f590679da58edf6fcfc2c7b130c181ac6001e275ebdf370292f3a992f5da743`.
+Both Mode-0 SoftProof controls share decoded RGB8 and LUT hashes with that
+baseline and have native TIFF SHA-256
+`e6ad1f12a7dba954c0fd6a9d4460df88746bc03abf0092aac4d18f1db39330c1`.
+
+The renderer admits exactly eight new Mode-1 signatures—isolated
+`EnhancedShadow` false/true, isolated `SoftProof` false/true, isolated
+`VignetteAmount` 0/100/200, and the combined explicit
+false/false/100 defaults—and the two isolated Mode-0 SoftProof signatures.
+All ten public `flexcolor compare` runs report 0/2,880 differences and maximum
+delta zero. Wrong plist types, other values, uncaptured cross-combinations,
+other optional controls, and other geometries remain rejected. The offline
+bundle is `research/evidence/c519_default_fields_v1/`; its retained final
+verification JSON has SHA-256
+`7cdedc843b13f66244581269be696c568fc997798110a96f1a4d6a30305d742e`.
+
 ### Current native-oracle comparisons
 
 The following zero-tolerance comparisons have been observed in the current
@@ -1015,6 +1065,8 @@ workspace:
 | 40×24 Shadow/Gray/Highlight differential / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
 | 40×24 stored histogram + four RemoveCast boolean pairs | 0/11,520 | 0 |
 | 40×24 explicit integer Threshold 128 / Mode 1 | 0/2,880 | 0 |
+| 40×24 selected default fields, eight Mode-1 signatures | 0/2,880 each | 0 |
+| 40×24 SoftProof false/true / Mode 0 | 0/2,880 each | 0 |
 | 40×24 identity histogram differential / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
 | 40×24 isolated Gray histogram differential / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
 | 40×24 isolated Shadow/Highlight differential / FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |

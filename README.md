@@ -503,6 +503,21 @@ point the tools at your own FlexColor install.
   zero output differences because their effective branches are not generally
   covered. The durable evidence is in
   `research/evidence/c519_metadata_v1/`.
+  A separate eleven-cell, 33/33-cold-session campaign isolates the selected
+  `EnhancedShadow`, `SoftProof`, and `VignetteAmount` defaults. Missing fields
+  resolve to `false`, `false`, and `100`. `EnhancedShadow=true` is the only
+  active differential: it selects a captured 3×16,384 table with SHA-256
+  `0ae192e76ece3c95433b4effd15ee593a3f9f98b859b22bd452a562f974c1cdc`
+  and produces decoded RGB8 SHA-256
+  `ccb60dc0a9bbf6e09127fdc87c010f8fa5c8206687427b4a1afa8beb9e0f81a3`.
+  Explicit `EnhancedShadow=false`, either strict Boolean `SoftProof` value in
+  Mode 1 or Mode 0, isolated integer `VignetteAmount` 0/100/200 in Mode 1,
+  and the combined explicit default triple are exact captured cells. All ten
+  public CLI comparisons report 0/2,880 differences and maximum delta zero.
+  Only those isolated signatures on the plain 40×24 baseline are admitted;
+  wrong types, uncaptured cross-combinations, other controls, and other
+  geometries fail closed. The durable evidence is in
+  `research/evidence/c519_default_fields_v1/`.
   `DotColor` has the exact 14-value default `[0, 0, 0, 0, 0, 0, 0, 255,
   255, 255, 255, 255, 255, 255]`; spelling that default explicitly is
   native-identical to the missing field. The isolated uniform differential

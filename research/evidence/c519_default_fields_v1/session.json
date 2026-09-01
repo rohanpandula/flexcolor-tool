@@ -1,0 +1,127 @@
+{
+  "aborted_attempts_excluded": [
+    {
+      "body_status": 12,
+      "cleanup_report_sha256": "941a982b2c73bfcaa61052ad7e51daad1cbbfda1087067f906075a7df9c7ee8e",
+      "cleanup_status": 0,
+      "disposition": "excluded; stopped at frozen-verifier hash gate before native execution",
+      "name": "aborted-preflight-20260831-162331",
+      "sessions_started": 0
+    },
+    {
+      "body_status": 130,
+      "cleanup_report_sha256": "3a4d7aec32b7ad7451a1c25966fd6532886a39bf3955c21a193d1d7a823aa2e6",
+      "cleanup_status": 0,
+      "disposition": "excluded; interrupted at first Mode-0 session and superseded by corrected RGB8 run",
+      "name": "aborted-mode0-bitdepth-20260831",
+      "sessions_started": 28
+    }
+  ],
+  "deduplication": {
+    "logical_cells": 11,
+    "logical_native_tiffs": 33,
+    "logical_rgb_chains": 11,
+    "logical_rgb_lut_sets": 11,
+    "logical_selected_states": 11,
+    "stored_c519_replacements": 10,
+    "stored_full_sources": 1,
+    "stored_native_rasters": 3,
+    "stored_native_tiffs": 0,
+    "stored_rgb_chains": 1,
+    "stored_rgb_lut_sets": 2,
+    "stored_selected_states": 7
+  },
+  "final_run": {
+    "automatic_retries": false,
+    "body_log_sha256": "42a410d61d26976def293f147fab6a68788f1287901c4e4a02ea86dd57a26196",
+    "body_status": 0,
+    "cold_sessions": 33,
+    "hooks": {
+      "lut": "7d7a68251029c4d26fd3de73d369d22623be0e604a02171761401a76766d98f6",
+      "reference": "14604c2db48aa8840ba0ec216d627eaab529ebaa9e933e9ee266664f6f42ee63",
+      "state-chain": "996621e6db3890102f06817bb21bc8e27eb2fb0e85fe5353e45cf52024f326b6"
+    },
+    "serialized": true
+  },
+  "mapping": {
+    "m0-softproof-false": {
+      "lut": "rgb-luts-default.bin.gz",
+      "native": "native-rgb8-default.bin.gz",
+      "state": "state-m0-softproof-false.bin"
+    },
+    "m0-softproof-true": {
+      "lut": "rgb-luts-default.bin.gz",
+      "native": "native-rgb8-default.bin.gz",
+      "state": "state-m0-softproof-true.bin"
+    },
+    "m1-enhancedshadow-false": {
+      "lut": "rgb-luts-default.bin.gz",
+      "native": "native-rgb16-default-le.bin.gz",
+      "state": "state-m1-default.bin"
+    },
+    "m1-enhancedshadow-true": {
+      "lut": "rgb-luts-enhanced.bin.gz",
+      "native": "native-rgb16-enhanced-le.bin.gz",
+      "state": "state-m1-enhanced.bin"
+    },
+    "m1-explicit-defaults": {
+      "lut": "rgb-luts-default.bin.gz",
+      "native": "native-rgb16-default-le.bin.gz",
+      "state": "state-m1-default.bin"
+    },
+    "m1-missing": {
+      "lut": "rgb-luts-default.bin.gz",
+      "native": "native-rgb16-default-le.bin.gz",
+      "state": "state-m1-default.bin"
+    },
+    "m1-softproof-false": {
+      "lut": "rgb-luts-default.bin.gz",
+      "native": "native-rgb16-default-le.bin.gz",
+      "state": "state-m1-default.bin"
+    },
+    "m1-softproof-true": {
+      "lut": "rgb-luts-default.bin.gz",
+      "native": "native-rgb16-default-le.bin.gz",
+      "state": "state-m1-softproof.bin"
+    },
+    "m1-vignetteamount-0": {
+      "lut": "rgb-luts-default.bin.gz",
+      "native": "native-rgb16-default-le.bin.gz",
+      "state": "state-m1-vignette-0.bin"
+    },
+    "m1-vignetteamount-100": {
+      "lut": "rgb-luts-default.bin.gz",
+      "native": "native-rgb16-default-le.bin.gz",
+      "state": "state-m1-default.bin"
+    },
+    "m1-vignetteamount-200": {
+      "lut": "rgb-luts-default.bin.gz",
+      "native": "native-rgb16-default-le.bin.gz",
+      "state": "state-m1-vignette-200.bin"
+    }
+  },
+  "provenance": {
+    "campaign_manifest_sha256": "f87e7dfbf8fdb36f56be2e7b8e93b5611fd87825aeea8a5dadc3e05ddceb1774",
+    "cleanup_report_sha256": "ac640cd28c4ad2d0eb3cac36dfc223dd6cdbd5ff417980515723bb099f5dab3e",
+    "preflight_manifest_sha256": "808a8966a182462c4a645852abaef0f838a35830a07426c177562e4e356f76ac",
+    "restore_log_lines": 68,
+    "restore_log_sha256": "38f596fd2dc176b40ae0a4860b482f1a0b7a3c8940e145b4235f85680eef1cbf",
+    "source_manifest_sha256": "6a5d6ad6b35821aef462149047f835c1dcf796bc522a4bb5f963fc33bb4ac66e",
+    "verification_manifest_sha256": "7cdedc843b13f66244581269be696c568fc997798110a96f1a4d6a30305d742e"
+  },
+  "restore_proof": {
+    "cleanup_status": 0,
+    "live_and_prehook_sha256": "f6f226553c7c42c9614dc712b2641eab0a38050bbc666054830a92f4e5aa3c17",
+    "lock_absent": true,
+    "prefix_closed": true,
+    "staged_artifacts_absent": true
+  },
+  "scope": {
+    "active_size": [
+      40,
+      24
+    ],
+    "flexcolor_version": "4.8.9",
+    "path": "B4C3"
+  }
+}

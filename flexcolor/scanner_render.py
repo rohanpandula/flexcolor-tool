@@ -121,6 +121,22 @@ _PROVEN_C519_COLOR_NOISE_SIGNATURES = frozenset({
     (True, 10, False, None),
     (True, 10, True, False),
 })
+_PROVEN_C519_MODE1_DEFAULT_FIELD_SIGNATURES = frozenset({
+    # EnhancedShadow present/value, SoftProof present/value,
+    # VignetteAmount present/value.
+    (True, False, False, None, False, None),
+    (True, True, False, None, False, None),
+    (False, None, True, False, False, None),
+    (False, None, True, True, False, None),
+    (False, None, False, None, True, 0),
+    (False, None, False, None, True, 100),
+    (False, None, False, None, True, 200),
+    (True, False, True, False, True, 100),
+})
+_PROVEN_C519_MODE0_DEFAULT_FIELD_SIGNATURES = frozenset({
+    (False, None, True, False, False, None),
+    (False, None, True, True, False, None),
+})
 _C519_PROFILE_FIELDS = (
     "streamableVersion", "VRefNum", "ParID", "Name", "Path", "ReadOnly",
     "Type", "Creator",
@@ -218,6 +234,97 @@ CONTRAST_BRIGHTNESS_RGB_LUT_SHA256 = {
     (0, 10): "33e15926d9d30e462d2f8c72e0d391f47210b4c23945d384ed89579cb1716ca2",
     (0, 20): "7069b34fbbe4b2757f2ff55d9ab8e8741e0bb4b0bf04c5097cc21a552c6bd13d",
 }
+
+ENHANCED_SHADOW_RGB_LUT_SHA256 = "0ae192e76ece3c95433b4effd15ee593a3f9f98b859b22bd452a562f974c1cdc"
+_ENHANCED_SHADOW_RGB_LUTS_B85 = (
+    b'{Wp48S^xk9=GL@E0stWa761SMbT8$j;J^PG>|Fo=0G{sMIj%Kd?^21^8<HkVuAX<u(+wEcm3};8@Ib^Y1|TGSE;N0FH%#I=8T~qc'
+    b'zIfI=zLzczg9v6f!yO=!+o=H?611`;#=-$Rl$lE_SkhlS+T|ircd(PtPL>9H8chAs4bnKuF!tkC0x~Ae=N2+=h7>`G7L7cE4&ox`'
+    b'Q+8(!_c#W+vU04$?r#Sd<`4MwqOSf9;ZyR?LH4QibhsG1BQkEX2j9n>NPIW-k#saQdv*yPC|xODWv=*y{oKyh+jVMe@Ev!Gx9%&5'
+    b'p9yYl=C`B-o`!$B!YOU7FvTb{mGLiKKyC%VDrKq8T5F-(XFkR8%S#|tpPe-B`;ns(m0qb3_A=uz8SDPDed9*^;{%@i>z*A&R8RQ7'
+    b'V%sH5>csfBVuPl8y7vB*^$ZJs4!CEtvYM>dTa2pTyMx#IcV1b%+<hcY%$$$Oy}HCWeekj=nGit?Nu^zOyI4wAJ%9qmxdc9VX)W(w'
+    b'X6fUeRHQnP5y-t?TJ%1Ic@QakWbaE!$<CEW7%I<twmLZWA@acG+MeE6vEM>WnaNV+kB9iPCO@`-?~4y}#<5+Vd>L7Qj>%ah!wTBI'
+    b'A5}l44#+z!JuraAW0mgdtObv2*CoLXWWgnHG3Q@SHF=p;)!}{~+f6gO!=Q{K?#LzwB7?g+`zA?ktLNjk6@|I0Adwsb$<;Ps3KPnJ'
+    b'y;<vi@Z>)zF^9Pq3|N+Z{Q#+A%K&=a|MSSGSIVj7E8t@o=Xa5vYY1$=evQ+g0E*2u0rtg<_mJSeh(T-Bk3W?chlJ_9Gv;0G=UJo#'
+    b'iII#*|7s~BIgd#6<tN>-b?@Wqzhyd#Cxklh)CQjy#Yy4^y@dDPzo+o%Qr~|(S~IL)%^`Lur8rHzx2LN_v5f5Ht-;seOdP(glIh|V'
+    b'{z`cWv#<UKK`-sB!ch@$;bme^K?~(<1rwFF2S!30iWW^u@tsxn;s0-V0Wx!~GX^MT;|a-icd|3Vp5#9i!b}oXR2;ko#JG8}J>1Bz'
+    b'FVc|<tj3N}%H@qKI8T1z|Ao<0z~6HoQoebJt4*AhtCH3;Ko3}O19gWb`uvpI8iv}pENnT-KQbT3;miTunDy(FAbRF+prpU+u0Z%1'
+    b'qB65POo4>roB|q=xDwz+CNb!W6lWD&K`0-AD*D^YFY6&_@^1(bSg2k8i^bbhR!nbwOKa>I;h4p+Tq^?_gn}`QzTm-d`frvEhM?d7'
+    b'e>9!Fa|avZzKlA>-Wu|a&;3B+7O@v*bf?(?c?P1sn@p`--K@@EM}B!Q?NZwK`d%m?q(BkM>rP-y;om;&5U<;zgUVW|;FZq-L~#yU'
+    b'SOPtT*EG%fdenxtXQki?Vc0Wpq0kdop00&ZQ4+ZdtFvujoaF>nb|5WGu4(3DSpys%(py7NaX;1Dk;BUwv|lnu&CjnCM_a~$BonVk'
+    b'<vCqR9_9@1s@#JR*PEw+gmzQ)SW(};z79xA71R3)KfBny!-|?kc)bW>KR;?k-wcdkzdlZU+be>67Sx<>R*NxFDk&I*5a$c^`AP3n'
+    b'-pkE8L<Ikfq2|p9r1Kpj-8OQO4(q6DnAWydT3XEJ5&8(o_u4b5Xy9j#K8p71?L<Qmr{+{|aQ9h&xSDTJ^mBL41>+P3Vt4%ZuRee?'
+    b'_%@e41J0}rWZcWTGXFPX?!yA&#qLyhOPZO9S@H2xZML8kEkl*jY$Y^k%c8&PqIkSh*k@q4WrhN{q7gQ~H3Wp=$(uPM`7zr#pKFqX'
+    b'mF2Xb=<{=Y0@L|M89TtQ5LJTg?G4dOY#os%!f+OrZ(zmz;j{sjj#W?<kBkAoLa?ZlZSEgsLAOBnQa(Z^tB>2a+gBGUz$Z|-+QEQg'
+    b'jIok*;?7FqLQCQI`g)W|M`o=rSgxpCWKG*vF|pUTHBrHKkjbY%Ui#8ZYY&YaB}$(7iUa*PV3_TbhyLp`g*c41BGoD!TtDZ0NJkHR'
+    b'H~V3Bf{lu~XvXRr^nJrxi@hiyXR9URkjWA_0%5Pcx8U)afk2UCDNh#TuX;6$^PFX^UQs6|IH86UZZi3i4GfS22J~SXr*6=G$83d~'
+    b'Rr|^UQM;Doxbb*-EsBIX?W?w&uW4Zqk_zE_-~IqO4o2As-~8FS-+9}f-!b27xbwxKs8-kzY5Uv%BES_=(nFTrc<Ice<HXxO?}Iz8'
+    b'Vhjbx+E^E6-b<<OSp3>~Bm7c?ww|P@XmJS(tV+izsFHg7&E!e{4R#5whCAfJ`iqQcVV}~8dI0|O=6N#V+i0~!x%YICvHgu4MJ|YH'
+    b'(Da9;ein}U4}6_*^FhlrE=GdH1R9o%(MqeaHo*TQqM_<oTV^jIf+iySjf`;q5W)Zez?gN{gpeo5PNt>=v2Ow=gwG3fTw5Q(;e=2D'
+    b'&)K9}%I}j0+0>=l)OrO~Gu4!Hrs(vqiscueJ)%+Z^nF|=^zsg`_!0COfd?&YE4)KBOf0TFCYx5z)q{t-SlE?`yc6;m)nnkhtEv*2'
+    b'{(Yw_<O0z+x6U|fZRP+XM!|get<an;*RmW=5UL=!isVnJm9UOk_yqgeWxWjytr9=W;~Lee4?j$Iqdb=kGH5CLha*1N*|VH0bu@*1'
+    b'^lx4INq)d}^f`~5bDSNgZ~w$jm5n))bk(N*0tMk+HNAtRm_@-%72lEXtkgBJ8OO}Ekltdf7$Z!cO(wew&%kHEo8Ru?p2wj)<XaUL'
+    b'!PrI@XNuIroBmv~(A~ul`?2rdTvj6zzvNcAoX?UHbNDHET?%#W!^b4ZyKoCgpUD80VcWNmxvf9aAVq8i+ACt<F%}mT<Lvn2oxuHT'
+    b'|2~F2`x8HYUu3``!CepV_@df|uc?DLWw_?azBhc(u5JfwZjhcKVx)%Ce|-Z!)?^qc_H6OH#xBYQ@tBz5W_>OmGAP^P-EaxEv0uvY'
+    b'=yPFYgXf{l4N;dWGuAC{^)E$&_DgD_3suF=4!x-(k?na}g05eb1BO8DAd7O!3g>kGQ0rM*K7A0~xoS1#gVHh)0*lzg9_a6ig(XZc'
+    b'jJQwB4LMz9HKa!*bzV6@k5IQDfwNi}RO)6hjFtqlW*nks0V1I)2I4FW3atCA!ZhmbobKwiJ4g6uK;=adyZh@gY?Ph6+1Mi&&=}x1'
+    b'bOwf*oU|jTgMswz`8SjS-R5`BvgcjY1cz%hjub<CIr~{-QdbJlbSM<b_bD$IAaN~uD!cCge86maINGo&Lie&+LFnBTHdyFH9(;3o'
+    b'4NARkh*zh29i-GCZ8gzrdR8AEn5ExrBe`CD2@W9GT?M$AmUkz)g_!5a#1x0N^;S4Bv-{XbF-jP47`nFZ&P$z;D({64Z##)m8p}$E'
+    b'S+r4LH_`h-|A4RK5|6-6y;S0|X%9T-B<W`=I^f<ps+<WzdE87h`&mQOHIDOirBUqnl!HBy_Lp%__XQ1d@RCLmRxzQ>S}*_nhg3d8'
+    b'f@k2Qck2i@ZKN;5n>9S@?SakNSFel9v{eWzy7b*)zR7`A`c$1rqs#O#F;v#~Fy)@pNMd~Ipgpymn`9w{jj-}oU`5C<AY#HNd%NXo'
+    b'?8I3GRJk%6<nAFaBs!5=YaJ%ho|PM)+C9k?t$d$Bj+fsT!nPE>Ipb7d*vv8d5&b?iz}XkxsFlL9qFw44)ew_lERMyZW9`+}nh13U'
+    b'cgYTDMb5>#sKZ2ll2j68t!9c{TYB0v^%#@v`7~;iZ?r%cS^Jaf_N{HD#*)r8;Dhy~izpRH>>_7W5A;tzBf7gqomMG+x;Q&bhVZt*'
+    b'4k9gw@)D`DMWz<%;gMbL+VrWVU!h&lKiewVJzY-WN#+OSo3RgxzwSmIu@yM&8RWO8{JH{uzMWr!5~+%u;y>Ah358r^L1=3Agt%og'
+    b'`EScScQc>-PC>%D#tM)}V4O#_i)t%hx`$Yzb!fqda(tRi660wE_+{2B(!7e*_bAuLB|YN|bJ<GS0Ma%AiY0r0^W$Dh0++m$hHp7{'
+    b'2;}t2-&KvtTkR0L^M&^8Hz2xUZg35xLJZ^3yS6<chG@qZ!Qv3maSiQ|1#m9`0kGbBgZl%2E6_V9b!&RRC)3a|ZdGegth^dOUo#pK'
+    b'^r_jC1hf};SN~uV?n&QNGsCzaN|lL##<zIxl-cG%^)7x!8bz#0flZ2dDJ|i~uMs%+{;M<m?UH;@Q_qCk`h4$`G!jTFA%xyPT7dsh'
+    b'9|-)T$?vXQr8?OfwR_v4wtS4v@eFKXJ6!$FDBhN4-8iEEKksYJs!85pjcaKr7W|$<TUR%G{urW3XD+<NEw$G<PIc+0C5ddqs3E7C'
+    b'AXdkbRvxbaq?rfhU6~-Y-T;F3V`)(&mtbbu`kc0uNK|oGxXwvCCE&xj3Q-<{^G8X!U;wus28BlDn_Fun3_#jEo{8~u4+PNK84W-Q'
+    b'{7Ca-pGcBH8Oj#^!AyXEZ-kfJ(^nv;NS%hS=Qas6{XB4kLBjFzxeq(ymn6|}agK66=$la_%A}KAUg>FTWr1_;O{EM<4%pI9!}Gp^'
+    b'0l&#3dSXjM=1Ggi1<FxH2pno}J{XJ8j79v%9%3!V*Jn<8eUOCp{g)O)RIBV|u;&;isyAncX=g%!0&mJS9#EBIkP3}lyLFIo1uf_='
+    b'f02dGG3H!YTT~@BS07gDt~!YC?=VyI>|ME%-DHqzi@Ki@WO<?BX|4*e9ZwLrA(?a(^{2enR`8c*u)ImfII0ZkN0|Y}6g#u^IhH@_'
+    b'SNTe3P{7D?aq(#&OjQX%bSB?jp!hE|Mqo2GGAOYA{CYj(S4jSec4k%8>G45XP!bG;y}^4$I-luF;*vFX^K1;;Y#Ai(!XS;d@+;ja'
+    b'SIWik>mg^Y=6pJh6Zb>2H{l7tShs-O2+Ot<lOh*jPRb~%CR+>C7*u$%8;9&_L|J=gKX&1g4iOm56Q<Kw$$Cx8ZJ!ARr6$*{Qvfhs'
+    b'73*db8X<twKfi1NL8uc^)0~4I`Se2UxJIA<$aEa{ZsM>c(3e@Dd2T}VQC2^|ls9aP7F9@GgzZQfi7vhY*3y|o(E~KYC!>^rMsIPk'
+    b'QSzBHprZskSzm#F&(1Nex|u+VCi*0dZZo~e>xa7b$dNNh(1ax>O`XnVD0e7zB{aqOE@@2~Zy{4je!0GNrH1Y&YP63Y>gW<esybcA'
+    b'l+Oh^N8^Dw+O>xZ1KZy;$M5$Qg!Y3ITT#DBs!)Ts66?48UZ&d{aL_TER^*L3C6`!Ft!iXduUt#%v6fe?eA2v;;hb*{?+$1|e-3oA'
+    b'pUs2S3_x5Z{%-zFG=N)Z)%iBv(uHU?N-qo!R<5M5$Y;w)a{Q6&X?zZH%rp~#DjE3zv^*6Ud6Y|_tYu3i5bsYc)B?HDj_^0~^p$Z>'
+    b'P+=4C4-p%+w82P3`9zZhq!xkrZk1Z3ctmw=Cvw5My`pDn{Z*f43PDu{@P(KZDE;bfR%I(;J>x~9r0Job&<XE+&&K=O4$$l?)`@Or'
+    b'N&^408`t-(s2CYtJqhvuhxjkwBkE8MX>ZScw-KFyVvN0X;y~ib!8|ASnsC`VaV#4#nGEI#N5i%EMf5NB{bxC|h?R7BfkOyS1|Qct'
+    b'4Vuy4X?x|JoJBwdW{qSuN|5YGIpLEM`9fF~7k9?s3;14vxv4Ttsg)iQ7LL7lnlTo_7nfF8$OvUts)C$4MD`renX3<I_qV~up9y0I'
+    b'JYZ8Ua8ViB*?5j-+qg*PlMUdd0PYBHgwm~;Q8cp}d~3O%KIPZuS5G1P=l#pOnkn5HsOvlE-vttyQRzBJDHBhDCZ$9%PdO>_4nDGN'
+    b'^d4scSg{9TqFF$<8$9}WISz->o8=?wu-iT=KLTbq?3LV9pT;)TLp1uNoC1bl5Jh4wk;cBfzI6_oTk7Nc(!1=K-&lwZ&-xiBioRP='
+    b'x#x)cl8uV=YfCT7YR@wAAR=Z^l4Pu7cRMMcHb!e*6@e^sQfBW<M(Bh>|74?@0i&F#+VBR64Vnc|wAETkXk}`z6X}U;00P1pRLNL}'
+    b'Eg%dq6uAgclgMbq9(MiMD&iUl{_Bkz67Q1<2e#pMBF$D;q<q$ICZq{}zK?dV(6Wl-hfpkyZY;4F#&5If=(@;5ZNl|U3~;c>%9Y2u'
+    b'ZK%wPV3gc55P~?(2$;#m<SKpVqasJ@QQ_JrDO6x76-4U7mSVIJH0;XRJ~~>0tN*#r$iRxiYIiu^^1xHB4$|jnwwT-OPT#c`f3sSi'
+    b'k<}x+zA~A&@gnN(tjv@-#*C#F0BjAhTtaS*lxvVPx?n{}TH4Yjc$UG;Bt=&}#E*i`;qAC>_G*3eJfFfZbH0~fM5E+?4%R`P?%%ir'
+    b'^iAQO-wKP(M;{rwH(CC%!$Pdhl&bT6oa;&-+Q~u1iQ7D7!0u3=3lzoRxz~c`Zd#0V?tcFHe|MAD`D!zy?A&33l<{t|DeRUvM>h%<'
+    b'jn*Tlk`^$QX&C8wjhTHamo`Z*3<mJZ=ecBbuRT_6JMvBW82^aM+>_J+p`ecTUNWH?gO?KRgQ0)msSaf>eO36X{5tJ4u7)G*Iz{)2'
+    b'Engj4=QfC|YDQ`trKuAr{XAAq@0lYlqNZMdBy=ukrRW{hJX4xatiVi&@&JoOKC0EYIf-TBrU*QJ+SlqF38(eOrIRB}ttR`F8rPwy'
+    b'2Ljj2G1I@Rv^W1O@oMA0ZNPn5#2GNt=d7v7Qm2ldTlAWR!eQG)a#TMSfC#Y8+F;$$k_q$8u(qX90Hdx@aS160DTIx3jC=R%qcnTY'
+    b'4Syc3H4)PVUz!49db?X7?*p$3O9^HabCCoTMGXYhZfq6QE)SL+X0n4#MfF7^Xjp*`b)?@Vk9Zy@jV+1=C@BUS4kfqFg{+;rb8tOA'
+    b';K1hJH46@Aa6$V#L$yDSnna#@NR6Hsr$m-!ZZQ^nPMKs+v<*J+6U;R|O)5D#7R!%dKBpU>v^>UT@Fvp>tSn>S*fA7?gC{}8D3<Hy'
+    b'IGfI39YHuco&ZY5n)*qQT`KDh&EFe5lS~IVo`4(!(vcVyH;mnsg;2FA?t}l-l+Q9W{fIuqAIY7aEV@Opx<oROB6^AT)Mbm8-@fO?'
+    b'YBCsVWtzz?(?Y#W6k67b?E$9@9!p{TgRBwpA(;(xT2*4gXFBWhyh1N|ZCAuzwHc#Va)T1@@M;vJRcxKR0#=Id`|z74l&bt<Gq2*D'
+    b';M?%s9@OM4r$saJH+d0{)f(iWO)q;=FLEKrK*(a&Yh*>Mq+e059=m0$W_f#{E#1==_gU}23k}jKHvn(&dKuHNlsq>WV6*9uZOc7~'
+    b'KZ)_!und*vw-GsXeD%8F=L<h#bb!{C8j(r@PAuDYiNV(N@uk-S=;Zb#ocPNY0<JCrzigC}jkDXqoB)2ZH&7(yxc!5mQ`S&!6XUTE'
+    b'^+a={6ncVL6I`sy>n-7sMVi&tbTw6mhWDQ;6F-ocR3tAE=^-|yPJ;YCMR)6E=L6~_JRBFxu&o42KrYI1Zf>>$$kzrl6EVU^mg7(d'
+    b'<X1W@3e%2WDqvky(jxESqQN&l;++7>#bsMH9etR7_rTm?&Uxl=*NN%>;C`m334$sZyx$R)BVEF(4+X$ULW1U0BATTc!Ye5ZpoG`E'
+    b'Vd7djl;KStBmAXD=DQ*rMA{x93tll$8)?!5|1tcf9GCHSzx~-u!;9;;FyvDUbWqNHVL{MWgv?rOd#~Ph=tytL@*I%rV+v==(|GXt'
+    b'XZw@^ziDcZh!RDfJlb>5tK7hF*|2ljPk%UaBj!^|Dya)AGEZvg&p;oCWcUG#mMMi|-T8n=)Cb~3Z-PS2cAEu#XPkX9NAiStW5+an'
+    b'9738au5zw7J4uDLz`IhrH@a!%`H4tk)emXF4=Y{<(aBh(0LcO+RVqyMEWF0FSsRUWza?1&J%K`jD1^u>m-&BEByfW!9VF)goX3Yt'
+    b'ENXdip6{<FD|GGW2A!|jp`~j^8&j`_u7h|dNgR;!B~z~cR}kY$IG0G3m9{F{8K;9orF2svl>IHQi1>NvE)=^U$+f;_Vdu_wiqOP$'
+    b'nk&w-UW~Uw6Rk(k^E;G%D8`;ke8ZPVqGMK`h-JQKkZ5kM%eVT(u|luJtPTXUTy__*cW~5v)#IcW(6*}tipoQ>q&S>e1PIbsJr%yu'
+    b'J;znWXI7}Pfhc7JQQoqx0oLc|@Sy{zJ-fBbyY~!_d)9X1FQdvdMSP+dMK82g0sb9&`B<R`*Gto&YKe#7m00Bkm`MM<H2I)o1K{|t'
+    b'JeCiLA4s%iXPz!l!7cQw;DaAkVwTQawkfyfm8Q#YW$vZ$Ub`1QSZ?7}<qU~ez&k6tJF<vD!&6tSlX$k^GM2bNEQ$P`8?Iu>>gmO3'
+    b'cfG3o{?p(K%v2@?>1@|gxT>09z<4*s{F)OVDD}-<MG`l~NEu(3Yoo`p(UKi~$JCA`9+&g*fwxBfDZF8Xi6+(uwq+kYZ+rb6&f!<M'
+    b'c#qf%)MLg_m9*qpqje%jnHk^f<D%X+p@nQ*wnPhp6xV_OmLf~el;Ub;JI6P6q~#&I?_bLx!38XIl&W3=dT%CXvcs~j#+8yg@|4%Y'
+    b'P3vB&u{c|}|JuPhhi>!m1y7tvE|OWE#J;ImE}Zd@fm3`+E4NF<+4uX1xDOlYohyDme_cg1D@qRCSCBebgIzg8FL>@3Z?>N-g<g?r'
+    b'QimU1s%{WQS}x`Uu~?x>A$YE1sEjZt#0FJRZj8OHfnfy$AO65(wR0R3Sxn^Q^kx}FyDvM9TkatBxkqz=C~6n*ASQr*SE`xId6A@b'
+    b'JUG1ieq*yXcd0b59P~8|!mMn*aqH?7^BlqLG9%9rJ$VMRB>}0DW-er;@aF%HeJ;TP$sKCcHk^@C5`{)dnU2y1DV|FH_PQ8h8%IBm'
+    b'e7<CIE@;}$;%n^<rY8oRwlHQk@yJr+mEms#ghCX))tWm1`azAm_sLUSF0Czaep^n`nYt3YT{lO|aZIqf`Our(5oDNj1b+=&yLzO0'
+    b'NcXon&5G_|!{M=5fhC5_=3R;J6xTziFU~>rK~X=DQ!8MojjwQ%%&CET88#RXf?yPc>ps_zV_*}0KQRx(pBBTlCz&RhEVT0du7v{;'
+    b'A>o7=+&S{WARiRNOB1$>V2T>owe2L0y}mwj)Gqrmo0WA#G8C=%3g7?$h~qQ1ACEU$00D?LfPe!4Hu07?vBYQl0ssI200dcD'
+)
 
 
 def _gradations_signature(value) -> tuple | None:
@@ -891,6 +998,12 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         streamable_version = correction.pop("streamableVersion", None)
         has_color_model = "ColorModel" in correction
         color_model = correction.pop("ColorModel", None)
+        has_enhanced_shadow = "EnhancedShadow" in correction
+        enhanced_shadow = correction.pop("EnhancedShadow", None)
+        has_soft_proof = "SoftProof" in correction
+        soft_proof = correction.pop("SoftProof", None)
+        has_vignette_amount = "VignetteAmount" in correction
+        vignette_amount = correction.pop("VignetteAmount", None)
         film_type = correction.pop("FilmType", None)
         has_gradations = "Gradations" in correction
         gradations = correction.pop("Gradations", None)
@@ -963,6 +1076,12 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         streamable_version = None
         has_color_model = False
         color_model = None
+        has_enhanced_shadow = False
+        enhanced_shadow = None
+        has_soft_proof = False
+        soft_proof = None
+        has_vignette_amount = False
+        vignette_amount = None
         film_type = None
         has_gradations = False
         gradations = None
@@ -993,6 +1112,34 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         apply_cn_filter,
     )
     has_color_noise = has_color_noise_radius or has_apply_cn_filter
+    default_field_signature = (
+        has_enhanced_shadow,
+        enhanced_shadow,
+        has_soft_proof,
+        soft_proof,
+        has_vignette_amount,
+        vignette_amount,
+    )
+    has_default_fields = (
+        has_enhanced_shadow or has_soft_proof or has_vignette_amount
+    )
+    default_field_types_valid = (
+        (not has_enhanced_shadow or type(enhanced_shadow) is bool)
+        and (not has_soft_proof or type(soft_proof) is bool)
+        and (not has_vignette_amount or type(vignette_amount) is int)
+    )
+    proven_default_field_signature = default_field_types_valid and (
+        (
+            mode == 1
+            and default_field_signature
+            in _PROVEN_C519_MODE1_DEFAULT_FIELD_SIGNATURES
+        )
+        or (
+            mode == 0
+            and default_field_signature
+            in _PROVEN_C519_MODE0_DEFAULT_FIELD_SIGNATURES
+        )
+    )
     has_remove_cast = has_remove_cast_shadow or has_remove_cast_highlight
     gradation_sliders_signature = None
     if (
@@ -1053,6 +1200,10 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
             has_color_model
             and (type(color_model) is not int or color_model != 0)
         )
+        or (has_enhanced_shadow and type(enhanced_shadow) is not bool)
+        or (has_soft_proof and type(soft_proof) is not bool)
+        or (has_vignette_amount and type(vignette_amount) is not int)
+        or (has_default_fields and not proven_default_field_signature)
         or type(convert) is not bool
         or type(embed_profile) is not bool
         or type(film_type) is not int
@@ -1188,6 +1339,40 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         fail("exact renderer does not support the selected C519 ImageCorrection")
     baseline_controls = output_controls == (False, True, 1)
     has_selected_metadata = has_streamable_version or has_color_model
+    if has_default_fields and not (
+        (active_w, active_h) == (40, 24)
+        and curve_gamma == (2, 2.2)
+        and film_type == 1
+        and output_controls in ((False, True, 1), (False, True, 0))
+        and usm_mode is None
+        and not has_inert_c519
+        and not has_color_noise
+        and not has_selected_metadata
+        and not any((
+            has_apply_sliders,
+            has_gradation_sliders,
+            has_apply_curves,
+            has_apply_histogram,
+            has_threshold,
+            has_remove_cast,
+            has_apply_cc,
+            has_contrast,
+            has_brightness,
+            has_endpoints,
+            has_saturation,
+            has_lightness,
+            has_color_corr,
+            has_auto_shadow,
+            has_auto_highlight,
+            has_dot_color,
+            has_ev,
+            has_color_temperature,
+            has_tint,
+            has_gradations,
+            has_histogram,
+        ))
+    ):
+        fail("exact selected C519 default fields require the proven plain 40x24 cell")
     if has_selected_metadata and not (
         (active_w, active_h) == (40, 24)
         and curve_gamma == (2, 2.2)
@@ -3375,8 +3560,28 @@ def c519_rgb_luts(
     contrast: int = 0,
     brightness: int = 0,
     dot_color: _DotColorSelection = None,
+    *,
+    enhanced_shadow: bool = False,
 ) -> np.ndarray:
     """Return the selected exact native three-channel serializer LUTs."""
+    if type(enhanced_shadow) is not bool:
+        raise ValueError(f"unsupported EnhancedShadow: {enhanced_shadow!r}")
+    if enhanced_shadow:
+        if (
+            (film_type, gamma) != (1, 2.2)
+            or portra_gradations
+            or histogram_exposure
+            or contrast
+            or brightness
+            or dot_color is not None
+        ):
+            raise ValueError("unsupported combined EnhancedShadow controls")
+        lut = decode_rgb_luts(
+            _ENHANCED_SHADOW_RGB_LUTS_B85,
+            ENHANCED_SHADOW_RGB_LUT_SHA256,
+        )
+        lut.flags.writeable = False
+        return lut
     if dot_color is not None:
         if (
             type(dot_color) is not tuple
@@ -3456,11 +3661,19 @@ def rgb8_tail(
     brightness: int = 0,
     dot_color: _DotColorSelection = None,
     apply_usm: bool = False,
+    *,
+    enhanced_shadow: bool = False,
 ) -> np.ndarray:
     """Apply the proven native RGB16-to-RGB8 serializer tail."""
     source = np.asarray(corrected_rgb16, dtype=np.uint16)
     if type(apply_usm) is not bool:
         raise ValueError(f"unsupported ApplyUSM: {apply_usm!r}")
+    if type(enhanced_shadow) is not bool:
+        raise ValueError(f"unsupported EnhancedShadow: {enhanced_shadow!r}")
+    if enhanced_shadow and (
+        saturation or color_corr is not None or lightness or apply_usm
+    ):
+        raise ValueError("unsupported combined EnhancedShadow controls")
     if dot_color is not None and (
         saturation or color_corr is not None or lightness
     ):
@@ -3496,6 +3709,7 @@ def rgb8_tail(
         c519_rgb_luts(
             gamma, film_type, portra_gradations, histogram_exposure,
             contrast, brightness, dot_color,
+            enhanced_shadow=enhanced_shadow,
         ),
         saturation=saturation,
         color_corr=color_corr,
@@ -3941,6 +4155,7 @@ def render_rgb8(fff) -> np.ndarray:
         return np.concatenate(list(scanner_mosaic_stream.iter_rgb8(fff)))
     correction = fff.settings["ImageCorrection"]
     apply_usm = _c519_usm_mode(correction) is True
+    enhanced_shadow = correction.get("EnhancedShadow", False)
     film_curve, gamma = correction.get("FilmCurve", 0), correction.get("Gamma", 0.0)
     if correction.get("ApplyHistogram") is False:
         gamma = 2.0
@@ -3987,6 +4202,7 @@ def render_rgb8(fff) -> np.ndarray:
             ), gamma, film_type,
             portra_gradations, histogram_exposure, saturation, color_corr,
             lightness, contrast, brightness, dot_color, apply_usm,
+            enhanced_shadow=enhanced_shadow,
         )
 
     return _render_geometry(

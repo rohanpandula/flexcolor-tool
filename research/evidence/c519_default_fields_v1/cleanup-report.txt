@@ -1,0 +1,12 @@
+body_status=0
+sessions_started=33
+live_sha256=f6f226553c7c42c9614dc712b2641eab0a38050bbc666054830a92f4e5aa3c17
+prehook_sha256=f6f226553c7c42c9614dc712b2641eab0a38050bbc666054830a92f4e5aa3c17
+prefix_open=no
+staged_source_absent=yes
+staged_output_absent=yes
+staged_chain_absent=yes
+staged_luts_absent=yes
+staged_default_fields_state_absent=yes
+lock_absent=yes
+cleanup_status=0

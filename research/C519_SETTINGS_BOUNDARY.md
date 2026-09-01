@@ -1474,3 +1474,62 @@ only the ten explicit spellings above, individually or in the two listed dust
 pairs, on the plain baseline cell. Wrong types, other values or names,
 cross-field combinations, other C519 controls, and other geometries fail
 closed.
+
+## EnhancedShadow, SoftProof, and VignetteAmount
+
+An eleven-cell selected-record campaign isolates `EnhancedShadow`,
+`SoftProof`, and `VignetteAmount` on the plain 40×24
+FilmType-1/FilmCurve-2/Gamma-2.2 baseline. Every source retains outside-C519
+SHA-256
+`63cdd8746c8f687de7d2a22d374e4e83ca9257ab0b94dade2350f4b8b9b3b258`.
+Each cell was rendered in three serialized cold sessions: an unmodified
+reference, a transparent selected-state plus three-stage RGB-chain capture,
+and a complete 3×16,384 serializer-LUT capture. All 33 sessions completed
+once, without retries. Every hooked TIFF was byte-identical to the cell's
+reference, and every captured-table replay matched at 0/2,880 components.
+
+The state hook records exactly 15 initialized bytes using
+`<4sBBBII`: the `CDF1` header, selected `EnhancedShadow` byte at `cfg+0x518`,
+selected `SoftProof` byte at `cfg+0x11EE`, selected `VignetteAmount` dword at
+`cfg+0x1248`, and selected `Mode` dword at `cfg+0x970`. No pointer, padding,
+or neighboring storage is included. It establishes missing-field defaults of
+`false`, `false`, and `100`, respectively.
+
+All eleven cells share the same complete three-stage RGB chain, SHA-256
+`798cad33305b74924ae20017d0e5a836e28b5672ba64fbe6c2f5e2217ffbaa59`.
+The output classes are:
+
+| Selected cell | Effect | Native TIFF SHA-256 | Native output SHA-256 | LUT SHA-256 |
+| --- | --- | --- | --- | --- |
+| Mode 1, fields missing | baseline | `b58cf80657d8e8dc65a3b57c4aae45eca40b8ff39d57499990c370a96bcf395e` | RGB16 `4c474596c8b68a896df48d9147ae32e9e9473d622a57ba1eab5b6b1b508a9265` | `9f590679da58edf6fcfc2c7b130c181ac6001e275ebdf370292f3a992f5da743` |
+| Mode 1, `EnhancedShadow=false` | baseline-identical | `b58cf80657d8e8dc65a3b57c4aae45eca40b8ff39d57499990c370a96bcf395e` | RGB16 `4c474596c8b68a896df48d9147ae32e9e9473d622a57ba1eab5b6b1b508a9265` | `9f590679da58edf6fcfc2c7b130c181ac6001e275ebdf370292f3a992f5da743` |
+| Mode 1, `EnhancedShadow=true` | active captured table | `bd719a22801446c492aa071c2fd1455085fecf241581d26c4345823cd40f2724` | RGB16 `a843a53e6e7be408e7d30d2944a5c551deca301875ca96a1617aefc5097020d6` | `0ae192e76ece3c95433b4effd15ee593a3f9f98b859b22bd452a562f974c1cdc` |
+| Mode 1, `SoftProof=false/true` | baseline-identical | `b58cf80657d8e8dc65a3b57c4aae45eca40b8ff39d57499990c370a96bcf395e` | RGB16 `4c474596c8b68a896df48d9147ae32e9e9473d622a57ba1eab5b6b1b508a9265` | `9f590679da58edf6fcfc2c7b130c181ac6001e275ebdf370292f3a992f5da743` |
+| Mode 1, `VignetteAmount=0/100/200` | baseline-identical | `b58cf80657d8e8dc65a3b57c4aae45eca40b8ff39d57499990c370a96bcf395e` | RGB16 `4c474596c8b68a896df48d9147ae32e9e9473d622a57ba1eab5b6b1b508a9265` | `9f590679da58edf6fcfc2c7b130c181ac6001e275ebdf370292f3a992f5da743` |
+| Mode 1, explicit false/false/100 defaults | baseline-identical | `b58cf80657d8e8dc65a3b57c4aae45eca40b8ff39d57499990c370a96bcf395e` | RGB16 `4c474596c8b68a896df48d9147ae32e9e9473d622a57ba1eab5b6b1b508a9265` | `9f590679da58edf6fcfc2c7b130c181ac6001e275ebdf370292f3a992f5da743` |
+| Mode 0, `SoftProof=false/true` | baseline-identical RGB8 | `e6ad1f12a7dba954c0fd6a9d4460df88746bc03abf0092aac4d18f1db39330c1` | RGB8 `200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c` | `9f590679da58edf6fcfc2c7b130c181ac6001e275ebdf370292f3a992f5da743` |
+
+Mode-1 baseline decoded RGB8 has SHA-256
+`200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c`.
+`EnhancedShadow=true` instead produces decoded RGB8 SHA-256
+`ccb60dc0a9bbf6e09127fdc87c010f8fa5c8206687427b4a1afa8beb9e0f81a3`.
+It changes 48,062/49,152 LUT values, 1,828/2,880 native RGB16 components
+(maximum absolute delta 4,196), and 803/2,880 decoded RGB8 components
+(maximum absolute delta 17). Its captured LUT replay is exact.
+
+The Python boundary therefore admits only eight new Mode-1 signatures:
+isolated strict Boolean `EnhancedShadow` false/true, isolated strict Boolean
+`SoftProof` false/true, isolated strict integer `VignetteAmount` 0/100/200,
+and the combined explicit false/false/100 defaults. Mode 0 admits only the two
+isolated strict Boolean SoftProof signatures. All ten public CLI outputs
+compare against their native references at 0/2,880 components with maximum
+delta zero. `VignetteAmount` is proven inert only while this fixture's
+lens-correction consumer is disabled; the campaign does not establish an
+active-vignetting implementation. Wrong types, other values,
+`EnhancedShadow` or `VignetteAmount` in Mode 0, uncaptured cross-combinations,
+any other optional control or USM bundle, and any other geometry fail closed.
+
+The compact offline-verifiable bundle is in
+`research/evidence/c519_default_fields_v1/`. Its retained final verification
+JSON has SHA-256
+`7cdedc843b13f66244581269be696c568fc997798110a96f1a4d6a30305d742e`.
