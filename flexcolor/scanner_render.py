@@ -150,20 +150,22 @@ _C519_GRAY_PROFILE_SIGNATURES = frozenset({
     (1, 0, 0, "Hasselblad Gray", "", False, 0, 0),
 })
 _PROVEN_C519_INERT_SIGNATURES = frozenset({
-    # ApplyDust present, value, DustLevel present, value, CMYK, Gray.
-    (False, None, False, None, False, None, False, None),
-    (True, True, False, None, False, None, False, None),
-    (True, False, False, None, False, None, False, None),
-    (False, None, True, 0, False, None, False, None),
-    (False, None, True, 50, False, None, False, None),
-    (True, True, True, 50, False, None, False, None),
-    (True, False, True, 50, False, None, False, None),
+    # ApplyDust present/value, DustLevel present/value, CMYK, Gray,
+    # NoiseFilterBias present/value.
+    (False, None, False, None, False, None, False, None, False, None),
+    (True, True, False, None, False, None, False, None, False, None),
+    (True, False, False, None, False, None, False, None, False, None),
+    (False, None, True, 0, False, None, False, None, False, None),
+    (False, None, True, 50, False, None, False, None, False, None),
+    (True, True, True, 50, False, None, False, None, False, None),
+    (True, False, True, 50, False, None, False, None, False, None),
+    (True, True, False, None, False, None, False, None, True, 0),
     *(
-        (False, None, False, None, True, signature, False, None)
+        (False, None, False, None, True, signature, False, None, False, None)
         for signature in _C519_CMYK_PROFILE_SIGNATURES
     ),
     *(
-        (False, None, False, None, False, None, True, signature)
+        (False, None, False, None, False, None, True, signature, False, None)
         for signature in _C519_GRAY_PROFILE_SIGNATURES
     ),
 })
@@ -944,6 +946,8 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         apply_dust = correction.pop("ApplyDust", None)
         has_dust_level = "DustLevel" in correction
         dust_level = correction.pop("DustLevel", None)
+        has_noise_filter_bias = "NoiseFilterBias" in correction
+        noise_filter_bias = correction.pop("NoiseFilterBias", None)
         has_cmyk_profile = "CMYKProfile" in correction
         cmyk_profile = correction.pop("CMYKProfile", None)
         has_gray_profile = "GrayProfile" in correction
@@ -1022,6 +1026,8 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         apply_dust = None
         has_dust_level = False
         dust_level = None
+        has_noise_filter_bias = False
+        noise_filter_bias = None
         has_cmyk_profile = False
         cmyk_profile = None
         has_gray_profile = False
@@ -1101,9 +1107,12 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         cmyk_profile_signature,
         has_gray_profile,
         gray_profile_signature,
+        has_noise_filter_bias,
+        noise_filter_bias,
     )
     has_inert_c519 = any((
         has_apply_dust, has_dust_level, has_cmyk_profile, has_gray_profile,
+        has_noise_filter_bias,
     ))
     color_noise_signature = (
         has_color_noise_radius,
@@ -1179,6 +1188,7 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         correction != _SUPPORTED_CORRECTION
         or (has_apply_dust and type(apply_dust) is not bool)
         or (has_dust_level and type(dust_level) is not int)
+        or (has_noise_filter_bias and type(noise_filter_bias) is not int)
         or inert_c519_signature not in _PROVEN_C519_INERT_SIGNATURES
         or (
             has_color_noise_radius
@@ -1543,7 +1553,7 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
             has_histogram,
         ))
     ):
-        fail("exact dust/profile spelling requires the proven plain 40x24 C519 cell")
+        fail("exact dust/profile/noise spelling requires the proven plain 40x24 C519 cell")
     if has_apply_sliders and not (
         (active_w, active_h) == (40, 24)
         and curve_gamma == (2, 2.2)

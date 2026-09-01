@@ -1,8 +1,10 @@
 import base64
 from copy import deepcopy
+import gzip
 import hashlib
 import json
 import lzma
+from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
@@ -1119,6 +1121,7 @@ def test_c519_usm_replay_has_frozen_native_stage_hashes(tmp_path):
         {"DustLevel": 50},
         {"DustLevel": 50, "ApplyDust": True},
         {"DustLevel": 50, "ApplyDust": False},
+        {"ApplyDust": True, "NoiseFilterBias": 0},
         {"CMYKProfile": _C519_CMYK_DEFAULT},
         {"CMYKProfile": _C519_CMYK_RESOLVED},
         {"GrayProfile": _C519_GRAY_DEFAULT},
@@ -1131,6 +1134,7 @@ def test_c519_usm_replay_has_frozen_native_stage_hashes(tmp_path):
         "dust-level-50",
         "dust-active-on",
         "dust-active-off",
+        "dust-noise-filter-bias-zero",
         "cmyk-default",
         "cmyk-resolved",
         "gray-default",
@@ -1155,6 +1159,11 @@ def test_exact_render_matches_native_c519_dust_and_profile_cells(
     "changes",
     (
         {"ApplyDust": 1},
+        {"NoiseFilterBias": 0},
+        {"ApplyDust": False, "NoiseFilterBias": 0},
+        {"ApplyDust": True, "NoiseFilterBias": True},
+        {"ApplyDust": True, "NoiseFilterBias": 1},
+        {"ApplyDust": True, "DustLevel": 50, "NoiseFilterBias": 0},
         {"DustLevel": True},
         {"DustLevel": 51},
         {"ApplyDust": True, "DustLevel": 0},
@@ -1172,10 +1181,30 @@ def test_c519_dust_and_profile_validator_rejects_unproven_spellings(
         scanner_render.validate_supported(fff)
 
 
+def test_exact_render_matches_native_c519_noise_filter_bias_zero_evidence(tmp_path):
+    source = tmp_path / "noise-filter-bias-zero.fff"
+    evidence = (
+        Path(__file__).resolve().parent
+        / "research/evidence/c519_noise_filter_bias_zero_v3/dust-true-bias-0.fff.gz"
+    )
+    source.write_bytes(gzip.decompress(evidence.read_bytes()))
+
+    assert hashlib.sha256(source.read_bytes()).hexdigest() == (
+        "11cd4f5d8a744a942ad6a2c873a64060d5272ec5ee2b7af84630af8b80c30250"
+    )
+    output = tmp_path / "actual.tif"
+    assert main(["fff", str(source), "-o", str(output)]) == 0
+    pixels = np.asarray(Image.open(output).convert("RGB"))
+    assert hashlib.sha256(pixels.tobytes()).hexdigest() == (
+        "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c"
+    )
+
+
 @pytest.mark.parametrize(
     ("changes", "width", "height"),
     (
         ({"ApplyDust": True}, 50, 34),
+        ({"ApplyDust": True, "NoiseFilterBias": 0}, 50, 34),
         ({"DustLevel": 50, "ApplyDust": False, "Gamma": 2.0}, 48, 32),
         ({"CMYKProfile": _C519_CMYK_RESOLVED, "Saturation": 15}, 48, 32),
         ({"GrayProfile": _C519_GRAY_RESOLVED, **_C519_USM_DEFAULT}, 48, 32),
@@ -1191,7 +1220,7 @@ def test_c519_dust_and_profile_spellings_require_plain_40x24_cell(
         height=height,
     )
 
-    with pytest.raises(scanner_render.UnsupportedFFF, match="dust/profile spelling"):
+    with pytest.raises(scanner_render.UnsupportedFFF, match="dust/profile/noise spelling"):
         scanner_render.validate_supported(fff)
 
 

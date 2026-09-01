@@ -1475,6 +1475,44 @@ pairs, on the plain baseline cell. Wrong types, other values or names,
 cross-field combinations, other C519 controls, and other geometries fail
 closed.
 
+### `NoiseFilterBias=0` alternate arm
+
+The isolated source with selected `ApplyDust=true` and strict integer
+`NoiseFilterBias=0` has SHA-256
+`11cd4f5d8a744a942ad6a2c873a64060d5272ec5ee2b7af84630af8b80c30250`
+and retains the baseline outside-C519 SHA-256
+`63cdd8746c8f687de7d2a22d374e4e83ca9257ab0b94dade2350f4b8b9b3b258`.
+Two independent probe generations produced the same complete reference and
+hook TIFF SHA-256
+`b58cf80657d8e8dc65a3b57c4aae45eca40b8ff39d57499990c370a96bcf395e`.
+V3 used exactly one unhooked reference session followed by one memory-only
+hook session; both runner statuses were zero and both 6,316-byte TIFFs were
+byte-identical.
+
+The target hook makes no API call or variable copy. After the TIFF settled, a
+separate PE32 helper opened the one FlexColor process with only
+`PROCESS_QUERY_INFORMATION | PROCESS_VM_READ` and read exactly 256 bytes from
+FlexColor.dll RVA `0x00aec800`. Its fixed `NFB3` record has SHA-256
+`c2e7945a99d195773ff85a05a951f43ea28ed21cffc54c86d55b5ac98b3ef2e8`,
+flags `0x04`, and counts `accessor=0`, `gate=1`, `vcall_pre=0`,
+`vcall_post=0`. The captured gate fields are request `+0x94 = 1`, signed
+request `+0xB0 = 0`, global word `0`, and caller word `0`. Native therefore
+took the request-94 alternate arm and never entered the probed CRGB
+noise-reduction VCALL in this exact cell.
+
+The original v3 post-run verifier exited 98 because it required LF while the
+Windows helper emitted CRLF and it did not enumerate the observed gate-only
+state. This was an offline classification defect after both native sessions,
+not an oracle failure. The original scripts, exact CRLF bytes, attempts,
+TIFFs, source, logs, preflight, and pristine cleanup report are preserved in
+`research/evidence/c519_noise_filter_bias_zero_v3/`; its independent verifier
+accepts only the recorded bytes.
+
+The renderer admits only `ApplyDust=true, NoiseFilterBias=0` on the existing
+plain 40x24 baseline cell. A missing `ApplyDust`, false, another bias, another
+dust/profile combination, an active noise VCALL, or another geometry remains
+rejected.
+
 ## EnhancedShadow, SoftProof, and VignetteAmount
 
 An eleven-cell selected-record campaign isolates `EnhancedShadow`,

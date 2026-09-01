@@ -1,0 +1,44 @@
+{
+  "schema": "flexcolor-c519-noise-filter-bias-zero-session-v1",
+  "cell": {
+    "active_size": [40, 24],
+    "apply_dust": true,
+    "film_curve": 2,
+    "film_type": 1,
+    "gamma": 2.2,
+    "mode": 1,
+    "noise_filter_bias": 0,
+    "scanner_profile": "Flextight X5 & 949"
+  },
+  "source_sha256": "11cd4f5d8a744a942ad6a2c873a64060d5272ec5ee2b7af84630af8b80c30250",
+  "baseline_source_sha256": "5b1845dacb9694c4a0906c1a01e92d33da6c2f617493d2a8a3514db9c4a0b426",
+  "physical_attempts": 2,
+  "session_order": ["reference", "memory-only-hook"],
+  "runner_statuses": [0, 0],
+  "native_tiff_bytes": 6316,
+  "native_tiff_sha256": "b58cf80657d8e8dc65a3b57c4aae45eca40b8ff39d57499990c370a96bcf395e",
+  "native_tiff_byte_identical": true,
+  "record_sha256": "c2e7945a99d195773ff85a05a951f43ea28ed21cffc54c86d55b5ac98b3ef2e8",
+  "record": {
+    "flags": 4,
+    "classification": "request-94-alternate-arm-no-vcall",
+    "counts": {"accessor": 0, "gate": 1, "vcall_pre": 0, "vcall_post": 0},
+    "request_94": 1,
+    "request_b0": 0,
+    "global_707b6b98": 0,
+    "caller_word": 0
+  },
+  "original_campaign_exit": 98,
+  "original_campaign_exit_reason": "offline verifier required LF and did not model the gate-only 0x04 state",
+  "cleanup": {
+    "body_status": 0,
+    "cleanup_status": 0,
+    "live_dll_sha256": "f6f226553c7c42c9614dc712b2641eab0a38050bbc666054830a92f4e5aa3c17",
+    "prehook_dll_sha256": "f6f226553c7c42c9614dc712b2641eab0a38050bbc666054830a92f4e5aa3c17",
+    "prefix_open": false,
+    "staging_absent": true
+  },
+  "v2_corroborating_tiff_sha256": "b58cf80657d8e8dc65a3b57c4aae45eca40b8ff39d57499990c370a96bcf395e",
+  "matrix": false
+}
+

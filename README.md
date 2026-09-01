@@ -599,7 +599,11 @@ point the tools at your own FlexColor install.
   `CMYKProfile` or `GrayProfile` records are RGB-output no-ops on that same
   plain 40×24 cell. Each native TIFF is byte-identical to the missing-field
   baseline; only those exact spellings are admitted, and combinations with
-  other controls remain rejected. The
+  other controls remain rejected. The same cell additionally admits only the
+  strict pair `ApplyDust=true, NoiseFilterBias=0`: two native probe generations
+  produced the baseline TIFF, and the read-only v3 cave record proves request
+  `+0x94 == 1` selected an alternate arm without entering the CRGB noise VCALL.
+  Other bias values, dust combinations, and geometries remain rejected. The
   640×480, 1024×1024, 1024×1026, 1024×1248, 1024×1250,
   1024×2510, 1026×1024, 1026×1026, 1472×1472, and 2048×2510 cells are narrower
   still:

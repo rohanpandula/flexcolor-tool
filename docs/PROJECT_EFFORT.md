@@ -1438,6 +1438,18 @@ the latter matches all 2,880 native words. The six-key bundle is atomic and
 strictly typed. Other values, partial bundles, controls, and geometries fail
 closed.
 
+The same plain cell now admits the isolated strict spelling
+`ApplyDust=true, NoiseFilterBias=0`. A two-session memory-only probe preserved
+one unhooked reference and one hooked 6,316-byte TIFF; both have SHA-256
+`b58cf80657d8e8dc65a3b57c4aae45eca40b8ff39d57499990c370a96bcf395e`.
+The read-only external cave capture recorded flags `0x04` with one request
+gate hit, no bias-accessor hit, and no CRGB noise VCALL. Request `+0x94` was
+`1` and signed request `+0xB0` was `0`, proving this exact spelling takes the
+alternate arm without active noise reduction. The durable offline-verifiable
+bundle is `research/evidence/c519_noise_filter_bias_zero_v3/`. Other bias
+values, dust combinations, active noise routes, and geometries remain
+fail-closed.
+
 The 1024×1024 endpoint comes from a native-valid 1032×1032 B4C3 source,
 SHA-256
 `343873d404bda0bb1c0706975198fa1758eeb4106bc08b05d326cfbbc3ec92ed`.
@@ -1560,7 +1572,7 @@ The raw-stage harness separately reports:
 - `CRawColorCorrection` replay versus native: 0/2,880.
 - Bilinear negative control versus native: 2,809/2,880 differences.
 
-The full Python suite reports 801 passed, 15 skipped, and 2 subtests passed.
+The full Python suite reports 809 passed, 15 skipped, and 2 subtests passed.
 The accepted input contract remains deliberately narrow and fail-closed.
 
 ### External adversarial review
@@ -1727,7 +1739,7 @@ pixel-correction port.
 - Current exact-render tests include frozen RGB hashes, IFD0 independence,
   malformed direction masks/counts, randomized correction checks, threshold
   fixtures, multiple geometries, and tile stitching.
-- The present working tree reports 801 passed, 15 skipped, and 2 subtests passed,
+- The present working tree reports 809 passed, 15 skipped, and 2 subtests passed,
   plus the separate
   raw-stage and native-TIFF comparisons listed
   above.
