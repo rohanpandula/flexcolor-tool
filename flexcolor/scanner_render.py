@@ -1983,9 +1983,8 @@ def rebuild_native_descriptor(
             if not 0 <= source_index < flat.size:
                 fail("B4C3 allocation is too small for the native descriptor halo")
             descriptor[output_y, output_x] = flat[source_index]
-    pixels = descriptor.tolist()
-    correct_pixel_plane(pixels)
-    return np.asarray(pixels, dtype=np.uint16)
+    correct_pixel_plane([memoryview(row) for row in descriptor])
+    return descriptor
 
 
 def _rebuild_color_noise_radius10_descriptor(
@@ -2015,9 +2014,8 @@ def _rebuild_color_noise_radius10_descriptor(
             if not 0 <= source_index < flat.size:
                 fail("B4C3 allocation is too small for the radius-10 descriptor halo")
             descriptor[output_y, output_x] = flat[source_index]
-    pixels = descriptor.tolist()
-    correct_pixel_plane(pixels)
-    return np.asarray(pixels, dtype=np.uint16)
+    correct_pixel_plane([memoryview(row) for row in descriptor])
+    return descriptor
 
 
 def pavgw(a: np.ndarray, b: np.ndarray) -> np.ndarray:
