@@ -159,9 +159,11 @@ def _score_planes(source, residual, width):
     if height <= 8 or work_width <= 4:
         return scores_a, scores_b
 
+    shifted_residual = residual.astype(np.int32)
+    np.right_shift(shifted_residual, 2, out=shifted_residual)
     residual_window = np.lib.stride_tricks.sliding_window_view(
-        residual, (5, 5),
-    )[2:height - 6, 2:score_end - 2].astype(np.int32) >> 2
+        shifted_residual, (5, 5),
+    )[2:height - 6, 2:score_end - 2]
     raw_window = np.lib.stride_tricks.sliding_window_view(
         (source >> 3).astype(np.int32), (5, 5),
     )[2:height - 6, 2:score_end - 2]

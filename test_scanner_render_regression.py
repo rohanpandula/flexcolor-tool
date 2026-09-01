@@ -218,6 +218,32 @@ def test_selector_matches_frozen_instruction_oracle(case):
     assert actual == _SELECTOR_HASHES[case]
 
 
+def test_score_planes_shifts_residual_before_zero_copy_window(monkeypatch):
+    height, width = 12, 16
+    y, x = np.indices((height, 512), dtype=np.int32)
+    source = ((x * 40503 + y * 27611) & 0xFFFF).astype(np.uint16)
+    residual = ((x * 7919 - y * 31337) & 0xFFFF).astype(np.uint16).view(np.int16)
+    expected = residual.astype(np.int32) >> 2
+    original = np.lib.stride_tricks.sliding_window_view
+    residual_views = []
+
+    def observe(array, window_shape):
+        result = original(array, window_shape)
+        if not residual_views:
+            assert array.dtype == np.int32
+            assert array.shape == residual.shape
+            assert np.array_equal(array, expected)
+            residual_views.append(np.shares_memory(result, array))
+        return result
+
+    monkeypatch.setattr(
+        np.lib.stride_tricks, "sliding_window_view", observe,
+    )
+    _score_planes(source, residual, width)
+
+    assert residual_views == [True]
+
+
 def test_multitile_chart_matches_w136_native_oracle(tmp_path):
     source = tmp_path / "chart.fff"
     output = tmp_path / "actual.tif"
