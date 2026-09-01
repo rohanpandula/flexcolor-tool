@@ -1047,6 +1047,7 @@ workspace:
 | --- | ---: | ---: |
 | 40×24 base, FilmCurve 4 / Gamma 2.0 | 0/2,880 | 0 |
 | 40×24 base, FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
+| 40×24 ColorNoiseRadius 0 / ApplyCNFilter true no-op | 0/2,880 | 0 |
 | 40×24 active ColorNoiseRadius 2 / missing ApplyCNFilter | 0/2,880 | 0 |
 | 40×24 active ColorNoiseRadius 10 / missing ApplyCNFilter | 0/2,880 | 0 |
 | 40×24 base, FilmCurve 4 / Gamma 2.2 | 0/2,880 | 0 |
@@ -1114,6 +1115,34 @@ workspace:
 | 1026×1026 full-source color chart, FilmCurve 2 / Gamma 2.2 | 0/3,158,028 | 0 |
 | 1472×1472 full-source color chart, FilmCurve 2 / Gamma 2.2 | 0/6,500,352 | 0 |
 | 2048×2510 full-source color chart, FilmCurve 2 / Gamma 2.2 | 0/15,421,440 | 0 |
+
+The strict combined spelling `ColorNoiseRadius=0, ApplyCNFilter=true` is a
+native-identical no-op against the missing-both baseline. Its controlled source
+SHA-256 is
+`4bd1a71d46ac911823be3bd2de190412e7c25719c2615248a012b99a89fccc4f`,
+with outside-C519 SHA-256
+`63cdd8746c8f687de7d2a22d374e4e83ca9257ab0b94dade2350f4b8b9b3b258`.
+The native TIFF, RGB chain, decoded RGB16, and decoded RGB8 retain baseline
+SHA-256 values
+`b58cf80657d8e8dc65a3b57c4aae45eca40b8ff39d57499990c370a96bcf395e`,
+`798cad33305b74924ae20017d0e5a836e28b5672ba64fbe6c2f5e2217ffbaa59`,
+`4c474596c8b68a896df48d9147ae32e9e9473d622a57ba1eab5b6b1b508a9265`,
+and `200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c`.
+The three RGB-chain stages retain SHA-256 values
+`b6fea330134ff86556e8b24ee677c6f63dfd6d2b81988662508029da3b65cce5`,
+`5844300e3a5442766d02a8e17e39fb9ea7313dc2e21f4bfeb86cff3b1cace05f`,
+and `5844300e3a5442766d02a8e17e39fb9ea7313dc2e21f4bfeb86cff3b1cace05f`;
+each reference/candidate comparison is 0/2,880 with maximum delta zero. Exactly
+two cold sessions ran without retry, and both live and prehook DLL hashes ended
+pristine at
+`f6f226553c7c42c9614dc712b2641eab0a38050bbc666054830a92f4e5aa3c17`.
+The durable bundle is
+`research/evidence/c519_color_noise_zero_true_v1/`.
+
+The pair appears in all 24/24 genuine selected records and all 59/59 surveyed
+historical records. Production nevertheless admits it on only the controlled
+plain 40×24 FilmType-1/FilmCurve-2/Gamma-2.2 raw cell; the survey does not
+establish full-resolution genuine raw compatibility.
 
 The two active ColorNoiseRadius cells use selected `CGradient` object states
 `(0,2,2)` and `(0,10,10)` and exact one-pass H1/H2 dispatch. Both use the
@@ -1607,7 +1636,7 @@ The raw-stage harness separately reports:
 - `CRawColorCorrection` replay versus native: 0/2,880.
 - Bilinear negative control versus native: 2,809/2,880 differences.
 
-The full Python suite reports 812 passed, 15 skipped, and 2 subtests passed.
+The full Python suite reports 813 passed, 15 skipped, and 2 subtests passed.
 The accepted input contract remains deliberately narrow and fail-closed.
 
 ### External adversarial review
@@ -1774,7 +1803,7 @@ pixel-correction port.
 - Current exact-render tests include frozen RGB hashes, IFD0 independence,
   malformed direction masks/counts, randomized correction checks, threshold
   fixtures, multiple geometries, and tile stitching.
-- The present working tree reports 812 passed, 15 skipped, and 2 subtests passed,
+- The present working tree reports 813 passed, 15 skipped, and 2 subtests passed,
   plus the separate
   raw-stage and native-TIFF comparisons listed
   above.
@@ -1816,6 +1845,6 @@ one person.
   differences. The bilinear negative control remains 2,809/2,880 different.
 - The recovered gamma tail matches all 16,384 inputs and 0/2,880 fixture
   components.
-- `py_compile`, the 812-pass test suite, and `git diff --check` pass.
+- `py_compile`, the 813-pass test suite, and `git diff --check` pass.
 - The live oracle DLL was restored and verifies as SHA-256
   `f6f226553c7c42c9614dc712b2641eab0a38050bbc666054830a92f4e5aa3c17`.

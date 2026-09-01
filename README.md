@@ -559,8 +559,33 @@ point the tools at your own FlexColor install.
   LUT replays matched native at 0/2,880. Tint on other Kelvin values, negative
   zero, alternate types/values, combinations, and geometries remains rejected.
   The isolated `ColorNoiseRadius` spellings integer 0 or 1 with
-  `ApplyCNFilter` absent, and integer 10 with the gate present as strict Boolean
-  false, are native-identical no-ops on the same plain baseline cell. Radii 2
+  `ApplyCNFilter` absent, integer 10 with the gate present as strict Boolean
+  false, and the combined strict spelling `ColorNoiseRadius=0` plus
+  `ApplyCNFilter=true` are native-identical no-ops on the same plain baseline
+  cell. The combined candidate has source SHA-256
+  `4bd1a71d46ac911823be3bd2de190412e7c25719c2615248a012b99a89fccc4f`;
+  bytes outside C519 retain SHA-256
+  `63cdd8746c8f687de7d2a22d374e4e83ca9257ab0b94dade2350f4b8b9b3b258`.
+  Its native TIFF, complete RGB chain, decoded RGB16, and decoded RGB8 SHA-256
+  values remain the baseline
+  `b58cf80657d8e8dc65a3b57c4aae45eca40b8ff39d57499990c370a96bcf395e`,
+  `798cad33305b74924ae20017d0e5a836e28b5672ba64fbe6c2f5e2217ffbaa59`,
+  `4c474596c8b68a896df48d9147ae32e9e9473d622a57ba1eab5b6b1b508a9265`,
+  and `200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c`.
+  The post-demosaic, post-raw-correction, and serializer-input stage SHA-256
+  values are respectively
+  `b6fea330134ff86556e8b24ee677c6f63dfd6d2b81988662508029da3b65cce5`,
+  `5844300e3a5442766d02a8e17e39fb9ea7313dc2e21f4bfeb86cff3b1cace05f`,
+  and `5844300e3a5442766d02a8e17e39fb9ea7313dc2e21f4bfeb86cff3b1cace05f`;
+  every stage compares at 0/2,880 with maximum delta zero. The campaign used
+  exactly two cold sessions without retry, and both the live and prehook DLLs
+  ended pristine at SHA-256
+  `f6f226553c7c42c9614dc712b2641eab0a38050bbc666054830a92f4e5aa3c17`.
+  Its durable bundle is
+  `research/evidence/c519_color_noise_zero_true_v1/`. This exact pair occurs in
+  all 24/24 genuine selected records and all 59/59 surveyed historical records,
+  but raw-route admission remains limited to the controlled plain 40×24 cell;
+  that prevalence does not establish full genuine-raw compatibility. Radii 2
   and 10 with the gate absent are exact through the selected `CGradient` route,
   not the unrelated `CNoiseReduction`/`CRGBNoiseReduction` path. For radius 2,
   native selects object state `(0,2,2)`, calls H1 and H2 once each, and uses
@@ -593,7 +618,8 @@ point the tools at your own FlexColor install.
   `d75b14f5843a00d2429d69e769e0d26ef4882738a62480885aecbd976d2084e8`,
   also with `flexcolor compare` at 0/2,880 differences. Active admission remains
   restricted to strict integer radius 2 or 10, an absent gate, and the plain
-  40×24 FilmType-1/FilmCurve-2/Gamma-2.2 cell. Other values, types, gate
+  40×24 FilmType-1/FilmCurve-2/Gamma-2.2 cell. The strict radius-zero/true-gate
+  no-op is restricted to that same controlled cell. Other values, types, gate
   spellings, combinations, and geometries remain rejected.
   `Lightness=15` is
   independently exact on the same baseline cell through the recovered native

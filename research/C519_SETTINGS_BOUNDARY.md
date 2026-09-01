@@ -1142,6 +1142,36 @@ and `200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c`.
 The complete serializer LUT remains unchanged at SHA-256
 `9f590679da58edf6fcfc2c7b130c181ac6001e275ebdf370292f3a992f5da743`.
 
+A separate two-session campaign compared the missing-both reference with the
+strict combined spelling `ColorNoiseRadius=0` plus `ApplyCNFilter=true`. The candidate
+source SHA-256 is
+`4bd1a71d46ac911823be3bd2de190412e7c25719c2615248a012b99a89fccc4f`,
+and its bytes outside C519 retain SHA-256
+`63cdd8746c8f687de7d2a22d374e4e83ca9257ab0b94dade2350f4b8b9b3b258`.
+Its native TIFF, complete RGB chain, decoded RGB16, and decoded RGB8 SHA-256
+values are the baseline
+`b58cf80657d8e8dc65a3b57c4aae45eca40b8ff39d57499990c370a96bcf395e`,
+`798cad33305b74924ae20017d0e5a836e28b5672ba64fbe6c2f5e2217ffbaa59`,
+`4c474596c8b68a896df48d9147ae32e9e9473d622a57ba1eab5b6b1b508a9265`,
+and `200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c`.
+The post-demosaic, post-raw-color-correction, and serializer-input stage SHA-256
+values are respectively
+`b6fea330134ff86556e8b24ee677c6f63dfd6d2b81988662508029da3b65cce5`,
+`5844300e3a5442766d02a8e17e39fb9ea7313dc2e21f4bfeb86cff3b1cace05f`,
+and `5844300e3a5442766d02a8e17e39fb9ea7313dc2e21f4bfeb86cff3b1cace05f`.
+Reference and candidate differ in 0/2,880 components at each stage, with maximum
+delta zero. The launcher completed exactly two cold sessions in order with no
+retry; both the live and prehook DLLs ended at pristine SHA-256
+`f6f226553c7c42c9614dc712b2641eab0a38050bbc666054830a92f4e5aa3c17`.
+The durable evidence is
+`research/evidence/c519_color_noise_zero_true_v1/`.
+
+This combined spelling appears in all 24/24 genuine selected C519 records and
+all 59/59 historical C519 records in the surveyed genuine fixtures. That
+prevalence identifies a high-value serialization boundary; it does not prove a
+full-resolution genuine raw scanner cell. Raw-route admission remains limited
+to the controlled plain 40×24 FilmType-1, FilmCurve-2, Gamma-2.2 cell.
+
 An independent two-session campaign adds the active radius-2 cell. The only
 semantic change from the same missing-field reference is strict integer
 `ColorNoiseRadius=2`; `ApplyCNFilter` remains absent and therefore defaults to
@@ -1220,12 +1250,13 @@ and `d75b14f5843a00d2429d69e769e0d26ef4882738a62480885aecbd976d2084e8`;
 delta zero.
 
 Admission is presence-sensitive and limited to strict integer radius 0 or 1
-with `ApplyCNFilter` absent, or strict integer radius 10 with the gate present
-and strict Boolean false, on the plain 40×24 FilmType-1, FilmCurve-2, Gamma-2.2
+with `ApplyCNFilter` absent, the strict pair `ColorNoiseRadius=0` plus
+`ApplyCNFilter=true`, or strict integer radius 10 with the gate present and
+strict Boolean false, on the plain 40×24 FilmType-1, FilmCurve-2, Gamma-2.2
 baseline-control cell. The same cell also admits strict integer radius 2 or 10
-with `ApplyCNFilter` absent as active routes. Explicit true, alternate gate
-spellings, other radii or types, cross-combinations, and other geometries remain
-fail-closed.
+with `ApplyCNFilter` absent as active routes. A true gate with any other radius,
+standalone or alternate gate spellings, other radii or types,
+cross-combinations, and other geometries remain fail-closed.
 
 The controlled `Lightness=15` differential changes only that one field in the
 selected baseline record. Its source SHA-256 is

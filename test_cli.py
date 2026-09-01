@@ -2596,23 +2596,30 @@ def test_exact_render_rejects_unproven_color_temperature_cells(
         scanner_render.render_rgb8(read_scanner_fff(source, load_ifd0_pixels=False))
 
 
-# Controlled sources and native TIFFs from c519-color-noise-radius-v1. The three
-# admitted sources retain outside-C519 SHA-256
+# Controlled sources and native TIFFs from c519-color-noise-radius-v1 and
+# c519-color-noise-zero-true-v1. The four admitted sources retain outside-C519 SHA-256
 # 63cdd8746c8f687de7d2a22d374e4e83ca9257ab0b94dade2350f4b8b9b3b258,
 # and every native TIFF is the baseline
 # b58cf80657d8e8dc65a3b57c4aae45eca40b8ff39d57499990c370a96bcf395e.
 # Their full source SHA-256 values are, respectively:
 # 0727464a6c1633aa2d71bcf864957379021161d22eb264fac2ff360400e63397,
+# 4bd1a71d46ac911823be3bd2de190412e7c25719c2615248a012b99a89fccc4f,
 # 13f4af5b10abd0a5b2605aee7b73e246804a8507efda37b6125fe0a43dde5449,
 # e02d1730e9086619906ba5259c5ca6eb14d834a48a09738e2abe7f56254e57ba.
 @pytest.mark.parametrize(
     "changes",
     (
         {"ColorNoiseRadius": 0},
+        {"ColorNoiseRadius": 0, "ApplyCNFilter": True},
         {"ColorNoiseRadius": 1},
         {"ColorNoiseRadius": 10, "ApplyCNFilter": False},
     ),
-    ids=("radius-zero", "radius-one", "radius-ten-gate-off"),
+    ids=(
+        "radius-zero",
+        "radius-zero-gate-on",
+        "radius-one",
+        "radius-ten-gate-off",
+    ),
 )
 def test_exact_render_matches_native_c519_color_noise_noop_cells(
     tmp_path, changes,

@@ -1,0 +1,69 @@
+{
+  "acceptance": {
+    "candidate_native_tiff_identical_to_reference": true,
+    "candidate_rgb_chain_identical_to_reference": true,
+    "cleanup_restored_pristine_dll": true,
+    "outside_c519_identical": true,
+    "reference_then_candidate_without_retry": true,
+    "strict_integer_zero_and_boolean_true_only": true
+  },
+  "final_boundaries": {
+    "decoded_rgb16_sha256": "4c474596c8b68a896df48d9147ae32e9e9473d622a57ba1eab5b6b1b508a9265",
+    "native_tiff_sha256": "b58cf80657d8e8dc65a3b57c4aae45eca40b8ff39d57499990c370a96bcf395e",
+    "rgb8_sha256": "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c",
+    "rgb_chain_sha256": "798cad33305b74924ae20017d0e5a836e28b5672ba64fbe6c2f5e2217ffbaa59",
+    "stage_sha256": [
+      "b6fea330134ff86556e8b24ee677c6f63dfd6d2b81988662508029da3b65cce5",
+      "5844300e3a5442766d02a8e17e39fb9ea7313dc2e21f4bfeb86cff3b1cace05f",
+      "5844300e3a5442766d02a8e17e39fb9ea7313dc2e21f4bfeb86cff3b1cace05f"
+    ]
+  },
+  "fixture": {
+    "active_size": [
+      40,
+      24
+    ],
+    "candidate_c519_allocation_bytes": 400000,
+    "candidate_sha256": "4bd1a71d46ac911823be3bd2de190412e7c25719c2615248a012b99a89fccc4f",
+    "c519_offset": 78,
+    "outside_c519_sha256": "63cdd8746c8f687de7d2a22d374e4e83ca9257ab0b94dade2350f4b8b9b3b258",
+    "reference_sha256": "5b1845dacb9694c4a0906c1a01e92d33da6c2f617493d2a8a3514db9c4a0b426",
+    "semantic_additions": [
+      {
+        "key": "ColorNoiseRadius",
+        "type": "integer",
+        "value": 0
+      },
+      {
+        "key": "ApplyCNFilter",
+        "type": "boolean",
+        "value": true
+      }
+    ]
+  },
+  "native": {
+    "flexcolor_version": "4.8.9",
+    "platform": "PE32 x86 under isolated Wine reference oracle",
+    "pristine_dll_sha256": "f6f226553c7c42c9614dc712b2641eab0a38050bbc666054830a92f4e5aa3c17",
+    "transparent_rgb_chain_hook_sha256": "f2345851d59eca65e654c1a8b36acab58668d08791e7d4522fd62464fbe134f7"
+  },
+  "provenance": {
+    "campaign": "c519-color-noise-zero-true-v1",
+    "frozen_checksum_ledger_sha256": "1b67076857689197967c11c7b66394f09a8b4a67085079e83969fac112e1fd7e",
+    "frozen_launcher_sha256": "20690b34105d64a699c42b191dfc76a390ec15a3d68f43f3e0458619202b35e7",
+    "frozen_source_manifest_sha256": "d4f98c6cf53d8c326aa26eb69d613594d18a6b0c119ca0bfbbbd73133e4c7338",
+    "native_verification_sha256": "9e75b3cafdebafeb477049db956ed1e87baa98a0acc3f36d16e1b9b7072bebf7"
+  },
+  "restore_proof": {
+    "body_status": 0,
+    "cleanup_status": 0,
+    "live_dll_sha256": "f6f226553c7c42c9614dc712b2641eab0a38050bbc666054830a92f4e5aa3c17",
+    "lock_absent": true,
+    "prefix_open": false,
+    "prehook_dll_sha256": "f6f226553c7c42c9614dc712b2641eab0a38050bbc666054830a92f4e5aa3c17",
+    "restore_invocations": 7,
+    "staged_artifacts_absent": true
+  },
+  "schema_version": 1,
+  "status": "exact explicit ColorNoiseRadius=0 plus ApplyCNFilter=true output-equivalence evidence"
+}

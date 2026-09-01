@@ -117,6 +117,7 @@ _PROVEN_C519_GRADATION_SLIDER_SIGNATURES = frozenset({
 _PROVEN_C519_COLOR_NOISE_SIGNATURES = frozenset({
     # Radius present, value, ApplyCNFilter present, value.
     (True, 0, False, None),
+    (True, 0, True, True),
     (True, 1, False, None),
     (True, 2, False, None),
     (True, 10, False, None),

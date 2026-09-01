@@ -1,0 +1,141 @@
+{
+  "files": {
+    "README.md": {
+      "compression": "none",
+      "kind": "documentation",
+      "original_bytes": 1432,
+      "original_sha256": "e6d8286fce725a2a6a4f3aa17fba2ee08aaed63dd76f44356f378efa78308860",
+      "stored_bytes": 1432,
+      "stored_sha256": "e6d8286fce725a2a6a4f3aa17fba2ee08aaed63dd76f44356f378efa78308860"
+    },
+    "attempts.tsv.gz": {
+      "compression": "gzip-9-mtime-0",
+      "kind": "ordered_attempt_ledger",
+      "original_bytes": 550,
+      "original_sha256": "ae66ae7664663685880587a56167887e7ff7063049d1948ab1fce2d64e33562a",
+      "stored_bytes": 258,
+      "stored_sha256": "5b7c924d6293410cc742afde0be20b21145a84831ee3ab6581795b0d2000552d"
+    },
+    "cleanup-report.txt.gz": {
+      "compression": "gzip-9-mtime-0",
+      "kind": "pristine_cleanup_proof",
+      "original_bytes": 293,
+      "original_sha256": "d01fa48d4cf3c24fad52b4e7e130c3d515e7f2aca1dd7ffe190d0032961dca02",
+      "stored_bytes": 165,
+      "stored_sha256": "caff4c9b5288f20c7217b0b68cc1c6b1a76080b1eab979354ae2c70e3a58aedb"
+    },
+    "immutable-sha256.txt.gz": {
+      "compression": "gzip-9-mtime-0",
+      "kind": "frozen_checksum_ledger",
+      "original_bytes": 1036,
+      "original_sha256": "1b67076857689197967c11c7b66394f09a8b4a67085079e83969fac112e1fd7e",
+      "stored_bytes": 621,
+      "stored_sha256": "96eb4ad4dbfdcd0fa372cca68f82f5927c249b3362244c8570e02043775cf0dd"
+    },
+    "preflight.json.gz": {
+      "compression": "gzip-9-mtime-0",
+      "kind": "frozen_preflight",
+      "original_bytes": 2963,
+      "original_sha256": "eea9c5bafb4e6eb167abe85b8f0b1412c5cf9f56873a9b94e90d282231624e7c",
+      "stored_bytes": 1126,
+      "stored_sha256": "e8b574036751ab05e502774d153e5a7011ae9bb1bd20dc486f1cb8e382f568d2"
+    },
+    "reference-native.tif.gz": {
+      "compression": "gzip-9-mtime-0",
+      "kind": "reference_native_tiff",
+      "original_bytes": 6316,
+      "original_sha256": "b58cf80657d8e8dc65a3b57c4aae45eca40b8ff39d57499990c370a96bcf395e",
+      "stored_bytes": 2552,
+      "stored_sha256": "759bd507d555ff13c2dd5fb0a28d790d47baee1f5358f003ca78462e0ea7ebe7"
+    },
+    "reference-rgb-chain.bin.gz": {
+      "compression": "gzip-9-mtime-0",
+      "kind": "reference_rgb_chain",
+      "original_bytes": 17280,
+      "original_sha256": "798cad33305b74924ae20017d0e5a836e28b5672ba64fbe6c2f5e2217ffbaa59",
+      "stored_bytes": 10744,
+      "stored_sha256": "f1d89e6f018618f0d2305d21d627fb9789fbc4450626afbe9f037214335f1159"
+    },
+    "reference.fff.gz": {
+      "compression": "gzip-9-mtime-0",
+      "kind": "reference_source_fff",
+      "original_bytes": 797004,
+      "original_sha256": "5b1845dacb9694c4a0906c1a01e92d33da6c2f617493d2a8a3514db9c4a0b426",
+      "stored_bytes": 124501,
+      "stored_sha256": "94c4ff6c1fb361770f7313920001f192d44107b43f56485a0ebc1aee476fecc7"
+    },
+    "restore.log.gz": {
+      "compression": "gzip-9-mtime-0",
+      "kind": "restore_log",
+      "original_bytes": 147,
+      "original_sha256": "b0a0ac16304c9478e066cd1d895a3cc906d8495e681db7a49ff444ebc78c1518",
+      "stored_bytes": 44,
+      "stored_sha256": "2b31264e2f08160d36f12147f8d782df3badd537a9b2194c1a7ddc7b160aa1c5"
+    },
+    "run_oracle.sh.gz": {
+      "compression": "gzip-9-mtime-0",
+      "kind": "frozen_launcher",
+      "original_bytes": 9854,
+      "original_sha256": "20690b34105d64a699c42b191dfc76a390ec15a3d68f43f3e0458619202b35e7",
+      "stored_bytes": 3215,
+      "stored_sha256": "6fdfc2ab11bd0c3c4c93f36dba956afbac6cca30e8e6cd571d2f6201dccc0510"
+    },
+    "session.json": {
+      "compression": "none",
+      "kind": "sanitized_session_metadata",
+      "original_bytes": 2918,
+      "original_sha256": "9fa3f58c98d8a8ec03afabb16cffcaec87758aafe21d49ddcd88b89e18d69578",
+      "stored_bytes": 2918,
+      "stored_sha256": "9fa3f58c98d8a8ec03afabb16cffcaec87758aafe21d49ddcd88b89e18d69578"
+    },
+    "source-manifest.json.gz": {
+      "compression": "gzip-9-mtime-0",
+      "kind": "frozen_source_manifest",
+      "original_bytes": 3149,
+      "original_sha256": "d4f98c6cf53d8c326aa26eb69d613594d18a6b0c119ca0bfbbbd73133e4c7338",
+      "stored_bytes": 1236,
+      "stored_sha256": "42ec43588ca6de0235cb77d6b780893fb32908a7c3b92c77ce7969f7e9d85d4d"
+    },
+    "verification.json.gz": {
+      "compression": "gzip-9-mtime-0",
+      "kind": "native_verification",
+      "original_bytes": 3555,
+      "original_sha256": "9e75b3cafdebafeb477049db956ed1e87baa98a0acc3f36d16e1b9b7072bebf7",
+      "stored_bytes": 1075,
+      "stored_sha256": "29db13b2d1079de8f42fc4f74b4bf592cfbb9c40f781030607cc78b30837afb5"
+    },
+    "verify.py": {
+      "compression": "none",
+      "kind": "offline_verifier",
+      "original_bytes": 22461,
+      "original_sha256": "333581710419ce4c2b4f038d3dd83d3defe63b731a0d60d0ebb616a21ef3417b",
+      "stored_bytes": 22461,
+      "stored_sha256": "333581710419ce4c2b4f038d3dd83d3defe63b731a0d60d0ebb616a21ef3417b"
+    },
+    "zero-true-native.tif.gz": {
+      "compression": "gzip-9-mtime-0",
+      "kind": "candidate_native_tiff",
+      "original_bytes": 6316,
+      "original_sha256": "b58cf80657d8e8dc65a3b57c4aae45eca40b8ff39d57499990c370a96bcf395e",
+      "stored_bytes": 2552,
+      "stored_sha256": "759bd507d555ff13c2dd5fb0a28d790d47baee1f5358f003ca78462e0ea7ebe7"
+    },
+    "zero-true-rgb-chain.bin.gz": {
+      "compression": "gzip-9-mtime-0",
+      "kind": "candidate_rgb_chain",
+      "original_bytes": 17280,
+      "original_sha256": "798cad33305b74924ae20017d0e5a836e28b5672ba64fbe6c2f5e2217ffbaa59",
+      "stored_bytes": 10744,
+      "stored_sha256": "f1d89e6f018618f0d2305d21d627fb9789fbc4450626afbe9f037214335f1159"
+    },
+    "zero-true.c519.gz": {
+      "compression": "gzip-9-mtime-0",
+      "kind": "candidate_c519_allocation",
+      "original_bytes": 400000,
+      "original_sha256": "2838a1a2d7b77c77e982521c87751fa00918dfca670ce090836a6fc3fa18be31",
+      "stored_bytes": 905,
+      "stored_sha256": "0d5e6a2d4f466e792ad89bc82c3f3f30f37d5ea9ae42509b0b434f581d9541c8"
+    }
+  },
+  "format": "flexcolor-native-evidence-v1"
+}
