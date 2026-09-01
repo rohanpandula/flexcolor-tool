@@ -686,11 +686,27 @@ def load_dng_linear_raw(
 
 
 def _raw_camera_model(path):
-    """Read a stable camera identity from the TIFF-family RAW container."""
+    """Read a stable camera identity from a supported RAW container."""
+    try:
+        with Path(path).open("rb") as raw_file:
+            header = raw_file.read(60)
+    except OSError as error:
+        raise ValueError("RAW does not expose readable camera-model provenance") from error
+    if header.startswith(b"FUJIFILMCCD-RAW "):
+        try:
+            model = header[28:60].split(b"\0", 1)[0].decode("ascii")
+        except UnicodeDecodeError as error:
+            raise ValueError(
+                "RAW does not expose readable camera-model provenance"
+            ) from error
+        model = " ".join(model.split())
+        if not model:
+            raise ValueError("RAW does not expose camera-model provenance")
+        return f"fujifilm {model}".casefold()
     try:
         import tifffile
     except ImportError as error:
-        raise ImportError("Sony/DNG input needs tifffile for camera provenance") from error
+        raise ImportError("TIFF-family RAW input needs tifffile for camera provenance") from error
     try:
         with tifffile.TiffFile(path) as tiff:
             tags = tiff.pages[0].tags
@@ -771,17 +787,32 @@ def _crop_geometry(raw):
     sizes = raw.sizes
     if bool(sizes.crop_width) != bool(sizes.crop_height):
         raise ValueError("incomplete active crop in RAW metadata")
+    raw_height, raw_width = raw.raw_image.shape
+    visible_raw_top = int(sizes.top_margin)
+    visible_raw_left = int(sizes.left_margin)
+    visible_raw_bottom = visible_raw_top + int(sizes.height)
+    visible_raw_right = visible_raw_left + int(sizes.width)
     if sizes.crop_width and sizes.crop_height:
         top, left = int(sizes.crop_top_margin), int(sizes.crop_left_margin)
         height, width = int(sizes.crop_height), int(sizes.crop_width)
+        if (
+            min(top, left, height, width) < 0
+            or top + height > raw_height
+            or left + width > raw_width
+        ):
+            raise ValueError("invalid active crop in RAW metadata")
+        bottom = min(top + height, visible_raw_bottom)
+        right = min(left + width, visible_raw_right)
+        top = max(top, visible_raw_top)
+        left = max(left, visible_raw_left)
+        height, width = bottom - top, right - left
     else:
-        top, left = int(sizes.top_margin), int(sizes.left_margin)
+        top, left = visible_raw_top, visible_raw_left
         height, width = int(sizes.height), int(sizes.width)
     height -= height % 2
     width -= width % 2
-    visible_top = top - int(sizes.top_margin)
-    visible_left = left - int(sizes.left_margin)
-    raw_height, raw_width = raw.raw_image.shape
+    visible_top = top - visible_raw_top
+    visible_left = left - visible_raw_left
     if (
         min(top, left, visible_top, visible_left) < 0
         or min(height, width) < 2

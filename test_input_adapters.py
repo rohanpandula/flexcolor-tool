@@ -12,6 +12,7 @@ import flexcolor.input_adapters as input_adapters
 from flexcolor.input_adapters import (
     _align,
     _assign_axis_summaries,
+    _crop_geometry,
     _estimate_shift,
     _layout_from_pattern,
     _linear_postprocess_kwargs,
@@ -30,6 +31,11 @@ _SONY_RGB_LIGHT_SHA256 = {
     "DSC00448.ARW": "b6796a6977b04504a268061a2c96a9ae4d09a5588a85e9046e967b301df2ea61",
     "DSC00449.ARW": "42a74335c2645aad1c2af684724e5a265b220ef3d78008a7daca403ac0ecfa0b",
     "DSC00450.ARW": "07cfbe42172f81e20b008e440a161a5275ae03df28e0e159d09e0b0378a74af7",
+}
+_FUJI_RGB_LIGHT_SHA256 = {
+    "GFX-RGB-002.raf": "7ac89fd258f86edd9e72f312be685de3bb78a7f8ba48cb745240dd08235a4608",
+    "GFX-RGB-003.raf": "5bea3da76c43343a963b3d91f16eaa730f07f8cca40e03cd71638a7fa3d11df7",
+    "GFX-RGB-004.raf": "c79916fceb46b90cebc62360a08bd0de97a4280a839b63ea3ab884ff63c54f28",
 }
 _SONY_LINEAR_RAW_DNG_NAME = "Roll001_Frame001.dng"
 _SONY_LINEAR_RAW_DNG_SHA256 = (
@@ -190,6 +196,23 @@ def test_postprocessed_raw_crop_requires_the_exact_declared_rgb_shape():
         _postprocessed_active_crop(pixels, crop)
 
 
+def test_raw_crop_uses_common_inset_and_postprocess_rectangle():
+    raw = SimpleNamespace(
+        sizes=SimpleNamespace(
+            crop_width=9552, crop_height=6368,
+            crop_top_margin=4, crop_left_margin=32,
+            top_margin=2, left_margin=0,
+            height=6376, width=9550,
+        ),
+        raw_image=SimpleNamespace(shape=(6384, 9696)),
+    )
+
+    assert _crop_geometry(raw) == {
+        "top": 4, "left": 32, "height": 6368, "width": 9518,
+        "visible_top": 2, "visible_left": 32,
+    }
+
+
 def test_raw_preprocessing_revision_binds_adapter_and_decoder_versions():
     fake_rawpy = SimpleNamespace(
         __version__="0.27.0",
@@ -277,6 +300,17 @@ def test_raw_camera_model_uses_arw_or_dng_identity(tmp_path, tags, expected):
     )
 
     assert _raw_camera_model(path) == expected
+
+
+def test_raw_camera_model_uses_fuji_raf_header_identity(tmp_path):
+    path = tmp_path / "camera-identity.raf"
+    path.write_bytes(
+        b"FUJIFILMCCD-RAW "
+        b"0201FF189501"
+        + b"GFX100 II".ljust(32, b"\0")
+    )
+
+    assert _raw_camera_model(path) == "fujifilm gfx100 ii"
 
 
 def test_rgb_light_assignment_uses_unique_dominant_native_axes():
@@ -432,6 +466,25 @@ def _pinned_sony_paths():
     return paths
 
 
+def _pinned_fuji_paths():
+    root_value = os.environ.get("FLEXCOLOR_FUJI_RGB_LIGHT_FIXTURES")
+    if not root_value:
+        pytest.skip(
+            "set FLEXCOLOR_FUJI_RGB_LIGHT_FIXTURES to the directory containing "
+            "the pinned GFX triplet"
+        )
+    root = Path(root_value).expanduser().resolve()
+    paths = tuple(root / name for name in _FUJI_RGB_LIGHT_SHA256)
+    missing = [str(path) for path in paths if not path.is_file()]
+    if missing:
+        pytest.skip(f"pinned GFX RGB-light fixtures are unavailable: {missing}")
+    for path in paths:
+        with path.open("rb") as handle:
+            digest = hashlib.file_digest(handle, "sha256").hexdigest()
+        assert digest == _FUJI_RGB_LIGHT_SHA256[path.name]
+    return paths
+
+
 def _pinned_linear_raw_dng_path():
     value = os.environ.get("FLEXCOLOR_LINEAR_RAW_DNG_FIXTURE")
     if not value:
@@ -541,6 +594,56 @@ def test_real_sony_rgb_light_triplet_regression(method, expected_center):
     assert responses["r"] == 1.0
     assert responses["g"] > 0.9
     assert responses["b"] > 0.75
+
+
+def test_real_fuji_rgb_light_triplet_regression():
+    pytest.importorskip("rawpy")
+    pytest.importorskip("cv2")
+    canonical_paths = _pinned_fuji_paths()
+
+    source = load_rgb_light_stack(tuple(reversed(canonical_paths)), method="cfa")
+
+    assert source.space == "camera-isolated"
+    assert source.pixels.shape == (3178, 4753, 3)
+    assert source.pixels.dtype == np.float32
+    assert source.metadata["camera_model"] == "fujifilm gfx100 ii"
+    assert source.metadata["axis_assignment"] == dict(
+        zip("rgb", map(str, canonical_paths))
+    )
+    np.testing.assert_allclose(
+        source.pixels[1589, 2376],
+        (0.10697640, 0.07809648, 0.10594507),
+        rtol=0, atol=1e-8,
+    )
+    summaries = source.metadata["source_summaries"]
+    assert tuple(summary["dominant_axis"] for summary in summaries) == tuple("bgr")
+    for summary in summaries:
+        assert summary["raw_shape"] == (6384, 9696)
+        assert summary["crop"] == {
+            "top": 4, "left": 32, "height": 6368, "width": 9518,
+            "visible_top": 2, "visible_left": 32,
+        }
+        assert summary["pattern"] == [[0, 1], [3, 2]]
+        assert summary["color_desc"] == b"RGBG"
+        assert summary["black"] == (256.0,) * 4
+        assert summary["white"] == (65535.0,) * 4
+    np.testing.assert_allclose(
+        [summary["dominance_ratio"] for summary in summaries],
+        (2.66300957, 3.82738440, 7.57429981),
+        rtol=0, atol=1e-6,
+    )
+    shifts = source.metadata["registration_shift"]
+    np.testing.assert_allclose(shifts["r"], (0.0, 0.0), rtol=0, atol=0)
+    np.testing.assert_allclose(
+        shifts["g"], (0.3431, 0.1038), rtol=0, atol=0.02,
+    )
+    np.testing.assert_allclose(
+        shifts["b"], (-0.4452, 0.4334), rtol=0, atol=0.02,
+    )
+    responses = source.metadata["registration_response"]
+    assert responses["r"] == 1.0
+    assert responses["g"] > 0.8
+    assert responses["b"] > 0.5
 
 
 @pytest.mark.parametrize("planar", ("contig", "separate"))
