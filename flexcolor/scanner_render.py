@@ -108,6 +108,7 @@ _C519_3200_TINT_MULTIPLIERS = {
     "-0x1.47ae147ae147bp-7": (4096, 4157, 13318),
 }
 _C519_INERT_TINT_HEX = "0x1.47ae147ae147bp-7"
+_C519_ZERO_TINT_HEX = "0x0.0p+0"
 _PROVEN_C519_GRADATION_SLIDER_SIGNATURES = frozenset({
     (0, 0, 0),
     (10, 0, 0),
@@ -1313,7 +1314,15 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
             has_color_temperature
             and (
                 type(color_temperature) is not int
-                or color_temperature not in _C519_COLOR_TEMPERATURE_MULTIPLIERS
+                or not (
+                    color_temperature in _C519_COLOR_TEMPERATURE_MULTIPLIERS
+                    or (
+                        color_temperature == 0
+                        and has_tint
+                        and type(tint) is float
+                        and tint.hex() == _C519_ZERO_TINT_HEX
+                    )
+                )
             )
         )
         or (
@@ -1329,6 +1338,11 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
                         has_color_temperature
                         and color_temperature == 3200
                         and tint.hex() in _C519_3200_TINT_MULTIPLIERS
+                    )
+                    or (
+                        has_color_temperature
+                        and color_temperature == 0
+                        and tint.hex() == _C519_ZERO_TINT_HEX
                     )
                 )
             )
@@ -3805,6 +3819,16 @@ def _apply_c519_color_temperature(
         ):
             return source
         raise ValueError(f"unsupported Tint without ColorTemperature: {tint!r}")
+    if color_temperature == 0:
+        if (
+            type(color_temperature) is int
+            and type(tint) is float
+            and tint.hex() == _C519_ZERO_TINT_HEX
+        ):
+            return source
+        raise ValueError(
+            f"unsupported ColorTemperature/Tint: {color_temperature!r}, {tint!r}"
+        )
     if (
         type(color_temperature) is not int
         or color_temperature not in _C519_COLOR_TEMPERATURE_MULTIPLIERS

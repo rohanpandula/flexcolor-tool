@@ -1047,6 +1047,7 @@ workspace:
 | --- | ---: | ---: |
 | 40×24 base, FilmCurve 4 / Gamma 2.0 | 0/2,880 | 0 |
 | 40×24 base, FilmCurve 2 / Gamma 2.2 | 0/2,880 | 0 |
+| 40×24 ColorTemperature 0 / Tint +0.0 bypass | 0/2,880 | 0 |
 | 40×24 ColorNoiseRadius 0 / ApplyCNFilter true no-op | 0/2,880 | 0 |
 | 40×24 active ColorNoiseRadius 2 / missing ApplyCNFilter | 0/2,880 | 0 |
 | 40×24 active ColorNoiseRadius 10 / missing ApplyCNFilter | 0/2,880 | 0 |
@@ -1115,6 +1116,29 @@ workspace:
 | 1026×1026 full-source color chart, FilmCurve 2 / Gamma 2.2 | 0/3,158,028 | 0 |
 | 1472×1472 full-source color chart, FilmCurve 2 / Gamma 2.2 | 0/6,500,352 | 0 |
 | 2048×2510 full-source color chart, FilmCurve 2 / Gamma 2.2 | 0/15,421,440 | 0 |
+
+The strict combined spelling `ColorTemperature=0, Tint=+0.0` is a native
+bypass against the missing-both baseline. Its source and outside-C519 SHA-256
+values are
+`2616fc7a9d948fcbc0fb2844b28f0e20c2553f0caefe548bd7d8bcb7696f0991`
+and `63cdd8746c8f687de7d2a22d374e4e83ca9257ab0b94dade2350f4b8b9b3b258`.
+The native TIFF, RGB chain, decoded RGB16, and RGB8 retain baseline hashes
+`b58cf80657d8e8dc65a3b57c4aae45eca40b8ff39d57499990c370a96bcf395e`,
+`798cad33305b74924ae20017d0e5a836e28b5672ba64fbe6c2f5e2217ffbaa59`,
+`4c474596c8b68a896df48d9147ae32e9e9473d622a57ba1eab5b6b1b508a9265`,
+and `200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c`.
+Post-demosaic, post-raw-correction, and serializer-input hashes are
+`b6fea330134ff86556e8b24ee677c6f63dfd6d2b81988662508029da3b65cce5`,
+`5844300e3a5442766d02a8e17e39fb9ea7313dc2e21f4bfeb86cff3b1cace05f`,
+and `5844300e3a5442766d02a8e17e39fb9ea7313dc2e21f4bfeb86cff3b1cace05f`
+again; each compares at 0/2,880 with maximum delta zero.
+The campaign used two cold sessions without retry,
+restored both DLL copies to pristine SHA-256
+`f6f226553c7c42c9614dc712b2641eab0a38050bbc666054830a92f4e5aa3c17`,
+and is archived in
+`research/evidence/c519_color_temperature_zero_tint_zero_v1/`. The strict pair
+appears in all selected and historical records of the 21-file local Superia
+survey; production still admits only the controlled plain 40×24 raw cell.
 
 The strict combined spelling `ColorNoiseRadius=0, ApplyCNFilter=true` is a
 native-identical no-op against the missing-both baseline. Its controlled source
@@ -1636,7 +1660,7 @@ The raw-stage harness separately reports:
 - `CRawColorCorrection` replay versus native: 0/2,880.
 - Bilinear negative control versus native: 2,809/2,880 differences.
 
-The full Python suite reports 813 passed, 15 skipped, and 2 subtests passed.
+The full Python suite reports 818 passed, 15 skipped, and 2 subtests passed.
 The accepted input contract remains deliberately narrow and fail-closed.
 
 ### External adversarial review
@@ -1803,7 +1827,7 @@ pixel-correction port.
 - Current exact-render tests include frozen RGB hashes, IFD0 independence,
   malformed direction masks/counts, randomized correction checks, threshold
   fixtures, multiple geometries, and tile stitching.
-- The present working tree reports 813 passed, 15 skipped, and 2 subtests passed,
+- The present working tree reports 818 passed, 15 skipped, and 2 subtests passed,
   plus the separate
   raw-stage and native-TIFF comparisons listed
   above.
@@ -1845,6 +1869,6 @@ one person.
   differences. The bilinear negative control remains 2,809/2,880 different.
 - The recovered gamma tail matches all 16,384 inputs and 0/2,880 fixture
   components.
-- `py_compile`, the 813-pass test suite, and `git diff --check` pass.
+- `py_compile`, the 818-pass test suite, and `git diff --check` pass.
 - The live oracle DLL was restored and verifies as SHA-256
   `f6f226553c7c42c9614dc712b2641eab0a38050bbc666054830a92f4e5aa3c17`.

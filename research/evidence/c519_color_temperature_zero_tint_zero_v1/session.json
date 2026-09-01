@@ -1,0 +1,88 @@
+{
+  "acceptance": {
+    "candidate_native_tiff_identical_to_reference": true,
+    "candidate_rgb_chain_identical_to_reference": true,
+    "cleanup_restored_pristine_dll": true,
+    "outside_c519_identical": true,
+    "reference_then_candidate_without_retry": true,
+    "strict_integer_zero_and_positive_float_zero_only": true
+  },
+  "final_boundaries": {
+    "decoded_rgb16_sha256": "4c474596c8b68a896df48d9147ae32e9e9473d622a57ba1eab5b6b1b508a9265",
+    "native_tiff_sha256": "b58cf80657d8e8dc65a3b57c4aae45eca40b8ff39d57499990c370a96bcf395e",
+    "rgb8_sha256": "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c",
+    "rgb_chain_sha256": "798cad33305b74924ae20017d0e5a836e28b5672ba64fbe6c2f5e2217ffbaa59",
+    "stage_sha256": [
+      "b6fea330134ff86556e8b24ee677c6f63dfd6d2b81988662508029da3b65cce5",
+      "5844300e3a5442766d02a8e17e39fb9ea7313dc2e21f4bfeb86cff3b1cace05f",
+      "5844300e3a5442766d02a8e17e39fb9ea7313dc2e21f4bfeb86cff3b1cace05f"
+    ]
+  },
+  "fixture": {
+    "active_size": [
+      40,
+      24
+    ],
+    "candidate_c519_allocation_bytes": 400000,
+    "candidate_sha256": "2616fc7a9d948fcbc0fb2844b28f0e20c2553f0caefe548bd7d8bcb7696f0991",
+    "c519_offset": 78,
+    "outside_c519_sha256": "63cdd8746c8f687de7d2a22d374e4e83ca9257ab0b94dade2350f4b8b9b3b258",
+    "reference_sha256": "5b1845dacb9694c4a0906c1a01e92d33da6c2f617493d2a8a3514db9c4a0b426",
+    "semantic_additions": [
+      {
+        "key": "ColorTemperature",
+        "type": "integer",
+        "value": 0
+      },
+      {
+        "float_hex": "0x0.0p+0",
+        "key": "Tint",
+        "type": "real",
+        "value": 0.0
+      }
+    ]
+  },
+  "genuine_type_survey": {
+    "all_observed": true,
+    "corpus": "local Superia800 genuine scanner-FFF corpus",
+    "files": 21,
+    "historical_records": 21,
+    "selected_records": 21,
+    "signature": {
+      "ColorTemperature": {
+        "python_type": "int",
+        "value": 0
+      },
+      "Tint": {
+        "float_hex": "0x0.0p+0",
+        "python_type": "float",
+        "value": 0.0
+      }
+    }
+  },
+  "native": {
+    "flexcolor_version": "4.8.9",
+    "platform": "PE32 x86 under isolated Wine reference oracle",
+    "pristine_dll_sha256": "f6f226553c7c42c9614dc712b2641eab0a38050bbc666054830a92f4e5aa3c17",
+    "transparent_rgb_chain_hook_sha256": "f2345851d59eca65e654c1a8b36acab58668d08791e7d4522fd62464fbe134f7"
+  },
+  "provenance": {
+    "campaign": "c519-color-temperature-zero-tint-zero-v1",
+    "frozen_checksum_ledger_sha256": "300390c80726c4b14030dc83ba2bafa46406c82fda5d937557e254767e66c65d",
+    "frozen_launcher_sha256": "c1b7ea53a959d985bf9265585be23b627c89303cac15d7e8de95d49a8fc4843d",
+    "frozen_source_manifest_sha256": "d67120e028a29b5f0987d59a9eaacb21fdca02a8695d83c75a0d11a7b6eccbd2",
+    "native_verification_sha256": "c6e82acb78b60f424a16d47933d43b7b21b05b4dcb4784f50d483c86b6268787"
+  },
+  "restore_proof": {
+    "body_status": 0,
+    "cleanup_status": 0,
+    "live_dll_sha256": "f6f226553c7c42c9614dc712b2641eab0a38050bbc666054830a92f4e5aa3c17",
+    "lock_absent": true,
+    "prefix_open": false,
+    "prehook_dll_sha256": "f6f226553c7c42c9614dc712b2641eab0a38050bbc666054830a92f4e5aa3c17",
+    "restore_invocations": 7,
+    "staged_artifacts_absent": true
+  },
+  "schema_version": 1,
+  "status": "exact explicit ColorTemperature=0 plus Tint=0.0 output-equivalence evidence"
+}

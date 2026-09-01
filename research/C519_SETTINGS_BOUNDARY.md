@@ -1112,11 +1112,37 @@ their decoded RGB8 SHA-256 values are
 `54a07139be646d49eb76f2330688cb7ac7b3449f96ff83f2c49daac958cc49a6`,
 and `7fde1d863fbd1a35565631d07266b80e4bbe8541f1b5632cb02983b3cff8342e`.
 
+A separate two-session campaign proves the genuine combined spelling strict
+integer `ColorTemperature=0` plus positive float `Tint=0.0` is the same native
+bypass. Its source SHA-256 is
+`2616fc7a9d948fcbc0fb2844b28f0e20c2553f0caefe548bd7d8bcb7696f0991`;
+outside-C519 SHA-256 remains
+`63cdd8746c8f687de7d2a22d374e4e83ca9257ab0b94dade2350f4b8b9b3b258`.
+The native TIFF, complete RGB chain, decoded RGB16, and RGB8 retain hashes
+`b58cf80657d8e8dc65a3b57c4aae45eca40b8ff39d57499990c370a96bcf395e`,
+`798cad33305b74924ae20017d0e5a836e28b5672ba64fbe6c2f5e2217ffbaa59`,
+`4c474596c8b68a896df48d9147ae32e9e9473d622a57ba1eab5b6b1b508a9265`,
+and `200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c`.
+The three stage hashes are
+`b6fea330134ff86556e8b24ee677c6f63dfd6d2b81988662508029da3b65cce5`,
+`5844300e3a5442766d02a8e17e39fb9ea7313dc2e21f4bfeb86cff3b1cace05f`,
+and `5844300e3a5442766d02a8e17e39fb9ea7313dc2e21f4bfeb86cff3b1cace05f`
+again for serializer input. Every stage is 0/2,880 with maximum
+delta zero. The sessions ran in reference/candidate order without retry and
+ended with live/prehook DLL SHA-256
+`f6f226553c7c42c9614dc712b2641eab0a38050bbc666054830a92f4e5aa3c17`.
+The durable bundle is
+`research/evidence/c519_color_temperature_zero_tint_zero_v1/`. All selected
+and historical records in the 21-file local Superia survey use these exact
+types and values; that prevalence does not prove another geometry or setting
+combination.
+
 Exact admission is limited to strict Python-float positive `0.01` without
 ColorTemperature, or strict Python-float positive `0.0`, `0.01`, and `-0.01`
-with integer 3200 K. Missing Tint remains valid for the five admitted Kelvin
-values. Explicit Tint on every other Kelvin, negative zero, integers, booleans,
-other floats, other C519 settings, and other geometries remain fail-closed.
+with integer 3200 K, plus the strict integer-zero/positive-float-zero pair.
+Missing Tint remains valid for the five admitted nonzero Kelvin values.
+Explicit Tint on every other Kelvin, negative zero, integers, booleans, other
+floats, other C519 settings, and other geometries remain fail-closed.
 
 ### ColorNoiseRadius
 

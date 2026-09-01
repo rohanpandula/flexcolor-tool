@@ -2500,10 +2500,19 @@ def test_exact_render_matches_native_color_temperature_cells(
     assert hashlib.sha256(pixels.tobytes()).hexdigest() == rgb8_sha256
 
 
-def test_exact_render_matches_native_inert_tint_only_cell(tmp_path):
-    source = tmp_path / "tint-only-plus.fff"
+# The controlled zero-temperature/zero-tint source is
+# 2616fc7a9d948fcbc0fb2844b28f0e20c2553f0caefe548bd7d8bcb7696f0991;
+# its native TIFF and all RGB-chain stages are identical to the baseline.
+@pytest.mark.parametrize("changes", (
+    {"Tint": 0.01},
+    {"ColorTemperature": 0, "Tint": 0.0},
+), ids=("tint-only-plus", "zero-temperature-zero-tint"))
+def test_exact_render_matches_native_inert_color_temperature_cells(
+    tmp_path, changes,
+):
+    source = tmp_path / "inert-color-temperature.fff"
     output = tmp_path / "actual.tif"
-    fff = _build_c519_usm_fixture(source, {"Tint": 0.01})
+    fff = _build_c519_usm_fixture(source, changes)
 
     x5 = scanner_render.render_x5_rgb14(fff)
     assert hashlib.sha256(x5.astype("<u2", copy=False).tobytes()).hexdigest() == (
@@ -2520,6 +2529,7 @@ def test_exact_render_matches_native_inert_tint_only_cell(tmp_path):
 @pytest.mark.parametrize(
     ("color_temperature", "tint", "expected"),
     (
+        (0, 0.0, ((4095, 4095), (4095, 4095))),
         (2000, None, ((4095, 5217), (5217, 35947))),
         (3200, None, ((4095, 4337), (4337, 9704))),
         (3200, 0.0, ((4095, 4337), (4337, 9704))),
@@ -2545,8 +2555,10 @@ def test_color_temperature_preconditions_match_native_fixed_point_phases(
     assert scanner_render._apply_c519_color_temperature(
         source, None, 0.01,
     ) is source
+    assert scanner_render._apply_c519_color_temperature(source, 0, 0.0) is source
     for unsupported_temperature, unsupported_tint in (
-        (True, None), (3200.0, None), (0, None), (3199, None), (6501, None),
+        (True, None), (3200.0, None), (0, None), (0, -0.0), (3199, None),
+        (6501, None),
         (None, 0.0), (None, -0.01), (None, 0.02), (None, True),
         (3200, -0.0), (3200, 0.02), (3200, 0), (3200, True),
         (3200, float("nan")), (3200, float("inf")),
@@ -2564,6 +2576,9 @@ def test_color_temperature_preconditions_match_native_fixed_point_phases(
     ({"Tint": True}, (48, 32)),
     ({"Tint": 0.01, "ColorTemperature": 2000}, (48, 32)),
     ({"Tint": 0.0}, (48, 32)),
+    ({"ColorTemperature": 0}, (48, 32)),
+    ({"ColorTemperature": 0, "Tint": -0.0}, (48, 32)),
+    ({"ColorTemperature": 0, "Tint": 0}, (48, 32)),
     ({"Tint": -0.01}, (48, 32)),
     ({"Tint": 0.02}, (48, 32)),
     ({"Tint": -0.0, "ColorTemperature": 3200}, (48, 32)),
