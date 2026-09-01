@@ -1961,6 +1961,15 @@ def rebuild_native_descriptor(
     # B4C3 is a read-only big-endian memmap. Keep this a view so bounded
     # render bands page from the source file instead of copying the full plane.
     flat = np.asarray(full).reshape(-1)
+    source_x = np.arange(
+        left + active_x - 16,
+        left + active_x + active_width + 16,
+        dtype=np.int64,
+    )
+    repair = source_x <= left
+    source_x[repair] = left + 1 + ((source_x[repair] - left + 1) & 1)
+    source_x_min = int(source_x.min())
+    source_x_max = int(source_x.max())
     for output_y, y in enumerate(range(
         top + active_y - 16,
         top + active_y + active_height + 16,
@@ -1971,18 +1980,16 @@ def rebuild_native_descriptor(
             source_y = active_bottom - 2 + ((y - active_bottom) & 1)
         else:
             source_y = y
-        for output_x, x in enumerate(range(
-            left + active_x - 16,
-            left + active_x + active_width + 16,
-        )):
-            # Native repairs the first same-phase sample from x+2 and extends
-            # that two-sample pair leftward.  Its right halo keeps advancing
-            # through the contiguous B4C3 allocation rather than clipping x.
-            source_x = left + (2 if (x - left) & 1 == 0 else 1) if x <= left else x
-            source_index = source_y * full_w + source_x
-            if not 0 <= source_index < flat.size:
-                fail("B4C3 allocation is too small for the native descriptor halo")
-            descriptor[output_y, output_x] = flat[source_index]
+        # Native repairs the first same-phase sample from x+2 and extends that
+        # two-sample pair leftward.  Its right halo keeps advancing through the
+        # contiguous B4C3 allocation rather than clipping x.
+        row_offset = source_y * full_w
+        if (
+            row_offset + source_x_min < 0
+            or row_offset + source_x_max >= flat.size
+        ):
+            fail("B4C3 allocation is too small for the native descriptor halo")
+        descriptor[output_y] = flat[row_offset + source_x]
     correct_pixel_plane([memoryview(row) for row in descriptor])
     return descriptor
 
