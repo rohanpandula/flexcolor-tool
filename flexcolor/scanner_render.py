@@ -30,6 +30,7 @@ from .inversion import (
     _apply_c519_color_controls,  # noqa: F401
     _apply_c519_lightness,  # noqa: F401
     _c519_gamma_lut,
+    _c519_four_point_lut,
     _c519_highshadow_input,
     _c519_limit_rising_slope,
     _c519_outer_negative_lut,
@@ -46,6 +47,7 @@ from .scanner_noise import reduce_aligned, reduce_unaligned
 from .scanner_preprocess import correct_pixel_plane
 from .scanner_selector import replay_selector
 from .scanner_direct import _apply_usm_rgb14_rows
+from .scanner_curves import raw_lut
 
 
 WIDTH = 72
@@ -3426,13 +3428,19 @@ def finish_demosaic(
 
 @cache
 def x5_949_lut0(film_curve: int = 4) -> np.ndarray:
-    """Return the selected verified native 65,536-entry correction LUT."""
+    """Generate the selected hash-verified native raw correction LUT."""
     if film_curve in (0, 4):
-        lut = decode_lut0(_LUT0_B85)
+        # The admitted FilmCurve=0 cell selects the same table as 4.
+        lut = raw_lut(4)
+        expected = LUT0_SHA256
     elif film_curve == 2:
-        lut = decode_film_curve_2_lut0()
+        lut = raw_lut(2)
+        expected = FILM_CURVE_2_LUT0_SHA256
     else:
         raise ValueError(f"unsupported FilmCurve: {film_curve}")
+    digest = hashlib.sha256(lut.astype("<u2", copy=False).tobytes()).hexdigest()
+    if digest != expected:
+        raise ValueError(f"generated FilmCurve {film_curve} differs from native reference: {digest}")
     lut.flags.writeable = False
     return lut
 
@@ -3454,6 +3462,28 @@ def correct_rgb16(
         stop = min(start + rows_per_call, source.shape[0])
         output[start:stop] = correct_x5_949(source[start:stop], lut0)
     return output
+
+
+@cache
+def _build_c519_portra_rgb_luts() -> np.ndarray:
+    """Reconstruct the proven Portra master curve before negative shaping."""
+    points = _PORTRA_160_NC_GRADATIONS[0]
+    gradations = _c519_four_point_lut(
+        tuple(point[0] for point in points), tuple(point[1] for point in points),
+    )
+    lookup = gradations[_c519_gamma_lut(2.2)[_c519_outer_negative_lut()]]
+    global_negative = _c519_single_point_lut(*_C519_GLOBAL_NEGATIVE_POINT)
+    result = np.stack([
+        _c519_limit_rising_slope(
+            _c519_single_point_lut(*point)[global_negative[lookup]]
+        )
+        for point in _C519_CHANNEL_NEGATIVE_POINTS
+    ])
+    digest = hashlib.sha256(result.astype("<u2", copy=False).tobytes()).hexdigest()
+    if digest != PORTRA_GRADATIONS_GAMMA_2_2_RGB_LUT_SHA256:
+        raise ValueError(f"generated Portra LUT differs from native reference: {digest}")
+    result.flags.writeable = False
+    return result
 
 
 @cache
@@ -3630,12 +3660,7 @@ def c519_rgb_luts(
             or dot_color is not None
         ):
             raise ValueError("unsupported combined EnhancedShadow controls")
-        lut = decode_rgb_luts(
-            _ENHANCED_SHADOW_RGB_LUTS_B85,
-            ENHANCED_SHADOW_RGB_LUT_SHA256,
-        )
-        lut.flags.writeable = False
-        return lut
+        return _build_c519_plain_rgb_luts(gamma, enhanced_shadow=True)
     if dot_color is not None:
         if (
             type(dot_color) is not tuple
@@ -3675,20 +3700,16 @@ def c519_rgb_luts(
             raise ValueError(
                 f"unsupported Portra Gradations FilmType/Gamma: {film_type}/{gamma}"
             )
-        lut = decode_rgb_luts(
-            _PORTRA_GRADATIONS_GAMMA_2_2_RGB_LUTS_B85,
-            PORTRA_GRADATIONS_GAMMA_2_2_RGB_LUT_SHA256,
-            signed_deltas=True,
-        )
-        lut.flags.writeable = False
-        return lut
+        return _build_c519_portra_rgb_luts()
     if film_type == 2:
         if gamma != 2.2:
             raise ValueError(f"unsupported FilmType 2 Gamma: {gamma}")
-        lut = decode_rgb_luts(
-            _FILMTYPE_2_GAMMA_2_2_RGB_LUTS_B85,
-            FILMTYPE_2_GAMMA_2_2_RGB_LUT_SHA256,
-        )
+        # The proven monochrome tail omits the global/channel color shaping.
+        channel = _c519_gamma_lut(gamma)[_c519_outer_negative_lut()]
+        lut = np.stack([channel] * 3)
+        digest = hashlib.sha256(lut.astype("<u2", copy=False).tobytes()).hexdigest()
+        if digest != FILMTYPE_2_GAMMA_2_2_RGB_LUT_SHA256:
+            raise ValueError(f"generated FilmType 2 LUT differs from native reference: {digest}")
         lut.flags.writeable = False
         return lut
     if film_type != 1:

@@ -1,5 +1,12 @@
 # C519 settings boundary
 
+Constructor update (2026-09-16): FilmCurve 2/4 raw correction, the Portra
+master-Gradations tail, the FilmType-2 monochrome tail, and EnhancedShadow
+now regenerate their complete native tables exactly. The older capture
+descriptions below remain provenance; those runtime paths no longer decode
+captured output LUTs. See [color inversion recovery](COLOR_INVERSION_RECOVERY.md)
+for composition, verification, and remaining limitations. Admission is unchanged.
+
 The scanner-FFF render path has three distinct inputs:
 
 - B4C3 supplies the raw scanner pixels.

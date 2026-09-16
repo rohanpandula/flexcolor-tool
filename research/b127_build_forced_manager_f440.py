@@ -9,7 +9,7 @@ import sys
 import pefile
 
 
-WP = "/var/folders/yz/mbmwcy7d7_g48ygg02__vdtw0000gp/T/opencode/fcre/wineprefix"
+WP = os.environ.get("FC_WINEPREFIX", "/var/folders/yz/mbmwcy7d7_g48ygg02__vdtw0000gp/T/opencode/fcre/wineprefix")
 DLL_DIR = f"{WP}/drive_c/FlexColor/DLLS"
 LIVE = f"{DLL_DIR}/FlexColor.dll"
 PRISTINE = f"{DLL_DIR}/FlexColor.dll.prehook"

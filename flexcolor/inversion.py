@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from functools import cache
+from functools import cache, lru_cache
 import hashlib
 import json
 import math
@@ -561,10 +561,14 @@ def _c519_gamma_lut(gamma: float) -> np.ndarray:
     )
 
 
-def _c519_outer_negative_lut() -> np.ndarray:
+def _c519_outer_negative_lut(*, enhanced_shadow: bool = False) -> np.ndarray:
     """Build the pre-composite CGammaNeg table selected by FilmType 1."""
+    if type(enhanced_shadow) is not bool:
+        raise ValueError("EnhancedShadow must be a Boolean")
     source = np.arange(16384, dtype=np.float64)
-    normalized = source / MAX_RGB14
+    # Native 0x70266578 selects 17700.0 at 0x70735130 when cfg+0x518
+    # is true, otherwise 16383.0 at 0x70733988. Output still scales by 16383.
+    normalized = source / (17700.0 if enhanced_shadow else MAX_RGB14)
     return _c519_truncate_u14(
         MAX_RGB14 * np.power(1.0 - normalized * normalized, 5.0)
     )
@@ -598,13 +602,15 @@ def _c519_limit_rising_slope(table: np.ndarray) -> np.ndarray:
     return result
 
 
-@cache
-def c519_plain_rgb_luts(gamma: float) -> np.ndarray:
+@lru_cache(maxsize=None, typed=True)
+def c519_plain_rgb_luts(gamma: float, *, enhanced_shadow: bool = False) -> np.ndarray:
     """Generate one exact plain FilmType-1 C519 serializer table."""
     if gamma not in _C519_PROVEN_GENERATED_GAMMAS:
         raise ValueError(f"unsupported generated Gamma: {gamma}")
+    if type(enhanced_shadow) is not bool or (enhanced_shadow and gamma != 2.2):
+        raise ValueError("unsupported generated EnhancedShadow/Gamma combination")
 
-    outer_negative = _c519_outer_negative_lut()
+    outer_negative = _c519_outer_negative_lut(enhanced_shadow=enhanced_shadow)
     standard_gamma = _c519_gamma_lut(gamma)
     global_negative = _c519_single_point_lut(*_C519_GLOBAL_NEGATIVE_POINT)
     lookup = standard_gamma[outer_negative]
@@ -618,7 +624,11 @@ def c519_plain_rgb_luts(gamma: float) -> np.ndarray:
     digest = hashlib.sha256(
         result.astype("<u2", copy=False).tobytes()
     ).hexdigest()
-    if digest != C519_PLAIN_RGB_LUT_SHA256[gamma]:
+    expected = (
+        "0ae192e76ece3c95433b4effd15ee593a3f9f98b859b22bd452a562f974c1cdc"
+        if enhanced_shadow else C519_PLAIN_RGB_LUT_SHA256[gamma]
+    )
+    if digest != expected:
         raise ValueError(f"bad generated Gamma {gamma:g} RGB LUT sha256: {digest}")
     result.flags.writeable = False
     return result

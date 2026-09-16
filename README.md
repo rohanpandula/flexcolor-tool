@@ -30,7 +30,7 @@ and numerical libraries may themselves contain native extensions.
 | C519 processing | Recovered tail and selected raw-stage controls are exact for the enumerated setting cells described below. |
 | Failure behavior | Parseable does not mean exactly renderable; unproven render combinations are rejected. |
 | Runtime | Python 3.10+, NumPy, Pillow, tifffile, RawPy, and OpenCV; no proprietary runtime files. |
-| Latest verification | 832 passed, 16 skipped, 2 subtests passed; 13 offline evidence verifiers passed. |
+| Latest verification | 764 passed, 94 skipped, 2 subtests passed; 13 offline evidence verifiers passed. |
 
 ## Why this exists
 
@@ -293,13 +293,16 @@ uncalibrated previews.
 
 ## Verification and evidence
 
-The most recent clean checkpoint (2026-08-31) produced:
+The most recent verification (2026-09-16) produced:
 
 ```text
-832 passed, 16 skipped, 2 subtests passed
+764 passed, 94 skipped, 2 subtests passed
 ```
 
-The skips are optional external/genuine-fixture cases. Pytest is a development
+The skips are optional external/genuine-fixture cases. Compared with the
+August checkpoint, 78 additional legacy FFF checks skip because their external
+sources and native artifacts are no longer at the recorded paths; this run does
+not re-establish that coverage. Pytest is a development
 dependency rather than a runtime dependency:
 
 ```bash
@@ -344,6 +347,12 @@ RSS and compares by streaming. Most of that memory is its 523 MiB file-backed
 source mapping rather than Python heap.
 
 ## Current limitations and next work
+
+Current priority: recover the general inversion/color constructors. The
+[color inversion recovery ledger](research/COLOR_INVERSION_RECOVERY.md)
+documents the 2026-09-16 replacement of captured FilmCurve 2/4, Portra,
+monochrome, and EnhancedShadow output tables with exact generated tables,
+along with the remaining profile and settings-interaction gaps.
 
 This is not yet a universal FFF renderer. The main remaining reverse-
 engineering work is:
