@@ -1,0 +1,404 @@
+{
+  "scope": "Byte-identical source restoration only; no native outputs generated.",
+  "variants": [
+    {
+      "source": "color_positive.fff",
+      "source_sha256": "17ad0258bf6f3da2d8e821b60b79d2f9b0957c29ab6c7e454566d3b1fc3517bb",
+      "current_ix": 9,
+      "changes": {},
+      "path": "public-3f-positive-history-index9/color-positive-history-index9.fff",
+      "sha256": "ae5eb27d01e8d0f4f928f3f77999893df3bdefc7f5d279c1f5968b9f2b4d3dce"
+    },
+    {
+      "source": "black&white.fff",
+      "source_sha256": "c1d8c860377587e538d9dc1ab73fa1bce0bf52bc5467f13dae12dbf491c1af39",
+      "current_ix": 18,
+      "changes": {},
+      "path": "public-3f-bw-history-index18-v2/black-and-white-history-index18.fff",
+      "sha256": "2758eba3c58c8e33d312c85d9c7e8436f4bd8c2f53368c01b475414f6b240ce0"
+    },
+    {
+      "source": "black&white.fff",
+      "source_sha256": "c1d8c860377587e538d9dc1ab73fa1bce0bf52bc5467f13dae12dbf491c1af39",
+      "current_ix": 17,
+      "changes": {},
+      "path": "public-3f-bw-shadow-boundary-v1/black-and-white-history-index17-shadow0.fff",
+      "sha256": "a662ce82eee5865778a94c44346c494cfa7d4c25d08e9f8f5b73d9fc494ed835"
+    },
+    {
+      "source": "black&white.fff",
+      "source_sha256": "c1d8c860377587e538d9dc1ab73fa1bce0bf52bc5467f13dae12dbf491c1af39",
+      "current_ix": 17,
+      "changes": {
+        "Gray": [
+          128,
+          127,
+          128,
+          128
+        ]
+      },
+      "path": "public-3f-c519-next-gray127-v1/black-and-white-index17-shadow0-gray-r127.fff",
+      "sha256": "9e975200eb3e24395a063e75aa506cf9f9a933902d381cadb5e175e82bbf9d83"
+    },
+    {
+      "source": "black&white.fff",
+      "source_sha256": "c1d8c860377587e538d9dc1ab73fa1bce0bf52bc5467f13dae12dbf491c1af39",
+      "current_ix": 17,
+      "changes": {
+        "Gray": [
+          128,
+          128,
+          127,
+          128
+        ]
+      },
+      "path": "public-3f-c519-next-gray2-127-v1/black-and-white-index17-shadow0-gray-g127.fff",
+      "sha256": "bc5b0cbfcffb642d8c2c8abe9f0834586df78b9be5df018b2aec7ca0e507e615"
+    },
+    {
+      "source": "black&white.fff",
+      "source_sha256": "c1d8c860377587e538d9dc1ab73fa1bce0bf52bc5467f13dae12dbf491c1af39",
+      "current_ix": 17,
+      "changes": {
+        "Highlight": [
+          15040,
+          15104,
+          15040,
+          15040
+        ]
+      },
+      "path": "public-3f-c519-next-highlight15104-v1/black-and-white-index17-shadow0-gray128-highlight-r15104.fff",
+      "sha256": "74f3646f4acbddcb49f8a60f1fafac68db962d4a0387bdfa947537bcd43d008b"
+    },
+    {
+      "source": "black&white.fff",
+      "source_sha256": "c1d8c860377587e538d9dc1ab73fa1bce0bf52bc5467f13dae12dbf491c1af39",
+      "current_ix": 17,
+      "changes": {
+        "Shadow": [
+          0,
+          0,
+          0,
+          9
+        ],
+        "Gray": [
+          128,
+          128,
+          127,
+          128
+        ],
+        "Highlight": [
+          15040,
+          15104,
+          15040,
+          15040
+        ]
+      },
+      "path": "public-3f-c519-mixed-anchors-v1/black-and-white-index17-mixed-anchors.fff",
+      "sha256": "5ab0a70e3642edd515dc822b5d56077ad220b5813661fd78b9b44b36b1b06f20"
+    }
+  ],
+  "verification": {
+    "selection": "Only the 53 previously skipped source-only direct tests; prior passing cases not rerun.",
+    "exit_code": 0,
+    "reports": [
+      {
+        "nodeid": "test_scanner_direct.py::test_public_positive_linear_master_history_cell_is_strictly_admitted",
+        "phase": "call",
+        "outcome": "passed"
+      },
+      {
+        "nodeid": "test_scanner_direct.py::test_public_bw_usm_pipeline_has_durable_native_hashes",
+        "phase": "call",
+        "outcome": "passed"
+      },
+      {
+        "nodeid": "test_scanner_direct.py::test_public_bw_usm_rgb8_stream_is_block_invariant",
+        "phase": "call",
+        "outcome": "passed"
+      },
+      {
+        "nodeid": "test_scanner_direct.py::test_public_bw_index17_rejects_cross_pairs[source0-correction_source0]",
+        "phase": "call",
+        "outcome": "passed"
+      },
+      {
+        "nodeid": "test_scanner_direct.py::test_public_bw_index17_rejects_cross_pairs[source1-correction_source1]",
+        "phase": "call",
+        "outcome": "passed"
+      },
+      {
+        "nodeid": "test_scanner_direct.py::test_public_bw_index17_rejects_cross_pairs[source2-correction_source2]",
+        "phase": "call",
+        "outcome": "passed"
+      },
+      {
+        "nodeid": "test_scanner_direct.py::test_public_bw_index17_rejects_cross_pairs[source3-correction_source3]",
+        "phase": "call",
+        "outcome": "passed"
+      },
+      {
+        "nodeid": "test_scanner_direct.py::test_public_bw_index17_rejects_cross_pairs[source4-correction_source4]",
+        "phase": "call",
+        "outcome": "passed"
+      },
+      {
+        "nodeid": "test_scanner_direct.py::test_public_bw_index17_rejects_cross_pairs[source5-correction_source5]",
+        "phase": "call",
+        "outcome": "passed"
+      },
+      {
+        "nodeid": "test_scanner_direct.py::test_public_bw_index17_rejects_cross_pairs[source6-correction_source6]",
+        "phase": "call",
+        "outcome": "passed"
+      },
+      {
+        "nodeid": "test_scanner_direct.py::test_public_bw_index17_rejects_cross_pairs[source7-correction_source7]",
+        "phase": "call",
+        "outcome": "passed"
+      },
+      {
+        "nodeid": "test_scanner_direct.py::test_public_bw_index17_rejects_cross_pairs[source8-correction_source8]",
+        "phase": "call",
+        "outcome": "passed"
+      },
+      {
+        "nodeid": "test_scanner_direct.py::test_public_bw_index17_rejects_cross_pairs[source9-correction_source9]",
+        "phase": "call",
+        "outcome": "passed"
+      },
+      {
+        "nodeid": "test_scanner_direct.py::test_public_bw_index17_rejects_cross_pairs[source10-correction_source10]",
+        "phase": "call",
+        "outcome": "passed"
+      },
+      {
+        "nodeid": "test_scanner_direct.py::test_public_bw_index17_rejects_cross_pairs[source11-correction_source11]",
+        "phase": "call",
+        "outcome": "passed"
+      },
+      {
+        "nodeid": "test_scanner_direct.py::test_public_bw_index17_rejects_cross_pairs[source12-correction_source12]",
+        "phase": "call",
+        "outcome": "passed"
+      },
+      {
+        "nodeid": "test_scanner_direct.py::test_public_bw_index17_rejects_cross_pairs[source13-correction_source13]",
+        "phase": "call",
+        "outcome": "passed"
+      },
+      {
+        "nodeid": "test_scanner_direct.py::test_public_bw_index17_rejects_cross_pairs[source14-correction_source14]",
+        "phase": "call",
+        "outcome": "passed"
+      },
+      {
+        "nodeid": "test_scanner_direct.py::test_public_bw_index17_rejects_cross_pairs[source15-correction_source15]",
+        "phase": "call",
+        "outcome": "passed"
+      },
+      {
+        "nodeid": "test_scanner_direct.py::test_public_bw_index17_rejects_cross_pairs[source16-correction_source16]",
+        "phase": "call",
+        "outcome": "passed"
+      },
+      {
+        "nodeid": "test_scanner_direct.py::test_public_bw_index17_rejects_cross_pairs[source17-correction_source17]",
+        "phase": "call",
+        "outcome": "passed"
+      },
+      {
+        "nodeid": "test_scanner_direct.py::test_public_bw_highlight15104_rejects_unproven_identity[history-C519 history index]",
+        "phase": "call",
+        "outcome": "passed"
+      },
+      {
+        "nodeid": "test_scanner_direct.py::test_public_bw_highlight15104_rejects_unproven_identity[description-ImageDescription/rotation cell]",
+        "phase": "call",
+        "outcome": "passed"
+      },
+      {
+        "nodeid": "test_scanner_direct.py::test_public_bw_highlight15104_rejects_unproven_identity[highlight-geometry/holder/C519 cell]",
+        "phase": "call",
+        "outcome": "passed"
+      },
+      {
+        "nodeid": "test_scanner_direct.py::test_public_bw_gray2_127_rejects_unproven_identity[history-C519 history index]",
+        "phase": "call",
+        "outcome": "passed"
+      },
+      {
+        "nodeid": "test_scanner_direct.py::test_public_bw_gray2_127_rejects_unproven_identity[description-ImageDescription/rotation cell]",
+        "phase": "call",
+        "outcome": "passed"
+      },
+      {
+        "nodeid": "test_scanner_direct.py::test_public_bw_gray2_127_rejects_unproven_identity[gray-geometry/holder/C519 cell]",
+        "phase": "call",
+        "outcome": "passed"
+      },
+      {
+        "nodeid": "test_scanner_direct.py::test_public_bw_mixed_anchors_rejects_unproven_identity[history-C519 history index]",
+        "phase": "call",
+        "outcome": "passed"
+      },
+      {
+        "nodeid": "test_scanner_direct.py::test_public_bw_mixed_anchors_rejects_unproven_identity[description-ImageDescription/rotation cell]",
+        "phase": "call",
+        "outcome": "passed"
+      },
+      {
+        "nodeid": "test_scanner_direct.py::test_public_bw_mixed_anchors_rejects_unproven_identity[shadow-geometry/holder/C519 cell]",
+        "phase": "call",
+        "outcome": "passed"
+      },
+      {
+        "nodeid": "test_scanner_direct.py::test_public_bw_mixed_anchors_rejects_unproven_identity[gray-geometry/holder/C519 cell]",
+        "phase": "call",
+        "outcome": "passed"
+      },
+      {
+        "nodeid": "test_scanner_direct.py::test_public_bw_mixed_anchors_rejects_unproven_identity[highlight-geometry/holder/C519 cell]",
+        "phase": "call",
+        "outcome": "passed"
+      },
+      {
+        "nodeid": "test_scanner_direct.py::test_public_bw_shadow0_rejects_wrong_history_and_cross_pair",
+        "phase": "call",
+        "outcome": "passed"
+      },
+      {
+        "nodeid": "test_scanner_direct.py::test_public_bw_shadow0_gray127_rejects_wrong_history_and_cross_pair",
+        "phase": "call",
+        "outcome": "passed"
+      },
+      {
+        "nodeid": "test_scanner_direct.py::test_public_bw_shadow0_gray127_rejects_wrong_description_fingerprint",
+        "phase": "call",
+        "outcome": "passed"
+      },
+      {
+        "nodeid": "test_scanner_direct.py::test_public_bw_usm_rejects_wrong_history_index",
+        "phase": "call",
+        "outcome": "passed"
+      },
+      {
+        "nodeid": "test_scanner_direct.py::test_public_bw_usm_rejects_an_unpinned_source_payload",
+        "phase": "call",
+        "outcome": "passed"
+      },
+      {
+        "nodeid": "test_scanner_direct.py::test_public_bw_usm_rejects_source_correction_cross_pair",
+        "phase": "call",
+        "outcome": "passed"
+      },
+      {
+        "nodeid": "test_scanner_direct.py::test_public_bw_usm_rejects_unproven_correction[ApplyUSM-False]",
+        "phase": "call",
+        "outcome": "passed"
+      },
+      {
+        "nodeid": "test_scanner_direct.py::test_public_bw_usm_rejects_unproven_correction[USMAmount--59]",
+        "phase": "call",
+        "outcome": "passed"
+      },
+      {
+        "nodeid": "test_scanner_direct.py::test_public_bw_usm_rejects_unproven_correction[USMNoiseLimit-1]",
+        "phase": "call",
+        "outcome": "passed"
+      },
+      {
+        "nodeid": "test_scanner_direct.py::test_public_bw_accepts_a_different_pixel_strip_with_the_pinned_envelope[source1]",
+        "phase": "call",
+        "outcome": "passed"
+      },
+      {
+        "nodeid": "test_scanner_direct.py::test_public_bw_accepts_a_different_pixel_strip_with_the_pinned_envelope[source2]",
+        "phase": "call",
+        "outcome": "passed"
+      },
+      {
+        "nodeid": "test_scanner_direct.py::test_public_bw_accepts_a_different_pixel_strip_with_the_pinned_envelope[source3]",
+        "phase": "call",
+        "outcome": "passed"
+      },
+      {
+        "nodeid": "test_scanner_direct.py::test_public_bw_accepts_a_different_pixel_strip_with_the_pinned_envelope[source4]",
+        "phase": "call",
+        "outcome": "passed"
+      },
+      {
+        "nodeid": "test_scanner_direct.py::test_public_bw_accepts_a_different_pixel_strip_with_the_pinned_envelope[source5]",
+        "phase": "call",
+        "outcome": "passed"
+      },
+      {
+        "nodeid": "test_scanner_direct.py::test_public_bw_accepts_a_different_pixel_strip_with_the_pinned_envelope[source6]",
+        "phase": "call",
+        "outcome": "passed"
+      },
+      {
+        "nodeid": "test_scanner_direct.py::test_public_bw_rejects_a_changed_non_pixel_envelope[source1]",
+        "phase": "call",
+        "outcome": "passed"
+      },
+      {
+        "nodeid": "test_scanner_direct.py::test_public_bw_rejects_a_changed_non_pixel_envelope[source2]",
+        "phase": "call",
+        "outcome": "passed"
+      },
+      {
+        "nodeid": "test_scanner_direct.py::test_public_bw_rejects_a_changed_non_pixel_envelope[source3]",
+        "phase": "call",
+        "outcome": "passed"
+      },
+      {
+        "nodeid": "test_scanner_direct.py::test_public_bw_rejects_a_changed_non_pixel_envelope[source4]",
+        "phase": "call",
+        "outcome": "passed"
+      },
+      {
+        "nodeid": "test_scanner_direct.py::test_public_bw_rejects_a_changed_non_pixel_envelope[source5]",
+        "phase": "call",
+        "outcome": "passed"
+      },
+      {
+        "nodeid": "test_scanner_direct.py::test_public_bw_rejects_a_changed_non_pixel_envelope[source6]",
+        "phase": "call",
+        "outcome": "passed"
+      }
+    ],
+    "native_tiff_comparisons_remaining_unavailable": 9
+  },
+  "supplemental_full_output_verification": {
+    "selection": "Five new controlled B&W source regressions against existing saved native RGB8 hashes. Native TIFF comparisons remain unavailable.",
+    "exit_code": 0,
+    "reports": [
+      {
+        "nodeid": "test_scanner_direct.py::test_public_bw_controlled_variant_matches_saved_native_rgb8_hash[shadow0]",
+        "phase": "call",
+        "outcome": "passed"
+      },
+      {
+        "nodeid": "test_scanner_direct.py::test_public_bw_controlled_variant_matches_saved_native_rgb8_hash[gray-r127]",
+        "phase": "call",
+        "outcome": "passed"
+      },
+      {
+        "nodeid": "test_scanner_direct.py::test_public_bw_controlled_variant_matches_saved_native_rgb8_hash[gray-g127]",
+        "phase": "call",
+        "outcome": "passed"
+      },
+      {
+        "nodeid": "test_scanner_direct.py::test_public_bw_controlled_variant_matches_saved_native_rgb8_hash[highlight-r15104]",
+        "phase": "call",
+        "outcome": "passed"
+      },
+      {
+        "nodeid": "test_scanner_direct.py::test_public_bw_controlled_variant_matches_saved_native_rgb8_hash[mixed-anchors]",
+        "phase": "call",
+        "outcome": "passed"
+      }
+    ]
+  }
+}

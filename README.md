@@ -30,7 +30,7 @@ and numerical libraries may themselves contain native extensions.
 | C519 processing | Recovered tail and selected raw-stage controls are exact for the enumerated setting cells described below. |
 | Failure behavior | Parseable does not mean exactly renderable; unproven render combinations are rejected. |
 | Runtime | Python 3.10+, NumPy, Pillow, tifffile, RawPy, and OpenCV; no proprietary runtime files. |
-| Latest verification | Full suite: 823 passed, 78 skipped, 2 subtests passed. Supplemental ICC checks: 12 passed. All 13 offline evidence verifiers passed. |
+| Latest verification | Full suite: 823 passed, 78 skipped, 2 subtests passed. Supplemental checks: 12 ICC, 53 restored-source, and 5 full-image hash tests passed. All 13 offline evidence verifiers passed. |
 
 ## Why this exists
 
@@ -334,10 +334,13 @@ lookup, 5 optional camera-input fixtures, and 62 direct-scanner
 controlled-source/native-evidence cases. A supplemental run using
 `FLEXCOLOR_ICC_DIR` passed all 11 previously skipped ICC checks; setting
 `FLEXCOLOR_RE` also passed the Day-5 parser's complete installed-profile check.
-Those 12 supplemental passes are recorded separately from the full-suite total.
-The remaining unavailable fixture coverage comprises 67 tests.
-Restoring the original source photographs does not restore every controlled
-variant or native output. This supersedes the September 16 result of 764
+Seven historical controlled-source fixtures were then restored byte-for-byte
+against their existing hashes, enabling **53 previously skipped tests**, all
+passing. Five added full-image tests also match the existing native RGB8 hashes
+for controlled monochrome variants. These supplemental results are recorded separately from the full-suite
+total. Remaining unavailable coverage comprises **14 tests**: 9 native-TIFF
+comparisons and 5 camera-input cases. Source restoration does not reproduce
+missing native outputs. This supersedes the September 16 result of 764
 passed and 94 skipped; skips are not passing coverage. Pytest is a development
 dependency rather than a runtime dependency:
 
@@ -348,6 +351,15 @@ python3 -m pytest -q
 
 To include the restored public-source cases, set `FC_PUBLIC_SAMPLES` to their
 external directory before running pytest. The photographs are not committed.
+Rebuild the seven controlled-source variants with:
+
+```bash
+python3 -m research.restore_public_variants /path/to/public-samples /path/to/public-variants
+```
+
+Set `FC_DIRECT_FIXTURES=/path/to/public-variants` alongside `FC_PUBLIC_SAMPLES`
+to enable their tests. The [restoration report](research/public_variant_restoration.json)
+records the complete source hashes and all 58 supplemental scanner outcomes.
 
 Thirteen committed evidence bundles can be verified offline with the installed
 project dependencies and no FlexColor installation:

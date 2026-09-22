@@ -73,6 +73,7 @@ _GENUINE_SOURCE_SHA256 = (
     "8963af3399320524acf9e49db330b3d652d8f3c96babbb6e51699b0217a6922d"
 )
 _PUBLIC_SAMPLES = Path(os.environ.get("FC_PUBLIC_SAMPLES", "/private/tmp/3f-public-samples"))
+_DIRECT_FIXTURES = Path(os.environ.get("FC_DIRECT_FIXTURES", "/private/tmp"))
 _LEGACY_PUBLIC_SOURCE = _PUBLIC_SAMPLES / "color_negative.fff"
 _LEGACY_PUBLIC_SOURCE_SHA256 = (
     "e15fbef9a35c8647860ef0fdbfb63a7cca27669cfd3377e397d32ddc99f7a976"
@@ -84,8 +85,8 @@ _POSITIVE_PUBLIC_SOURCE = _PUBLIC_SAMPLES / "color_positive.fff"
 _POSITIVE_PUBLIC_SOURCE_SHA256 = (
     "17ad0258bf6f3da2d8e821b60b79d2f9b0957c29ab6c7e454566d3b1fc3517bb"
 )
-_POSITIVE_PUBLIC_NATIVE = Path(
-    "/private/tmp/public-3f-positive-usm-state-v2/native.tif"
+_POSITIVE_PUBLIC_NATIVE = _DIRECT_FIXTURES / (
+    "public-3f-positive-usm-state-v2/native.tif"
 )
 _POSITIVE_PUBLIC_NATIVE_SHA256 = (
     "32830a50ae7024b4a629bd994e140e18e761a348b9768fc871c7d88b93877168"
@@ -99,15 +100,15 @@ _POSITIVE_PUBLIC_SOURCE_ORIENTED_RGB8_SHA256 = (
 _POSITIVE_PUBLIC_NATIVE_PIXEL_SHA256 = (
     "cc191ebccdd77b2a361a6c7d5b71e88a0d6e483354cd9039b09c0b81f26fb717"
 )
-_POSITIVE_LINEAR_MASTER_PUBLIC_SOURCE = Path(
-    "/private/tmp/public-3f-positive-history-index9/"
+_POSITIVE_LINEAR_MASTER_PUBLIC_SOURCE = _DIRECT_FIXTURES / (
+    "public-3f-positive-history-index9/"
     "color-positive-history-index9.fff"
 )
 _POSITIVE_LINEAR_MASTER_PUBLIC_SOURCE_SHA256 = (
     "ae5eb27d01e8d0f4f928f3f77999893df3bdefc7f5d279c1f5968b9f2b4d3dce"
 )
-_POSITIVE_LINEAR_MASTER_PUBLIC_NATIVE = Path(
-    "/private/tmp/public-3f-positive-history-index9/native.tif"
+_POSITIVE_LINEAR_MASTER_PUBLIC_NATIVE = _DIRECT_FIXTURES / (
+    "public-3f-positive-history-index9/native.tif"
 )
 _POSITIVE_LINEAR_MASTER_PUBLIC_NATIVE_SHA256 = (
     "706feb57488f87d12d63c60ea419f01f3b052e4c76c76c0ab13be41594185b82"
@@ -122,8 +123,8 @@ _BW_PUBLIC_SOURCE = _PUBLIC_SAMPLES / "black&white.fff"
 _BW_PUBLIC_SOURCE_SHA256 = (
     "c1d8c860377587e538d9dc1ab73fa1bce0bf52bc5467f13dae12dbf491c1af39"
 )
-_BW_PUBLIC_NATIVE = Path(
-    "/private/tmp/public-3f-bw-gray-boundary-v2/native-original.tif"
+_BW_PUBLIC_NATIVE = _DIRECT_FIXTURES / (
+    "public-3f-bw-gray-boundary-v2/native-original.tif"
 )
 _BW_PUBLIC_NATIVE_SHA256 = (
     "8b77a7c16da3d1132dd26743215040d89407894c1163980004599b835e5dd2a9"
@@ -134,15 +135,15 @@ _BW_PUBLIC_X5_SHA256 = (
 _BW_PUBLIC_RGB8_SHA256 = (
     "f26e6e32120a997681585e7326c86f84f4b6969cc36c4a4492f62606fdc5cda3"
 )
-_BW_USM_PUBLIC_SOURCE = Path(
-    "/private/tmp/public-3f-bw-history-index18-v2/"
+_BW_USM_PUBLIC_SOURCE = _DIRECT_FIXTURES / (
+    "public-3f-bw-history-index18-v2/"
     "black-and-white-history-index18.fff"
 )
 _BW_USM_PUBLIC_SOURCE_SHA256 = (
     "2758eba3c58c8e33d312c85d9c7e8436f4bd8c2f53368c01b475414f6b240ce0"
 )
-_BW_USM_PUBLIC_NATIVE = Path(
-    "/private/tmp/public-3f-bw-history-index18-v2/native.tif"
+_BW_USM_PUBLIC_NATIVE = _DIRECT_FIXTURES / (
+    "public-3f-bw-history-index18-v2/native.tif"
 )
 _BW_USM_PUBLIC_NATIVE_SHA256 = (
     "97e43a60b9f8642ecb661f9b353377cbe3d853917b8223d9234a2ace05276d94"
@@ -165,15 +166,15 @@ _BW_USM_GRAY8_SHA256 = (
 _BW_USM_RGB8_SHA256 = (
     "e1d21f5c5cc352ab9c648b2c6594de3db46c1292c8287f88d0a39d0594f46279"
 )
-_BW_SHADOW0_PUBLIC_SOURCE = Path(
-    "/private/tmp/public-3f-bw-shadow-boundary-v1/"
+_BW_SHADOW0_PUBLIC_SOURCE = _DIRECT_FIXTURES / (
+    "public-3f-bw-shadow-boundary-v1/"
     "black-and-white-history-index17-shadow0.fff"
 )
 _BW_SHADOW0_PUBLIC_SOURCE_SHA256 = (
     "a662ce82eee5865778a94c44346c494cfa7d4c25d08e9f8f5b73d9fc494ed835"
 )
-_BW_SHADOW0_PUBLIC_NATIVE = Path(
-    "/private/tmp/public-3f-bw-shadow-boundary-v1/shadow0-reference-native.tif"
+_BW_SHADOW0_PUBLIC_NATIVE = _DIRECT_FIXTURES / (
+    "public-3f-bw-shadow-boundary-v1/shadow0-reference-native.tif"
 )
 _BW_SHADOW0_PUBLIC_NATIVE_SHA256 = (
     "351883c0158b8b214720d3fff5db1bf2d5b65eae22f3c62c5b68f1c2472ca43e"
@@ -190,18 +191,18 @@ _BW_SHADOW0_GRAY8_SHA256 = (
 _BW_SHADOW0_RGB8_SHA256 = (
     "799539364f5dc2a1e89b0ef1e16aa379479a0204e4d5c0037cd41bbfcfc2fea7"
 )
-_BW_SHADOW0_GRAY127_PUBLIC_SOURCE = Path(
-    "/private/tmp/public-3f-c519-next-gray127-v1/"
+_BW_SHADOW0_GRAY127_PUBLIC_SOURCE = _DIRECT_FIXTURES / (
+    "public-3f-c519-next-gray127-v1/"
     "black-and-white-index17-shadow0-gray-r127.fff"
 )
 _BW_SHADOW0_GRAY127_PUBLIC_SOURCE_SHA256 = (
     "9e975200eb3e24395a063e75aa506cf9f9a933902d381cadb5e175e82bbf9d83"
 )
-_BW_SHADOW0_GRAY127_PUBLIC_NATIVE = Path(
-    "/private/tmp/public-3f-c519-next-gray127-v1/gray127-reference-native.tif"
+_BW_SHADOW0_GRAY127_PUBLIC_NATIVE = _DIRECT_FIXTURES / (
+    "public-3f-c519-next-gray127-v1/gray127-reference-native.tif"
 )
-_BW_SHADOW0_GRAY127_HOOKED_NATIVE = Path(
-    "/private/tmp/public-3f-c519-next-gray127-v1/gray127-hooked-native.tif"
+_BW_SHADOW0_GRAY127_HOOKED_NATIVE = _DIRECT_FIXTURES / (
+    "public-3f-c519-next-gray127-v1/gray127-hooked-native.tif"
 )
 _BW_SHADOW0_GRAY127_PUBLIC_NATIVE_SHA256 = (
     "6989793d3867eb072848004471f4ea252767918657f752b0d49b6b54628549b1"
@@ -218,18 +219,18 @@ _BW_SHADOW0_GRAY127_GRAY8_SHA256 = (
 _BW_SHADOW0_GRAY127_RGB8_SHA256 = (
     "23238349230086b041466bd3dc027346f901b9a2abea9f99f5aa124c2556b08e"
 )
-_BW_SHADOW0_GRAY2_127_PUBLIC_SOURCE = Path(
-    "/private/tmp/public-3f-c519-next-gray2-127-v1/"
+_BW_SHADOW0_GRAY2_127_PUBLIC_SOURCE = _DIRECT_FIXTURES / (
+    "public-3f-c519-next-gray2-127-v1/"
     "black-and-white-index17-shadow0-gray-g127.fff"
 )
 _BW_SHADOW0_GRAY2_127_PUBLIC_SOURCE_SHA256 = (
     "bc5b0cbfcffb642d8c2c8abe9f0834586df78b9be5df018b2aec7ca0e507e615"
 )
-_BW_SHADOW0_GRAY2_127_PUBLIC_NATIVE = Path(
-    "/private/tmp/public-3f-c519-next-gray2-127-v1/gray2-reference-native.tif"
+_BW_SHADOW0_GRAY2_127_PUBLIC_NATIVE = _DIRECT_FIXTURES / (
+    "public-3f-c519-next-gray2-127-v1/gray2-reference-native.tif"
 )
-_BW_SHADOW0_GRAY2_127_HOOKED_NATIVE = Path(
-    "/private/tmp/public-3f-c519-next-gray2-127-v1/gray2-hooked-native.tif"
+_BW_SHADOW0_GRAY2_127_HOOKED_NATIVE = _DIRECT_FIXTURES / (
+    "public-3f-c519-next-gray2-127-v1/gray2-hooked-native.tif"
 )
 _BW_SHADOW0_GRAY2_127_PUBLIC_NATIVE_SHA256 = (
     "22b888f84821f3f9aad1c2d6d6bb7a39c8a795e8f1a0ae5f9066f46a557ccad2"
@@ -246,19 +247,19 @@ _BW_SHADOW0_GRAY2_127_GRAY8_SHA256 = (
 _BW_SHADOW0_GRAY2_127_RGB8_SHA256 = (
     "e7189a07d3d1b0921dbbf663f157fa88273bba326711435e4048ceef4ffa86a5"
 )
-_BW_SHADOW0_HIGHLIGHT15104_PUBLIC_SOURCE = Path(
-    "/private/tmp/public-3f-c519-next-highlight15104-v1/"
+_BW_SHADOW0_HIGHLIGHT15104_PUBLIC_SOURCE = _DIRECT_FIXTURES / (
+    "public-3f-c519-next-highlight15104-v1/"
     "black-and-white-index17-shadow0-gray128-highlight-r15104.fff"
 )
 _BW_SHADOW0_HIGHLIGHT15104_PUBLIC_SOURCE_SHA256 = (
     "74f3646f4acbddcb49f8a60f1fafac68db962d4a0387bdfa947537bcd43d008b"
 )
-_BW_SHADOW0_HIGHLIGHT15104_PUBLIC_NATIVE = Path(
-    "/private/tmp/public-3f-c519-next-highlight15104-v1/"
+_BW_SHADOW0_HIGHLIGHT15104_PUBLIC_NATIVE = _DIRECT_FIXTURES / (
+    "public-3f-c519-next-highlight15104-v1/"
     "highlight15104-reference-native.tif"
 )
-_BW_SHADOW0_HIGHLIGHT15104_HOOKED_NATIVE = Path(
-    "/private/tmp/public-3f-c519-next-highlight15104-v1/"
+_BW_SHADOW0_HIGHLIGHT15104_HOOKED_NATIVE = _DIRECT_FIXTURES / (
+    "public-3f-c519-next-highlight15104-v1/"
     "highlight15104-hooked-native.tif"
 )
 _BW_SHADOW0_HIGHLIGHT15104_PUBLIC_NATIVE_SHA256 = (
@@ -276,19 +277,19 @@ _BW_SHADOW0_HIGHLIGHT15104_GRAY8_SHA256 = (
 _BW_SHADOW0_HIGHLIGHT15104_RGB8_SHA256 = (
     "b2758fb68c91f2783515f6c29f4f0abdfbd0545fdf86eef3c202894fbadc5dce"
 )
-_BW_MIXED_ANCHORS_PUBLIC_SOURCE = Path(
-    "/private/tmp/public-3f-c519-mixed-anchors-v1/"
+_BW_MIXED_ANCHORS_PUBLIC_SOURCE = _DIRECT_FIXTURES / (
+    "public-3f-c519-mixed-anchors-v1/"
     "black-and-white-index17-mixed-anchors.fff"
 )
 _BW_MIXED_ANCHORS_PUBLIC_SOURCE_SHA256 = (
     "5ab0a70e3642edd515dc822b5d56077ad220b5813661fd78b9b44b36b1b06f20"
 )
-_BW_MIXED_ANCHORS_PUBLIC_NATIVE = Path(
-    "/private/tmp/public-3f-c519-mixed-anchors-v1/"
+_BW_MIXED_ANCHORS_PUBLIC_NATIVE = _DIRECT_FIXTURES / (
+    "public-3f-c519-mixed-anchors-v1/"
     "mixed-anchors-reference-native.tif"
 )
-_BW_MIXED_ANCHORS_HOOKED_NATIVE = Path(
-    "/private/tmp/public-3f-c519-mixed-anchors-v1/"
+_BW_MIXED_ANCHORS_HOOKED_NATIVE = _DIRECT_FIXTURES / (
+    "public-3f-c519-mixed-anchors-v1/"
     "mixed-anchors-hooked-native.tif"
 )
 _BW_MIXED_ANCHORS_PUBLIC_NATIVE_SHA256 = (
@@ -1446,6 +1447,38 @@ def test_public_bw_usm_tiff_matches_native_zero_tolerance(tmp_path):
     assert native_gray8.hexdigest() == _BW_USM_GRAY8_SHA256
     assert native_low_bits.tolist() == [16_897_460, 0, 0, 0]
     assert (different, actual.size, maximum) == (0, 50_692_380, 0)
+
+
+@pytest.mark.parametrize(("source", "source_sha256", "rgb8_sha256"), (
+    (_BW_SHADOW0_PUBLIC_SOURCE, _BW_SHADOW0_PUBLIC_SOURCE_SHA256, _BW_SHADOW0_RGB8_SHA256),
+    (_BW_SHADOW0_GRAY127_PUBLIC_SOURCE, _BW_SHADOW0_GRAY127_PUBLIC_SOURCE_SHA256,
+     _BW_SHADOW0_GRAY127_RGB8_SHA256),
+    (_BW_SHADOW0_GRAY2_127_PUBLIC_SOURCE, _BW_SHADOW0_GRAY2_127_PUBLIC_SOURCE_SHA256,
+     _BW_SHADOW0_GRAY2_127_RGB8_SHA256),
+    (_BW_SHADOW0_HIGHLIGHT15104_PUBLIC_SOURCE, _BW_SHADOW0_HIGHLIGHT15104_PUBLIC_SOURCE_SHA256,
+     _BW_SHADOW0_HIGHLIGHT15104_RGB8_SHA256),
+    (_BW_MIXED_ANCHORS_PUBLIC_SOURCE, _BW_MIXED_ANCHORS_PUBLIC_SOURCE_SHA256,
+     _BW_MIXED_ANCHORS_RGB8_SHA256),
+), ids=("shadow0", "gray-r127", "gray-g127", "highlight-r15104", "mixed-anchors"))
+def test_public_bw_controlled_variant_matches_saved_native_rgb8_hash(
+    source, source_sha256, rgb8_sha256,
+):
+    if not source.is_file():
+        pytest.skip("public B&W controlled source fixture is not installed")
+    digest = hashlib.sha256()
+    with source.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    assert digest.hexdigest() == source_sha256
+    fff = read_scanner_fff(source, load_ifd0_pixels=False)
+    pixels = hashlib.sha256()
+    rows = 0
+    for block in render_blocks(fff, rows_per_block=257):
+        assert block.dtype == np.uint8 and block.shape[1:] == (3356, 3)
+        pixels.update(block.tobytes())
+        rows += len(block)
+    assert rows == 5035
+    assert pixels.hexdigest() == rgb8_sha256
 
 
 def test_public_bw_shadow0_full_output_matches_native_zero_tolerance():

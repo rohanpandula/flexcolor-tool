@@ -18,7 +18,7 @@ estimate. The user requested the remaining work be pursued through sub-agents.
 | Raw metadata | Unmodeled native calibration/source selectors rejected at both output boundaries | `test_scanner_metadata_boundary.py` |
 | Scratch memory | All-uint16 invariance guard prevents native heap-dependent noise output being called exact | `ORACLE_CAMPAIGN.md`, `evidence/noise_scratch_invariance_v1/` |
 | Gamma 0 | Native unchecked child lookup confirmed by instruction emulation; support revoked | `probe_gamma_zero_memory.py`, `evidence/gamma_zero_memory.json` |
-| Corpus | Three original public legacy scans restored with exactly matching historical SHA-256s | `public_sample_sources.json`; files kept outside repository |
+| Corpus | Three original public legacy scans and seven controlled-source variants restored with exactly matching historical SHA-256s | `public_sample_sources.json`, `public_variant_restoration.json`; files kept outside repository |
 | Support inventory | Runtime-derived candidate geometry/curve/direct-cell JSON | `python3 -m research.support_boundary` |
 
 ## Remaining work and completion conditions
@@ -83,9 +83,43 @@ FLEXCOLOR_RE=/Users/rohan/Projects/scanners/hasselblad_fc4891/RE \
 ```
 
 These supplemental checks do not rewrite the full-run total. The 11 skipped
-ICC cases are now covered; 67 unavailable-fixture cases remain. Original
-public photos were restored; most derived historical fixtures and native
-TIFFs remain absent. No unexecuted case is counted as passing coverage.
+ICC cases are now covered. The seven pinned camera files were not found under
+`/Users/rohan/Projects/scanners` or `/Users/rohan/Downloads`, including hidden
+and ignored files: `DSC00448.ARW`, `DSC00449.ARW`, `DSC00450.ARW`,
+`GFX-RGB-002.raf`, `GFX-RGB-003.raf`, `GFX-RGB-004.raf`, and
+`Roll001_Frame001.dng`. Their five regression cases remain unavailable.
+No unexecuted case is counted as passing coverage.
+
+Seven historical direct-scanner variants were subsequently rebuilt from the
+original public sources. Every complete file matches its existing pinned
+SHA-256; no native output was generated. **53 previously skipped source-only
+tests passed in 4.34 seconds**, including the existing B&W sharpening output
+hash and block-invariance checks. The exact nodeids and outcomes are retained
+in `public_variant_restoration.json`. No previously passing tests or full suite
+were rerun for this supplemental check.
+
+Five new complete-image regressions then passed in **4.45 seconds**, comparing
+all 50,692,380 RGB8 bytes per image against the existing native decoded-pixel
+hashes for Shadow-0, Gray-R127, Gray-G127, Highlight-R15104, and mixed-anchor
+monochrome variants. Each source also matches its existing complete-file hash.
+Their outcomes are separately recorded under
+`supplemental_full_output_verification` in the restoration report; expected
+hashes were not changed and native TIFF files were not generated.
+
+```sh
+python3 -m research.restore_public_variants \
+  /Users/rohan/Projects/scanners/flexcolor-oracle/public-samples \
+  /Users/rohan/Projects/scanners/flexcolor-oracle/public-variants
+```
+
+The tests used `FC_PUBLIC_SAMPLES` for the original public-source directory
+and `FC_DIRECT_FIXTURES` for the reconstructed variants directory. The latter
+defaults to the historical `/private/tmp` location. Source files remain
+external. **14 cases remain unavailable: 9 native-TIFF comparisons and the
+5 camera-input cases above.** The original full-run result remains 823/78;
+the supplemental 12 ICC, 53 restored-source, and 5 new full-image-hash passes
+are recorded separately.
+The restoration script and test-path changes pass Ruff and `git diff --check`.
 
 Before this campaign: **764 passed, 94 skipped, 2 subtests passed**, rerun on
 September 21 in 154.49 seconds. The focused curve/geometry/noise suite passed

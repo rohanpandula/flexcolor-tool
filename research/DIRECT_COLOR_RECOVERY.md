@@ -133,6 +133,16 @@ rotated-image checks for both positive master variants against their saved
 native decoded-pixel hashes. Runtime generated-table fingerprints and tests
 that prohibit capture decoding prevent regression to lookup replay.
 
+The later source-restoration follow-up rebuilt seven controlled variants with
+their exact pre-existing complete-file hashes. It enabled **53 previously
+skipped tests**, all passing in 4.34 seconds; nine native-TIFF comparisons
+remain unavailable. `restore_public_variants.py` records the source-only
+recipe, and `public_variant_restoration.json` retains all hashes and test
+outcomes. Tests locate these external variants through `FC_DIRECT_FIXTURES`.
+Five added complete-image tests passed in 4.45 seconds against the existing
+native decoded-RGB8 hashes for the controlled monochrome variants, checking
+50,692,380 bytes per image. No expected hashes or native outputs were replaced.
+
 This recovers these direct-color constructors. Automatic histogram/profile
 initialization, arbitrary settings combinations and additional acquisitions
 still require their own evidence before public admission changes. In
