@@ -1,0 +1,21 @@
+{
+  "scope": "Retained historical 40x32 RGB16 source/output; no new native execution. Calibration state remains external.",
+  "files": {
+    "input.fff": {
+      "sha256": "34e4638327aa5be566e328572fe5fd8430a39fb898164d8fa7847ca83dffdb09",
+      "bytes": 821426
+    },
+    "ox_oracle.tif": {
+      "sha256": "6a75384ec35eea0ca28b8f44cd667fdb2f39a309036882bcd75eec202237ef02",
+      "bytes": 8236
+    },
+    "manifest.json": {
+      "sha256": "e14a66720300a3c4c2a3257e125529ed3fee489997d0f45285a8dec990e1ade4",
+      "bytes": 2498
+    },
+    "historical-noise-replay.json": {
+      "sha256": "c580bae4df8ef3ec44b019c44b2f5aa44a7a257aeb405bf60c03ea60ae4719c8",
+      "bytes": 974
+    }
+  }
+}

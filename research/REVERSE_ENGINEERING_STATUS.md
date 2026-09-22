@@ -9,30 +9,35 @@ estimate. The user requested the remaining work be pursued through sub-agents.
 | Area | Result | Evidence |
 | --- | --- | --- |
 | Direct color | All four formerly captured modern/legacy/positive LUT families now generated; 196,608 words equal | `DIRECT_COLOR_RECOVERY.md`, `direct_color_recovery_evidence.json` |
+| Selected graph composition | 33 settings cases match 25 distinct three-channel native table hashes: 1,228,800 entries across distinct tables; seven negative controls distinguish incorrect rules | `direct_graph_composition_evidence.json`, `test_direct_graph_recovery.py`; overlaps earlier constructor rows rather than adding independent domains |
+| Retained typed graphs | Four captures have neutral Gray 128→128 and identity Gray LUTs; two complete final tails match all 98,304 words | Same graph report; no nonneutral manager compensation is established |
 | Direct sharpening | Four tone and seven noise-gate cases equal all 180,224 native words; amount-250 endpoint corrected from 250 to -100 | `DIRECT_COLOR_RECOVERY.md`, `direct_usm_native_evidence.json`; changed endpoint is above the largest admitted luma index |
 | Profile point curves | Native anchored 2–10-point builder recovered; 196,608 words equal across 12 cases | `COLOR_PROFILE_RECOVERY.md`, `curve_point_native_evidence.json` |
 | Shadow/highlight wrapper | Native input/output scaling, endpoint bypass, and all nine extrapolation-mode pairs recovered; 229,376 words equal across 14 cases | Same curve evidence; component proof does not admit arbitrary selected graphs |
 | FilmCurve 1/3 | Retained historical source containers render at 0/2,880 RGB8 differences each; raw tables equal in full | `curve_13_native/` and `test_curve_recovery.py` |
 | Historical geometry | 250×130 and 482×26 exports equal all 97,500 and 37,596 RGB8 components; low-variance counterexamples reject scratch dependence | `curve_geometry_native/`, `test_curve_geometry_recovery.py`; strict captured SHORT/284 source containers only |
 | Calibration | Explicit captured matrix/grid replay equals 2,880 native correction words; fallback differs in 2,763 | `CALIBRATION_PROVENANCE.md`, `verify_calibration_provenance.py` |
+| Calibrated RGB16 fixture | Preserved 40×32 export matches all 3,840 words with explicit captured calibration, aligned noise, and existing LUT/packing rules; unaligned control differs in 886 words | `curve_geometry_inventory.json`, `curve_rgb16_native/`; no automatic calibration/pointer selection or public RGB16 admission |
+| Scoped geometry corpus | Five saved source/native-TIFF pairs exhausted: two exact admitted RGB8 exports, two scratch rejections, one research-only RGB16 proof | `curve_geometry_inventory.py`; no additional RGB8 geometry admitted |
 | Raw metadata | Unmodeled native calibration/source selectors rejected at both output boundaries | `test_scanner_metadata_boundary.py` |
 | Scratch memory | All-uint16 invariance guard prevents native heap-dependent noise output being called exact | `ORACLE_CAMPAIGN.md`, `evidence/noise_scratch_invariance_v1/` |
 | Gamma 0 | Native unchecked child lookup confirmed by instruction emulation; support revoked | `probe_gamma_zero_memory.py`, `evidence/gamma_zero_memory.json` |
 | Corpus | Three original public legacy scans and seven controlled-source variants restored with exactly matching historical SHA-256s | `public_sample_sources.json`, `public_variant_restoration.json`; files kept outside repository |
 | Support inventory | Runtime-derived candidate geometry/curve/direct-cell JSON | `python3 -m research.support_boundary` |
+| Format documentation | Replaced the unsupported universal LogLuv claim with tag-selected codec and pinned scanner RGB16/B4C3 scope | `docs/FLEXCOLOR_FORMAT.md` §6; generic LogLuv remains validated only by synthetic fixtures |
 
 ## Remaining work and completion conditions
 
 | Area | What is still missing | Evidence needed to close it |
 | --- | --- | --- |
 | Automatic histogram/base selection | Profile-specific initialization, auto shadow/highlight/base computation, RemoveCast interactions | Native selected-settings graph and full tables while varying one control, then interacting controls |
-| General profile graph | Selecting master/channel curves, endpoints, gray and gate order for arbitrary supported profiles | Complete graph reconstruction plus native end-to-end checks on additional genuine sources |
+| General profile graph | Automatic effective-field/graph selection beyond the 33 retained cases; arbitrary profiles and combined controls | Additional selected-state and end-to-end evidence, including nonneutral manager state |
 | Input profiles/calibration | General metadata-to-sensor/profile resolution; calibrated scalar path; other scanner ICC transforms | Captured state and source/output pairs for each actual calibration branch |
 | Raw controls | General EV and temperature/tint gains, color-noise radii, dust and other active processing | Native constructor sweeps plus adversarial input planes and whole-image controls |
 | Geometry | Arbitrary dimensions, tiling/callback boundaries, phase, halos and native address effects | Component proofs and zero-difference full native exports; retain memory-invariance guards |
 | Direct-RGB admission | Arbitrary acquisition/layout/settings beyond 39 complete fingerprints | Demonstrated controlling native rules and new complete exports; do not drop identity/history/envelope guards to claim progress |
 | Formats | All TIFF/private-tag encodings, history variants, embedded metadata and alternate camera sources | Real source corpus and native parser/selection traces; current parsing is a documented subset |
-| Output | General exact rendered RGB16, CMYK/gray/ICC conversion, orientation and serialization semantics | Native output-domain comparisons; existing `--bits 16` exports source data, not a rendered positive |
+| Output | General exact rendered RGB16 beyond the explicitly initialized 40×32 fixture; CMYK/gray/ICC conversion, orientation and serialization semantics | Native output-domain comparisons; existing `--bits 16` exports source data, not a rendered positive |
 | Hardware/device stack | Complete scanner commands, mode pages, acquisition/calibration workflows and firmware behavior | SCSI transaction traces or deterministic firmware emulation with known hardware state; names and strings alone are not implementations |
 | Evidence retention | Restore/rebuild remaining lost native TIFF/stage artifacts and historical source variants | Hash-verified original fixtures or fresh native captures; skipped tests are not passing coverage |
 
@@ -129,3 +134,31 @@ The 27 changed/new Python files have no new Ruff findings; four pre-existing
 findings in the two legacy hook/runner research scripts remain. `git diff
 --check` passed. Preserve failures and negative controls; do not re-label old
 captures as newly executed native sessions.
+
+### Research-only continuation checks
+
+The offline graph audit passed all 33 saved settings cases and four typed
+capture checks. `python3 -m pytest -q test_direct_graph_recovery.py` passed
+**45 portable tests in 1.40 seconds**, including seven numerical negative
+controls and rejection of unproven combinations. The geometry inventory passed
+both existing RGB8 comparisons, preserved both scratch rejections, and exactly
+matched the explicitly initialized 40×32 calibrated RGB16 export. Reproduction:
+
+```sh
+python3 -m research.direct_graph_audit \
+  --samples /Users/rohan/Projects/scanners/flexcolor-oracle/public-samples \
+  --variants /Users/rohan/Projects/scanners/flexcolor-oracle/public-variants \
+  --modern /Users/rohan/Downloads/20200606-01-01-Superia800/20200606-01-01-05-Superia800-base-2000PPI.fff \
+  --oracle /Users/rohan/Projects/scanners/flexcolor-oracle \
+  --output direct-graph-audit.json
+python3 -m research.curve_geometry_inventory \
+  /Users/rohan/Projects/scanners/flexcolor-oracle \
+  /Users/rohan/Projects/scanners/flexcolor-tool --output geometry-inventory.json
+```
+
+Report counts, table hashes, typed-graph outcomes, and all four compressed
+RGB16 evidence payload hashes were checked independently. Scoped Ruff and
+`git diff --check` passed. This continuation changes research helpers, tests,
+evidence, and documentation only; production code and admission are unchanged.
+The full production suite was not repeated, and its recorded totals above
+are unchanged. No DLL or native application was loaded by these offline checks.

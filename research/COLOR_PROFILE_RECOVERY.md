@@ -117,6 +117,53 @@ native noise depends on an allocation-dependent scratch word at descriptor
 pixels. Tests compare the new row-continuation vector path with the scalar
 reference and verify both native equality and public CLI failure behavior.
 
+## Retained geometry inventory and RGB16 boundary
+
+The later offline inventory found five actual source/native-TIFF pairs under
+the permanent oracle's `geometry` directory: the four cases above and one
+40×32 RGB16 capture. Its 19 FFF files include prepared variants and duplicates;
+the seven TIFF files comprise five native exports and two Python comparisons.
+The original checkout contains only five additional FFF/TIFF test artifacts,
+none with B4C3 or an additional native geometry pair. This scoped corpus has
+no other RGB8 geometry evidence to admit. Full hashes, current comparisons,
+and rejection messages are in `curve_geometry_inventory.json`.
+
+The retained 40×32 source selects FilmCurve 4/Gamma 2.0. All 3,840 native
+uint16 words have zero low two bits. The existing serializer packing
+`selected_rgb14 << 2`, already checked in the C519 threshold evidence verifier,
+reproduces this whole image when the Python pipeline uses aligned noise and
+baseline007's explicitly supplied captured calibration:
+
+| Raw correction state | Noise branch | Differing native RGB16 words | Maximum difference |
+| --- | --- | ---: | ---: |
+| Missing-Leica fallback | Aligned | 3,773 / 3,840 | 1,324 |
+| Missing-Leica fallback | Unaligned | 3,773 / 3,840 | 1,336 |
+| Captured baseline007 calibration | Aligned | 0 / 3,840 | 0 |
+| Captured baseline007 calibration | Unaligned | 886 / 3,840 | 112 |
+
+The exact decoded-RGB16 SHA-256 is
+`e1fc24f201cadf982001c85be8ce92384b47e4af9ec134ada08b457baa153c48`.
+The saved historical noise-replay JSON records a source-pointer residue of
+zero, consistent with the aligned branch. This experiment tests both branches
+independently; it does not infer allocation alignment from the file or select
+calibration automatically. The hypothetical RGB8 branches still differ in
+133 components with fallback calibration and 100 with captured calibration.
+There is no native RGB8 export for this cell, and public admission is unchanged.
+
+`curve_rgb16_native/` retains the compressed source, native TIFF, original
+capture manifest, and historical noise-replay JSON. The proprietary calibration
+state stays external and is pinned by SHA-256. Reproduce without native code:
+
+```sh
+python3 -m research.curve_geometry_inventory /path/to/flexcolor-oracle \
+  /path/to/original/flexcolor-tool --output geometry-inventory.json
+```
+
+This proves one explicitly initialized calibrated RGB16 chain. General
+rendered RGB16, metadata-driven calibration, pointer selection, and arbitrary
+geometry remain unproven. The unaligned scratch-invariance guard stays enabled
+throughout the experiment; the two low-variance native examples still reject.
+
 ## Still unresolved
 
 - Profile-specific automatic shadow/base/gray/highlight initialization and

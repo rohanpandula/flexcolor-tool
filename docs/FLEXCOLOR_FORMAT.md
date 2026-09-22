@@ -87,8 +87,6 @@ Example (`LUTTable39MPC.xml`): `mf` `[-0.3385,-1.5495,-2.1836, -1.4931,
 -0.0293,-2.4777, -1.8723,-3.0483, 0.5704]`, `CbS=-20 CbE=84 CrS=-32 CrE=56
 DivFactor=32`, LUTs spanning ≈[-25,+56] with 18,690 entries.
 
-## 6. 3F / FFF / 3FR raw decode (LogLuv32)
-
 ## 5. Engine internals (FlexColor.dll)
 
 - OLE COM entry: `RunFlexcolorDLL` (the workhorse), plus init/uninit and a
@@ -104,43 +102,41 @@ Next RE step: decompile `RunFlexcolorDLL`, `CGradation`,
 map how the 3×3 matrices + 18,690-point LUTs are consumed to reproduce the
 sensor line-up and film grade faithfully.
 
-## 6. 3F / FFF / 3FR raw decode (LogLuv32)
+## 6. TIFF encodings and scanner FFF decoding
 
-The scanner raw files (`.3fr`, `.fff`) are TIFF-family containers whose pixels
-are **not** linear RGB: they are **LogLuv32** (SGI LogLuv, Greg Ward) — 32 bits
-of log luminance + CIE u',v' chroma, run-length compressed per byte-plane
-(Thunder-style). This is why generic negative-inversion tools (NLP et al.) that
-assume linear/sRGB RGB fail on them — worst on the red channel, where the
-per-channel sensor black/gain is biggest (weak red CCD response) and the C-41
-cyan record is the shallowest-density (least bit-range) layer.
+The `.3f`, `.fff`, and `.3fr` extensions do not select a pixel encoding or
+establish a color space. Inspect the TIFF tags and private payloads. The pinned
+modern and legacy scanner corpus uses uncompressed, interleaved IFD0 RGB16,
+decoded by `flexcolor/scanner_fff.py`. The synthetic mosaic fixtures additionally
+carry a full-resolution uint16 plane in private tag B4C3. These are distinct
+from the generic LogLuv codec; scanner RGB16 values are not automatically
+linear sRGB. Selected settings, calibration, and the exact renderer's source
+guards still apply. See [the scanner pipeline](../README.md#scanner-pipeline-architecture).
 
-`flexcolor/threef.py` implements the decode (constants mirror libtiff
-`tif_luv.c`: `UVSCALE=410`, `L=2^((Le+.5)/256 - 64)`, Rec.709 XYZ→linear-RGB
-matrix), with a minimal TIFF IFD reader that searches for the TIFF magic past
-any prepended Flextight header.
-
-```
-python -m flexcolor decode scan.3fr -o neg_linear.tif --info
-python -m flexcolor decode scan.3fr -o neg_linear.tif        # 16-bit linear
-python -m flexcolor decode scan.3fr -o prep.tif --gamma 2.2  # known-gamma prep
+```sh
+python -m flexcolor fff scan.fff
+python -m flexcolor fff scan.fff -o positive.tif
 ```
 
-Pipeline: TIFF strip -> (LogLuv32 Thunder RLE | LogLuv24 uncompressed) ->
-LogLuv -> XYZ -> linear sRGB -> per-channel black/white normalize
-(rebate->1, Dmax->0, default percentiles counter the red gain/black-floor) ->
-known-gamma 16-bit TIFF (or 8-bit PNG).
+The generic `flexcolor/threef.py` decoder has separate branches selected by
+the TIFF Compression tag. Its LogLuv branch applies to files declaring the
+corresponding SGILog encoding, not to all files with a FlexColor extension:
 
-Both encodings are supported:
-- **LogLuv32** (`COMPRESSION_SGILOG` 34676): 32-bit pixels, per-byte-plane
-  Thunder RLE; `L=2^((Le+.5)/256-64)`, u/v scaled by `UVSCALE=410`.
-- **LogLuv24** (`COMPRESSION_SGILOG24` 34677): **uncompressed** 3 bytes/pixel;
-  10-bit `L=2^((Le+.5)/64-12)` + 14-bit index into libtiff's `uvcode.h` uv_row
-  table (163 rows, `UV_SQSIZ=0.0035`, `UV_VSTART=0.01694`).
+- **LogLuv32**, Compression 34676: four byte planes with run-length encoding,
+  storing log luminance and CIE u′/v′ chroma.
+- **LogLuv24**, Compression 34677: three bytes per pixel, with log luminance
+  and an indexed chroma table.
+- **Uncompressed RGB**, Compression 1: interleaved 8- or 16-bit samples. The
+  generic adapter normalizes the stored numbers; it does not reproduce the
+  selected scanner pipeline.
 
-Status: internally validated (LogLuv32/24, RLE, TIFF round-trips in
-`test_threef.py`). Not yet verified against a real scanner sample — the offset
-past any prepended Flextight header and the exact per-channel red behavior need
-one real `.3fr`/`.fff` to lock down.
+For matching LogLuv TIFFs, the generic path converts LogLuv to XYZ and then
+linear sRGB, optionally normalizes black/white levels, and writes a prepared
+image through `python -m flexcolor decode`. Its LogLuv32/24, RLE, and TIFF
+round-trip checks in `test_threef.py` use synthetic fixtures. No pinned genuine
+scanner LogLuv sample establishes that branch's scanner-output equivalence.
+The prior blanket LogLuv claim and its red-sensor/film explanation are superseded
+by the actual container and corpus evidence above.
 
 ## 7. ICC profiles (Day 5 — parsed by `flexcolor/icc.py`)
 

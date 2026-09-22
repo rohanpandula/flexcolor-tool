@@ -163,3 +163,60 @@ proven direct color/USM constructors and repairs the two numerical boundaries
 above. Automatic histogram/manager initialization, arbitrary graph combinations,
 and new acquisitions remain unproven. They require separate effective-state
 and whole-image captures before any admission expansion.
+
+## Offline graph composition audit
+
+`direct_graph_audit.py` now compares the shared research graph against **33
+settings cases with 25 distinct captured table SHA-256 values**. Repeated
+histories and disabled-gate aliases are counted once in the distinct total:
+1,228,800 distinct 16-bit words, or 1,622,016 words across all cases. This
+includes all seven byte-identical restored source variants, the original
+positive/negative/B&W sources, and the modern source and its proven gates.
+The portable effective-field cases cover seven Gamma values, all five saved
+histogram tables, Portra Gradations, FilmType 2, EnhancedShadow, and uniform
+DotColor 25/230. Every full-table hash agrees with its existing native
+reference; **there are no unexplained retained-table mismatches** in this set.
+Gamma 0 is deliberately excluded because of the separately proved heap dependence.
+
+Three research-only policy details now follow the retained differential
+evidence in `C519_SETTINGS_BOUNDARY.md`: disabled Curves suppresses the
+stored Portra master; disabled Histogram resets Gamma to 2.0 as well as
+histogram endpoints/Gray; and uniform DotColor supplies the wrapper's output
+endpoints. Histogram-off with nonidentity curves, nonuniform DotColor, and
+Histogram-off/DotColor combinations remain rejected by this research helper.
+No production admission or renderer was changed.
+
+Seven negative controls distinguish the actual graph from plausible incorrect
+rules. Keeping Gamma 2.2 after disabling Histogram differs in 44,382 entries;
+keeping the disabled Portra master differs in 43,245; omitting DotColor differs
+in 49,147; omitting EnhancedShadow differs in 48,062. Rounding the controlled
+Gray mean upward differs in 37,509 entries, replacing the common Gray output
+with per-channel identity differs in 26,056, and dropping the mixed channel
+endpoints differs in 23,088.
+
+The four retained typed captures for Gamma 1.8, 2.0, 2.2, and 2.4 were parsed
+as data without loading a proprietary binary. All twelve captured Gray
+curves have `(GrayIn, GrayOut) = (128,128)` and complete identity LUTs; all
+twelve wrappers are neutral. Thus these captures show **no nonneutral manager
+compensation**. The two version-4 artifacts also retain final tables: the
+research graph matches all 98,304 words directly. Version-2 artifacts provide
+component/state checks only, and are not counted as final-table comparisons.
+
+The remaining manager problem is a missing-evidence boundary, not a residual
+error observed in these tables. These sources provide their selected
+effective anchors, and the typed captures exercise neutral manager state.
+They cannot establish how arbitrary profiles derive or replace those values
+during automatic initialization.
+
+The report [`direct_graph_composition_evidence.json`](direct_graph_composition_evidence.json)
+retains input metadata, immutable native fingerprints, source/capture hashes,
+distinct-table counts, and all negative controls. It contains no photographs.
+The **45 portable tests** replay these metadata snapshots without external
+photos, TIFFs, DLLs, Wine, or an emulator:
+
+```sh
+python3 -m pytest -q test_direct_graph_recovery.py
+python3 -m research.direct_graph_audit --samples /path/to/public-samples \
+  --variants /path/to/public-variants --modern /path/to/Superia-base.fff \
+  --oracle /path/to/flexcolor-oracle --output direct-graph-audit.json
+```

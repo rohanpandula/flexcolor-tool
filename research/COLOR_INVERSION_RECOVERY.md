@@ -6,6 +6,13 @@ positive sharpening tables have been replaced by exact constructors; anchored
 child table and is now rejected. The September 16 checkpoint below remains
 historical; see [the current ledger](REVERSE_ENGINEERING_STATUS.md).
 
+Binary-provenance correction: references below to the `f6f22655…c17` DLL as
+“pristine” describe the historical compatibility-patched oracle prehook image.
+The original installer DLL is `429d3992…2e4`. The historical hashes and region
+observations are retained; new constructor evidence distinguishes these images
+and compares the executed instruction regions. See
+[calibration provenance](CALIBRATION_PROVENANCE.md#binary-provenance).
+
 ## Scope and status, 2026-09-16
 
 The priority is recovering FlexColor's negative-to-positive color calculations.

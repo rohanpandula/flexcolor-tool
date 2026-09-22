@@ -62,22 +62,33 @@ def selected_curve_graph(correction, *, gray_output=None):
     not admit a new scanner setting and does not include post-LUT processing.
     """
     gamma, film_type = correction["Gamma"], correction["FilmType"]
-    if (type(gamma) not in (int, float) or not math.isfinite(gamma)
-            or float(np.float32(gamma)) <= 0.75
+    if type(gamma) not in (int, float):
+        raise ValueError("Gamma must be a finite number")
+    with np.errstate(over="ignore"):
+        stored_gamma = float(np.float32(gamma))
+    if (not math.isfinite(gamma)
+            or not math.isfinite(stored_gamma) or stored_gamma <= 0.75
             or type(film_type) is not int or film_type not in (0, 1, 2)):
         raise ValueError("research graph requires finite positive-exponent Gamma and FilmType 0/1/2")
     if correction.get("Contrast", 0) or correction.get("Brightness", 0):
         raise ValueError("combined Contrast/Brightness requires an independent graph capture")
-    if any(correction.get(key, True) is not True for key in ("ApplyHistogram", "ApplyCurves")):
-        raise ValueError("research graph requires active Histogram and Curves")
+    histogram_active = correction.get("ApplyHistogram", True)
+    curves_active = correction.get("ApplyCurves", True)
+    if type(histogram_active) is not bool or type(curves_active) is not bool:
+        raise ValueError("Histogram and Curves gates must be Boolean")
+    dots = correction.get("DotColor", [0] * 7 + [255] * 7)
     if (correction.get("EndPoints", [1, 1]) != [1, 1]
-            or correction.get("DotColor", [0] * 7 + [255] * 7) != [0] * 7 + [255] * 7):
-        raise ValueError("research graph currently requires default output endpoint settings")
+            or dots not in ([0] * 7 + [255] * 7, [25] * 7 + [230] * 7)):
+        raise ValueError("research graph requires proven uniform output endpoints")
+    if not histogram_active and dots != [0] * 7 + [255] * 7:
+        raise ValueError("disabled Histogram with DotColor has no retained graph proof")
     enhanced = correction.get("EnhancedShadow", False)
     if type(enhanced) is not bool:
         raise ValueError("EnhancedShadow must be Boolean")
     curves = []
-    selected_curves = correction["Gradations"]
+    selected_curves = correction["Gradations"] if curves_active else [
+        {"Points": [{"X": 0, "Y": 0}, {"X": 255, "Y": 255}]}
+    ] * 7
     if type(selected_curves) is not list or len(selected_curves) != 7:
         raise ValueError("expected seven selected Gradations")
     for item in selected_curves:
@@ -85,7 +96,9 @@ def selected_curve_graph(correction, *, gray_output=None):
         curves.append(point_curve_lut(tuple(p["X"] for p in points), tuple(p["Y"] for p in points)))
     fields = {}
     for name, maximum in (("Shadow", 16383), ("Gray", 255), ("Highlight", 16383)):
-        values = correction[name]
+        values = correction[name] if histogram_active else {
+            "Shadow": [0] * 4, "Gray": [128] * 4, "Highlight": [16383] * 4,
+        }[name]
         if (type(values) is not list or len(values) != 4
                 or any(type(v) is not int or not 0 <= v <= maximum for v in values)):
             raise ValueError(f"invalid selected {name}")
@@ -98,6 +111,11 @@ def selected_curve_graph(correction, *, gray_output=None):
             or any(type(v) is not int or not 0 <= v <= 255 for v in gray_output)):
         raise ValueError("invalid constructor Gray output")
     identity = np.arange(16384, dtype=np.uint16)
+    if not histogram_active:
+        if film_type != 1 or any(np.any(curve != identity) for curve in curves):
+            raise ValueError("disabled Histogram is proven only with FilmType 1 and identity curves")
+        # Retained Gamma-2.1/2.2 Histogram-off captures select Gamma 2.0 too.
+        gamma = 2.0
     source = identity if film_type == 0 else _c519_outer_negative_lut(enhanced_shadow=enhanced)
     child = curves[0][_c519_gamma_lut(gamma)]
     if film_type == 1:
@@ -115,6 +133,8 @@ def selected_curve_graph(correction, *, gray_output=None):
         values = _c519_single_point_lut(fields["Gray"][channel + 1], gray_output[channel])[values]
         wrapped = highshadow_curve_lut(
             values, fields["Shadow"][channel + 1], fields["Highlight"][channel + 1],
+            output_shadow=dots[0] * 16383 // 255,
+            output_highlight=dots[7] * 16383 // 255,
         )
         tables.append(_c519_limit_rising_slope(wrapped[source]))
     return np.stack(tables)

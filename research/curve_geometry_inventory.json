@@ -1,0 +1,321 @@
+{
+  "scope": "Retained geometry directory and original checkout only; no DLL, Wine, or native execution.",
+  "native_source_tiff_pair_count": 5,
+  "native_pairs": [
+    {
+      "capture": "capture40x32",
+      "source_sha256": "34e4638327aa5be566e328572fe5fd8430a39fb898164d8fa7847ca83dffdb09",
+      "native_tiff_sha256": "6a75384ec35eea0ca28b8f44cd667fdb2f39a309036882bcd75eec202237ef02",
+      "native_pixels_sha256": "e1fc24f201cadf982001c85be8ce92384b47e4af9ec134ada08b457baa153c48",
+      "native_shape": [
+        32,
+        40,
+        3
+      ],
+      "native_dtype": "uint16",
+      "selected_correction": {
+        "Convert": false,
+        "EmbedProfile": true,
+        "FilmCurve": 4,
+        "FilmType": 1,
+        "Gamma": 2.0,
+        "InputProfile": "Flextight X5 & 949",
+        "Mode": 1,
+        "RGBProfile": "sRGB Color Space Profile.icm"
+      },
+      "public_rgb8_rejection": "exact renderer requires the native IFD0 container signature"
+    },
+    {
+      "capture": "native250x130-low-rgb8/capture",
+      "source_sha256": "73cf660739d0b3bd171062a53be04d2f4efa229ea800aaed380eb23b368c7639",
+      "native_tiff_sha256": "b211bf39b5ebbac0d4b84ce27fd6185aa235cacf42d388f17ec9361bc0690787",
+      "native_pixels_sha256": "f93a4d445ec600d351760cf1ba8d501837c1f31cef1e0c373b303b894f111a1c",
+      "native_shape": [
+        130,
+        250,
+        3
+      ],
+      "native_dtype": "uint8",
+      "selected_correction": {
+        "Convert": false,
+        "EmbedProfile": true,
+        "FilmCurve": 2,
+        "FilmType": 1,
+        "Gamma": 2.2,
+        "InputProfile": "Flextight X5 & 949",
+        "Mode": 1,
+        "RGBProfile": "sRGB Color Space Profile.icm"
+      },
+      "public_rgb8_rejection": "native noise output depends on an allocation-dependent scratch sample at descriptor (207, 21)"
+    },
+    {
+      "capture": "native250x130-rgb8/capture",
+      "source_sha256": "b354ef701db2de3735c0e0c80f4df0cd4a5f7fac1efe51e887cdc375aa3fa862",
+      "native_tiff_sha256": "0f90c8ea390d61660d6fb70350e38c7f08a21b2b41ba34e75d15dff9dabaccf9",
+      "native_pixels_sha256": "90706d9055f48d63a35b9cf96d1ee41e601c917f154eca4f813b9dfa2fb54e6a",
+      "native_shape": [
+        130,
+        250,
+        3
+      ],
+      "native_dtype": "uint8",
+      "selected_correction": {
+        "Convert": false,
+        "EmbedProfile": true,
+        "FilmCurve": 2,
+        "FilmType": 1,
+        "Gamma": 2.2,
+        "InputProfile": "Flextight X5 & 949",
+        "Mode": 1,
+        "RGBProfile": "sRGB Color Space Profile.icm"
+      },
+      "public_rgb8_comparison": {
+        "words": 97500,
+        "differences": 0,
+        "maximum_delta": 0,
+        "actual_sha256": "90706d9055f48d63a35b9cf96d1ee41e601c917f154eca4f813b9dfa2fb54e6a",
+        "expected_sha256": "90706d9055f48d63a35b9cf96d1ee41e601c917f154eca4f813b9dfa2fb54e6a"
+      }
+    },
+    {
+      "capture": "native482x26-low-filter514/capture",
+      "source_sha256": "77cfd796863625d8b938828481d21c4184b847b8664602627dee1c6bcc68726e",
+      "native_tiff_sha256": "ff629d66d686383fa0c6655e74f2bf97c53c9c6d93bbe513546bf5c85ee31575",
+      "native_pixels_sha256": "d05f8fae89c88aec9f182fb503a8ca11449e6fce73ee89d0f7d0c97602e7a08c",
+      "native_shape": [
+        26,
+        482,
+        3
+      ],
+      "native_dtype": "uint8",
+      "selected_correction": {
+        "Convert": false,
+        "EmbedProfile": true,
+        "FilmCurve": 2,
+        "FilmType": 1,
+        "Gamma": 2.2,
+        "InputProfile": "Flextight X5 & 949",
+        "Mode": 1,
+        "RGBProfile": "sRGB Color Space Profile.icm"
+      },
+      "public_rgb8_rejection": "native noise output depends on an allocation-dependent scratch sample at descriptor (207, 21)"
+    },
+    {
+      "capture": "native482x26-rgb8/capture",
+      "source_sha256": "65085c92c909557c894194bd777c8655a90f6ec219fb8d8acfd5672ae7b2d051",
+      "native_tiff_sha256": "87781f176583c9c02d468f11063c130b59de80864fa8781a838ce8787979cb6c",
+      "native_pixels_sha256": "81dcba48032d825eb2bb6c2d60382a0b5bc8488783fc06edb4b3486cc1e53209",
+      "native_shape": [
+        26,
+        482,
+        3
+      ],
+      "native_dtype": "uint8",
+      "selected_correction": {
+        "Convert": false,
+        "EmbedProfile": true,
+        "FilmCurve": 2,
+        "FilmType": 1,
+        "Gamma": 2.2,
+        "InputProfile": "Flextight X5 & 949",
+        "Mode": 1,
+        "RGBProfile": "sRGB Color Space Profile.icm"
+      },
+      "public_rgb8_comparison": {
+        "words": 37596,
+        "differences": 0,
+        "maximum_delta": 0,
+        "actual_sha256": "81dcba48032d825eb2bb6c2d60382a0b5bc8488783fc06edb4b3486cc1e53209",
+        "expected_sha256": "81dcba48032d825eb2bb6c2d60382a0b5bc8488783fc06edb4b3486cc1e53209"
+      }
+    }
+  ],
+  "geometry_fff_file_count": 19,
+  "geometry_tiff_file_count": 7,
+  "original_checkout_fff_tiff_file_count": 5,
+  "original_checkout_files": [
+    {
+      "path": "test_out_threef/neg_linear.tif",
+      "sha256": "ade6d1938fb34daa4ef98dda7162f1c20844fd3357e8107e2c7047cca5e9b561",
+      "shape": [
+        24,
+        32,
+        3
+      ],
+      "dtype": "uint16",
+      "b4c3_present": false
+    },
+    {
+      "path": "test_out_threef/uncomp_be_16.fff",
+      "sha256": "85a8d24cde5feadff6ed23e32a4229f2c07c15415acdd89db2d7eff5c6da2c12",
+      "shape": [
+        8,
+        12,
+        3
+      ],
+      "dtype": "uint16",
+      "b4c3_present": false
+    },
+    {
+      "path": "test_out_threef/uncomp_be_8.fff",
+      "sha256": "697e38eede26a6a73e5157424dce420965ea58f65b32656b3c821ea4d5e11ef5",
+      "shape": [
+        8,
+        12,
+        3
+      ],
+      "dtype": "uint8",
+      "b4c3_present": false
+    },
+    {
+      "path": "test_out_threef/uncomp_le_16.fff",
+      "sha256": "3cb7a489a8ff85e4a68b62661808619bcae5e6dd37739f353e33cc001141c9a3",
+      "shape": [
+        8,
+        12,
+        3
+      ],
+      "dtype": "uint16",
+      "b4c3_present": false
+    },
+    {
+      "path": "test_out_threef/uncomp_le_8.fff",
+      "sha256": "7a057d00dea7c6314fac01207c2d37c4f60d9e40b590bfa985b5e39f378facf1",
+      "shape": [
+        8,
+        12,
+        3
+      ],
+      "dtype": "uint8",
+      "b4c3_present": false
+    }
+  ],
+  "rgb16_experiment": {
+    "scope": "One saved RGB16 export, explicit captured calibration and both noise branches; no automatic selection or RGB8 admission.",
+    "calibration_state_sha256": "8e0f36c93d84338bc56555a0d8d7f525353a346d6b887b23df982ab3bf665e6d",
+    "native_low_two_bit_counts": [
+      3840,
+      0,
+      0,
+      0
+    ],
+    "branches": {
+      "aligned": {
+        "demosaic_rgb16": {
+          "words": 3840,
+          "differences": 3840,
+          "maximum_delta": 63758,
+          "actual_sha256": "58e994f1c8f9fde2dbb42fff443bd469210bf9970ac4444a0b97ee0f29d4c236",
+          "expected_sha256": "e1fc24f201cadf982001c85be8ce92384b47e4af9ec134ada08b457baa153c48"
+        },
+        "fallback": {
+          "corrected_rgb14": {
+            "words": 3840,
+            "differences": 3840,
+            "maximum_delta": 14911,
+            "actual_sha256": "acbbda2575072a505694f88ab529c7c37e8dd27af8dc5c1fa90cfe07ba5c379a",
+            "expected_sha256": "e93df08e45d8b840cb4ddddb5ddadc761b5c72b33aef4cc35d8b18d9a86b5b58"
+          },
+          "selected_lut_rgb14": {
+            "words": 3840,
+            "differences": 3773,
+            "maximum_delta": 331,
+            "actual_sha256": "89ea968c6aab666ffb7f88b7e9d2d71f7ab6c39abf957c03abd9a890045daa88",
+            "expected_sha256": "e93df08e45d8b840cb4ddddb5ddadc761b5c72b33aef4cc35d8b18d9a86b5b58"
+          },
+          "packed_rgb16": {
+            "words": 3840,
+            "differences": 3773,
+            "maximum_delta": 1324,
+            "actual_sha256": "7bdbdc8cdc8fc0bf0887355f2cc47e332d96866b13fd869981a8ebbefc7f7cf3",
+            "expected_sha256": "e1fc24f201cadf982001c85be8ce92384b47e4af9ec134ada08b457baa153c48"
+          }
+        },
+        "captured_calibration": {
+          "corrected_rgb14": {
+            "words": 3840,
+            "differences": 3840,
+            "maximum_delta": 14908,
+            "actual_sha256": "1e2cd24a0beab7ddade3ca2c552fe7352d4aa48331e22321b6abf6b9766927a5",
+            "expected_sha256": "e93df08e45d8b840cb4ddddb5ddadc761b5c72b33aef4cc35d8b18d9a86b5b58"
+          },
+          "selected_lut_rgb14": {
+            "words": 3840,
+            "differences": 0,
+            "maximum_delta": 0,
+            "actual_sha256": "e93df08e45d8b840cb4ddddb5ddadc761b5c72b33aef4cc35d8b18d9a86b5b58",
+            "expected_sha256": "e93df08e45d8b840cb4ddddb5ddadc761b5c72b33aef4cc35d8b18d9a86b5b58"
+          },
+          "packed_rgb16": {
+            "words": 3840,
+            "differences": 0,
+            "maximum_delta": 0,
+            "actual_sha256": "e1fc24f201cadf982001c85be8ce92384b47e4af9ec134ada08b457baa153c48",
+            "expected_sha256": "e1fc24f201cadf982001c85be8ce92384b47e4af9ec134ada08b457baa153c48"
+          }
+        }
+      },
+      "unaligned": {
+        "demosaic_rgb16": {
+          "words": 3840,
+          "differences": 3840,
+          "maximum_delta": 63758,
+          "actual_sha256": "7e8c0cde51d507dedec6522f0e83da28cd29e14000268e5a3162f20f465e20a1",
+          "expected_sha256": "e1fc24f201cadf982001c85be8ce92384b47e4af9ec134ada08b457baa153c48"
+        },
+        "fallback": {
+          "corrected_rgb14": {
+            "words": 3840,
+            "differences": 3840,
+            "maximum_delta": 14911,
+            "actual_sha256": "dfd20ea584f88b5c56ba28acedd82d3a09e4e92904f1d9eee551a2278290fe83",
+            "expected_sha256": "e93df08e45d8b840cb4ddddb5ddadc761b5c72b33aef4cc35d8b18d9a86b5b58"
+          },
+          "selected_lut_rgb14": {
+            "words": 3840,
+            "differences": 3773,
+            "maximum_delta": 334,
+            "actual_sha256": "6c53391ec5ba75487bc5dcaf5a7561e90667cd1b3d9a226a15c795934542effe",
+            "expected_sha256": "e93df08e45d8b840cb4ddddb5ddadc761b5c72b33aef4cc35d8b18d9a86b5b58"
+          },
+          "packed_rgb16": {
+            "words": 3840,
+            "differences": 3773,
+            "maximum_delta": 1336,
+            "actual_sha256": "fb0ad80b3004a130f9f0939117cd64ea943cd885a13aa9070769b1ae519a477c",
+            "expected_sha256": "e1fc24f201cadf982001c85be8ce92384b47e4af9ec134ada08b457baa153c48"
+          }
+        },
+        "captured_calibration": {
+          "corrected_rgb14": {
+            "words": 3840,
+            "differences": 3840,
+            "maximum_delta": 14908,
+            "actual_sha256": "d58b89aa3e67180eee3f6a8853780271df9cdd1cee67287d1f241c5e2a99afda",
+            "expected_sha256": "e93df08e45d8b840cb4ddddb5ddadc761b5c72b33aef4cc35d8b18d9a86b5b58"
+          },
+          "selected_lut_rgb14": {
+            "words": 3840,
+            "differences": 886,
+            "maximum_delta": 28,
+            "actual_sha256": "679202c257a236be77c88a3bc21facfa306fb94152466bdbca04b97d5959c2e2",
+            "expected_sha256": "e93df08e45d8b840cb4ddddb5ddadc761b5c72b33aef4cc35d8b18d9a86b5b58"
+          },
+          "packed_rgb16": {
+            "words": 3840,
+            "differences": 886,
+            "maximum_delta": 112,
+            "actual_sha256": "ebb282948dbf8093fec7394bd5a6832f5408766a95ef5883ef9eb0132d1aded7",
+            "expected_sha256": "e1fc24f201cadf982001c85be8ce92384b47e4af9ec134ada08b457baa153c48"
+          }
+        }
+      }
+    },
+    "hypothetical_rgb8_branch_differences": {
+      "fallback": 133,
+      "captured_calibration": 100
+    },
+    "packing_reference": "research/evidence/c519_threshold_v1/verify.py::replay uses (selected_lut_word << 2) & 65535"
+  },
+  "additional_public_rgb8_geometry_admitted": false
+}
