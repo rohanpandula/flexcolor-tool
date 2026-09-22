@@ -2,11 +2,9 @@
 
 from __future__ import annotations
 
-import base64
 from dataclasses import dataclass
 from functools import cache
 import hashlib
-import lzma
 import os
 from pathlib import Path
 import plistlib
@@ -14,13 +12,9 @@ import tempfile
 
 import numpy as np
 
-from ._scanner_positive_data import (
-    POSITIVE_DIRECT_LINEAR_MASTER_RGB_LUTS_B85,
-    POSITIVE_DIRECT_RGB_LUTS_B85,
-    POSITIVE_DIRECT_USM_GATE_B85,
-    POSITIVE_DIRECT_USM_TONE_B85,
-)
 from .inversion import (
+    _C519_CHANNEL_NEGATIVE_POINTS,
+    _C519_GLOBAL_NEGATIVE_POINT,
     _c519_four_point_lut,
     _c519_gamma_lut,
     _c519_highshadow_input,
@@ -32,6 +26,7 @@ from .inversion import (
     c519_plain_rgb_luts,
     map_rgb14_luts,  # noqa: F401
 )
+from .scanner_curves import highshadow_curve_lut, point_curve_lut
 from .scanner_fff import UnsupportedFFF
 
 
@@ -220,7 +215,7 @@ _BW_MIXED_ANCHORS_DIRECT_USM_ENVELOPE_SHA256 = (
     "c02e8e040c07e5b9351ea86d15ad8c8fc54cddb8bfc2450c6f844a1159f53b0b"
 )
 _DIRECT_USM_TONE_SHA256 = (
-    "54ce96e113f1483bbf53a4df544034f5bb57aa68a1eb5d6654df9ed57c5f6e9e"
+    "3dc0fb8288fa368d20d12476fda206af6963356a0ce6efc3e6ae6fcb1faf90b4"
 )
 _DIRECT_CELLS = {
     (1859, 1400, 2000, 59, _DIRECT_USM_OFF_CORRECTION_SHA256): False,
@@ -690,52 +685,85 @@ def correction_fingerprint(correction) -> str:
 
 @cache
 def direct_rgb_luts() -> np.ndarray:
-    """Return the captured direct-RGB Histogram-on/Gamma-2.0 native tables."""
-    payload = lzma.decompress(base64.b85decode(_DIRECT_RGB_LUTS_B85))
-    if hashlib.sha256(payload).hexdigest() != _DIRECT_LUT_SHA256:
-        raise ValueError("direct RGB LUT payload failed SHA-256 validation")
-    tables = np.frombuffer(payload, dtype="<u2").reshape(3, 16384)
-    tables.flags.writeable = False
-    return tables
+    """Generate the proven direct-RGB Histogram-on/Gamma-2.0 tables."""
+    return _build_negative_direct_rgb_luts(legacy=False)
 
 
 @cache
 def legacy_direct_rgb_luts() -> np.ndarray:
-    """Return the captured FlexColor 3.9.3 legacy channel tables."""
-    payload = lzma.decompress(base64.b85decode(_LEGACY_DIRECT_RGB_LUTS_B85))
-    if hashlib.sha256(payload).hexdigest() != _LEGACY_DIRECT_LUT_SHA256:
-        raise ValueError("legacy direct RGB LUT payload failed SHA-256 validation")
-    tables = np.frombuffer(payload, dtype="<u2").reshape(3, 16384)
-    tables.flags.writeable = False
-    return tables
+    """Generate the proven FlexColor 3.9.3 legacy channel tables."""
+    return _build_negative_direct_rgb_luts(legacy=True)
+
+
+def _build_negative_direct_rgb_luts(*, legacy: bool) -> np.ndarray:
+    source = _c519_outer_negative_lut()
+    gamma = _c519_gamma_lut(2.2 if legacy else 2.0)
+    master = (
+        _c519_four_point_lut((0, 91, 187, 255), (0, 69, 189, 255))
+        if legacy else np.arange(16384, dtype=np.uint16)
+    )
+    global_negative = _c519_single_point_lut(*_C519_GLOBAL_NEGATIVE_POINT)
+    endpoints = (
+        ((256, 14400), (2368, 15488), (4288, 15616))
+        if legacy else ((0, 15680),) * 3
+    )
+    tables = []
+    for channel, (shadow, highlight) in enumerate(endpoints):
+        channel_negative = _c519_single_point_lut(*_C519_CHANNEL_NEGATIVE_POINTS[channel])
+        values = channel_negative[global_negative[master[gamma]]]
+        if legacy:
+            if channel:
+                x, y = ((123, 126), (116, 145))[channel - 1]
+                correction = point_curve_lut((0, x, 255), (0, y, 255))
+                # CAggregateCurve operations 1/2 add the identity child then
+                # subtract this curve, both evaluated at the prior value.
+                values = np.clip(
+                    2 * values.astype(np.int32) - correction[values], 0, 16383,
+                ).astype(np.uint16)
+            gray = _c519_single_point_lut((133, 143, 124)[channel], 133)
+            values = gray[values]
+        wrapped = highshadow_curve_lut(values, shadow, highlight)
+        tables.append(_c519_limit_rising_slope(wrapped[source]))
+    result = np.stack(tables)
+    expected = _LEGACY_DIRECT_LUT_SHA256 if legacy else _DIRECT_LUT_SHA256
+    if hashlib.sha256(result.astype("<u2", copy=False).tobytes()).hexdigest() != expected:
+        raise ValueError("generated negative direct RGB LUT failed SHA-256 validation")
+    result.flags.writeable = False
+    return result
 
 
 @cache
 def positive_direct_rgb_luts() -> np.ndarray:
-    """Return the captured FlexColor 3.9.3 positive channel tables."""
-    payload = lzma.decompress(base64.b85decode(POSITIVE_DIRECT_RGB_LUTS_B85))
-    if hashlib.sha256(payload).hexdigest() != _POSITIVE_DIRECT_LUT_SHA256:
-        raise ValueError("positive direct RGB LUT payload failed SHA-256 validation")
-    tables = np.frombuffer(payload, dtype="<u2").reshape(3, 16384)
-    tables.flags.writeable = False
-    return tables
+    """Generate the proven FlexColor 3.9.3 positive channel tables."""
+    return _build_positive_direct_rgb_luts(linear_master=False)
 
 
 @cache
 def positive_direct_linear_master_rgb_luts() -> np.ndarray:
-    """Return the captured positive tables for the linear master curve."""
-    payload = lzma.decompress(
-        base64.b85decode(POSITIVE_DIRECT_LINEAR_MASTER_RGB_LUTS_B85)
+    """Generate the proven positive tables for the linear master curve."""
+    return _build_positive_direct_rgb_luts(linear_master=True)
+
+
+def _build_positive_direct_rgb_luts(*, linear_master: bool) -> np.ndarray:
+    master = (
+        np.arange(16384, dtype=np.uint16) if linear_master else
+        _c519_four_point_lut((0, 50, 206, 255), (0, 124, 189, 255))
     )
-    if hashlib.sha256(payload).hexdigest() != (
-        _POSITIVE_DIRECT_LINEAR_MASTER_LUT_SHA256
-    ):
+    tables = []
+    for shadow, highlight in ((1472, 15104), (1472, 14400), (1600, 13824)):
+        channel = highshadow_curve_lut(master, shadow, highlight)
+        tables.append(_c519_limit_rising_slope(channel))
+    result = np.stack(tables)
+    expected = (
+        _POSITIVE_DIRECT_LINEAR_MASTER_LUT_SHA256 if linear_master
+        else _POSITIVE_DIRECT_LUT_SHA256
+    )
+    if hashlib.sha256(result.astype("<u2", copy=False).tobytes()).hexdigest() != expected:
         raise ValueError(
-            "positive linear-master RGB LUT payload failed SHA-256 validation"
+            "generated positive direct RGB LUT failed SHA-256 validation"
         )
-    tables = np.frombuffer(payload, dtype="<u2").reshape(3, 16384)
-    tables.flags.writeable = False
-    return tables
+    result.flags.writeable = False
+    return result
 
 
 def _build_c519_bw_mode5_rgb_luts(
@@ -898,29 +926,19 @@ def bw_mixed_anchors_direct_rgb_luts() -> np.ndarray:
 
 @cache
 def direct_usm_tone_lut(amount: int = 250) -> np.ndarray:
-    """Return native's reversed USM tone table for one signed amount."""
+    """Generate the USM tone table for one admitted direct-RGB cell."""
     if type(amount) is not int:
         raise ValueError(f"USM amount must be an integer, got {amount!r}")
     if amount <= 0:
         table = np.full(16384, amount, dtype=np.int32)
         table.flags.writeable = False
         return table
-    if amount == 50:
-        payload = lzma.decompress(
-            base64.b85decode(POSITIVE_DIRECT_USM_TONE_B85)
-        )
-        if hashlib.sha256(payload).hexdigest() != _POSITIVE_DIRECT_USM_TONE_SHA256:
-            raise ValueError("positive direct USM tone payload failed SHA-256 validation")
-        table = np.frombuffer(payload, dtype="<i4")
-        if table.shape != (16384,):
-            raise ValueError("positive direct USM tone payload has the wrong shape")
-        table.flags.writeable = False
-        return table
-    if amount != 250:
+    if amount not in (50, 250):
         raise ValueError(f"unsupported positive USM amount: {amount}")
 
     pivot = 640.0
-    q = np.float32(1638400.0 / (amount + 100))
+    # 0x7036D613..0x7036D65B clamps the native tone anchor to [1000, 10000].
+    q = np.float32(np.clip(1638400.0 / (amount + 100), 1000, 10000))
     scale = np.float32((amount + 100) / 16384.0)
     left_a = np.float32((3.0 * pivot - q) / (pivot * pivot))
     left_b = np.float32(3.0 - (6.0 * pivot - 2.0 * q) / pivot)
@@ -935,13 +953,21 @@ def direct_usm_tone_lut(amount: int = 250) -> np.ndarray:
         left_a * x * x + left_b * x,
         q + 3.0 * (x - pivot) + right_a * (x - pivot) * (x - pivot),
     )
+    # 0x7036D6E3/0x7036D785 store each expression to float before scaling.
+    raw = raw.astype(np.float32).astype(np.float64)
     table = np.where(
         (raw > 0.0) & (raw < 16384.0),
         np.trunc(raw * scale - 100.0),
-        amount,
-    ).astype(np.int32)[::-1]
+        np.where(x < pivot, -100, amount),
+    ).astype(np.int32)
+    if amount == 250:
+        table = table[::-1]
     payload = table.astype("<i4", copy=False).tobytes()
-    if hashlib.sha256(payload).hexdigest() != _DIRECT_USM_TONE_SHA256:
+    expected = (
+        _POSITIVE_DIRECT_USM_TONE_SHA256 if amount == 50
+        else _DIRECT_USM_TONE_SHA256
+    )
+    if hashlib.sha256(payload).hexdigest() != expected:
         raise ValueError("direct USM tone LUT failed SHA-256 validation")
     table.flags.writeable = False
     return table
@@ -949,13 +975,11 @@ def direct_usm_tone_lut(amount: int = 250) -> np.ndarray:
 
 @cache
 def positive_direct_usm_gate_lut() -> np.ndarray:
-    """Return native's captured noise-limit-3 USM gate table."""
-    payload = lzma.decompress(base64.b85decode(POSITIVE_DIRECT_USM_GATE_B85))
-    if hashlib.sha256(payload).hexdigest() != _POSITIVE_DIRECT_USM_GATE_SHA256:
-        raise ValueError("positive direct USM gate payload failed SHA-256 validation")
-    table = np.frombuffer(payload, dtype=np.uint8)
-    if table.shape != (16384,):
-        raise ValueError("positive direct USM gate payload has the wrong shape")
+    """Generate the native noise-limit-3 USM gate (0x7036D9A0)."""
+    # threshold=3<<6=192; default transition width=max(threshold>>2,128).
+    table = np.clip((np.arange(16384) - 64) * 255 // 128, 0, 255).astype(np.uint8)
+    if hashlib.sha256(table.tobytes()).hexdigest() != _POSITIVE_DIRECT_USM_GATE_SHA256:
+        raise ValueError("positive direct USM gate LUT failed SHA-256 validation")
     table.flags.writeable = False
     return table
 

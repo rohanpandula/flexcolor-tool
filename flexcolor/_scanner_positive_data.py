@@ -1,4 +1,4 @@
-"""Captured FlexColor 3.9.3 positive direct-path tables."""
+"""Frozen native positive-path regression references; not used to render."""
 
 POSITIVE_DIRECT_RGB_LUTS_B85 = (
     b'{Wp48S^xk9=GL@E0stWa8~^|S5YJf5;eY=(&s_ijZ~g!OqqqM@K1daEIbl(@+xrG&d>~Fo06v@U-+T8&6dery#RCe_+gSd>D2x}6'
@@ -525,4 +525,3 @@ POSITIVE_DIRECT_USM_GATE_B85 = (
     b'XmBtVGoqWi3SzZkezxT(vmX)JN9g3UM(ke<iY5A*BWsAuCVjEzOT}uFqi4Aa5|Mt7pa1{>x@AZ(ZZ!(g00GkhfPeu277yruvBYQl'
     b'0ssI200dcD'
 )
-

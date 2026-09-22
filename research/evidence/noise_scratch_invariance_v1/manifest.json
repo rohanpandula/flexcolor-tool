@@ -1,0 +1,32 @@
+{
+  "filter-chain.bin": {
+    "source": "/Users/rohan/Projects/scanners/flexcolor-oracle/geometry/native482x26-low-filter514/capture/filter-chain.bin",
+    "sha256": "6ad9c8973f1300b62f8deea6c2b1bf5326c1a3342faac687d9c06f9b096b1ddc",
+    "bytes": 239480
+  },
+  "input.fff": {
+    "source": "/Users/rohan/Projects/scanners/flexcolor-oracle/geometry/native482x26-low-filter514/capture/input.fff",
+    "sha256": "77cfd796863625d8b938828481d21c4184b847b8664602627dee1c6bcc68726e",
+    "bytes": 972698
+  },
+  "ox_oracle.tif": {
+    "source": "/Users/rohan/Projects/scanners/flexcolor-oracle/geometry/native482x26-low-filter514/capture/ox_oracle.tif",
+    "sha256": "ff629d66d686383fa0c6655e74f2bf97c53c9c6d93bbe513546bf5c85ee31575",
+    "bytes": 38220
+  },
+  "noise_gap_sensitivity.json": {
+    "source": "/Users/rohan/Projects/scanners/flexcolor-oracle/geometry/noise_gap_sensitivity.json",
+    "sha256": "469ad90f0423b7a087e21e7120c3bd63160ac7f8692e5c9027ed3091d78eb379",
+    "bytes": 4011
+  },
+  "native-comparison.json": {
+    "source": "/Users/rohan/Projects/scanners/flexcolor-oracle/geometry/native482x26-low-filter514/comparison.json",
+    "sha256": "facf807357fba4e4e2923725711b7d192c9671f90682ff05ad1d42160f649a2b",
+    "bytes": 1642
+  },
+  "native-manifest.json": {
+    "source": "/Users/rohan/Projects/scanners/flexcolor-oracle/geometry/native482x26-low-filter514/capture/manifest.json",
+    "sha256": "f288921d81b346cf4a5e2fdf63ee84edab1b0cf5650ada55bcfda12b2bcb52b0",
+    "bytes": 2564
+  }
+}

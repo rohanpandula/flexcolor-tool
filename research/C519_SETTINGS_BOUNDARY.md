@@ -1,5 +1,13 @@
 # C519 settings boundary
 
+September 21 audit: Gamma 0 and omitted Gamma admission described below is
+**revoked**. Native's unchecked child-table access depends on memory outside
+the allocation (`evidence/gamma_zero_memory.json`). The historical captures
+remain evidence of those sessions only. Direct-RGB color and positive USM
+tables are now generated from recovered constructors, and historical
+FilmCurve 1/3 sources have narrow exact admission. See
+[the current ledger](REVERSE_ENGINEERING_STATUS.md) for the superseding status.
+
 Constructor update (2026-09-16): FilmCurve 2/4 raw correction, the Portra
 master-Gradations tail, the FilmType-2 monochrome tail, and EnhancedShadow
 now regenerate their complete native tables exactly. The older capture

@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import struct
+from bisect import bisect_left
 
 import numpy as np
+
+from .scanner_fff import UnsupportedFFF
 
 
 __all__ = (
@@ -23,7 +26,9 @@ _UNALIGNED_CENTRAL_STOP = {
     116: 96,
     128: 112,
     136: 112,
+    282: 272,
     352: 336,
+    514: 496,
 }
 
 _PARTIAL_UNALIGNED_WIDTHS = frozenset((114, 116, 118, 120))
@@ -336,12 +341,16 @@ def _reduce_unaligned_scalar(source: np.ndarray) -> np.ndarray:
     original = [[int(value) for value in row] for row in array]
     output = [row.copy() for row in original]
     _reduce_unaligned_tail(original, output, central_stop)
+    if width in (282, 514):
+        for y, row in enumerate(original):
+            row.extend(original[y + 1][:32] if y + 1 < height else [0] * 32)
+    sample_width = len(original[0])
 
     features: list[list[tuple[int, ...] | None]] = [
-        [None] * width for _ in range(height)
+        [None] * sample_width for _ in range(height)
     ]
     for y in range(1, height - 1):
-        for x in range(1, width - 1):
+        for x in range(1, sample_width - 1):
             features[y][x] = _unaligned_feature(original, y, x)
 
     y_stop = (height - 17) & ~1
@@ -808,8 +817,31 @@ def _stale_unaligned_candidate(
     ), axis=-1).astype(np.int32)
 
 
-def reduce_unaligned(source: np.ndarray) -> np.ndarray:
-    """Return exact native unaligned reduction using vector candidate masks."""
+def _scratch_acceptance_interval(pixels, y, x, target):
+    """Exact half-open uint16 interval accepting the one-past-scratch word."""
+    def feature(word):
+        return _unaligned_feature(pixels, y, x, "right", True, word)
+
+    first = feature(0)
+    if abs(int(first[0]) - int(target[0])) >= 11 or abs(int(first[2]) - int(target[2])) >= 30:
+        return None
+    lower, upper = 0, 65536
+    for channel, threshold in ((1, 11), (3, 10)):
+        # Rounded unsigned averages are monotone in the unknown word.
+        def values(word):
+            return int(feature(word)[channel])
+
+        lower = max(lower, bisect_left(range(65536), int(target[channel]) - threshold + 1, key=values))
+        upper = min(upper, bisect_left(range(65536), int(target[channel]) + threshold, key=values))
+    return (lower, upper) if lower < upper else None
+
+
+def reduce_unaligned(source: np.ndarray, *, require_scratch_invariance: bool = True) -> np.ndarray:
+    """Return native unaligned reduction, rejecting heap-dependent results.
+
+    Disabling the guard only replays the historical adjacent-allocation model;
+    it does not establish native heap independence.
+    """
     array = np.asarray(source)
     if array.ndim != 2 or array.dtype.kind != "u" or array.dtype.itemsize != 2:
         raise ValueError("source must be a two-dimensional uint16 plane")
@@ -820,11 +852,17 @@ def reduce_unaligned(source: np.ndarray) -> np.ndarray:
         padded = np.zeros((height, 128), dtype=np.uint16)
         padded[:, :width] = array
         padded[:-1, width:] = array[1:, :128 - width]
-        return reduce_unaligned(padded)[:, :width]
+        return reduce_unaligned(padded, require_scratch_invariance=require_scratch_invariance)[:, :width]
     central_stop = _unaligned_boundary(width)
     original = array.astype(np.uint16, copy=False).astype(np.uint32)
     output = array.astype(np.uint16, copy=True)
     _reduce_unaligned_tail_vector(original, output, central_stop)
+    if width in (282, 514):
+        # These captured scratch chunks continue through the physical next
+        # source row; extending only sampling preserves the true tail bounds.
+        extended = np.pad(original, ((0, 0), (0, 32)))
+        extended[:-1, width:] = original[1:, :32]
+        original = extended
 
     y_stop = (height - 17) & ~1
     ys = np.arange(18, y_stop, dtype=np.intp)
@@ -926,6 +964,25 @@ def reduce_unaligned(source: np.ndarray) -> np.ndarray:
         selected = np.ix_(stale_y_index, stale_x_index)
         stale_total = total[selected]
         stale_count = count[selected]
+        if require_scratch_invariance:
+            for row, y in enumerate(stale_y[:, 0]):
+                for column, x in enumerate(stale_x[0]):
+                    interval = _scratch_acceptance_interval(
+                        original, int(y) + 14, int(x) + 16,
+                        wanted[row, column],
+                    )
+                    if interval is None or interval == (0, 65536):
+                        continue
+                    base_total = int(stale_total[row, column])
+                    base_count = int(stale_count[row, column])
+                    value = int(original[y + 14, x + 16])
+                    if _rounded_mean(base_total, base_count) != _rounded_mean(
+                        base_total + value, base_count + 1,
+                    ):
+                        raise UnsupportedFFF(
+                            "native noise output depends on an allocation-dependent scratch "
+                            f"sample at descriptor ({x}, {y})"
+                        )
         stale_total += np.where(
             accepted,
             original[stale_y + 14, stale_x + 16],

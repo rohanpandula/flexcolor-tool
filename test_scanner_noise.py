@@ -57,7 +57,8 @@ def test_vector_unaligned_matches_scalar_reference(shape, case):
     frozen = source.copy()
 
     expected = scanner_noise._reduce_unaligned_scalar(source)
-    actual = scanner_noise.reduce_unaligned(source)
+    # This reference reproduces the historical adjacent-allocation emulator.
+    actual = scanner_noise.reduce_unaligned(source, require_scratch_invariance=False)
 
     assert np.array_equal(actual, expected)
     assert np.array_equal(source, frozen)

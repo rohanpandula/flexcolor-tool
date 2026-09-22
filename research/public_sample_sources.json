@@ -1,0 +1,27 @@
+{
+  "url": "https://d1nx6xi0qr9s91.cloudfront.net/dl/3f/3F_Package.zip",
+  "source_page": "https://www.knowhowtransfer.com/how-to/resources/3f-system-revolutionary-pro-scanning-system-by-hasselblad/",
+  "license": "Roberto Bigano; personal testing only, do not redistribute photos",
+  "files": [
+    {
+      "member": "3F_Package/1_3F Raw Test Files/black&white.fff",
+      "file": "black&white.fff",
+      "bytes": 104712044,
+      "sha256": "c1d8c860377587e538d9dc1ab73fa1bce0bf52bc5467f13dae12dbf491c1af39"
+    },
+    {
+      "member": "3F_Package/1_3F Raw Test Files/color_negative.fff",
+      "file": "color_negative.fff",
+      "bytes": 148333726,
+      "sha256": "e15fbef9a35c8647860ef0fdbfb63a7cca27669cfd3377e397d32ddc99f7a976"
+    },
+    {
+      "member": "3F_Package/1_3F Raw Test Files/color_positive.fff",
+      "file": "color_positive.fff",
+      "bytes": 137978796,
+      "sha256": "17ad0258bf6f3da2d8e821b60b79d2f9b0957c29ab6c7e454566d3b1fc3517bb"
+    }
+  ],
+  "restored_on": "2026-09-21",
+  "external_directory": "FC_PUBLIC_SAMPLES=/Users/rohan/Projects/scanners/flexcolor-oracle/public-samples"
+}

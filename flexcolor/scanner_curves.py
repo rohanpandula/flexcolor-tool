@@ -159,3 +159,110 @@ def raw_lut(film_curve):
         ratio = interpolate(x, y, second, value) / value if value > 1e-7 else 0.0
         output.append(min(max(int(ratio * value * 65536), 0), 65535))
     return np.array(output, dtype="<u2")
+
+
+def point_curve_lut(xs: tuple[int, ...], ys: tuple[int, ...]) -> np.ndarray:
+    """Replay native CPointCurve's anchored 2–10-point, 14-bit constructor.
+
+    Point count selects the spline order; four points give a cubic. This
+    component does not establish which profile/channel curve the manager uses.
+    """
+    if (
+        type(xs) is not tuple or type(ys) is not tuple
+        or not 2 <= len(xs) <= 10 or len(xs) != len(ys)
+        or any(type(value) is not int for value in (*xs, *ys))
+        or any(value < 0 or value > 255 for value in (*xs, *ys))
+        or (xs[0], ys[0], xs[-1], ys[-1]) != (0, 0, 255, 255)
+        or any(left >= right for left, right in zip(xs, xs[1:]))
+    ):
+        raise ValueError("unsupported C519 anchored point curve")
+    if xs == ys:
+        result = np.arange(16384, dtype="<u2")
+        result.flags.writeable = False
+        return result
+
+    count = len(xs)
+    knots = (0,) * count + (1,) * count
+
+    @cache
+    def basis(index, order, t):
+        if order == 1:
+            return float(knots[index] <= t < knots[index + 1])
+        left = right = 0.0
+        left_span = knots[index + order - 1] - knots[index]
+        right_span = knots[index + order] - knots[index + 1]
+        if left_span:
+            left = (t - knots[index]) / left_span * basis(index, order - 1, t)
+        if right_span:
+            right = (knots[index + order] - t) / right_span * basis(index + 1, order - 1, t)
+        return left + right
+
+    result = np.full(16384, -1, dtype=np.int32)
+    previous_x = previous_y = 0
+
+    def fill(x, y):
+        dx, dy = x - previous_x, y - previous_y
+        for offset in range(dx + 1):
+            result[previous_x + offset] = previous_y + math.trunc(offset * dy / dx)
+
+    t = 0.0
+    step = 1.0 / 16383.0
+    for sample in range(16383):
+        x = y = 0
+        for index, (point_x, point_y) in enumerate(zip(xs, ys)):
+            weight = basis(index, count, t)
+            x = math.trunc(x + 64 * point_x * weight)
+            y = math.trunc(y + 64 * point_y * weight)
+        if sample and x > previous_x:
+            fill(x, y)
+        previous_x, previous_y = x, y
+        t += step
+        basis.cache_clear()
+    if previous_x < 16383:
+        fill(16383, 16383)
+    if np.any(result < 0):
+        raise ValueError("native C519 point LUT has unassigned entries")
+    result = result.astype("<u2")
+    result.flags.writeable = False
+    return result
+
+
+def highshadow_curve_lut(
+    child: np.ndarray, shadow: int, highlight: int, *,
+    output_shadow: int = 0, output_highlight: int = 16383,
+    shadow_mode: int = 1, highlight_mode: int = 1,
+) -> np.ndarray:
+    """Apply native CHighShadow, bypassing the child outside its input span."""
+    from .inversion import _c519_highshadow_input
+
+    child = np.asarray(child)
+    if (
+        child.shape != (16384,) or child.dtype.kind not in "ui"
+        or int(child.min()) < 0 or int(child.max()) > 16383
+        or any(type(value) is not int for value in (
+            shadow, highlight, output_shadow, output_highlight,
+            shadow_mode, highlight_mode,
+        ))
+        or not 0 <= shadow < highlight <= 16383
+        or not 0 <= output_shadow <= output_highlight <= 16383
+        or shadow_mode not in (0, 1, 2) or highlight_mode not in (0, 1, 2)
+    ):
+        raise ValueError("unsupported C519 high/shadow curve")
+    source = np.arange(16384, dtype=np.int64)
+    normalized = _c519_highshadow_input(source, shadow, highlight)
+    scale = float(np.float32((output_highlight - output_shadow) / 16383))
+    result = np.trunc(child[normalized].astype(np.float64) * scale + output_shadow).astype("<u2")
+    below, above = source < shadow, source >= highlight
+    if shadow_mode == 1 and shadow:
+        result[below] = source[below] * output_shadow // shadow
+    else:
+        result[below] = output_shadow if shadow_mode == 0 else 0
+    if highlight_mode == 1:
+        result[above] = output_highlight + (
+            (source[above] - highlight) * (16383 - output_highlight)
+            // (16384 - highlight)
+        )
+    else:
+        result[above] = output_highlight if highlight_mode == 0 else 16383
+    result.flags.writeable = False
+    return result

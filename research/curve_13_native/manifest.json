@@ -1,0 +1,25 @@
+{
+  "scope": "Historical synthetic 40x24 missing-Leica-calibration fallback; SHORT dimensions and B4C7 count284 only; not calibrated X5 support",
+  "cases": [
+    {
+      "film_curve": 1,
+      "original_capture": "/Users/rohan/Projects/scanners/flexcolor-oracle/evidence/c519-filmcurve1-rgb8/capture",
+      "raw_state_capture": "/Users/rohan/Projects/scanners/flexcolor-oracle/evidence/c519-filmcurve1-full/capture",
+      "source_sha256": "302ef3ca6dbf4c19c0e574438bd494fb8c4a74ede23913937ca5a0d8b2c1f1da",
+      "native_tiff_sha256": "90236812f3c06acf87e6d8dac7a91da1c98661d2f7df43c3bc08f3b021d0eb6e",
+      "native_rgb8_sha256": "a3989e0ed5428b384af9bf3511eec1113de4d7afc3f60a72bdf78050daa2697f",
+      "raw_lut_sha256": "d79dcd674d326d0f337f09be49fd12292aaf8cad967c56badd560beecb31b1cc",
+      "raw_state_sha256": "adf440403b8e543b4f9654428cd20b2e1a919c31c4f78183d8a99e8d0d142a4f"
+    },
+    {
+      "film_curve": 3,
+      "original_capture": "/Users/rohan/Projects/scanners/flexcolor-oracle/evidence/c519-filmcurve3-raw/capture",
+      "raw_state_capture": "/Users/rohan/Projects/scanners/flexcolor-oracle/evidence/c519-filmcurve3-raw/capture",
+      "source_sha256": "34ce84aa331f2ad362ff249315e39d84560b8f645a6f48cd08cd29706f6d024f",
+      "native_tiff_sha256": "ff7ee4d88b10a3ea8a205e9fbb072f9fc879b2aee2113c2de5783c5e97c73688",
+      "native_rgb8_sha256": "85f6c702a293f2c1dccf65b14f0d5c6d7d80bbb9a84de68770c133b1f8f39835",
+      "raw_lut_sha256": "f11febec4df5ef24b516e376a2381df87289ba68b1d85d0b158b290b8a80619f",
+      "raw_state_sha256": "eb1b90b95e49a903d37bc877b397b0f3c7d48898252bc3001e0fb30de9bd6557"
+    }
+  ]
+}

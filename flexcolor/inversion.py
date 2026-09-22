@@ -18,7 +18,6 @@ import numpy as np
 MAX_RGB14 = 16383
 _COLOR_CORR_RED_100 = (100,) + (0,) * 35
 _LIGHTNESS_WEIGHT_PER_MILLE = 333
-_C519_FOUR_POINT_KNOTS = (0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0)
 _C519_GLOBAL_NEGATIVE_POINT = (158.7, 100.6)
 _C519_CHANNEL_NEGATIVE_POINTS = (
     (107.5, 145.1),
@@ -634,40 +633,6 @@ def c519_plain_rgb_luts(gamma: float, *, enhanced_shadow: bool = False) -> np.nd
     return result
 
 
-def _c519_four_point_basis(index: int, order: int, t: float) -> float:
-    """Replay native 0x702699E0 for the fixed four-point clamped curve."""
-    if order == 1:
-        return float(
-            _C519_FOUR_POINT_KNOTS[index]
-            <= t
-            < _C519_FOUR_POINT_KNOTS[index + 1]
-        )
-    left = 0.0
-    left_span = (
-        _C519_FOUR_POINT_KNOTS[index + order - 1]
-        - _C519_FOUR_POINT_KNOTS[index]
-    )
-    if left_span:
-        left = (
-            (t - _C519_FOUR_POINT_KNOTS[index])
-            / left_span
-            * _c519_four_point_basis(index, order - 1, t)
-        )
-    right = 0.0
-    right_span = (
-        _C519_FOUR_POINT_KNOTS[index + order]
-        - _C519_FOUR_POINT_KNOTS[index + 1]
-    )
-    if right_span:
-        right = (
-            (_C519_FOUR_POINT_KNOTS[index + order] - t)
-            / right_span
-            * _c519_four_point_basis(index + 1, order - 1, t)
-        )
-    return left + right
-
-
-@cache
 def _c519_four_point_lut(
     xs: tuple[int, int, int, int], ys: tuple[int, int, int, int],
 ) -> np.ndarray:
@@ -686,31 +651,9 @@ def _c519_four_point_lut(
         or any(left >= right for left, right in zip(xs, xs[1:]))
     ):
         raise ValueError("unsupported C519 four-point curve")
-    lut = np.full(16384, -1, dtype=np.int32)
-    previous_x = previous_y = 0
-    t = 0.0
-    step = 1.0 / 16383.0
-    for sample in range(16383):
-        weights = tuple(
-            _c519_four_point_basis(index, 4, t) for index in range(4)
-        )
-        x = sum(math.trunc(64 * point * weight) for point, weight in zip(xs, weights))
-        y = sum(math.trunc(64 * point * weight) for point, weight in zip(ys, weights))
-        if sample and x > previous_x:
-            dx, dy = x - previous_x, y - previous_y
-            for offset in range(dx + 1):
-                lut[previous_x + offset] = previous_y + math.trunc(offset * dy / dx)
-        previous_x, previous_y = x, y
-        t += step
-    if previous_x < MAX_RGB14:
-        dx, dy = MAX_RGB14 - previous_x, MAX_RGB14 - previous_y
-        for offset in range(dx + 1):
-            lut[previous_x + offset] = previous_y + math.trunc(offset * dy / dx)
-    if np.any(lut < 0):
-        raise ValueError("native C519 four-point LUT has unassigned entries")
-    result = lut.astype(np.uint16)
-    result.flags.writeable = False
-    return result
+    from .scanner_curves import point_curve_lut
+
+    return point_curve_lut(xs, ys)
 
 
 @cache

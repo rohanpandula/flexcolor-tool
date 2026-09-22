@@ -1,4 +1,6 @@
+import base64
 import hashlib
+import lzma
 import os
 from pathlib import Path
 from types import SimpleNamespace
@@ -8,6 +10,12 @@ from PIL import Image
 import pytest
 
 from flexcolor import scanner_direct
+from flexcolor._scanner_positive_data import (
+    POSITIVE_DIRECT_LINEAR_MASTER_RGB_LUTS_B85,
+    POSITIVE_DIRECT_RGB_LUTS_B85,
+    POSITIVE_DIRECT_USM_GATE_B85,
+    POSITIVE_DIRECT_USM_TONE_B85,
+)
 from flexcolor.scanner_direct import (
     _apply_usm_rgb14_rows,
     _rgb14_to_gray14,
@@ -34,6 +42,29 @@ from research.build_c519_variants import read_c519, replace_c519
 from test_scanner_fff import build_synthetic_fff
 
 
+def test_histogram_gray_mean_truncates_two_thirds(monkeypatch):
+    from flexcolor import scanner_render
+
+    # Native 0x702D4840 stores a float mean then calls the truncating helper;
+    # the retained B&W Gray[2]=127 graph independently uses GrayOut=127.
+    histogram = ((0, 0, 0, 0), (128, 128, 127, 128), (16383,) * 4)
+    monkeypatch.setitem(scanner_render.HISTOGRAM_RGB_LUT_SHA256, (2.2, histogram), "test-only")
+    original = scanner_render._c519_single_point_lut
+
+    class GrayObserved(Exception):
+        pass
+
+    def observe(point_in, point_out):
+        if point_in == 128:
+            assert point_out == 127
+            raise GrayObserved
+        return original(point_in, point_out)
+
+    monkeypatch.setattr(scanner_render, "_c519_single_point_lut", observe)
+    with pytest.raises(GrayObserved):
+        scanner_render._build_c519_histogram_rgb_luts(2.2, histogram)
+
+
 _GENUINE_SOURCE = Path(
     "/Users/rohan/Downloads/20200606-01-01-Superia800/"
     "20200606-01-01-05-Superia800-base-2000PPI.fff"
@@ -41,18 +72,15 @@ _GENUINE_SOURCE = Path(
 _GENUINE_SOURCE_SHA256 = (
     "8963af3399320524acf9e49db330b3d652d8f3c96babbb6e51699b0217a6922d"
 )
-_LEGACY_PUBLIC_SOURCE = Path(
-    "/private/tmp/3f-public-samples/color_negative.fff"
-)
+_PUBLIC_SAMPLES = Path(os.environ.get("FC_PUBLIC_SAMPLES", "/private/tmp/3f-public-samples"))
+_LEGACY_PUBLIC_SOURCE = _PUBLIC_SAMPLES / "color_negative.fff"
 _LEGACY_PUBLIC_SOURCE_SHA256 = (
     "e15fbef9a35c8647860ef0fdbfb63a7cca27669cfd3377e397d32ddc99f7a976"
 )
 _LEGACY_PUBLIC_NATIVE_RGB8_SHA256 = (
     "c2fcdd746e460c7f384769643bfc9860c9d540131fae7d6a41a678aaf2bd673e"
 )
-_POSITIVE_PUBLIC_SOURCE = Path(
-    "/private/tmp/3f-public-samples/color_positive.fff"
-)
+_POSITIVE_PUBLIC_SOURCE = _PUBLIC_SAMPLES / "color_positive.fff"
 _POSITIVE_PUBLIC_SOURCE_SHA256 = (
     "17ad0258bf6f3da2d8e821b60b79d2f9b0957c29ab6c7e454566d3b1fc3517bb"
 )
@@ -90,7 +118,7 @@ _POSITIVE_LINEAR_MASTER_SOURCE_ORIENTED_RGB8_SHA256 = (
 _POSITIVE_LINEAR_MASTER_NATIVE_PIXEL_SHA256 = (
     "7bd61dfc59b136dded2dd0155c937f1ca11e625975d7461145aa53a0d6a3b918"
 )
-_BW_PUBLIC_SOURCE = Path("/private/tmp/3f-public-samples/black&white.fff")
+_BW_PUBLIC_SOURCE = _PUBLIC_SAMPLES / "black&white.fff"
 _BW_PUBLIC_SOURCE_SHA256 = (
     "c1d8c860377587e538d9dc1ab73fa1bce0bf52bc5467f13dae12dbf491c1af39"
 )
@@ -632,6 +660,70 @@ def test_positive_linear_master_capture_asset_has_durable_native_hashes():
     np.testing.assert_array_equal(tables[:, (0, -1)], [[0, 16383]] * 3)
 
 
+def test_positive_usm_constructors_match_complete_frozen_captures(monkeypatch):
+    expected_tone = np.frombuffer(
+        lzma.decompress(base64.b85decode(POSITIVE_DIRECT_USM_TONE_B85)), dtype="<i4",
+    )
+    expected_gate = np.frombuffer(
+        lzma.decompress(base64.b85decode(POSITIVE_DIRECT_USM_GATE_B85)), dtype="u1",
+    )
+    direct_usm_tone_lut.cache_clear()
+    positive_direct_usm_gate_lut.cache_clear()
+    def reject_capture_decode(*args):
+        raise AssertionError("USM constructors must not decode captured tables")
+    monkeypatch.setattr(base64, "b85decode", reject_capture_decode)
+    np.testing.assert_array_equal(direct_usm_tone_lut(50), expected_tone)
+    np.testing.assert_array_equal(positive_direct_usm_gate_lut(), expected_gate)
+
+
+@pytest.mark.parametrize(("builder", "capture"), [
+    (direct_rgb_luts, scanner_direct._DIRECT_RGB_LUTS_B85),
+    (legacy_direct_rgb_luts, scanner_direct._LEGACY_DIRECT_RGB_LUTS_B85),
+    (positive_direct_rgb_luts, POSITIVE_DIRECT_RGB_LUTS_B85),
+    (positive_direct_linear_master_rgb_luts, POSITIVE_DIRECT_LINEAR_MASTER_RGB_LUTS_B85),
+])
+def test_direct_rgb_constructors_match_complete_frozen_captures(
+    builder, capture, monkeypatch,
+):
+    expected = np.frombuffer(lzma.decompress(base64.b85decode(capture)), dtype="<u2")
+    builder.cache_clear()
+    def reject_capture_decode(*args):
+        raise AssertionError("direct constructors must not decode captured tables")
+    monkeypatch.setattr(base64, "b85decode", reject_capture_decode)
+    np.testing.assert_array_equal(builder().ravel(), expected)
+
+
+def test_positive_rgb_constructor_rejects_wrong_master(monkeypatch):
+    positive_direct_rgb_luts.cache_clear()
+    monkeypatch.setattr(
+        scanner_direct, "_c519_four_point_lut", lambda *args: np.arange(16384),
+    )
+    with pytest.raises(ValueError, match="SHA-256"):
+        positive_direct_rgb_luts()
+
+
+@pytest.mark.parametrize("builder", [direct_rgb_luts, legacy_direct_rgb_luts])
+def test_negative_direct_rgb_constructor_rejects_wrong_channel(builder, monkeypatch):
+    builder.cache_clear()
+    monkeypatch.setattr(scanner_direct, "_C519_CHANNEL_NEGATIVE_POINTS", ((128, 128),) * 3)
+    with pytest.raises(ValueError, match="SHA-256"):
+        builder()
+
+
+@pytest.mark.parametrize(("builder", "fingerprint"), [
+    (lambda: direct_usm_tone_lut(50), "_POSITIVE_DIRECT_USM_TONE_SHA256"),
+    (positive_direct_usm_gate_lut, "_POSITIVE_DIRECT_USM_GATE_SHA256"),
+])
+def test_positive_usm_constructors_reject_native_hash_mismatch(
+    builder, fingerprint, monkeypatch,
+):
+    direct_usm_tone_lut.cache_clear()
+    positive_direct_usm_gate_lut.cache_clear()
+    monkeypatch.setattr(scanner_direct, fingerprint, "0" * 64)
+    with pytest.raises(ValueError, match="SHA-256"):
+        builder()
+
+
 def test_bw_direct_generated_luts_match_native_capture_hashes():
     tables = bw_direct_rgb_luts()
     payload = tables.astype("<u2", copy=False).tobytes()
@@ -932,6 +1024,31 @@ def test_public_positive_source_oriented_stream_is_block_invariant():
         assert decoded_digest.hexdigest() == (
             _POSITIVE_PUBLIC_SOURCE_ORIENTED_RGB8_SHA256
         )
+
+
+@pytest.mark.parametrize(("linear_master", "expected_sha256"), [
+    (False, _POSITIVE_PUBLIC_NATIVE_PIXEL_SHA256),
+    (True, _POSITIVE_LINEAR_MASTER_NATIVE_PIXEL_SHA256),
+])
+def test_public_positive_generated_tables_match_saved_native_pixel_hash(
+    linear_master, expected_sha256, tmp_path,
+):
+    if not _POSITIVE_PUBLIC_SOURCE.is_file():
+        pytest.skip("public FlexColor 3.9.3 positive fixture is not installed")
+    import tifffile
+
+    assert hashlib.sha256(_POSITIVE_PUBLIC_SOURCE.read_bytes()).hexdigest() == (
+        _POSITIVE_PUBLIC_SOURCE_SHA256
+    )
+    fff = read_scanner_fff(_POSITIVE_PUBLIC_SOURCE, load_ifd0_pixels=False)
+    if linear_master:
+        fff.current_ix = 9
+        fff.settings = fff.all_settings[9]
+    output = tmp_path / "positive-generated.tif"
+    assert write_rgb8(fff, output, rows_per_block=257) == (5269, 4233)
+    pixels = tifffile.memmap(output)
+    assert pixels.shape == (4233, 5269, 3)
+    assert hashlib.sha256(pixels.tobytes()).hexdigest() == expected_sha256
 
 
 def test_public_positive_rotated_tiff_matches_native_zero_tolerance(tmp_path):
@@ -2038,8 +2155,10 @@ def test_direct_usm_tone_lut_has_durable_native_hash():
     assert table.dtype == np.dtype("int32")
     assert not table.flags.writeable
     assert hashlib.sha256(table.astype("<i4", copy=False).tobytes()).hexdigest() == (
-        "54ce96e113f1483bbf53a4df544034f5bb57aa68a1eb5d6654df9ed57c5f6e9e"
+        "3dc0fb8288fa368d20d12476fda206af6963356a0ce6efc3e6ae6fcb1faf90b4"
     )
+    assert table[-1] == -100
+    assert (298 + 587 + 114) * 16383 // 1000 < 16383
 
 
 def test_direct_usm_negative_tone_lut_has_durable_native_hash():

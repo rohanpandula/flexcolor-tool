@@ -1,0 +1,155 @@
+# Direct scanner color constructors, 2026-09-21
+
+The four remaining direct-RGB color table families now regenerate from recovered
+curves and the selected source settings. `scanner_direct.py` no longer decodes
+captured tables at runtime. All existing acquisition, geometry, metadata and
+settings fingerprints remain enforced. Frozen table payloads remain independent
+regression evidence.
+
+| Constructor | Entries compared | Differences | Native SHA-256 |
+|---|---:|---:|---|
+| Modern negative, Histogram on, Gamma 2.0 | 49,152 | 0 | `24bc416c50a954398bc41db178ea8f61e67e38a8e2d39d97857098eb44a71599` |
+| Legacy negative | 49,152 | 0 | `f0e501cfbd89cf96816070a1042152948f5d96db4202190d0df8030ac37791ca` |
+| Positive, selected master | 49,152 | 0 | `3b8eb3547107bd438261c69a6d524c75adf9ff65fdd52e508d0ebbba1ffa3b33` |
+| Positive, linear master | 49,152 | 0 | `2fa0cb110776a37357fa9ccb0e676733d100dfc38aca2d82afa7d354599ca703` |
+| Positive USM tone | 16,384 | 0 | `0bfd64fc07111dc583462da3b5a32be0532a892cd6f3055af12d0e33c507d513` |
+| Positive USM noise gate | 16,384 | 0 | `ce0a37f660c1bb6ed8740765595f9eb1575179ee2a9b54372f1d8138db49fee7` |
+
+Run `python3 -m research.direct_color_recovery`; optional `--binary` audits
+the original DLL instruction regions. The retained machine-readable result is
+[`direct_color_recovery_evidence.json`](direct_color_recovery_evidence.json).
+The optional `--samples PATH` additionally rebuilds four selected public-source
+graphs directly from their actual metadata, including the monochrome case.
+All four complete tables equal the prior native fingerprints. The research
+function `selected_curve_graph` composes generalized point curves and selected
+channel endpoints while keeping its unresolved initialization boundary explicit.
+
+## Recovered graph
+
+The negative path is:
+
+```
+outer negative → CHighShadow wrapper(
+  Gamma → master Gradations → global negative → channel negative
+  → channel curve difference → Gray channel/mean correction
+) → one-sided +64 rising-step limiter
+```
+
+The wrapper normalizes its input before invoking the child aggregate. Below
+Shadow and at or above Highlight it returns the endpoint extrapolation without
+invoking that aggregate. This distinction is visible in the positive master
+curve: its sampled table maps zero to one, while values strictly below Shadow
+must remain zero. Applying the master to an already clipped normalization
+without the wrapper branch differs in 4,544 entries.
+
+The modern source has Gamma 2.0, identity Gradations and Gray values, and
+channel endpoints `(0,15680)` for all three channels. Its Histogram-off cell
+continues to use the separately proven plain negative constructor.
+
+The legacy source has Gamma 2.200000047683716, master points
+`(0,0),(91,69),(187,189),(255,255)`, channel endpoints
+`(256,14400),(2368,15488),(4288,15616)` and Gray values `(133,143,124)`.
+The mean Gray output is 133. Global and channel negative shaping use the
+already recovered native constants. Gradations 5 and 6 have the three-point
+polygons `(0,0),(123,126),(255,255)` and `(0,0),(116,145),(255,255)`.
+For these two channels the aggregate performs `clamp14(2*y - curve[y])`
+before Gray correction. Treating these curves as ordinary composition gives
+7,481 and 6,332 differing channel entries, respectively. Native aggregate
+operations 1 and 2 at `0x70268210` explain this addition/subtraction behavior.
+
+Positive film omits outer inversion and negative shaping. Its channel
+endpoints are `(1472,15104),(1472,14400),(1600,13824)`. The selected master
+points are `(0,0),(50,124),(206,189),(255,255)`; history index 9 selects the
+linear master. These explain both complete captured positive table sets.
+
+## Positive USM
+
+`0x7036D590` uses the same piecewise quadratic tone construction previously
+recovered for the negative amount-250 cell. The positive amount-50 cell
+requires three additional details: the tone anchor is clamped to `[1000,10000]`,
+the completed quadratic is stored to float32 before scaling/truncation, and
+the table is not reversed. The invalid left branch returns -100. Replaying the
+actual native constructor in Unicorn also exposed one incorrect sentinel in
+the previous amount-250 implementation: index 16,383 must be -100, not 250.
+The corrected native table hashes to
+`3dc0fb8288fa368d20d12476fda206af6963356a0ce6efc3e6ae6fcb1faf90b4`.
+The historical `54ce96e1...` hash describes the old implementation. This
+correction cannot alter admitted images: the luma weights sum to 999, so the
+largest possible lookup index is 16,366. Both positive-amount constructors now
+share the recovered float32 store and invalid-left-branch semantics.
+
+`0x7036D9A0` constructs the noise gate. NoiseLimit 3 gives threshold 192 and
+the default transition width `max(192>>2,128)=128`. Therefore its complete
+table is `clip((index-64)*255//128,0,255)`.
+
+[`direct_usm_oracle.py`](direct_usm_oracle.py) executes the original constructor
+and native SSE conversion helper instructions. Four tone cases and seven gate
+threshold cases compare all **180,224 entries** exactly. This independently
+confirms the positive capture and the corrected negative sentinel. See
+[`direct_usm_native_evidence.json`](direct_usm_native_evidence.json). No new
+public USM amount or threshold is admitted from this component experiment.
+
+These instruction regions are bound to installer DLL SHA-256
+`429d3992ec6315b1cfc1a474f22e87010fefdac6eeb48483e5eceab05c79a2e4`.
+All six regions in the JSON evidence are byte-identical in the preserved
+oracle prehook DLL (`f6f226553c7c42c9614dc712b2641eab0a38050bbc666054830a92f4e5aa3c17`).
+
+## Gamma 0 is memory dependent
+
+Gamma 0 selects exponent `1/(1-(2-Gamma)*0.8)=-1.6666666666666665`.
+The native Gamma builder (`0x70266830`) does **not** saturate to RGB14.
+It uses signed x87 `FISTP` then stores the low 16 bits. Fourteen nonfinite or
+overflowing conversions produce integer-indefinite low words of zero; the
+remaining wrapped values reach 65,533. Of the 16,384 component words, 14,146
+are outside the valid 14-bit table domain.
+
+After composing with outer negative inversion, **12,089 of 16,384 inputs**
+address the next buffered child beyond its 16,384-word allocation.
+`0x702661F0` performs that word lookup without a bounds check. The safe 4,295
+inputs match all 12,885 corresponding captured RGB words when the final
+rising-step limiter uses the preceding captured value. This conditions on
+the earlier output and does not recover unsafe memory contents.
+
+The independent [`probe_gamma_zero_memory.py`](probe_gamma_zero_memory.py)
+executes the native aggregate and getter instructions in Unicorn. A memory
+hook observes exactly 12,089 reads beyond the child allocation. Changing the
+adjacent-memory fill from zero to 16,383 changes exactly those 12,089 outputs;
+the 4,295 safe inputs stay unchanged. See
+[`evidence/gamma_zero_memory.json`](evidence/gamma_zero_memory.json).
+The frozen Gamma-0 table is historical research evidence, not a portable exact
+constructor. Gamma 0 and missing-Gamma cells must fail exact-render admission.
+
+## Source restoration and verification
+
+The original public positive, negative and monochrome sources were restored
+from the author's sample package; their complete hashes equal the historical
+fixture hashes. The photographs remain outside the repository. Tests accept
+their location through `FC_PUBLIC_SAMPLES`, retaining the old `/private/tmp`
+location as the default.
+
+The full direct suite with restored sources passed **104 tests**, with **62
+skips** for missing historical controlled sources/native TIFFs. This includes
+rotated-image checks for both positive master variants against their saved
+native decoded-pixel hashes. Runtime generated-table fingerprints and tests
+that prohibit capture decoding prevent regression to lookup replay.
+
+This recovers these direct-color constructors. Automatic histogram/profile
+initialization, arbitrary settings combinations and additional acquisitions
+still require their own evidence before public admission changes. In
+particular, the research graph's default Gray output is the truncating mean
+from the direct native constructor. Application initialization may replace
+those values or apply color-manager compensation; callers must provide
+observed effective values for those cells. Its general Gamma and curve inputs
+are a research model, not blanket native-equality claims.
+
+The mosaic histogram builder now uses that same truncating Gray mean. The
+targeted `(128, 127, 128)` regression requires 127 instead of rounded 128;
+none of the existing admitted histogram cells changes its table fingerprint.
+This follows the already recovered `0x702D4840` initializer and the retained
+direct monochrome Gray-127 graph; it does not admit a new mosaic settings cell.
+
+The final scope remains bounded: this work removes capture decoding from the
+proven direct color/USM constructors and repairs the two numerical boundaries
+above. Automatic histogram/manager initialization, arbitrary graph combinations,
+and new acquisitions remain unproven. They require separate effective-state
+and whole-image captures before any admission expansion.

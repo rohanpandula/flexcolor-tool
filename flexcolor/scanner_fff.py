@@ -29,7 +29,7 @@ import mmap
 import struct
 from pathlib import Path
 
-from .threef import find_tiff_offset, read_ifd
+from .threef import find_tiff_offset
 
 # TIFF tag IDs
 T_NEWSUBFILETYPE = 0x00FE
@@ -63,7 +63,7 @@ def _read_tag_raw(data, tag_entry, order):
     Returns the tag's value bytes, handling inline (≤4 byte) and out-of-line
     storage. ``tag_entry`` is (tag, typ, count, value_bytes_or_offset).
     """
-    _TAG_SIZE = {1: 1, 2: 1, 3: 2, 4: 4, 5: 8, 6: 1, 7: 1, 8: 2, 9: 4, 11: 4, 12: 8}
+    _TAG_SIZE = {1: 1, 2: 1, 3: 2, 4: 4, 5: 8, 6: 1, 7: 1, 8: 2, 9: 4, 10: 8, 11: 4, 12: 8}
     typ, count, raw = tag_entry[1], tag_entry[2], tag_entry[3]
     size = _TAG_SIZE.get(typ, 1) * count
     if size <= 4:
@@ -444,6 +444,9 @@ class ScannerFFF:
     def _parse_private_tags(self, tags, order):
         data = self.data
         self.has_b4c3_tag = T_B4C3 in tags
+        self.color_matrix1_bytes = None
+        if tags.get(T_C621, ())[:2] == (10, 9):
+            self.color_matrix1_bytes = _read_tag_raw(data, (T_C621,) + tags[T_C621], order)
         # C519 — XML settings/history
         self.settings = None
         self.all_settings = None

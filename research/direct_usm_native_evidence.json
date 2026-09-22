@@ -1,0 +1,104 @@
+{
+  "dll_sha256": "429d3992ec6315b1cfc1a474f22e87010fefdac6eeb48483e5eceab05c79a2e4",
+  "x87_control": "0x027f",
+  "tone_builder": "0x7036d590",
+  "gate_builder": "0x7036d9a0",
+  "scope": "Original native constructor instructions; synthetic initialized object, no whole-application claim.",
+  "historical_amount250_endpoint": {
+    "old_table_sha256": "54ce96e113f1483bbf53a4df544034f5bb57aa68a1eb5d6654df9ed57c5f6e9e",
+    "index": 16383,
+    "old_value": 250,
+    "native_value": -100,
+    "maximum_admitted_luma_index": 16366
+  },
+  "cases": [
+    {
+      "kind": "tone",
+      "amount": -60,
+      "reverse": true,
+      "native_sha256": "32d950362bd901475c514588e83893b3e3a11b77d9bd87e9eb6c14da841f4669",
+      "entries": 16384,
+      "differences": 0
+    },
+    {
+      "kind": "tone",
+      "amount": 0,
+      "reverse": false,
+      "native_sha256": "de2f256064a0af797747c2b97505dc0b9f3df0de4f489eac731c23ae9ca9cc31",
+      "entries": 16384,
+      "differences": 0
+    },
+    {
+      "kind": "tone",
+      "amount": 50,
+      "reverse": false,
+      "native_sha256": "0bfd64fc07111dc583462da3b5a32be0532a892cd6f3055af12d0e33c507d513",
+      "entries": 16384,
+      "differences": 0
+    },
+    {
+      "kind": "tone",
+      "amount": 250,
+      "reverse": true,
+      "native_sha256": "3dc0fb8288fa368d20d12476fda206af6963356a0ce6efc3e6ae6fcb1faf90b4",
+      "entries": 16384,
+      "differences": 0
+    },
+    {
+      "kind": "gate",
+      "threshold": 0,
+      "width": 128,
+      "native_sha256": "0fbba07a833d4dcfc7024eaf313661a0ba8f80a05c6d29b8801c612e10e60dee",
+      "entries": 16384,
+      "differences": 0
+    },
+    {
+      "kind": "gate",
+      "threshold": 1,
+      "width": 128,
+      "native_sha256": "844185515f9b5d7437a138b145d885305034922b5b29109ae20a6119bcdc5fcb",
+      "entries": 16384,
+      "differences": 0
+    },
+    {
+      "kind": "gate",
+      "threshold": 64,
+      "width": 128,
+      "native_sha256": "c80321cbae7f7f0ddda6213053aa68551d84487b9a3629bb9f917fbede598746",
+      "entries": 16384,
+      "differences": 0
+    },
+    {
+      "kind": "gate",
+      "threshold": 128,
+      "width": 128,
+      "native_sha256": "978873fb880c3c0bbeb7edb5b01c780e272c08b05fbe0e5ddc8db999156d1a91",
+      "entries": 16384,
+      "differences": 0
+    },
+    {
+      "kind": "gate",
+      "threshold": 192,
+      "width": 128,
+      "native_sha256": "ce0a37f660c1bb6ed8740765595f9eb1575179ee2a9b54372f1d8138db49fee7",
+      "entries": 16384,
+      "differences": 0
+    },
+    {
+      "kind": "gate",
+      "threshold": 1024,
+      "width": 256,
+      "native_sha256": "29637759c16a949d5223bb76af306a646bbf04c017685d0cdf4e84064be2d842",
+      "entries": 16384,
+      "differences": 0
+    },
+    {
+      "kind": "gate",
+      "threshold": 16320,
+      "width": 4080,
+      "native_sha256": "200cd003e8f414fc0ebb4f83876e03d0f531d699745a7873f0d1353cac7095bc",
+      "entries": 16384,
+      "differences": 0
+    }
+  ]
+}

@@ -13,7 +13,7 @@ WP = os.environ.get("FC_WINEPREFIX", "/var/folders/yz/mbmwcy7d7_g48ygg02__vdtw00
 DLL_DIR = f"{WP}/drive_c/FlexColor/DLLS"
 LIVE = f"{DLL_DIR}/FlexColor.dll"
 PRISTINE = f"{DLL_DIR}/FlexColor.dll.prehook"
-OUTPUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "b127_hooked.dll")
+OUTPUT = os.environ.get("FC_HOOK_OUTPUT", os.path.join(os.path.dirname(os.path.abspath(__file__)), "b127_hooked.dll"))
 
 BASE = 0x70000000
 SCAN_HOOK = 0x703E79F0
@@ -256,6 +256,7 @@ OUTER_FINAL_HOOK_BYTES = bytes.fromhex("8b8c2478050000")
 RGB_PAIR_MODES = ("--dry-native-live-f440-rgb-pair", "--native-live-f440-rgb-pair")
 RGB_CHAIN_FIRST_ONLY = os.environ.get("FC_RGB_CHAIN_FIRST_ONLY") == "1"
 C519_RENDER_SETTINGS = os.environ.get("FC_C519_RENDER_SETTINGS") == "1"
+RGB8_EXPORT = os.environ.get("FC_RGB8_EXPORT") == "1"
 RGB_LUT_HOOK = 0x702F3F96
 RGB_LUT_HOOK_BYTES = bytes.fromhex("ff1510396b70")
 RGB_LUT_MODES = ("--dry-native-live-f440-rgb-luts", "--native-live-f440-rgb-luts")
@@ -445,6 +446,11 @@ def build_scan_hook(native_f440=False, live_manager=False, native_dispatch=False
             emit(b"\x55\x89\xC7")
             call(CLONE_IMAGE_SETTING)
             emit(b"\x89\xC5")
+            if RGB8_EXPORT:
+                # Change only the export clone's serializer depth.
+                emit(b"\x8B\x45\x68\x85\xC0")
+                jump_done()
+                emit(b"\xC7\x80\x70\x09\x00\x00\x00\x00\x00\x00")
         emit(b"\x6A\x01\x6A\x00\x6A\x00")
         emit(b"\x55" if C519_RENDER_SETTINGS else b"\x6A\x00")
         for path in (DESTINATION, SOURCE):

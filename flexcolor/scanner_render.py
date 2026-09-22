@@ -22,7 +22,7 @@ from .scanner_fff import (
     UnsupportedFFF,
 )
 from .inversion import (
-    C519_PLAIN_RGB_LUT_SHA256 as RGB_LUT_SHA256,
+    C519_PLAIN_RGB_LUT_SHA256 as RGB_LUT_SHA256,  # noqa: F401
     # Retain the established scanner_render compatibility re-exports.
     LIGHTNESS_8_LUT_SHA256,  # noqa: F401
     LIGHTNESS_15_LUT_SHA256,  # noqa: F401
@@ -68,6 +68,8 @@ PROVEN_ACTIVE_SIZES = {
     (80, 48),
     (96, 80),
     (104, 80),
+    (250, 130),
+    (482, 26),
     (320, 240),
     (640, 480),
     (1024, 1024),
@@ -176,7 +178,7 @@ _PROVEN_C519_INERT_SIGNATURES = frozenset({
 })
 _SUPPORTED_CURVE_GAMMA = {
     (0, 2.2),
-    (2, 0.0),
+    (1, 2.2),
     (2, 1.0),
     (2, 1.8),
     (2, 2.0),
@@ -184,6 +186,7 @@ _SUPPORTED_CURVE_GAMMA = {
     (2, 2.2),
     (2, 2.4),
     (2, 4.0),
+    (3, 2.2),
     (4, 2.0),
     (4, 2.2),
 }
@@ -905,11 +908,36 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         tags = fff._ifds[0]
     except (AttributeError, IndexError, TypeError):
         tags = {}
+    # Native consumes these through its DNG reader; our frozen raw calibration
+    # does not model their gain, camera-family, or child-IFD selection effects.
+    if any(tag in tags for tag in (0xC628, 0x8769, 0x927C, 0x014A)):
+        fail("exact renderer rejects unproven raw calibration metadata")
+    selected_correction = (fff.settings or {}).get("ImageCorrection")
+    selected_curve = (
+        selected_correction.get("FilmCurve")
+        if isinstance(selected_correction, dict) else None
+    )
+    historical_container = (
+        selected_curve in (1, 3)
+        or (fff.width, fff.height) in ((258, 138), (490, 34))
+    )
+    if historical_container and (
+        type(selected_curve) is not int
+        or (fff.width, fff.height, selected_curve) not in {
+            (48, 32, 1), (48, 32, 3), (258, 138, 2), (490, 34, 2),
+        }
+        or selected_correction != {
+            **_SUPPORTED_CORRECTION, "FilmCurve": selected_curve,
+            "Gamma": 2.2, "FilmType": 1, "Mode": 1,
+            "Convert": False, "EmbedProfile": True,
+        }
+    ):
+        fail("exact renderer requires its proven plain historical C519 cell")
     required_shapes = {
-        T_IMAGEWIDTH: (4, 1),            # LONG
-        T_IMAGELENGTH: (4, 1),           # LONG
+        T_IMAGEWIDTH: (3 if historical_container else 4, 1),
+        T_IMAGELENGTH: (3 if historical_container else 4, 1),
         T_B4C3: (3, fff.width * fff.height),
-        T_B4C7: (1, 282),
+        T_B4C7: (1, 284 if historical_container else 282),
         T_C519: (1, 400000),
         T_C621: (10, 9),                 # SRATIONAL[9]
     }
@@ -918,6 +946,11 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         or tags.get(T_C51A, ())[:2] not in ((1, 42), (1, 180006))
     ):
         fail("exact renderer requires the native IFD0 container signature")
+    identity_matrix = b"".join(
+        struct.pack(">ii", value, 1) for value in (1, 0, 0, 0, 1, 0, 0, 0, 1)
+    )
+    if getattr(fff, "color_matrix1_bytes", None) != identity_matrix:
+        fail("exact renderer requires the proven identity C621 ColorMatrix1")
     acquisition = fff.acquisition or {}
     keys = ("raw_width", "raw_height", "left", "top", "right", "bottom")
     try:
@@ -3135,8 +3168,14 @@ def decode_raw_rgb_luts(encoded: bytes, expected_sha256: str) -> np.ndarray:
     return lut
 
 
-def _correct_x5_949_simd(rgb16: np.ndarray, lut0: np.ndarray) -> np.ndarray:
-    """Replay complete four-pixel native SSE2 correction groups."""
+def _correct_x5_949_simd(
+    rgb16: np.ndarray, lut0: np.ndarray, *, calibration: tuple | None = None,
+) -> np.ndarray:
+    """Replay native SSE2 groups, optionally using a captured matrix/bounds/grid.
+
+    The optional calibration is a research boundary. Selecting it from file
+    metadata, and its scalar remainder, are not proven by this SIMD replay.
+    """
     original_shape = rgb16.shape
     pixels = np.asarray(rgb16, dtype=np.uint16).reshape(-1, 3).astype(np.float32)
     if pixels.shape[0] % 4:
@@ -3172,6 +3211,21 @@ def _correct_x5_949_simd(rgb16: np.ndarray, lut0: np.ndarray) -> np.ndarray:
         [_hf("-0x1.d491c21cb610cp-7"), _hf("-0x1.167cc8bdf46cdp-1"), _hf("0x1.5a37a6bed3e26p-1")],
         [_hf("0x1.37e7e1676de04p+0"), _hf("-0x1.f05b3c03efd75p-1"), _hf("-0x1.fd7e640c8396ep-3")],
     ])
+    if calibration is not None:
+        matrix, bounds, grid = calibration
+        matrix, grid = f(matrix), f(grid)
+        if (
+            matrix.shape != (3, 3) or not np.all(np.isfinite(matrix))
+            or len(bounds) != 5 or any(type(value) is not int for value in bounds)
+        ):
+            raise ValueError("invalid captured correction matrix or grid bounds")
+        x0, x1, y0, y1, scale = bounds
+        if (
+            x1 <= x0 or y1 <= y0 or scale <= 0
+            or grid.shape != (y1 - y0 + 1, x1 - x0 + 1, 2)
+            or not np.all(np.isfinite(grid))
+        ):
+            raise ValueError("invalid captured correction grid")
     q0 = add(add(mul(green, matrix[0, 1]), mul(red, matrix[0, 0])), mul(blue, matrix[0, 2]))
     q1 = add(add(mul(green, matrix[1, 1]), mul(red, matrix[1, 0])), mul(blue, matrix[1, 2]))
     q2 = add(add(mul(green, matrix[2, 1]), mul(red, matrix[2, 0])), mul(blue, matrix[2, 2]))
@@ -3202,16 +3256,17 @@ def _correct_x5_949_simd(rgb16: np.ndarray, lut0: np.ndarray) -> np.ndarray:
     ).astype(np.float32)
     saturation = np.minimum(saturation, cap)
 
-    x0, x1, y0, y1, scale = -13, 54, -19, 35, 20
     # Keep the native four-tap bilinear path. Algebraically replacing this
     # identity-coordinate grid changes float32 rounding on general inputs.
-    grid = np.stack(
-        np.meshgrid(
-            np.arange(x0, x1 + 1, dtype="<f8"),
-            np.arange(y0, y1 + 1, dtype="<f8"),
-        ),
-        axis=-1,
-    ).astype(np.float32)
+    if calibration is None:
+        x0, x1, y0, y1, scale = -13, 54, -19, 35, 20
+        grid = np.stack(
+            np.meshgrid(
+                np.arange(x0, x1 + 1, dtype="<f8"),
+                np.arange(y0, y1 + 1, dtype="<f8"),
+            ),
+            axis=-1,
+        ).astype(np.float32)
     ratio = div(f(scale), q0)
     u = np.minimum(np.maximum(sub(mul(ratio, q1), f(x0)), f(0)), f(x1 - x0 - 1))
     v = np.minimum(np.maximum(sub(mul(ratio, q2), f(y0)), f(0)), f(y1 - y0 - 1))
@@ -3436,6 +3491,12 @@ def x5_949_lut0(film_curve: int = 4) -> np.ndarray:
     elif film_curve == 2:
         lut = raw_lut(2)
         expected = FILM_CURVE_2_LUT0_SHA256
+    elif film_curve in (1, 3):
+        lut = raw_lut(film_curve)
+        expected = {
+            1: "d79dcd674d326d0f337f09be49fd12292aaf8cad967c56badd560beecb31b1cc",
+            3: "f11febec4df5ef24b516e376a2381df87289ba68b1d85d0b158b290b8a80619f",
+        }[film_curve]
     else:
         raise ValueError(f"unsupported FilmCurve: {film_curve}")
     digest = hashlib.sha256(lut.astype("<u2", copy=False).tobytes()).hexdigest()
@@ -3495,14 +3556,14 @@ def _build_c519_histogram_rgb_luts(
 
     Index zero in each four-value field is UI state; evaluation consumes RGB
     indices 1..3.  The inactive manager compensation leaves GrayOut at the
-    rounded mean of the three RGB Gray values in all admitted captures.
+    truncated mean of the three RGB Gray values in all admitted captures.
     """
     expected_sha256 = HISTOGRAM_RGB_LUT_SHA256.get((gamma, histogram))
     if expected_sha256 is None:
         raise ValueError("unsupported Histogram/Gamma cell")
 
     shadow, gray, highlight = histogram
-    gray_out = math.floor(sum(gray[1:]) / 3.0 + 0.5)
+    gray_out = sum(gray[1:]) // 3
     outer_negative = _c519_outer_negative_lut()
     standard_gamma = _c519_gamma_lut(gamma)
     global_negative = _c519_single_point_lut(*_C519_GLOBAL_NEGATIVE_POINT)
@@ -3715,9 +3776,9 @@ def c519_rgb_luts(
     if film_type != 1:
         raise ValueError(f"unsupported FilmType: {film_type}")
     if gamma == 0.0:
-        lut = decode_raw_rgb_luts(_GAMMA_0_RGB_LUTS_B85, RGB_LUT_SHA256[gamma])
-        lut.flags.writeable = False
-        return lut
+        # Native indexes past its 14-bit child table. One captured heap state
+        # cannot establish exact output; retain the frozen table for research.
+        raise ValueError("unsupported Gamma=0: native output depends on unowned memory")
     if gamma not in _PROVEN_GENERATED_GAMMAS:
         raise ValueError(f"unsupported Gamma: {gamma}")
     return _build_c519_plain_rgb_luts(gamma)
@@ -4127,6 +4188,15 @@ def _render_geometry(
                 output[y:y + kept_height, x:x + 320] = rendered[:kept_height]
         return output
     descriptor = rebuild_native_descriptor(fff.mosaic_u16, geometry)
+    if (active_w, active_h) in ((250, 130), (482, 26)):
+        descriptor = ap_filter(reduce_unaligned(descriptor))
+        output = np.empty((active_h, active_w, 3), dtype=output_dtype)
+        for x in range(0, active_w, 480):
+            rgb16 = _render_descriptor_rgb16(
+                descriptor[:, x:x + 512], exposure, color_temperature, tint,
+            )
+            output[:, x:x + rgb16.shape[1]] = finish(rgb16)
+        return output
     if full_tiled:
         # Native's overlapping vertical windows agree exactly, so retain the
         # complete vertical halo and split only at its fixed 512-wide state.

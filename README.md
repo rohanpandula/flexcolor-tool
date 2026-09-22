@@ -24,13 +24,13 @@ and numerical libraries may themselves contain native extensions.
 | Area | Current state |
 | --- | --- |
 | FlexColor formats | Film-profile plists, sensor LUT tables, ICC profiles, and relevant FFF/3F structures are parsed and documented. |
-| B4C3 mosaic rendering | Exact for admitted cells drawn from 23 geometry candidates under strict profile, C519, and branch-convergence guards. |
+| B4C3 mosaic rendering | Exact for admitted synthetic cells drawn from 25 geometry candidates, using the recovered missing-Leica-calibration fallback and strict metadata/noise guards. |
 | Direct-RGB FFF rendering | Exact for 39 fingerprinted configurations from the available modern and legacy corpora. |
-| Corrected-X5 boundary | Both scanner adapters can export corrected X5 RGB14 device codes for pipeline research. |
+| RGB14 boundary | Both adapters export their pre-C519 RGB14 codes; historical “X5” naming does not establish a shared calibrated color space. |
 | C519 processing | Recovered tail and selected raw-stage controls are exact for the enumerated setting cells described below. |
 | Failure behavior | Parseable does not mean exactly renderable; unproven render combinations are rejected. |
 | Runtime | Python 3.10+, NumPy, Pillow, tifffile, RawPy, and OpenCV; no proprietary runtime files. |
-| Latest verification | 764 passed, 94 skipped, 2 subtests passed; 13 offline evidence verifiers passed. |
+| Latest verification | Full suite: 823 passed, 78 skipped, 2 subtests passed. Supplemental ICC checks: 12 passed. All 13 offline evidence verifiers passed. |
 
 ## Why this exists
 
@@ -86,6 +86,12 @@ understanding; they are not all runtime features.
 
 ## What “exact” means
 
+The B4C3 corpus is synthetic and enters FlexColor's DNG/camera reader. Its
+frozen raw correction matches the native fallback when `LUTTableleica.xml` is
+missing. It is not proof of a calibrated Flextight raw pipeline. Genuine
+direct-RGB scanner files have a separate, evidence-backed processing path.
+See [calibration provenance](research/CALIBRATION_PROVENANCE.md).
+
 The acceptance boundary is decoded RGB8 pixels:
 
 ```text
@@ -108,7 +114,9 @@ is backed by native evidence.
 
 ## Scanner pipeline architecture
 
-The two exact FFF source adapters meet at corrected-X5 RGB14:
+Both exact FFF adapters expose RGB14 before selected-C519 processing. The
+historical `corrected-X5` API name describes this handoff; calibration remains
+specific to the source path:
 
 ```text
 Mosaic scanner FFF
@@ -173,8 +181,9 @@ flexcolor fff scan.fff --bits 16 -o active-ifd0-source.tif
 ```
 
 - `--mosaic-out` writes the active B4C3 mono sample plane as uint16.
-- `--x5-out` writes uint16 storage containing corrected 14-bit X5 device codes.
-  It is not generic linear RGB or sRGB.
+- `--x5-out` writes uint16 storage containing the adapter's pre-C519 RGB14 codes.
+  It is not generic linear RGB or sRGB; the mosaic path uses the documented
+  fallback calibration.
 - `--bits 16` writes the raw active IFD0 source, not a 16-bit rendered positive.
 
 The corrected-X5 export is a diagnostic boundary for stage-by-stage comparison
@@ -189,19 +198,29 @@ The active-size geometry candidate allowlist is:
 ```text
 40×24      42×26      80×48      81×49      81×50
 82×49      82×50      83×51      84×49      86×49
-96×80      104×80     320×240    640×480
+96×80      104×80     250×130    320×240    482×26     640×480
 1024×1024  1024×1026  1024×1248  1024×1250  1024×2510
 1026×1024  1026×1026  1472×1472  2048×2510
 ```
 
 Admission also requires the recovered native IFD/tag shapes, B4C7 four-pixel
 margins, orientation 0, gains `(1, 1, 1)`, the Flextight X5/949 input profile,
-sRGB output profile, and strictly typed renderer-relevant C519 values.
+sRGB output profile, the exact identity C621 ColorMatrix1 payload, and strictly
+typed renderer-relevant C519 values.
+AsShotNeutral, ExifIFD, MakerNote, and SubIFDs are rejected because their native
+calibration/source-selection effects have not been integrated.
 
 The list is not blanket pixel acceptance. When native noise-filter addressing
 is ambiguous, the renderer evaluates both recovered branches and admits the
 file only if their corrected-X5 and final RGB8 outputs converge. The known
 80×48 fixture deliberately rejects because its branches differ.
+The unaligned filter also requires identical output for every possible value
+of a native scratch word read beyond its allocation. Low-noise inputs that
+depend on that word are rejected.
+
+The historical 250×130 and 482×26 cells require SHORT dimensions, B4C7 count
+284, and plain FilmCurve 2/Gamma 2.2 settings. Their high-range fixtures match
+every native output component; the retained low-noise fixtures are rejected.
 
 Large/full-source cells are narrower still: FilmType 1, FilmCurve 2, Gamma 2.2,
 and baseline controls only. Ten sizes use bounded-memory band streaming:
@@ -215,10 +234,20 @@ The admitted FilmCurve/Gamma tuples are:
 
 ```text
 (0, 2.2)
-(2, 0.0)  (2, 1.0)  (2, 1.8)  (2, 2.0)  (2, 2.1)
+(1, 2.2)
+(2, 1.0)  (2, 1.8)  (2, 2.0)  (2, 2.1)
 (2, 2.2)  (2, 2.4)  (2, 4.0)
+(3, 2.2)
 (4, 2.0)  (4, 2.2)
 ```
+
+FilmCurve 1/3 are limited to the retained historical 40×24 plain fixture
+container (SHORT dimensions and B4C7 count 284), with Gamma 2.2 and baseline
+controls. They do not relax the existing modern-container contract.
+
+Gamma 0 and omitted Gamma are now rejected. Native code reads beyond a child
+lookup table for these settings, so a captured output table represents one
+memory state rather than an exact general recipe.
 
 Most non-baseline settings are isolated controlled differentials on the plain
 40×24 FilmType-1, FilmCurve-2/Gamma-2.2 cell:
@@ -293,22 +322,32 @@ uncalibrated previews.
 
 ## Verification and evidence
 
-The most recent verification (2026-09-16) produced:
+The most recent verification (2026-09-21), with the three restored public
+source scans available through `FC_PUBLIC_SAMPLES`, produced:
 
 ```text
-764 passed, 94 skipped, 2 subtests passed
+823 passed, 78 skipped, 2 subtests passed in 185.81s
 ```
 
-The skips are optional external/genuine-fixture cases. Compared with the
-August checkpoint, 78 additional legacy FFF checks skip because their external
-sources and native artifacts are no longer at the recorded paths; this run does
-not re-establish that coverage. Pytest is a development
+The full run's 78 skips comprised 11 ICC-profile cases not found by the default
+lookup, 5 optional camera-input fixtures, and 62 direct-scanner
+controlled-source/native-evidence cases. A supplemental run using
+`FLEXCOLOR_ICC_DIR` passed all 11 previously skipped ICC checks; setting
+`FLEXCOLOR_RE` also passed the Day-5 parser's complete installed-profile check.
+Those 12 supplemental passes are recorded separately from the full-suite total.
+The remaining unavailable fixture coverage comprises 67 tests.
+Restoring the original source photographs does not restore every controlled
+variant or native output. This supersedes the September 16 result of 764
+passed and 94 skipped; skips are not passing coverage. Pytest is a development
 dependency rather than a runtime dependency:
 
 ```bash
 python3 -m pip install pytest
 python3 -m pytest -q
 ```
+
+To include the restored public-source cases, set `FC_PUBLIC_SAMPLES` to their
+external directory before running pytest. The photographs are not committed.
 
 Thirteen committed evidence bundles can be verified offline with the installed
 project dependencies and no FlexColor installation:
@@ -347,6 +386,18 @@ RSS and compares by streaming. Most of that memory is its 523 MiB file-backed
 source mapping rather than Python heap.
 
 ## Current limitations and next work
+
+The [current recovery ledger](research/REVERSE_ENGINEERING_STATUS.md) records
+the September 21 parallel campaign and unresolved work. A machine-readable
+snapshot of candidate geometries, curves, and all direct-RGB configurations is
+available with `python3 -m research.support_boundary`; these lists are not a
+Cartesian product and do not replace the runtime validators.
+
+All four formerly captured direct-RGB color-table families and both positive
+USM tables now regenerate exactly. The native 2–10-point curve constructor is
+also recovered; proving a component does not admit arbitrary profile graphs
+or settings combinations. Details: [direct color](research/DIRECT_COLOR_RECOVERY.md)
+and [point/film curves](research/COLOR_PROFILE_RECOVERY.md).
 
 Current priority: recover the general inversion/color constructors. The
 [color inversion recovery ledger](research/COLOR_INVERSION_RECOVERY.md)

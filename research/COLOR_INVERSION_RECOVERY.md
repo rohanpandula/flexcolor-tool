@@ -1,5 +1,11 @@
 # Color inversion recovery
 
+September 21 follow-up: the remaining captured direct-RGB color tables and
+positive sharpening tables have been replaced by exact constructors; anchored
+2–10-point curves are recovered. Gamma 0 was found to access memory outside its
+child table and is now rejected. The September 16 checkpoint below remains
+historical; see [the current ledger](REVERSE_ENGINEERING_STATUS.md).
+
 ## Scope and status, 2026-09-16
 
 The priority is recovering FlexColor's negative-to-positive color calculations.

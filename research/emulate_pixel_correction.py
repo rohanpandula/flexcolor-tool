@@ -111,9 +111,18 @@ class PixelCorrectionOracle:
 
 
 class NoiseFilterOracle:
-    """Replay the sibling 0x705ADE60 filter without loading Wine."""
+    """Replay noise with independent scratch allocations and a chosen gap word.
 
-    def __init__(self, dll: str):
+    The native routine reads one uint16 beyond scratch. A simulated gap value
+    never establishes native heap contents; old adjacency is explicit opt-in.
+    """
+
+    def __init__(self, dll: str, *, legacy_adjacent_allocations: bool = False,
+                 scratch_gap_word: int = 0xA5A5):
+        if type(scratch_gap_word) is not int or not 0 <= scratch_gap_word <= 65535:
+            raise ValueError("scratch gap word must be uint16")
+        self.legacy_adjacent_allocations = legacy_adjacent_allocations
+        self.scratch_gap_word = scratch_gap_word
         self.uc = Uc(UC_ARCH_X86, UC_MODE_32)
         load_image(self.uc, dll)
         self.uc.mem_map(OBJECT, 0x10000)
@@ -158,10 +167,13 @@ class NoiseFilterOracle:
             pointer = (
                 FILTER_SCRATCH + self.scratch_offset + alignment - 1
             ) & -alignment
-            self.scratch_offset = pointer + size - FILTER_SCRATCH
+            gap = 0 if self.legacy_adjacent_allocations else PAGE
+            self.scratch_offset = pointer + size + gap - FILTER_SCRATCH
             if self.scratch_offset > FILTER_SCRATCH_SIZE:
                 raise ValueError("filter scratch allocation exceeds oracle mapping")
             engine.mem_write(pointer, bytes(size))
+            if gap:
+                engine.mem_write(pointer + size, struct.pack("<H", self.scratch_gap_word) * (gap // 2))
             engine.reg_write(UC_X86_REG_EAX, pointer)
         engine.reg_write(UC_X86_REG_ESP, stack + 4)
         engine.reg_write(UC_X86_REG_EIP, return_address)

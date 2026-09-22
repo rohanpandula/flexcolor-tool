@@ -973,7 +973,6 @@ def test_exact_render_rejects_unsupported_geometry(tmp_path):
     (1, None, "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c"),
     (0, (4, 2.2), "9a5c49678ba8a8cfc0c91d5f981bc5a243c824ec9e940665029df6b5b30a5a88"),
     (0, (2, 2.0), "42ee70e83aa034f4b09293c97b9bf5684585e51d7167816af39b1a4e5f463c09"),
-    (1, (2, 0.0), "d4acd5375401550741c1f54aa6804b1fad25e4ab1b21d04f2b3646e625724ef4"),
     (1, (2, 1.0), "f14d7b85a7631aadf6a07dd913505416ce754ac865006445d4668e0622a74716"),
     (1, (2, 1.8), "d9a7678c6af75647986dfeded2861da428783a98adf8b0997b37becfd134b4a7"),
     (1, (2, 2.1), "d38e38dc4a6405c34ba4b914f599ab8b623c10e948e92c44e6ad4b57feaae46b"),
@@ -3009,7 +3008,8 @@ def test_lightness_tail_rejects_unproven_combinations():
             rgb8_tail(source, gamma=2.2, lightness=15, **controls)
 
 
-def test_exact_render_missing_gamma_uses_native_zero_table(tmp_path):
+@pytest.mark.parametrize("missing", [False, True])
+def test_exact_render_rejects_memory_dependent_gamma(tmp_path, missing):
     source = tmp_path / "missing-gamma.fff"
     output = tmp_path / "actual.tif"
     mosaic = _oracle(_ORACLE_MOSAIC_XZ, "<u2", (32, 48))
@@ -3019,14 +3019,16 @@ def test_exact_render_missing_gamma_uses_native_zero_table(tmp_path):
     )
     data = source.read_bytes()
     settings = read_c519(data)
-    del settings["ImageSettings"][settings["CurrentIx"]]["ImageCorrection"]["Gamma"]
+    if missing:
+        del settings["ImageSettings"][settings["CurrentIx"]]["ImageCorrection"]["Gamma"]
     source.write_bytes(replace_c519(data, settings))
 
-    assert main(["fff", str(source), "-o", str(output)]) == 0
-    pixels = np.asarray(Image.open(output).convert("RGB"))
-    assert hashlib.sha256(pixels.tobytes()).hexdigest() == (
-        "d4acd5375401550741c1f54aa6804b1fad25e4ab1b21d04f2b3646e625724ef4"
-    )
+    for option in ("-o", "--x5-out"):
+        with pytest.raises(SystemExit, match="selected C519 ImageCorrection"):
+            main(["fff", str(source), option, str(output)])
+        assert not output.exists()
+    with pytest.raises(ValueError, match="unsupported Gamma"):
+        c519_rgb_luts(gamma=0.0)
 
 
 def test_exact_render_missing_film_curve_uses_native_zero_table(tmp_path):

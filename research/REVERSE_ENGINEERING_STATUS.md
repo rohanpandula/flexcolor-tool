@@ -1,0 +1,97 @@
+# Reverse-engineering completion ledger
+
+Campaign started 2026-09-21. **Complete: no.** This ledger separates algorithms,
+native evidence, public admission, and remaining work. It is not a percentage
+estimate. The user requested the remaining work be pursued through sub-agents.
+
+## Verified advances in this campaign
+
+| Area | Result | Evidence |
+| --- | --- | --- |
+| Direct color | All four formerly captured modern/legacy/positive LUT families now generated; 196,608 words equal | `DIRECT_COLOR_RECOVERY.md`, `direct_color_recovery_evidence.json` |
+| Direct sharpening | Four tone and seven noise-gate cases equal all 180,224 native words; amount-250 endpoint corrected from 250 to -100 | `DIRECT_COLOR_RECOVERY.md`, `direct_usm_native_evidence.json`; changed endpoint is above the largest admitted luma index |
+| Profile point curves | Native anchored 2–10-point builder recovered; 196,608 words equal across 12 cases | `COLOR_PROFILE_RECOVERY.md`, `curve_point_native_evidence.json` |
+| Shadow/highlight wrapper | Native input/output scaling, endpoint bypass, and all nine extrapolation-mode pairs recovered; 229,376 words equal across 14 cases | Same curve evidence; component proof does not admit arbitrary selected graphs |
+| FilmCurve 1/3 | Retained historical source containers render at 0/2,880 RGB8 differences each; raw tables equal in full | `curve_13_native/` and `test_curve_recovery.py` |
+| Historical geometry | 250×130 and 482×26 exports equal all 97,500 and 37,596 RGB8 components; low-variance counterexamples reject scratch dependence | `curve_geometry_native/`, `test_curve_geometry_recovery.py`; strict captured SHORT/284 source containers only |
+| Calibration | Explicit captured matrix/grid replay equals 2,880 native correction words; fallback differs in 2,763 | `CALIBRATION_PROVENANCE.md`, `verify_calibration_provenance.py` |
+| Raw metadata | Unmodeled native calibration/source selectors rejected at both output boundaries | `test_scanner_metadata_boundary.py` |
+| Scratch memory | All-uint16 invariance guard prevents native heap-dependent noise output being called exact | `ORACLE_CAMPAIGN.md`, `evidence/noise_scratch_invariance_v1/` |
+| Gamma 0 | Native unchecked child lookup confirmed by instruction emulation; support revoked | `probe_gamma_zero_memory.py`, `evidence/gamma_zero_memory.json` |
+| Corpus | Three original public legacy scans restored with exactly matching historical SHA-256s | `public_sample_sources.json`; files kept outside repository |
+| Support inventory | Runtime-derived candidate geometry/curve/direct-cell JSON | `python3 -m research.support_boundary` |
+
+## Remaining work and completion conditions
+
+| Area | What is still missing | Evidence needed to close it |
+| --- | --- | --- |
+| Automatic histogram/base selection | Profile-specific initialization, auto shadow/highlight/base computation, RemoveCast interactions | Native selected-settings graph and full tables while varying one control, then interacting controls |
+| General profile graph | Selecting master/channel curves, endpoints, gray and gate order for arbitrary supported profiles | Complete graph reconstruction plus native end-to-end checks on additional genuine sources |
+| Input profiles/calibration | General metadata-to-sensor/profile resolution; calibrated scalar path; other scanner ICC transforms | Captured state and source/output pairs for each actual calibration branch |
+| Raw controls | General EV and temperature/tint gains, color-noise radii, dust and other active processing | Native constructor sweeps plus adversarial input planes and whole-image controls |
+| Geometry | Arbitrary dimensions, tiling/callback boundaries, phase, halos and native address effects | Component proofs and zero-difference full native exports; retain memory-invariance guards |
+| Direct-RGB admission | Arbitrary acquisition/layout/settings beyond 39 complete fingerprints | Demonstrated controlling native rules and new complete exports; do not drop identity/history/envelope guards to claim progress |
+| Formats | All TIFF/private-tag encodings, history variants, embedded metadata and alternate camera sources | Real source corpus and native parser/selection traces; current parsing is a documented subset |
+| Output | General exact rendered RGB16, CMYK/gray/ICC conversion, orientation and serialization semantics | Native output-domain comparisons; existing `--bits 16` exports source data, not a rendered positive |
+| Hardware/device stack | Complete scanner commands, mode pages, acquisition/calibration workflows and firmware behavior | SCSI transaction traces or deterministic firmware emulation with known hardware state; names and strings alone are not implementations |
+| Evidence retention | Restore/rebuild remaining lost native TIFF/stage artifacts and historical source variants | Hash-verified original fixtures or fresh native captures; skipped tests are not passing coverage |
+
+Gamma 0 and the exposed scratch word are native memory-dependent behavior,
+not smooth image-processing formulas waiting to be guessed. Full reconstruction
+would require the surrounding native memory state. Exact standalone rendering
+therefore rejects affected cases unless independence is proved.
+
+## Native environment and operational constraints
+
+The permanent evidence root is `/Users/rohan/Projects/scanners/flexcolor-oracle`.
+The original checkout at `/Users/rohan/Projects/scanners/flexcolor-tool` contains
+earlier uncommitted user research and is being read without modification.
+The macOS Wine executable cannot run on the current host without Intel
+translation. A separate named x86 Linux VM reached Wine prefix initialization,
+but no native FlexColor application or fresh whole-application capture was
+launched there. Two oracle-agent turns were stopped by platform safety
+screening: native-environment work and a later read-only boundary audit. The
+screened tasks were not resumed; the boundary audit produced no report.
+The capture wrapper restores DLL and input state even on failure.
+
+The pristine installer DLL is `429d3992…2e4`; the historical oracle prehook
+baseline is `f6f22655…c17` and includes compatibility patches. New standalone
+constructor emulation uses original instructions and records binary/region
+hashes. Runtime Python does not depend on those proprietary DLLs.
+
+## Verification record
+
+Final integrated run on September 21, with restored public sources:
+**823 passed, 78 skipped, 2 subtests passed in 185.81 seconds**.
+
+```sh
+FC_PUBLIC_SAMPLES=/Users/rohan/Projects/scanners/flexcolor-oracle/public-samples \
+  python3 -m pytest -q -rs
+```
+
+The full run's 78 skips were 11 ICC-profile tests not found by the default
+lookup, 5 optional camera-input fixture tests, and 62 missing controlled
+direct-scanner source/native-evidence tests. Supplemental runs with the
+available installed profiles passed **11 ICC application tests in 0.07 seconds**
+and **1 Day-5 ICC parser test in 0.06 seconds**:
+
+```sh
+FLEXCOLOR_ICC_DIR=/Users/rohan/Projects/scanners/hasselblad_fc4891/RE \
+  python3 -m pytest -q -rs test_iccapply.py
+FLEXCOLOR_RE=/Users/rohan/Projects/scanners/hasselblad_fc4891/RE \
+  python3 -m pytest -q -rs test_day5.py::test_icc
+```
+
+These supplemental checks do not rewrite the full-run total. The 11 skipped
+ICC cases are now covered; 67 unavailable-fixture cases remain. Original
+public photos were restored; most derived historical fixtures and native
+TIFFs remain absent. No unexecuted case is counted as passing coverage.
+
+Before this campaign: **764 passed, 94 skipped, 2 subtests passed**, rerun on
+September 21 in 154.49 seconds. The focused curve/geometry/noise suite passed
+57 tests. All **13 retained offline evidence `verify.py` scripts passed**;
+these are separate from pytest and do not require native FlexColor execution.
+The 27 changed/new Python files have no new Ruff findings; four pre-existing
+findings in the two legacy hook/runner research scripts remain. `git diff
+--check` passed. Preserve failures and negative controls; do not re-label old
+captures as newly executed native sessions.

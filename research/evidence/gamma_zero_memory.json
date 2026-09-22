@@ -1,0 +1,22 @@
+{
+  "dll_sha256": "f6f226553c7c42c9614dc712b2641eab0a38050bbc666054830a92f4e5aa3c17",
+  "exponent": -1.6666666666666665,
+  "integer_indefinite_entries": 14,
+  "gamma_table_sha256": "396dd0d7edb5f5eef14f3efd438566d1fa79cd4a2e0feaf3da27f2268fdc34b9",
+  "input_count": 16384,
+  "out_of_allocation_inputs": 12089,
+  "poison_dependent_outputs": 12089,
+  "cases": [
+    {
+      "poison": 0,
+      "out_of_allocation_reads": 12089,
+      "output_sha256": "6e80d97997b82b9543d8d7aa8efb04932ebc7718adae7f8acd88163e069bf636"
+    },
+    {
+      "poison": 16383,
+      "out_of_allocation_reads": 12089,
+      "output_sha256": "ddcf56cadf13f8bad42885d78513f937a3b4e803df2a03ae39bf0b3c0291eeb0"
+    }
+  ],
+  "scope": "native getter and aggregate instructions, synthetic isolated lookup tables; no actual heap claim"
+}

@@ -1,0 +1,59 @@
+{
+  "scope": "Historical synthetic missing-Leica-calibration fallback; SHORT dimensions/B4C7count284; FilmCurve2Gamma2.2 only; allocation-dependent noise rejected",
+  "cases": [
+    {
+      "name": "native250x130-rgb8",
+      "original_capture": "/Users/rohan/Projects/scanners/flexcolor-oracle/geometry/native250x130-rgb8/capture",
+      "source_sha256": "b354ef701db2de3735c0e0c80f4df0cd4a5f7fac1efe51e887cdc375aa3fa862",
+      "native_tiff_sha256": "0f90c8ea390d61660d6fb70350e38c7f08a21b2b41ba34e75d15dff9dabaccf9",
+      "native_rgb8_sha256": "90706d9055f48d63a35b9cf96d1ee41e601c917f154eca4f813b9dfa2fb54e6a",
+      "shape": [
+        130,
+        250,
+        3
+      ],
+      "reject_scratch_dependent": false,
+      "different_components": 0
+    },
+    {
+      "name": "native482x26-rgb8",
+      "original_capture": "/Users/rohan/Projects/scanners/flexcolor-oracle/geometry/native482x26-rgb8/capture",
+      "source_sha256": "65085c92c909557c894194bd777c8655a90f6ec219fb8d8acfd5672ae7b2d051",
+      "native_tiff_sha256": "87781f176583c9c02d468f11063c130b59de80864fa8781a838ce8787979cb6c",
+      "native_rgb8_sha256": "81dcba48032d825eb2bb6c2d60382a0b5bc8488783fc06edb4b3486cc1e53209",
+      "shape": [
+        26,
+        482,
+        3
+      ],
+      "reject_scratch_dependent": false,
+      "different_components": 0
+    },
+    {
+      "name": "native250x130-low-rgb8",
+      "original_capture": "/Users/rohan/Projects/scanners/flexcolor-oracle/geometry/native250x130-low-rgb8/capture",
+      "source_sha256": "73cf660739d0b3bd171062a53be04d2f4efa229ea800aaed380eb23b368c7639",
+      "native_tiff_sha256": "b211bf39b5ebbac0d4b84ce27fd6185aa235cacf42d388f17ec9361bc0690787",
+      "native_rgb8_sha256": "f93a4d445ec600d351760cf1ba8d501837c1f31cef1e0c373b303b894f111a1c",
+      "shape": [
+        130,
+        250,
+        3
+      ],
+      "reject_scratch_dependent": true
+    },
+    {
+      "name": "native482x26-low-filter514",
+      "original_capture": "/Users/rohan/Projects/scanners/flexcolor-oracle/geometry/native482x26-low-filter514/capture",
+      "source_sha256": "77cfd796863625d8b938828481d21c4184b847b8664602627dee1c6bcc68726e",
+      "native_tiff_sha256": "ff629d66d686383fa0c6655e74f2bf97c53c9c6d93bbe513546bf5c85ee31575",
+      "native_rgb8_sha256": "d05f8fae89c88aec9f182fb503a8ca11449e6fce73ee89d0f7d0c97602e7a08c",
+      "shape": [
+        26,
+        482,
+        3
+      ],
+      "reject_scratch_dependent": true
+    }
+  ]
+}

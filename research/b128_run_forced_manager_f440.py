@@ -12,7 +12,7 @@ import time
 from PIL import Image
 
 
-WP = "/var/folders/yz/mbmwcy7d7_g48ygg02__vdtw0000gp/T/opencode/fcre/wineprefix"
+WP = os.environ.get("FC_WINEPREFIX", "/var/folders/yz/mbmwcy7d7_g48ygg02__vdtw0000gp/T/opencode/fcre/wineprefix")
 WP_REAL = os.path.realpath(WP)
 DRIVE = f"{WP}/drive_c"
 FLEXCOLOR = f"{DRIVE}/FlexColor"
@@ -29,10 +29,12 @@ LINKED_CHAINS = tuple(f"{DRIVE}/{name}-chain.bin" for name in ("raw", "load", "o
 SOURCE = os.environ.get("FC_SOURCE_PATH", "C:\\users\\rohan\\Pictures\\Scratchpad\\small4.fff")
 MARKERS = {name: f"{DRIVE}/{name}" for name in ("e", "a", "o", "n", "s", "m", "x", "c", "w", "t", "q", "i", "z", "j", "v", "y", "r", "b", "u", "d", "h", "f", "g", "k", "l", "p")}
 SERVER_LOG = f"{FLEXCOLOR}/FCRPServerLog.txt"
-PROCESS_LOG = "/tmp/fc_b128.log"
+PROCESS_LOG = os.environ.get("FC_PROCESS_LOG", f"{WP}/fc_b128.log")
 BOM_LOG = f"{DRIVE}/users/rohan/AppData/Roaming/FlexColor/FCLogs/fcbomblog.txt"
 POKE = f"{DRIVE}/b129_poke_readiness.exe"
 ENVIRONMENT = dict(os.environ, WINEPREFIX=WP)
+WINE = os.environ.get("FC_WINE", shutil.which("wine") or "/opt/homebrew/bin/wine")
+WINESERVER = os.environ.get("FC_WINESERVER", shutil.which("wineserver") or "/opt/homebrew/bin/wineserver")
 EXPECTED_STRIP_COUNT = os.environ.get("FC_EXPECT_STRIP_COUNT")
 EXPECTED_OUTPUT_BITS = os.environ.get("FC_EXPECT_OUTPUT_BITS")
 
@@ -85,6 +87,8 @@ def rgb_chain_logs():
 
 
 def kill_prefix_services():
+    if shutil.which("lsof") is None:
+        return
     services = subprocess.run(
         ["lsof", "-n", "-P", "-a", "-d", "cwd", "-c", "svchost.e"],
         capture_output=True,
@@ -100,7 +104,7 @@ def kill_prefix_services():
 
 
 def kill_all():
-    subprocess.run(["/opt/homebrew/bin/wineserver", "-k"], env=ENVIRONMENT, capture_output=True)
+    subprocess.run([WINESERVER, "-k"], env=ENVIRONMENT, capture_output=True)
     kill_prefix_services()
     time.sleep(1)
     kill_prefix_services()
@@ -171,7 +175,7 @@ def main():
             pass
     log = open(PROCESS_LOG, "wb")
     app = subprocess.Popen(
-        ["/opt/homebrew/bin/wine", "FlexColor.exe"],
+        [WINE, "FlexColor.exe"],
         cwd=FLEXCOLOR,
         env=ENVIRONMENT,
         stdout=log,
@@ -210,7 +214,7 @@ def main():
                     last_poke = time.time()
                     try:
                         result = subprocess.run(
-                            ["/opt/homebrew/bin/wine", POKE],
+                            [WINE, POKE],
                             cwd=DRIVE,
                             env=ENVIRONMENT,
                             capture_output=True,

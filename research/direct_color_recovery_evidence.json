@@ -1,0 +1,122 @@
+{
+  "direct_constructors": [
+    {
+      "name": "modern_negative",
+      "entries": 49152,
+      "differences": 0,
+      "sha256": "24bc416c50a954398bc41db178ea8f61e67e38a8e2d39d97857098eb44a71599"
+    },
+    {
+      "name": "legacy_negative",
+      "entries": 49152,
+      "differences": 0,
+      "sha256": "f0e501cfbd89cf96816070a1042152948f5d96db4202190d0df8030ac37791ca"
+    },
+    {
+      "name": "positive",
+      "entries": 49152,
+      "differences": 0,
+      "sha256": "3b8eb3547107bd438261c69a6d524c75adf9ff65fdd52e508d0ebbba1ffa3b33"
+    },
+    {
+      "name": "positive_linear_master",
+      "entries": 49152,
+      "differences": 0,
+      "sha256": "2fa0cb110776a37357fa9ccb0e676733d100dfc38aca2d82afa7d354599ca703"
+    },
+    {
+      "name": "positive_usm_tone",
+      "entries": 16384,
+      "differences": 0,
+      "sha256": "0bfd64fc07111dc583462da3b5a32be0532a892cd6f3055af12d0e33c507d513"
+    },
+    {
+      "name": "positive_usm_gate",
+      "entries": 16384,
+      "differences": 0,
+      "sha256": "ce0a37f660c1bb6ed8740765595f9eb1575179ee2a9b54372f1d8138db49fee7"
+    }
+  ],
+  "gamma_zero": {
+    "status": "STATIC_OUT_OF_BOUNDS_WITH_CAPTURE_CONSISTENCY",
+    "exponent": -1.6666666666666665,
+    "candidate_component_sha256": "396dd0d7edb5f5eef14f3efd438566d1fa79cd4a2e0feaf3da27f2268fdc34b9",
+    "invalid_int32_conversions": 14,
+    "component_maximum": 65533,
+    "component_outside_rgb14_entries": 14146,
+    "composed_outside_rgb14_indices": 12089,
+    "composed_in_range_indices": 4295,
+    "safe_subset_differences_per_channel": [
+      0,
+      0,
+      0
+    ],
+    "captured_tail_sha256": "ea3b3341939865b74a3b25ca0f1cb20b937809fa0179eb3bc03ecd99e8814a0f",
+    "limitation": "Safe comparisons use the preceding captured word for the +64 limiter; they do not reconstruct or validate out-of-bounds reads."
+  },
+  "binary": {
+    "sha256": "429d3992ec6315b1cfc1a474f22e87010fefdac6eeb48483e5eceab05c79a2e4",
+    "regions": {
+      "buffered_unchecked_word_getter": {
+        "start": "0x702661f0",
+        "end_exclusive": "0x702661ff",
+        "sha256": "5956a727202e8961a859501f31df39216e1c2ec6fdf52617d0423a3c21977036"
+      },
+      "gamma_word_builder": {
+        "start": "0x70266830",
+        "end_exclusive": "0x702668ce",
+        "sha256": "05a73d9aca1cc81c45a3d5cac57bac540b246011724cb4be9f5e0af2af0cc56c"
+      },
+      "highshadow_evaluator": {
+        "start": "0x70267720",
+        "end_exclusive": "0x70267864",
+        "sha256": "4b5b68ca90a932d9bab7cbcd4d51ae69df564c021d0a9d845fb6178051eac1ce"
+      },
+      "aggregate_evaluator": {
+        "start": "0x70268210",
+        "end_exclusive": "0x702682df",
+        "sha256": "5459656060247264ff81c62fe28e61e1717107514529b453a7f45ba1dd61f616"
+      },
+      "usm_tone_builder": {
+        "start": "0x7036d590",
+        "end_exclusive": "0x7036d82c",
+        "sha256": "583a26cf8a9537bf680259e74aaeb616052d3a118e469f30f9e48ccc2723f8fa"
+      },
+      "usm_noise_gate_builder": {
+        "start": "0x7036d9a0",
+        "end_exclusive": "0x7036da3e",
+        "sha256": "0f513046b7b735ea85ee33d4190789bbdf08fa787cde944907472c7d87f15800"
+      }
+    }
+  },
+  "source_derived_research_graphs": [
+    {
+      "source": "color_negative.fff",
+      "history_index": 3,
+      "source_sha256": "e15fbef9a35c8647860ef0fdbfb63a7cca27669cfd3377e397d32ddc99f7a976",
+      "constructor_sha256": "f0e501cfbd89cf96816070a1042152948f5d96db4202190d0df8030ac37791ca",
+      "entries": 49152
+    },
+    {
+      "source": "color_positive.fff",
+      "history_index": 12,
+      "source_sha256": "17ad0258bf6f3da2d8e821b60b79d2f9b0957c29ab6c7e454566d3b1fc3517bb",
+      "constructor_sha256": "3b8eb3547107bd438261c69a6d524c75adf9ff65fdd52e508d0ebbba1ffa3b33",
+      "entries": 49152
+    },
+    {
+      "source": "color_positive.fff",
+      "history_index": 9,
+      "source_sha256": "17ad0258bf6f3da2d8e821b60b79d2f9b0957c29ab6c7e454566d3b1fc3517bb",
+      "constructor_sha256": "2fa0cb110776a37357fa9ccb0e676733d100dfc38aca2d82afa7d354599ca703",
+      "entries": 49152
+    },
+    {
+      "source": "black&white.fff",
+      "history_index": 20,
+      "source_sha256": "c1d8c860377587e538d9dc1ab73fa1bce0bf52bc5467f13dae12dbf491c1af39",
+      "constructor_sha256": "d63d2f13f99728e13adcdb5d6ea71b32bba46338d6c4c3a2abc5aa4da471dfab",
+      "entries": 49152
+    }
+  ]
+}
