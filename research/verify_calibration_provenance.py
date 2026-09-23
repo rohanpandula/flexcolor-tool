@@ -12,11 +12,13 @@ import struct
 
 import numpy as np
 
+from flexcolor.lut import load_lut
 from flexcolor.scanner_render import _correct_x5_949_simd, x5_949_lut0
 
 
 def verify(root):
-    evidence = Path(root) / "evidence"
+    root = Path(root)
+    evidence = root / "evidence"
     state = (evidence / "baseline-007-no-legacy/raw-correction-state.bin").read_bytes()
     pair_data = (evidence / "baseline-009-rgb-pair/R11D3DEC0.bin").read_bytes()
     # The fixed coefficients outside matrix/grid must be this proven state.
@@ -33,6 +35,19 @@ def verify(root):
     grid = np.frombuffer(state, dtype="<f8", offset=0x406F0).reshape(
         y1 - y0 + 1, x1 - x0 + 1, 2,
     )
+    xml = root / "wineprefix/drive_c/FlexColor/Colormaps/LUTTableleica.xml"
+    assert hashlib.sha256(xml.read_bytes()).hexdigest() == (
+        "8d74b1a3e1f638c5b9eba6ca4510eaaec2b56ce9313e417e86475f51118ef48f"
+    )
+    profile = load_lut(xml)
+    assert bounds == tuple(profile[key] for key in ("CbS", "CbE", "CrS", "CrE", "DivFactor"))
+    np.testing.assert_array_equal(
+        grid.reshape(-1), np.asarray(profile["LUTTableFlashStd"], dtype="<f8"),
+    )
+    # XML color matrices and white points are inputs, but their conversion to
+    # this captured raw-correction matrix has not been established.
+    assert all(not np.array_equal(matrix.reshape(-1), np.asarray(profile[key]))
+               for key in ("mf", "mfd", "mt"))
     lut = x5_949_lut0(2)
     np.testing.assert_array_equal(
         lut, np.frombuffer(state, dtype="<u2", count=65536, offset=0x6F0),
@@ -48,7 +63,10 @@ def verify(root):
         "rgb16_sha256": hashlib.sha256(actual.astype("<u2").tobytes()).hexdigest(),
         "identity_fallback_differing_words": mismatch,
         "bounds": list(bounds),
-        "scope": "captured SIMD boundary only; metadata selection and scalar path unproven",
+        "xml_sha256": hashlib.sha256(xml.read_bytes()).hexdigest(),
+        "xml_flash_std_grid_values_equal": int(grid.size),
+        "xml_matrix_direct_equality": False,
+        "scope": "captured SIMD boundary and XML bounds/grid; matrix derivation, metadata selection and scalar path unproven",
     }
 
 

@@ -1,0 +1,5212 @@
+{
+  "scope": "External evidence directory only; geometry inventoried separately. No executable inspection/execution, source mutation, guard bypass, or uint16-to-RGB8 conversion.",
+  "manifest_count": 30,
+  "native_export_manifest_count": 28,
+  "classification_counts": {
+    "declared_success_but_output_geometry_mismatch": 2,
+    "failed_or_incomplete_native_capture": 14,
+    "native_rgb16_export_separate_format": 2,
+    "native_rgb8_exact": 5,
+    "native_rgb8_public_admission_rejected": 1,
+    "native_rgb8_public_mismatch": 4
+  },
+  "source_file_count": 29,
+  "tiff_file_count": 28,
+  "records": [
+    {
+      "capture": "20260921-baseline-graph",
+      "manifest_sha256": "fc8aeff6b5c0376851733cab028efea412d094e99920958db5ffb2acdfba0428",
+      "manifest_success": false,
+      "mode": "--native-live-f440-rgb-luts",
+      "recorded_environment": {
+        "FC_RGB8_EXPORT": "1",
+        "FC_SOURCE_PATH": "C:\\oracle-input.fff",
+        "FC_C519_RENDER_SETTINGS": "1",
+        "FC_RUN_TIMEOUT": "60",
+        "FC_PROCESS_LOG": "/Users/rohan/Projects/scanners/flexcolor-oracle/evidence/20260921-baseline-graph/wine.log"
+      },
+      "phase_returncodes": {
+        "cleanup-before": 1
+      },
+      "native_state": {
+        "calibration": "Not established by a retained control; source profile name is insufficient."
+      },
+      "source_expected_sha256": "5d5852cf967db3bf8bd951d049b366dd4019b7ca6807104957f93329ec5c369b",
+      "source_available": true,
+      "control_source_hash_verified": true,
+      "source_sha256": "5d5852cf967db3bf8bd951d049b366dd4019b7ca6807104957f93329ec5c369b",
+      "source_hash_verified": true,
+      "portable_source_files": [],
+      "dimensions": [
+        48,
+        32
+      ],
+      "expected_active_rgb_shape": [
+        24,
+        40,
+        3
+      ],
+      "history_index": 1,
+      "selected_correction": {
+        "Convert": false,
+        "EmbedProfile": true,
+        "FilmCurve": 2,
+        "FilmType": 1,
+        "Gamma": 2.2,
+        "InputProfile": "Flextight X5 & 949",
+        "Mode": 1,
+        "RGBProfile": "sRGB Color Space Profile.icm"
+      },
+      "container_tags": {
+        "0x100": [
+          3,
+          1
+        ],
+        "0x101": [
+          3,
+          1
+        ],
+        "0xb4c3": [
+          3,
+          1536
+        ],
+        "0xb4c7": [
+          1,
+          284
+        ],
+        "0xc519": [
+          1,
+          400000
+        ],
+        "0xc51a": [
+          1,
+          42
+        ],
+        "0xc621": [
+          10,
+          9
+        ]
+      },
+      "mosaic_present": true,
+      "native_available": false,
+      "existing_pixel_hash_references": [],
+      "classification": "failed_or_incomplete_native_capture"
+    },
+    {
+      "capture": "baseline-001",
+      "manifest_sha256": "554371aa7c0041114136f3163b058ef82c78cf16fc1b871ee4e6345f50d05501",
+      "manifest_success": false,
+      "mode": "--native-live-f440-rgb-luts",
+      "recorded_environment": {
+        "FC_SOURCE_PATH": "C:\\oracle-input.fff",
+        "FC_C519_RENDER_SETTINGS": "1",
+        "FC_RUN_TIMEOUT": "45"
+      },
+      "phase_returncodes": {
+        "cleanup-before": 0,
+        "build": 0,
+        "capture": 1,
+        "cleanup-after": 0,
+        "restore": 0
+      },
+      "native_state": {
+        "calibration": "Not established by a retained control; source profile name is insufficient."
+      },
+      "source_expected_sha256": "758b7ae0f4540610c07b58ed74e7cbbe5d0e31eb2b22e5c8568938f498da3475",
+      "source_available": true,
+      "control_source_hash_verified": true,
+      "source_sha256": "758b7ae0f4540610c07b58ed74e7cbbe5d0e31eb2b22e5c8568938f498da3475",
+      "source_hash_verified": true,
+      "portable_source_files": [],
+      "dimensions": [
+        20,
+        12
+      ],
+      "expected_active_rgb_shape": [
+        6,
+        16,
+        3
+      ],
+      "history_index": 1,
+      "selected_correction": {
+        "Convert": false,
+        "EmbedProfile": true,
+        "FilmCurve": 2,
+        "FilmType": 1,
+        "Gamma": 2.2,
+        "InputProfile": "Flextight X5 & 949",
+        "Mode": 1,
+        "RGBProfile": "sRGB Color Space Profile.icm"
+      },
+      "container_tags": {
+        "0x100": [
+          3,
+          1
+        ],
+        "0x101": [
+          3,
+          1
+        ],
+        "0xb4c3": [
+          3,
+          240
+        ],
+        "0xb4c7": [
+          1,
+          284
+        ],
+        "0xc519": [
+          1,
+          400000
+        ],
+        "0xc51a": [
+          1,
+          42
+        ]
+      },
+      "mosaic_present": true,
+      "native_available": false,
+      "existing_pixel_hash_references": [],
+      "classification": "failed_or_incomplete_native_capture"
+    },
+    {
+      "capture": "baseline-002",
+      "manifest_sha256": "1d2d1e0b9daede7e61ad42429c12830f3bd020077911a37db33876647a67f124",
+      "manifest_success": false,
+      "mode": "--native-live-f440-rgb-luts",
+      "recorded_environment": {
+        "FC_SOURCE_PATH": "C:\\oracle-input.fff",
+        "FC_C519_RENDER_SETTINGS": "1",
+        "FC_RUN_TIMEOUT": "30"
+      },
+      "phase_returncodes": {
+        "cleanup-before": 0,
+        "build": 0,
+        "capture": 1,
+        "cleanup-after": 0,
+        "restore": 0
+      },
+      "native_state": {
+        "calibration": "Not established by a retained control; source profile name is insufficient."
+      },
+      "source_expected_sha256": "758b7ae0f4540610c07b58ed74e7cbbe5d0e31eb2b22e5c8568938f498da3475",
+      "source_available": true,
+      "control_source_hash_verified": true,
+      "source_sha256": "758b7ae0f4540610c07b58ed74e7cbbe5d0e31eb2b22e5c8568938f498da3475",
+      "source_hash_verified": true,
+      "portable_source_files": [],
+      "dimensions": [
+        20,
+        12
+      ],
+      "expected_active_rgb_shape": [
+        6,
+        16,
+        3
+      ],
+      "history_index": 1,
+      "selected_correction": {
+        "Convert": false,
+        "EmbedProfile": true,
+        "FilmCurve": 2,
+        "FilmType": 1,
+        "Gamma": 2.2,
+        "InputProfile": "Flextight X5 & 949",
+        "Mode": 1,
+        "RGBProfile": "sRGB Color Space Profile.icm"
+      },
+      "container_tags": {
+        "0x100": [
+          3,
+          1
+        ],
+        "0x101": [
+          3,
+          1
+        ],
+        "0xb4c3": [
+          3,
+          240
+        ],
+        "0xb4c7": [
+          1,
+          284
+        ],
+        "0xc519": [
+          1,
+          400000
+        ],
+        "0xc51a": [
+          1,
+          42
+        ]
+      },
+      "mosaic_present": true,
+      "native_available": false,
+      "existing_pixel_hash_references": [],
+      "classification": "failed_or_incomplete_native_capture"
+    },
+    {
+      "capture": "baseline-003",
+      "manifest_sha256": "b0ae65e100c0b4c1f4d9ba62c1af58f7739f21bb2af1166ff7037b0d7a715db6",
+      "manifest_success": false,
+      "mode": "--native-live-f440-rgb-luts",
+      "recorded_environment": {
+        "FC_SOURCE_PATH": "C:\\oracle-input.fff",
+        "FC_C519_RENDER_SETTINGS": "1",
+        "FC_RUN_TIMEOUT": "45"
+      },
+      "phase_returncodes": {
+        "cleanup-before": 0,
+        "build": 0,
+        "capture": 1,
+        "cleanup-after": 0,
+        "restore": 0
+      },
+      "native_state": {
+        "calibration": "Not established by a retained control; source profile name is insufficient."
+      },
+      "source_expected_sha256": "758b7ae0f4540610c07b58ed74e7cbbe5d0e31eb2b22e5c8568938f498da3475",
+      "source_available": true,
+      "control_source_hash_verified": true,
+      "source_sha256": "758b7ae0f4540610c07b58ed74e7cbbe5d0e31eb2b22e5c8568938f498da3475",
+      "source_hash_verified": true,
+      "portable_source_files": [],
+      "dimensions": [
+        20,
+        12
+      ],
+      "expected_active_rgb_shape": [
+        6,
+        16,
+        3
+      ],
+      "history_index": 1,
+      "selected_correction": {
+        "Convert": false,
+        "EmbedProfile": true,
+        "FilmCurve": 2,
+        "FilmType": 1,
+        "Gamma": 2.2,
+        "InputProfile": "Flextight X5 & 949",
+        "Mode": 1,
+        "RGBProfile": "sRGB Color Space Profile.icm"
+      },
+      "container_tags": {
+        "0x100": [
+          3,
+          1
+        ],
+        "0x101": [
+          3,
+          1
+        ],
+        "0xb4c3": [
+          3,
+          240
+        ],
+        "0xb4c7": [
+          1,
+          284
+        ],
+        "0xc519": [
+          1,
+          400000
+        ],
+        "0xc51a": [
+          1,
+          42
+        ]
+      },
+      "mosaic_present": true,
+      "native_available": false,
+      "existing_pixel_hash_references": [],
+      "classification": "failed_or_incomplete_native_capture"
+    },
+    {
+      "capture": "baseline-004",
+      "manifest_sha256": "0bfb02f0ff7a3cc2dd847809ad9d42ef9143bb3f6710ecf0e65b26a2fa919d8e",
+      "manifest_success": true,
+      "mode": "--native-live-f440-rgb-luts",
+      "recorded_environment": {
+        "FC_SOURCE_PATH": "C:\\oracle-input.fff",
+        "FC_C519_RENDER_SETTINGS": "1",
+        "FC_RUN_TIMEOUT": "45"
+      },
+      "phase_returncodes": {
+        "cleanup-before": 0,
+        "build": 0,
+        "capture": 0,
+        "cleanup-after": 0,
+        "restore": 0
+      },
+      "native_state": {
+        "calibration": "Not established by a retained control; source profile name is insufficient."
+      },
+      "source_expected_sha256": "758b7ae0f4540610c07b58ed74e7cbbe5d0e31eb2b22e5c8568938f498da3475",
+      "source_available": true,
+      "control_source_hash_verified": true,
+      "source_sha256": "758b7ae0f4540610c07b58ed74e7cbbe5d0e31eb2b22e5c8568938f498da3475",
+      "source_hash_verified": true,
+      "portable_source_files": [],
+      "dimensions": [
+        20,
+        12
+      ],
+      "expected_active_rgb_shape": [
+        6,
+        16,
+        3
+      ],
+      "history_index": 1,
+      "selected_correction": {
+        "Convert": false,
+        "EmbedProfile": true,
+        "FilmCurve": 2,
+        "FilmType": 1,
+        "Gamma": 2.2,
+        "InputProfile": "Flextight X5 & 949",
+        "Mode": 1,
+        "RGBProfile": "sRGB Color Space Profile.icm"
+      },
+      "container_tags": {
+        "0x100": [
+          3,
+          1
+        ],
+        "0x101": [
+          3,
+          1
+        ],
+        "0xb4c3": [
+          3,
+          240
+        ],
+        "0xb4c7": [
+          1,
+          284
+        ],
+        "0xc519": [
+          1,
+          400000
+        ],
+        "0xc51a": [
+          1,
+          42
+        ]
+      },
+      "mosaic_present": true,
+      "native_available": true,
+      "native_tiff_sha256": "b20c990536c0713d6fbf9fddfda7dd99fe91c596b8893509932aa91380f6375e",
+      "native_bytes": 198,
+      "native_hash_verified": true,
+      "portable_native_files": [],
+      "native_shape": [
+        1,
+        1,
+        3
+      ],
+      "native_dtype": "uint16",
+      "native_photometric": 2,
+      "native_pixels_sha256": "d4dcd197fcaafd571bb760e47a1f78cd062838eb24e7f2acc6ed302b4bd1f3b1",
+      "existing_pixel_hash_references": [],
+      "classification": "declared_success_but_output_geometry_mismatch"
+    },
+    {
+      "capture": "baseline-005",
+      "manifest_sha256": "7e5719c2441b66a40889eb5c754c7578fa3c5aa906c2ba1e58eaf1479d0b1b78",
+      "manifest_success": true,
+      "mode": "--native-live-f440-rgb-luts",
+      "recorded_environment": {
+        "FC_SOURCE_PATH": "C:\\oracle-input.fff",
+        "FC_C519_RENDER_SETTINGS": "1",
+        "FC_RUN_TIMEOUT": "90"
+      },
+      "phase_returncodes": {
+        "cleanup-before": 0,
+        "build": 0,
+        "capture": 0,
+        "cleanup-after": 0,
+        "restore": 0
+      },
+      "native_state": {
+        "calibration": "Not established by a retained control; source profile name is insufficient."
+      },
+      "source_expected_sha256": "2a329f213a1039b6841749c1b36f01f2fd9349d52d69de77d42bbb24c18f37e7",
+      "source_available": true,
+      "control_source_hash_verified": true,
+      "source_sha256": "2a329f213a1039b6841749c1b36f01f2fd9349d52d69de77d42bbb24c18f37e7",
+      "source_hash_verified": true,
+      "portable_source_files": [],
+      "dimensions": [
+        48,
+        32
+      ],
+      "expected_active_rgb_shape": [
+        24,
+        40,
+        3
+      ],
+      "history_index": 1,
+      "selected_correction": {
+        "Convert": false,
+        "EmbedProfile": true,
+        "FilmCurve": 2,
+        "FilmType": 1,
+        "Gamma": 2.2,
+        "InputProfile": "Flextight X5 & 949",
+        "Mode": 1,
+        "RGBProfile": "sRGB Color Space Profile.icm"
+      },
+      "container_tags": {
+        "0x100": [
+          3,
+          1
+        ],
+        "0x101": [
+          3,
+          1
+        ],
+        "0xb4c3": [
+          3,
+          1536
+        ],
+        "0xb4c7": [
+          1,
+          284
+        ],
+        "0xc519": [
+          1,
+          400000
+        ],
+        "0xc51a": [
+          1,
+          42
+        ]
+      },
+      "mosaic_present": true,
+      "native_available": true,
+      "native_tiff_sha256": "b20c990536c0713d6fbf9fddfda7dd99fe91c596b8893509932aa91380f6375e",
+      "native_bytes": 198,
+      "native_hash_verified": true,
+      "portable_native_files": [],
+      "native_shape": [
+        1,
+        1,
+        3
+      ],
+      "native_dtype": "uint16",
+      "native_photometric": 2,
+      "native_pixels_sha256": "d4dcd197fcaafd571bb760e47a1f78cd062838eb24e7f2acc6ed302b4bd1f3b1",
+      "existing_pixel_hash_references": [],
+      "classification": "declared_success_but_output_geometry_mismatch"
+    },
+    {
+      "capture": "baseline-006",
+      "manifest_sha256": "b28a8ef71cc2e329f5129f63b4a7ee418fc753ca5e2f0147610c74df7a47330e",
+      "manifest_success": true,
+      "mode": "--native-live-f440-rgb-luts",
+      "recorded_environment": {
+        "FC_SOURCE_PATH": "C:\\oracle-input.fff",
+        "FC_C519_RENDER_SETTINGS": "1",
+        "FC_RUN_TIMEOUT": "90"
+      },
+      "phase_returncodes": {
+        "cleanup-before": 0,
+        "build": 0,
+        "capture": 0,
+        "cleanup-after": 0,
+        "restore": 0
+      },
+      "native_state": {
+        "calibration": "Not established by a retained control; source profile name is insufficient."
+      },
+      "source_expected_sha256": "f6293d8bcb2654b14dcd3b8a6e2c1bbb74184bbc4d0d188ebf80cbe327630d55",
+      "source_available": true,
+      "control_source_hash_verified": true,
+      "source_sha256": "f6293d8bcb2654b14dcd3b8a6e2c1bbb74184bbc4d0d188ebf80cbe327630d55",
+      "source_hash_verified": true,
+      "portable_source_files": [],
+      "dimensions": [
+        48,
+        32
+      ],
+      "expected_active_rgb_shape": [
+        24,
+        40,
+        3
+      ],
+      "history_index": 1,
+      "selected_correction": {
+        "Convert": false,
+        "EmbedProfile": true,
+        "FilmCurve": 2,
+        "FilmType": 1,
+        "Gamma": 2.2,
+        "InputProfile": "Flextight X5 & 949",
+        "Mode": 1,
+        "RGBProfile": "sRGB Color Space Profile.icm"
+      },
+      "container_tags": {
+        "0x100": [
+          3,
+          1
+        ],
+        "0x101": [
+          3,
+          1
+        ],
+        "0xb4c3": [
+          3,
+          1536
+        ],
+        "0xb4c7": [
+          1,
+          284
+        ],
+        "0xc519": [
+          1,
+          400000
+        ],
+        "0xc51a": [
+          1,
+          42
+        ],
+        "0xc621": [
+          10,
+          9
+        ]
+      },
+      "mosaic_present": true,
+      "native_available": true,
+      "native_tiff_sha256": "c6641f70e42c7214b21a944d79b320ee096e2ee20fe6473f45c6f932991c2453",
+      "native_bytes": 6316,
+      "native_hash_verified": true,
+      "portable_native_files": [],
+      "native_shape": [
+        24,
+        40,
+        3
+      ],
+      "native_dtype": "uint16",
+      "native_photometric": 2,
+      "native_pixels_sha256": "7f2427aac60a35f368aebfaafac9dc9746713b6c23ee3d0c230688a410dc9e77",
+      "existing_pixel_hash_references": [],
+      "classification": "native_rgb16_export_separate_format",
+      "comparison_policy": "Not converted to uint8 or counted as native RGB8 evidence."
+    },
+    {
+      "capture": "baseline-007-no-legacy",
+      "manifest_sha256": "8c78b5fe00a4342850fa998d78fcce555e2a563c461c96ce7fc36ac5a173adc9",
+      "manifest_success": true,
+      "mode": "--native-live-f440-raw-correction",
+      "recorded_environment": {
+        "FC_SOURCE_PATH": "C:\\oracle-input.fff",
+        "FC_C519_RENDER_SETTINGS": "1",
+        "FC_RUN_TIMEOUT": "90"
+      },
+      "phase_returncodes": {
+        "cleanup-before": 0,
+        "build": 0,
+        "capture": 0,
+        "cleanup-after": 0,
+        "restore": 0
+      },
+      "native_state": {
+        "calibration": "Not established by a retained control; source profile name is insufficient."
+      },
+      "source_expected_sha256": "5d5852cf967db3bf8bd951d049b366dd4019b7ca6807104957f93329ec5c369b",
+      "source_available": true,
+      "control_source_hash_verified": true,
+      "source_sha256": "5d5852cf967db3bf8bd951d049b366dd4019b7ca6807104957f93329ec5c369b",
+      "source_hash_verified": true,
+      "portable_source_files": [],
+      "dimensions": [
+        48,
+        32
+      ],
+      "expected_active_rgb_shape": [
+        24,
+        40,
+        3
+      ],
+      "history_index": 1,
+      "selected_correction": {
+        "Convert": false,
+        "EmbedProfile": true,
+        "FilmCurve": 2,
+        "FilmType": 1,
+        "Gamma": 2.2,
+        "InputProfile": "Flextight X5 & 949",
+        "Mode": 1,
+        "RGBProfile": "sRGB Color Space Profile.icm"
+      },
+      "container_tags": {
+        "0x100": [
+          3,
+          1
+        ],
+        "0x101": [
+          3,
+          1
+        ],
+        "0xb4c3": [
+          3,
+          1536
+        ],
+        "0xb4c7": [
+          1,
+          284
+        ],
+        "0xc519": [
+          1,
+          400000
+        ],
+        "0xc51a": [
+          1,
+          42
+        ],
+        "0xc621": [
+          10,
+          9
+        ]
+      },
+      "mosaic_present": true,
+      "native_available": true,
+      "native_tiff_sha256": "c6641f70e42c7214b21a944d79b320ee096e2ee20fe6473f45c6f932991c2453",
+      "native_bytes": 6316,
+      "native_hash_verified": true,
+      "portable_native_files": [],
+      "native_shape": [
+        24,
+        40,
+        3
+      ],
+      "native_dtype": "uint16",
+      "native_photometric": 2,
+      "native_pixels_sha256": "7f2427aac60a35f368aebfaafac9dc9746713b6c23ee3d0c230688a410dc9e77",
+      "existing_pixel_hash_references": [],
+      "classification": "native_rgb16_export_separate_format",
+      "comparison_policy": "Not converted to uint8 or counted as native RGB8 evidence."
+    },
+    {
+      "capture": "baseline-008-mode0",
+      "manifest_sha256": "f3fa9f9530bab6323653d2ab2ec8e739ad5abce21f11f5e8c9cd0b8ff4c99b1f",
+      "manifest_success": true,
+      "mode": "--native-live-f440-rgb-luts",
+      "recorded_environment": {
+        "FC_SOURCE_PATH": "C:\\oracle-input.fff",
+        "FC_C519_RENDER_SETTINGS": "1",
+        "FC_RUN_TIMEOUT": "90"
+      },
+      "phase_returncodes": {
+        "cleanup-before": 0,
+        "build": 0,
+        "capture": 0,
+        "cleanup-after": 0,
+        "restore": 0
+      },
+      "native_state": {
+        "calibration": "Not established by a retained control; source profile name is insufficient."
+      },
+      "source_expected_sha256": "76be5e0c79e2cfca03a10888b44b4772dd9bb24a282ff0f449ce1b631c584d24",
+      "source_available": true,
+      "control_source_hash_verified": true,
+      "source_sha256": "76be5e0c79e2cfca03a10888b44b4772dd9bb24a282ff0f449ce1b631c584d24",
+      "source_hash_verified": true,
+      "portable_source_files": [
+        "research/historical_gamma_native/gamma2.2-mode0-input.fff.gz"
+      ],
+      "dimensions": [
+        48,
+        32
+      ],
+      "expected_active_rgb_shape": [
+        24,
+        40,
+        3
+      ],
+      "history_index": 1,
+      "selected_correction": {
+        "Convert": false,
+        "EmbedProfile": true,
+        "FilmCurve": 2,
+        "FilmType": 1,
+        "Gamma": 2.2,
+        "InputProfile": "Flextight X5 & 949",
+        "Mode": 0,
+        "RGBProfile": "sRGB Color Space Profile.icm"
+      },
+      "container_tags": {
+        "0x100": [
+          3,
+          1
+        ],
+        "0x101": [
+          3,
+          1
+        ],
+        "0xb4c3": [
+          3,
+          1536
+        ],
+        "0xb4c7": [
+          1,
+          284
+        ],
+        "0xc519": [
+          1,
+          400000
+        ],
+        "0xc51a": [
+          1,
+          42
+        ],
+        "0xc621": [
+          10,
+          9
+        ]
+      },
+      "mosaic_present": true,
+      "native_available": true,
+      "native_tiff_sha256": "7f16742a4d324c0ab44256d78cff94f7b3cee595c20c188b0c9776f7eb5915cb",
+      "native_bytes": 3436,
+      "native_hash_verified": true,
+      "portable_native_files": [],
+      "native_shape": [
+        24,
+        40,
+        3
+      ],
+      "native_dtype": "uint8",
+      "native_photometric": 2,
+      "native_pixels_sha256": "2fd87b2c6b7bc7875b42b66be85a54e60c3d2ef709de0ac0ecac3ca6160cf08c",
+      "existing_pixel_hash_references": [],
+      "classification": "native_rgb8_public_mismatch",
+      "public_comparison": {
+        "components": 2880,
+        "differences": 1136,
+        "maximum_delta": 255,
+        "actual_pixels_sha256": "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c"
+      }
+    },
+    {
+      "capture": "baseline-009-rgb-pair",
+      "manifest_sha256": "b3de74df8782e76e6aebb142c70219b987197764a2753e62a5003401a09db835",
+      "manifest_success": true,
+      "mode": "--native-live-f440-rgb-pair",
+      "recorded_environment": {
+        "FC_SOURCE_PATH": "C:\\oracle-input.fff",
+        "FC_C519_RENDER_SETTINGS": "1",
+        "FC_RUN_TIMEOUT": "90"
+      },
+      "phase_returncodes": {
+        "cleanup-before": 0,
+        "build": 0,
+        "capture": 0,
+        "cleanup-after": 0,
+        "restore": 0
+      },
+      "native_state": {
+        "calibration": "Not established by a retained control; source profile name is insufficient."
+      },
+      "source_expected_sha256": "76be5e0c79e2cfca03a10888b44b4772dd9bb24a282ff0f449ce1b631c584d24",
+      "source_available": true,
+      "control_source_hash_verified": true,
+      "source_sha256": "76be5e0c79e2cfca03a10888b44b4772dd9bb24a282ff0f449ce1b631c584d24",
+      "source_hash_verified": true,
+      "portable_source_files": [
+        "research/historical_gamma_native/gamma2.2-mode0-input.fff.gz"
+      ],
+      "dimensions": [
+        48,
+        32
+      ],
+      "expected_active_rgb_shape": [
+        24,
+        40,
+        3
+      ],
+      "history_index": 1,
+      "selected_correction": {
+        "Convert": false,
+        "EmbedProfile": true,
+        "FilmCurve": 2,
+        "FilmType": 1,
+        "Gamma": 2.2,
+        "InputProfile": "Flextight X5 & 949",
+        "Mode": 0,
+        "RGBProfile": "sRGB Color Space Profile.icm"
+      },
+      "container_tags": {
+        "0x100": [
+          3,
+          1
+        ],
+        "0x101": [
+          3,
+          1
+        ],
+        "0xb4c3": [
+          3,
+          1536
+        ],
+        "0xb4c7": [
+          1,
+          284
+        ],
+        "0xc519": [
+          1,
+          400000
+        ],
+        "0xc51a": [
+          1,
+          42
+        ],
+        "0xc621": [
+          10,
+          9
+        ]
+      },
+      "mosaic_present": true,
+      "native_available": true,
+      "native_tiff_sha256": "7f16742a4d324c0ab44256d78cff94f7b3cee595c20c188b0c9776f7eb5915cb",
+      "native_bytes": 3436,
+      "native_hash_verified": true,
+      "portable_native_files": [],
+      "native_shape": [
+        24,
+        40,
+        3
+      ],
+      "native_dtype": "uint8",
+      "native_photometric": 2,
+      "native_pixels_sha256": "2fd87b2c6b7bc7875b42b66be85a54e60c3d2ef709de0ac0ecac3ca6160cf08c",
+      "existing_pixel_hash_references": [],
+      "classification": "native_rgb8_public_mismatch",
+      "public_comparison": {
+        "components": 2880,
+        "differences": 1136,
+        "maximum_delta": 255,
+        "actual_pixels_sha256": "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c"
+      }
+    },
+    {
+      "capture": "baseline-011-no-leica-xml/capture",
+      "manifest_sha256": "d3cdbba600c58655ad0f9490f09db5fc16b410c4ac116bb0af5efe870b9a2216",
+      "manifest_success": true,
+      "mode": "--native-live-f440-rgb-pair",
+      "recorded_environment": {
+        "FC_SOURCE_PATH": "C:\\oracle-input.fff",
+        "FC_C519_RENDER_SETTINGS": "1",
+        "FC_RUN_TIMEOUT": "90"
+      },
+      "phase_returncodes": {
+        "cleanup-before": 0,
+        "build": 0,
+        "capture": 0,
+        "cleanup-after": 0,
+        "restore": 0
+      },
+      "native_state": {
+        "control_path": "baseline-011-no-leica-xml/control.json",
+        "control_sha256": "3fbfddb40783e0384a14f4bb2b6da6deed4f855e35c7d0c77fe452f220e59c2a",
+        "returncode": 0,
+        "disabled_files": [
+          {
+            "name": "LUTTableleica.xml",
+            "sha256": "8d74b1a3e1f638c5b9eba6ca4510eaaec2b56ce9313e417e86475f51118ef48f"
+          }
+        ],
+        "control_source_sha256": "76be5e0c79e2cfca03a10888b44b4772dd9bb24a282ff0f449ce1b631c584d24",
+        "profiles_unchanged": true,
+        "original_xml_unchanged": true,
+        "recorded_restored_files": {
+          "LUTTableleica.xml": "8d74b1a3e1f638c5b9eba6ca4510eaaec2b56ce9313e417e86475f51118ef48f"
+        },
+        "calibration": "Leica XML explicitly disabled for this capture"
+      },
+      "source_expected_sha256": "76be5e0c79e2cfca03a10888b44b4772dd9bb24a282ff0f449ce1b631c584d24",
+      "source_available": true,
+      "control_source_hash_verified": true,
+      "source_sha256": "76be5e0c79e2cfca03a10888b44b4772dd9bb24a282ff0f449ce1b631c584d24",
+      "source_hash_verified": true,
+      "portable_source_files": [
+        "research/historical_gamma_native/gamma2.2-mode0-input.fff.gz"
+      ],
+      "dimensions": [
+        48,
+        32
+      ],
+      "expected_active_rgb_shape": [
+        24,
+        40,
+        3
+      ],
+      "history_index": 1,
+      "selected_correction": {
+        "Convert": false,
+        "EmbedProfile": true,
+        "FilmCurve": 2,
+        "FilmType": 1,
+        "Gamma": 2.2,
+        "InputProfile": "Flextight X5 & 949",
+        "Mode": 0,
+        "RGBProfile": "sRGB Color Space Profile.icm"
+      },
+      "container_tags": {
+        "0x100": [
+          3,
+          1
+        ],
+        "0x101": [
+          3,
+          1
+        ],
+        "0xb4c3": [
+          3,
+          1536
+        ],
+        "0xb4c7": [
+          1,
+          284
+        ],
+        "0xc519": [
+          1,
+          400000
+        ],
+        "0xc51a": [
+          1,
+          42
+        ],
+        "0xc621": [
+          10,
+          9
+        ]
+      },
+      "mosaic_present": true,
+      "native_available": true,
+      "native_tiff_sha256": "e6ad1f12a7dba954c0fd6a9d4460df88746bc03abf0092aac4d18f1db39330c1",
+      "native_bytes": 3436,
+      "native_hash_verified": true,
+      "portable_native_files": [
+        "research/historical_gamma_native/gamma2.2-mode0-native.tif.gz"
+      ],
+      "native_shape": [
+        24,
+        40,
+        3
+      ],
+      "native_dtype": "uint8",
+      "native_photometric": 2,
+      "native_pixels_sha256": "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c",
+      "existing_pixel_hash_references": [
+        "docs/PROJECT_EFFORT.md",
+        "research/C519_SETTINGS_BOUNDARY.md",
+        "research/evidence/c519_color_noise_zero_true_v1/session.json",
+        "research/evidence/c519_color_noise_zero_true_v1/verify.py",
+        "research/evidence/c519_color_temperature_zero_tint_zero_v1/session.json",
+        "research/evidence/c519_color_temperature_zero_tint_zero_v1/verify.py",
+        "research/evidence/c519_contrast_zero_brightness_zero_v1/session.json",
+        "research/evidence/c519_contrast_zero_brightness_zero_v1/verify.py",
+        "research/evidence/c519_default_fields_v1/manifest.json",
+        "research/evidence/c519_default_fields_v1/verify.py",
+        "research/evidence/c519_endpoints_one_v1/session.json",
+        "research/evidence/c519_endpoints_one_v1/verify.py",
+        "research/evidence/c519_gradation_sliders_v1/session.json",
+        "research/evidence/c519_metadata_v1/manifest.json",
+        "research/evidence/c519_metadata_v1/session.json",
+        "research/evidence/c519_metadata_v1/verification.json",
+        "research/evidence/c519_metadata_v1/verify.py",
+        "research/evidence/c519_threshold_v1/session.json",
+        "research/historical_gamma_native/manifest.json",
+        "test_cli.py"
+      ],
+      "classification": "native_rgb8_exact",
+      "public_comparison": {
+        "components": 2880,
+        "differences": 0,
+        "maximum_delta": 0,
+        "actual_pixels_sha256": "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c"
+      }
+    },
+    {
+      "capture": "c519-filmcurve1-full/capture",
+      "manifest_sha256": "7a756e33518f8f4e056289730f3ec6cae53a98b6db4dccc508440d7b0c9af8af",
+      "manifest_success": false,
+      "mode": "--native-live-f440-raw-correction",
+      "recorded_environment": {
+        "FC_RGB8_EXPORT": "1",
+        "FC_SOURCE_PATH": "C:\\oracle-input.fff",
+        "FC_C519_RENDER_SETTINGS": "1",
+        "FC_RUN_TIMEOUT": "90"
+      },
+      "phase_returncodes": {
+        "cleanup-before": 0,
+        "build": 0,
+        "capture": 1,
+        "cleanup-after": 0,
+        "restore": 0
+      },
+      "native_state": {
+        "control_path": "c519-filmcurve1-full/control.json",
+        "control_sha256": "39c29f3f6520b253c4607cc33fbb575b6c788fc548458338c65079f5093ec38d",
+        "returncode": 1,
+        "disabled_files": [
+          {
+            "name": "LUTTableleica.xml",
+            "sha256": "8d74b1a3e1f638c5b9eba6ca4510eaaec2b56ce9313e417e86475f51118ef48f"
+          }
+        ],
+        "control_source_sha256": "302ef3ca6dbf4c19c0e574438bd494fb8c4a74ede23913937ca5a0d8b2c1f1da",
+        "profiles_unchanged": true,
+        "original_xml_unchanged": true,
+        "recorded_restored_files": {
+          "LUTTableleica.xml": "8d74b1a3e1f638c5b9eba6ca4510eaaec2b56ce9313e417e86475f51118ef48f"
+        },
+        "calibration": "Leica XML explicitly disabled for this capture"
+      },
+      "source_expected_sha256": "302ef3ca6dbf4c19c0e574438bd494fb8c4a74ede23913937ca5a0d8b2c1f1da",
+      "source_available": true,
+      "control_source_hash_verified": true,
+      "source_sha256": "302ef3ca6dbf4c19c0e574438bd494fb8c4a74ede23913937ca5a0d8b2c1f1da",
+      "source_hash_verified": true,
+      "portable_source_files": [
+        "research/curve_13_native/filmcurve1-input.fff.gz"
+      ],
+      "dimensions": [
+        48,
+        32
+      ],
+      "expected_active_rgb_shape": [
+        24,
+        40,
+        3
+      ],
+      "history_index": 1,
+      "selected_correction": {
+        "Convert": false,
+        "EmbedProfile": true,
+        "FilmCurve": 1,
+        "FilmType": 1,
+        "Gamma": 2.2,
+        "InputProfile": "Flextight X5 & 949",
+        "Mode": 1,
+        "RGBProfile": "sRGB Color Space Profile.icm"
+      },
+      "container_tags": {
+        "0x100": [
+          3,
+          1
+        ],
+        "0x101": [
+          3,
+          1
+        ],
+        "0xb4c3": [
+          3,
+          1536
+        ],
+        "0xb4c7": [
+          1,
+          284
+        ],
+        "0xc519": [
+          1,
+          400000
+        ],
+        "0xc51a": [
+          1,
+          42
+        ],
+        "0xc621": [
+          10,
+          9
+        ]
+      },
+      "mosaic_present": true,
+      "native_available": true,
+      "native_tiff_sha256": "69d3904ec93bab9c0f4dabbf7bbdfcffa0cc186d897d0717046bc2ffd1485afa",
+      "native_bytes": 3346,
+      "native_hash_verified": true,
+      "portable_native_files": [],
+      "native_parse_error": "corrupted IFD structure",
+      "existing_pixel_hash_references": [],
+      "classification": "failed_or_incomplete_native_capture"
+    },
+    {
+      "capture": "c519-filmcurve1-rgb8/capture",
+      "manifest_sha256": "d1ae9ae0199fa7f2b55752b2c02fed69badb0753e9ef01b929aa4a39137a8170",
+      "manifest_success": true,
+      "mode": "--native-live-f440-rgb-pair",
+      "recorded_environment": {
+        "FC_RGB8_EXPORT": "1",
+        "FC_SOURCE_PATH": "C:\\oracle-input.fff",
+        "FC_C519_RENDER_SETTINGS": "1",
+        "FC_RUN_TIMEOUT": "90"
+      },
+      "phase_returncodes": {
+        "cleanup-before": 0,
+        "build": 0,
+        "capture": 0,
+        "cleanup-after": 0,
+        "restore": 0
+      },
+      "native_state": {
+        "control_path": "c519-filmcurve1-rgb8/control.json",
+        "control_sha256": "53d2f2803a2125956ecaf015dd1e92281f0cd6ff2d0db92f939fe73abf46bc31",
+        "returncode": 0,
+        "disabled_files": [
+          {
+            "name": "LUTTableleica.xml",
+            "sha256": "8d74b1a3e1f638c5b9eba6ca4510eaaec2b56ce9313e417e86475f51118ef48f"
+          }
+        ],
+        "control_source_sha256": "302ef3ca6dbf4c19c0e574438bd494fb8c4a74ede23913937ca5a0d8b2c1f1da",
+        "profiles_unchanged": true,
+        "original_xml_unchanged": true,
+        "recorded_restored_files": {
+          "LUTTableleica.xml": "8d74b1a3e1f638c5b9eba6ca4510eaaec2b56ce9313e417e86475f51118ef48f"
+        },
+        "calibration": "Leica XML explicitly disabled for this capture"
+      },
+      "source_expected_sha256": "302ef3ca6dbf4c19c0e574438bd494fb8c4a74ede23913937ca5a0d8b2c1f1da",
+      "source_available": true,
+      "control_source_hash_verified": true,
+      "source_sha256": "302ef3ca6dbf4c19c0e574438bd494fb8c4a74ede23913937ca5a0d8b2c1f1da",
+      "source_hash_verified": true,
+      "portable_source_files": [
+        "research/curve_13_native/filmcurve1-input.fff.gz"
+      ],
+      "dimensions": [
+        48,
+        32
+      ],
+      "expected_active_rgb_shape": [
+        24,
+        40,
+        3
+      ],
+      "history_index": 1,
+      "selected_correction": {
+        "Convert": false,
+        "EmbedProfile": true,
+        "FilmCurve": 1,
+        "FilmType": 1,
+        "Gamma": 2.2,
+        "InputProfile": "Flextight X5 & 949",
+        "Mode": 1,
+        "RGBProfile": "sRGB Color Space Profile.icm"
+      },
+      "container_tags": {
+        "0x100": [
+          3,
+          1
+        ],
+        "0x101": [
+          3,
+          1
+        ],
+        "0xb4c3": [
+          3,
+          1536
+        ],
+        "0xb4c7": [
+          1,
+          284
+        ],
+        "0xc519": [
+          1,
+          400000
+        ],
+        "0xc51a": [
+          1,
+          42
+        ],
+        "0xc621": [
+          10,
+          9
+        ]
+      },
+      "mosaic_present": true,
+      "native_available": true,
+      "native_tiff_sha256": "90236812f3c06acf87e6d8dac7a91da1c98661d2f7df43c3bc08f3b021d0eb6e",
+      "native_bytes": 3436,
+      "native_hash_verified": true,
+      "portable_native_files": [
+        "research/curve_13_native/filmcurve1-native.tif.gz"
+      ],
+      "native_shape": [
+        24,
+        40,
+        3
+      ],
+      "native_dtype": "uint8",
+      "native_photometric": 2,
+      "native_pixels_sha256": "a3989e0ed5428b384af9bf3511eec1113de4d7afc3f60a72bdf78050daa2697f",
+      "existing_pixel_hash_references": [
+        "research/COLOR_PROFILE_RECOVERY.md",
+        "research/curve_13_native/manifest.json"
+      ],
+      "classification": "native_rgb8_exact",
+      "public_comparison": {
+        "components": 2880,
+        "differences": 0,
+        "maximum_delta": 0,
+        "actual_pixels_sha256": "a3989e0ed5428b384af9bf3511eec1113de4d7afc3f60a72bdf78050daa2697f"
+      }
+    },
+    {
+      "capture": "c519-filmcurve3-raw/capture",
+      "manifest_sha256": "2bd154af68a1f050ec3009761d9f782355a8f6df866c486dd1d2b430efc2672c",
+      "manifest_success": true,
+      "mode": "--native-live-f440-raw-correction",
+      "recorded_environment": {
+        "FC_RGB8_EXPORT": "1",
+        "FC_SOURCE_PATH": "C:\\oracle-input.fff",
+        "FC_C519_RENDER_SETTINGS": "1",
+        "FC_RUN_TIMEOUT": "90"
+      },
+      "phase_returncodes": {
+        "cleanup-before": 0,
+        "build": 0,
+        "capture": 0,
+        "cleanup-after": 0,
+        "restore": 0
+      },
+      "native_state": {
+        "control_path": "c519-filmcurve3-raw/control.json",
+        "control_sha256": "678e54aa6e24c89641a2aa5ab2b99364c6f3f0c316a5a9078c9ad3ed72a9f266",
+        "returncode": 0,
+        "disabled_files": [
+          {
+            "name": "LUTTableleica.xml",
+            "sha256": "8d74b1a3e1f638c5b9eba6ca4510eaaec2b56ce9313e417e86475f51118ef48f"
+          }
+        ],
+        "control_source_sha256": "34ce84aa331f2ad362ff249315e39d84560b8f645a6f48cd08cd29706f6d024f",
+        "profiles_unchanged": true,
+        "original_xml_unchanged": true,
+        "recorded_restored_files": {
+          "LUTTableleica.xml": "8d74b1a3e1f638c5b9eba6ca4510eaaec2b56ce9313e417e86475f51118ef48f"
+        },
+        "calibration": "Leica XML explicitly disabled for this capture"
+      },
+      "source_expected_sha256": "34ce84aa331f2ad362ff249315e39d84560b8f645a6f48cd08cd29706f6d024f",
+      "source_available": true,
+      "control_source_hash_verified": true,
+      "source_sha256": "34ce84aa331f2ad362ff249315e39d84560b8f645a6f48cd08cd29706f6d024f",
+      "source_hash_verified": true,
+      "portable_source_files": [
+        "research/curve_13_native/filmcurve3-input.fff.gz"
+      ],
+      "dimensions": [
+        48,
+        32
+      ],
+      "expected_active_rgb_shape": [
+        24,
+        40,
+        3
+      ],
+      "history_index": 1,
+      "selected_correction": {
+        "Convert": false,
+        "EmbedProfile": true,
+        "FilmCurve": 3,
+        "FilmType": 1,
+        "Gamma": 2.2,
+        "InputProfile": "Flextight X5 & 949",
+        "Mode": 1,
+        "RGBProfile": "sRGB Color Space Profile.icm"
+      },
+      "container_tags": {
+        "0x100": [
+          3,
+          1
+        ],
+        "0x101": [
+          3,
+          1
+        ],
+        "0xb4c3": [
+          3,
+          1536
+        ],
+        "0xb4c7": [
+          1,
+          284
+        ],
+        "0xc519": [
+          1,
+          400000
+        ],
+        "0xc51a": [
+          1,
+          42
+        ],
+        "0xc621": [
+          10,
+          9
+        ]
+      },
+      "mosaic_present": true,
+      "native_available": true,
+      "native_tiff_sha256": "ff7ee4d88b10a3ea8a205e9fbb072f9fc879b2aee2113c2de5783c5e97c73688",
+      "native_bytes": 3436,
+      "native_hash_verified": true,
+      "portable_native_files": [
+        "research/curve_13_native/filmcurve3-native.tif.gz"
+      ],
+      "native_shape": [
+        24,
+        40,
+        3
+      ],
+      "native_dtype": "uint8",
+      "native_photometric": 2,
+      "native_pixels_sha256": "85f6c702a293f2c1dccf65b14f0d5c6d7d80bbb9a84de68770c133b1f8f39835",
+      "existing_pixel_hash_references": [
+        "research/COLOR_PROFILE_RECOVERY.md",
+        "research/curve_13_native/manifest.json"
+      ],
+      "classification": "native_rgb8_exact",
+      "public_comparison": {
+        "components": 2880,
+        "differences": 0,
+        "maximum_delta": 0,
+        "actual_pixels_sha256": "85f6c702a293f2c1dccf65b14f0d5c6d7d80bbb9a84de68770c133b1f8f39835"
+      }
+    },
+    {
+      "capture": "c519-gamma18-full/capture",
+      "manifest_sha256": "cf6ab720db2e69e1ea41ea38f9129b2a552e866d566aea40c41edb93cefa14a8",
+      "manifest_success": true,
+      "mode": "--native-live-f440-rgb-luts",
+      "recorded_environment": {
+        "FC_RGB8_EXPORT": "1",
+        "FC_SOURCE_PATH": "C:\\oracle-input.fff",
+        "FC_C519_RENDER_SETTINGS": "1",
+        "FC_RUN_TIMEOUT": "90"
+      },
+      "phase_returncodes": {
+        "cleanup-before": 0,
+        "build": 0,
+        "capture": 0,
+        "cleanup-after": 0,
+        "restore": 0
+      },
+      "native_state": {
+        "control_path": "c519-gamma18-full/control.json",
+        "control_sha256": "a4b699872dc5855f8978d9de6363bdd75b78d1906c72c8f1c4270bc33b85ea02",
+        "returncode": 0,
+        "disabled_files": [
+          {
+            "name": "LUTTableleica.xml",
+            "sha256": "8d74b1a3e1f638c5b9eba6ca4510eaaec2b56ce9313e417e86475f51118ef48f"
+          }
+        ],
+        "control_source_sha256": "522fe53ca13fb0627f1776767e53d9399317a5bde09cef55d2aefc529401f783",
+        "profiles_unchanged": true,
+        "original_xml_unchanged": true,
+        "recorded_restored_files": {
+          "LUTTableleica.xml": "8d74b1a3e1f638c5b9eba6ca4510eaaec2b56ce9313e417e86475f51118ef48f"
+        },
+        "calibration": "Leica XML explicitly disabled for this capture"
+      },
+      "source_expected_sha256": "522fe53ca13fb0627f1776767e53d9399317a5bde09cef55d2aefc529401f783",
+      "source_available": true,
+      "control_source_hash_verified": true,
+      "source_sha256": "522fe53ca13fb0627f1776767e53d9399317a5bde09cef55d2aefc529401f783",
+      "source_hash_verified": true,
+      "portable_source_files": [
+        "research/historical_gamma_native/gamma1.8-input.fff.gz"
+      ],
+      "dimensions": [
+        48,
+        32
+      ],
+      "expected_active_rgb_shape": [
+        24,
+        40,
+        3
+      ],
+      "history_index": 1,
+      "selected_correction": {
+        "Convert": false,
+        "EmbedProfile": true,
+        "FilmCurve": 2,
+        "FilmType": 1,
+        "Gamma": 1.8,
+        "InputProfile": "Flextight X5 & 949",
+        "Mode": 1,
+        "RGBProfile": "sRGB Color Space Profile.icm"
+      },
+      "container_tags": {
+        "0x100": [
+          3,
+          1
+        ],
+        "0x101": [
+          3,
+          1
+        ],
+        "0xb4c3": [
+          3,
+          1536
+        ],
+        "0xb4c7": [
+          1,
+          284
+        ],
+        "0xc519": [
+          1,
+          400000
+        ],
+        "0xc51a": [
+          1,
+          42
+        ],
+        "0xc621": [
+          10,
+          9
+        ]
+      },
+      "mosaic_present": true,
+      "native_available": true,
+      "native_tiff_sha256": "f6d8d402bd7b11599e144cbe12f646895e4c7bffe6f92c58b5e3272a0556cf93",
+      "native_bytes": 3500,
+      "native_hash_verified": true,
+      "portable_native_files": [
+        "research/historical_gamma_native/gamma1.8-native.tif.gz"
+      ],
+      "native_shape": [
+        24,
+        40,
+        3
+      ],
+      "native_dtype": "uint8",
+      "native_photometric": 2,
+      "native_pixels_sha256": "d9a7678c6af75647986dfeded2861da428783a98adf8b0997b37becfd134b4a7",
+      "existing_pixel_hash_references": [
+        "research/historical_gamma_native/manifest.json",
+        "test_cli.py"
+      ],
+      "classification": "native_rgb8_exact",
+      "public_comparison": {
+        "components": 2880,
+        "differences": 0,
+        "maximum_delta": 0,
+        "actual_pixels_sha256": "d9a7678c6af75647986dfeded2861da428783a98adf8b0997b37becfd134b4a7"
+      }
+    },
+    {
+      "capture": "c519-gamma24-full/capture",
+      "manifest_sha256": "daa0080ffe264f2da1fa396b7c136dad07fc75054ce744c87bf89dad66cfee09",
+      "manifest_success": true,
+      "mode": "--native-live-f440-rgb-luts",
+      "recorded_environment": {
+        "FC_RGB8_EXPORT": "1",
+        "FC_SOURCE_PATH": "C:\\oracle-input.fff",
+        "FC_C519_RENDER_SETTINGS": "1",
+        "FC_RUN_TIMEOUT": "90"
+      },
+      "phase_returncodes": {
+        "cleanup-before": 0,
+        "build": 0,
+        "capture": 0,
+        "cleanup-after": 0,
+        "restore": 0
+      },
+      "native_state": {
+        "control_path": "c519-gamma24-full/control.json",
+        "control_sha256": "2a0763e13b017442e6b1f55d51f58c829b9e3bb03265946677eb5e939b1587c6",
+        "returncode": 0,
+        "disabled_files": [
+          {
+            "name": "LUTTableleica.xml",
+            "sha256": "8d74b1a3e1f638c5b9eba6ca4510eaaec2b56ce9313e417e86475f51118ef48f"
+          }
+        ],
+        "control_source_sha256": "59bc93edfd27297e975e40576563b57cc1ba1f638963923c15870d9a40d9a212",
+        "profiles_unchanged": true,
+        "original_xml_unchanged": true,
+        "recorded_restored_files": {
+          "LUTTableleica.xml": "8d74b1a3e1f638c5b9eba6ca4510eaaec2b56ce9313e417e86475f51118ef48f"
+        },
+        "calibration": "Leica XML explicitly disabled for this capture"
+      },
+      "source_expected_sha256": "59bc93edfd27297e975e40576563b57cc1ba1f638963923c15870d9a40d9a212",
+      "source_available": true,
+      "control_source_hash_verified": true,
+      "source_sha256": "59bc93edfd27297e975e40576563b57cc1ba1f638963923c15870d9a40d9a212",
+      "source_hash_verified": true,
+      "portable_source_files": [
+        "research/historical_gamma_native/gamma2.4-input.fff.gz"
+      ],
+      "dimensions": [
+        48,
+        32
+      ],
+      "expected_active_rgb_shape": [
+        24,
+        40,
+        3
+      ],
+      "history_index": 1,
+      "selected_correction": {
+        "Convert": false,
+        "EmbedProfile": true,
+        "FilmCurve": 2,
+        "FilmType": 1,
+        "Gamma": 2.4,
+        "InputProfile": "Flextight X5 & 949",
+        "Mode": 1,
+        "RGBProfile": "sRGB Color Space Profile.icm"
+      },
+      "container_tags": {
+        "0x100": [
+          3,
+          1
+        ],
+        "0x101": [
+          3,
+          1
+        ],
+        "0xb4c3": [
+          3,
+          1536
+        ],
+        "0xb4c7": [
+          1,
+          284
+        ],
+        "0xc519": [
+          1,
+          400000
+        ],
+        "0xc51a": [
+          1,
+          42
+        ],
+        "0xc621": [
+          10,
+          9
+        ]
+      },
+      "mosaic_present": true,
+      "native_available": true,
+      "native_tiff_sha256": "36f52d4767995bb834a0f07aabbde3ff722850ebdff89f9388d8312980b45cfb",
+      "native_bytes": 3500,
+      "native_hash_verified": true,
+      "portable_native_files": [
+        "research/historical_gamma_native/gamma2.4-native.tif.gz"
+      ],
+      "native_shape": [
+        24,
+        40,
+        3
+      ],
+      "native_dtype": "uint8",
+      "native_photometric": 2,
+      "native_pixels_sha256": "6115c82f04025e3a20c200f62039a23ad5d6c60d0c99843d6ca3b651e658e147",
+      "existing_pixel_hash_references": [
+        "research/historical_gamma_native/manifest.json",
+        "test_cli.py"
+      ],
+      "classification": "native_rgb8_exact",
+      "public_comparison": {
+        "components": 2880,
+        "differences": 0,
+        "maximum_delta": 0,
+        "actual_pixels_sha256": "6115c82f04025e3a20c200f62039a23ad5d6c60d0c99843d6ca3b651e658e147"
+      }
+    },
+    {
+      "capture": "c519-graph-001",
+      "manifest_sha256": "88dd72c1237c040f66f6b8bcb2bbe3ab98d338f8469fb40c7f96fb354d3c1f29",
+      "manifest_success": true,
+      "mode": "--native-live-f440-rgb-luts",
+      "recorded_environment": {
+        "FC_SOURCE_PATH": "C:\\oracle-input.fff",
+        "FC_C519_RENDER_SETTINGS": "1",
+        "FC_RUN_TIMEOUT": "75"
+      },
+      "phase_returncodes": {
+        "cleanup-before": 0,
+        "build": 0,
+        "capture": 0,
+        "cleanup-after": 0,
+        "restore": 0
+      },
+      "native_state": {
+        "calibration": "Not established by a retained control; source profile name is insufficient."
+      },
+      "source_expected_sha256": "76be5e0c79e2cfca03a10888b44b4772dd9bb24a282ff0f449ce1b631c584d24",
+      "source_available": true,
+      "control_source_hash_verified": true,
+      "source_sha256": "76be5e0c79e2cfca03a10888b44b4772dd9bb24a282ff0f449ce1b631c584d24",
+      "source_hash_verified": true,
+      "portable_source_files": [
+        "research/historical_gamma_native/gamma2.2-mode0-input.fff.gz"
+      ],
+      "dimensions": [
+        48,
+        32
+      ],
+      "expected_active_rgb_shape": [
+        24,
+        40,
+        3
+      ],
+      "history_index": 1,
+      "selected_correction": {
+        "Convert": false,
+        "EmbedProfile": true,
+        "FilmCurve": 2,
+        "FilmType": 1,
+        "Gamma": 2.2,
+        "InputProfile": "Flextight X5 & 949",
+        "Mode": 0,
+        "RGBProfile": "sRGB Color Space Profile.icm"
+      },
+      "container_tags": {
+        "0x100": [
+          3,
+          1
+        ],
+        "0x101": [
+          3,
+          1
+        ],
+        "0xb4c3": [
+          3,
+          1536
+        ],
+        "0xb4c7": [
+          1,
+          284
+        ],
+        "0xc519": [
+          1,
+          400000
+        ],
+        "0xc51a": [
+          1,
+          42
+        ],
+        "0xc621": [
+          10,
+          9
+        ]
+      },
+      "mosaic_present": true,
+      "native_available": true,
+      "native_tiff_sha256": "613d2efa5a3821aef76728d974b4bfd2a978c7cb23a455339109d7d575cfbd66",
+      "native_bytes": 3500,
+      "native_hash_verified": true,
+      "portable_native_files": [],
+      "native_shape": [
+        24,
+        40,
+        3
+      ],
+      "native_dtype": "uint8",
+      "native_photometric": 2,
+      "native_pixels_sha256": "2fd87b2c6b7bc7875b42b66be85a54e60c3d2ef709de0ac0ecac3ca6160cf08c",
+      "existing_pixel_hash_references": [],
+      "classification": "native_rgb8_public_mismatch",
+      "public_comparison": {
+        "components": 2880,
+        "differences": 1136,
+        "maximum_delta": 255,
+        "actual_pixels_sha256": "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c"
+      }
+    },
+    {
+      "capture": "c519-graph-002",
+      "manifest_sha256": "4104777792a5f215a9f2ed146fab1617efeb4c7456bcdec60e774c9ebdd38102",
+      "manifest_success": true,
+      "mode": "--native-live-f440-rgb-luts",
+      "recorded_environment": {
+        "FC_SOURCE_PATH": "C:\\oracle-input.fff",
+        "FC_C519_RENDER_SETTINGS": "1",
+        "FC_RUN_TIMEOUT": "75"
+      },
+      "phase_returncodes": {
+        "cleanup-before": 0,
+        "build": 0,
+        "capture": 0,
+        "cleanup-after": 0,
+        "restore": 0
+      },
+      "native_state": {
+        "calibration": "Not established by a retained control; source profile name is insufficient."
+      },
+      "source_expected_sha256": "76be5e0c79e2cfca03a10888b44b4772dd9bb24a282ff0f449ce1b631c584d24",
+      "source_available": true,
+      "control_source_hash_verified": true,
+      "source_sha256": "76be5e0c79e2cfca03a10888b44b4772dd9bb24a282ff0f449ce1b631c584d24",
+      "source_hash_verified": true,
+      "portable_source_files": [
+        "research/historical_gamma_native/gamma2.2-mode0-input.fff.gz"
+      ],
+      "dimensions": [
+        48,
+        32
+      ],
+      "expected_active_rgb_shape": [
+        24,
+        40,
+        3
+      ],
+      "history_index": 1,
+      "selected_correction": {
+        "Convert": false,
+        "EmbedProfile": true,
+        "FilmCurve": 2,
+        "FilmType": 1,
+        "Gamma": 2.2,
+        "InputProfile": "Flextight X5 & 949",
+        "Mode": 0,
+        "RGBProfile": "sRGB Color Space Profile.icm"
+      },
+      "container_tags": {
+        "0x100": [
+          3,
+          1
+        ],
+        "0x101": [
+          3,
+          1
+        ],
+        "0xb4c3": [
+          3,
+          1536
+        ],
+        "0xb4c7": [
+          1,
+          284
+        ],
+        "0xc519": [
+          1,
+          400000
+        ],
+        "0xc51a": [
+          1,
+          42
+        ],
+        "0xc621": [
+          10,
+          9
+        ]
+      },
+      "mosaic_present": true,
+      "native_available": true,
+      "native_tiff_sha256": "613d2efa5a3821aef76728d974b4bfd2a978c7cb23a455339109d7d575cfbd66",
+      "native_bytes": 3500,
+      "native_hash_verified": true,
+      "portable_native_files": [],
+      "native_shape": [
+        24,
+        40,
+        3
+      ],
+      "native_dtype": "uint8",
+      "native_photometric": 2,
+      "native_pixels_sha256": "2fd87b2c6b7bc7875b42b66be85a54e60c3d2ef709de0ac0ecac3ca6160cf08c",
+      "existing_pixel_hash_references": [],
+      "classification": "native_rgb8_public_mismatch",
+      "public_comparison": {
+        "components": 2880,
+        "differences": 1136,
+        "maximum_delta": 255,
+        "actual_pixels_sha256": "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c"
+      }
+    },
+    {
+      "capture": "c519-graph-003",
+      "manifest_sha256": "042b5534dd49b45837be10aed2ddb5dd7b5482cf800ec5720267f6cb1a02112d",
+      "manifest_success": true,
+      "mode": "--native-live-f440-rgb-luts",
+      "recorded_environment": {
+        "FC_SOURCE_PATH": "C:\\oracle-input.fff",
+        "FC_C519_RENDER_SETTINGS": "1",
+        "FC_RUN_TIMEOUT": "75"
+      },
+      "phase_returncodes": {
+        "cleanup-before": 0,
+        "build": 0,
+        "capture": 0,
+        "cleanup-after": 0,
+        "restore": 0
+      },
+      "native_state": {
+        "calibration": "Not established by a retained control; source profile name is insufficient."
+      },
+      "source_expected_sha256": "49c762c577f800fa5dedb673f10b575cf4f225c2ea96e426b5e8d46198be911a",
+      "source_available": true,
+      "control_source_hash_verified": true,
+      "source_sha256": "49c762c577f800fa5dedb673f10b575cf4f225c2ea96e426b5e8d46198be911a",
+      "source_hash_verified": true,
+      "portable_source_files": [],
+      "dimensions": [
+        48,
+        32
+      ],
+      "expected_active_rgb_shape": [
+        24,
+        40,
+        3
+      ],
+      "history_index": 1,
+      "selected_correction": {
+        "Convert": false,
+        "EmbedProfile": true,
+        "FilmCurve": 2,
+        "FilmType": 1,
+        "Gamma": 2.0,
+        "InputProfile": "Flextight X5 & 949",
+        "Mode": 0,
+        "RGBProfile": "sRGB Color Space Profile.icm"
+      },
+      "container_tags": {
+        "0x100": [
+          3,
+          1
+        ],
+        "0x101": [
+          3,
+          1
+        ],
+        "0xb4c3": [
+          3,
+          1536
+        ],
+        "0xb4c7": [
+          1,
+          284
+        ],
+        "0xc519": [
+          1,
+          400000
+        ],
+        "0xc51a": [
+          1,
+          42
+        ],
+        "0xc621": [
+          10,
+          9
+        ]
+      },
+      "mosaic_present": true,
+      "native_available": true,
+      "native_tiff_sha256": "14b2354155e9fd2b61a3c061df1ad7f8134e642631dc7ae9aba7592a5337f47b",
+      "native_bytes": 3500,
+      "native_hash_verified": true,
+      "portable_native_files": [],
+      "native_shape": [
+        24,
+        40,
+        3
+      ],
+      "native_dtype": "uint8",
+      "native_photometric": 2,
+      "native_pixels_sha256": "250b45c20842234d3c7ec3407c9784488ea6a4ae039e67c2c969dc3fe7f27bd2",
+      "existing_pixel_hash_references": [],
+      "classification": "native_rgb8_public_admission_rejected",
+      "public_rejection": "exact renderer requires its proven plain historical C519 cell"
+    },
+    {
+      "capture": "rgb-fff-001-baseline",
+      "manifest_sha256": "1741f668c5ababe40250559cdd03bc9ba17509437fb9906e03e51664825e6001",
+      "manifest_success": false,
+      "mode": "--native-live-f440",
+      "recorded_environment": {
+        "FC_SOURCE_PATH": "C:\\oracle-input.fff",
+        "FC_C519_RENDER_SETTINGS": "1",
+        "FC_RUN_TIMEOUT": "90"
+      },
+      "phase_returncodes": {
+        "cleanup-before": 0,
+        "build": 0,
+        "capture": 1,
+        "cleanup-after": 0,
+        "restore": 0
+      },
+      "native_state": {
+        "calibration": "Not established by a retained control; source profile name is insufficient."
+      },
+      "source_expected_sha256": "275c421b173ed67c33695dc581ccd6a4102e35ba8f67de4c134aeb4666441658",
+      "source_available": true,
+      "control_source_hash_verified": true,
+      "source_sha256": "275c421b173ed67c33695dc581ccd6a4102e35ba8f67de4c134aeb4666441658",
+      "source_hash_verified": true,
+      "portable_source_files": [],
+      "dimensions": [
+        40,
+        24
+      ],
+      "expected_active_rgb_shape": [
+        24,
+        40,
+        3
+      ],
+      "history_index": 0,
+      "selected_correction": {
+        "streamableVersion": 11,
+        "Contrast": 0,
+        "Brightness": 0,
+        "Gamma": 2.0,
+        "Lightness": 0,
+        "ApplySliders": true,
+        "Gradations": [
+          {
+            "Points": [
+              {
+                "X": 0,
+                "Y": 0,
+                "DY": 1
+              },
+              {
+                "X": 255,
+                "Y": 255,
+                "DY": 1
+              }
+            ]
+          },
+          {
+            "Points": [
+              {
+                "X": 0,
+                "Y": 0,
+                "DY": 1
+              },
+              {
+                "X": 255,
+                "Y": 255,
+                "DY": 1
+              }
+            ]
+          },
+          {
+            "Points": [
+              {
+                "X": 0,
+                "Y": 0,
+                "DY": 1
+              },
+              {
+                "X": 255,
+                "Y": 255,
+                "DY": 1
+              }
+            ]
+          },
+          {
+            "Points": [
+              {
+                "X": 0,
+                "Y": 0,
+                "DY": 1
+              },
+              {
+                "X": 255,
+                "Y": 255,
+                "DY": 1
+              }
+            ]
+          },
+          {
+            "Points": [
+              {
+                "X": 0,
+                "Y": 0,
+                "DY": 1
+              },
+              {
+                "X": 255,
+                "Y": 255,
+                "DY": 1
+              }
+            ]
+          },
+          {
+            "Points": [
+              {
+                "X": 0,
+                "Y": 0,
+                "DY": 1
+              },
+              {
+                "X": 255,
+                "Y": 255,
+                "DY": 1
+              }
+            ]
+          },
+          {
+            "Points": [
+              {
+                "X": 0,
+                "Y": 0,
+                "DY": 1
+              },
+              {
+                "X": 255,
+                "Y": 255,
+                "DY": 1
+              }
+            ]
+          }
+        ],
+        "Threshold": 128,
+        "ApplyCurves": true,
+        "FilmCurve": 4,
+        "Shadow": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "Gray": [
+          128,
+          128,
+          128,
+          128
+        ],
+        "Highlight": [
+          15680,
+          15680,
+          15680,
+          15680
+        ],
+        "DotColor": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          255,
+          255,
+          255,
+          255,
+          255,
+          255,
+          255
+        ],
+        "EndPoints": [
+          1,
+          1
+        ],
+        "ApplyHistogram": true,
+        "ColorCorr": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "Saturation": 0,
+        "GradationSliders": [
+          0,
+          0,
+          0
+        ],
+        "ApplyCC": true,
+        "ColorModel": 0,
+        "USMAmount": 250,
+        "USMDarkLimit": 10,
+        "USMRadius": 10,
+        "USMNoiseLimit": 0,
+        "USMColFactor": [
+          100,
+          100,
+          100
+        ],
+        "ApplyUSM": true,
+        "NoiseFilterBias": 0,
+        "DustLevel": 50,
+        "ApplyDust": false,
+        "ColorNoiseRadius": 0,
+        "ApplyCNFilter": true,
+        "EnhancedShadow": false,
+        "ColorTemperature": 0,
+        "Tint": 0.0,
+        "EV": 1.0,
+        "Convert": false,
+        "SoftProof": false,
+        "EmbedProfile": true,
+        "InputProfile": {
+          "streamableVersion": 1,
+          "VRefNum": 0,
+          "ParID": 0,
+          "Name": "Flextight X5 & 949",
+          "Path": "",
+          "ReadOnly": false,
+          "Type": 0,
+          "Creator": 0
+        },
+        "RGBProfile": {
+          "streamableVersion": 1,
+          "VRefNum": 0,
+          "ParID": 0,
+          "Name": "sRGB Color Space Profile.icm",
+          "Path": "",
+          "ReadOnly": false,
+          "Type": 0,
+          "Creator": 0
+        },
+        "CMYKProfile": {
+          "streamableVersion": 1,
+          "VRefNum": 0,
+          "ParID": 0,
+          "Name": "Hasselblad 330Skel 30K75",
+          "Path": "",
+          "ReadOnly": false,
+          "Type": 0,
+          "Creator": 0
+        },
+        "GrayProfile": {
+          "streamableVersion": 1,
+          "VRefNum": 0,
+          "ParID": 0,
+          "Name": "Hasselblad Gray",
+          "Path": "",
+          "ReadOnly": false,
+          "Type": 0,
+          "Creator": 0
+        },
+        "Mode": 0,
+        "FilmType": 1,
+        "LensCorrection": 7,
+        "VignetteAmount": 100,
+        "AutoShadow": -2,
+        "AutoHighlight": -2,
+        "RemoveCastShadow": true,
+        "RemoveCastHighlight": true
+      },
+      "container_tags": {
+        "0x100": [
+          3,
+          1
+        ],
+        "0x101": [
+          3,
+          1
+        ],
+        "0xb4c7": [
+          1,
+          67
+        ],
+        "0xc519": [
+          1,
+          400000
+        ],
+        "0xc51a": [
+          1,
+          42
+        ]
+      },
+      "mosaic_present": false,
+      "native_available": true,
+      "native_tiff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_bytes": 0,
+      "native_hash_verified": true,
+      "portable_native_files": [],
+      "existing_pixel_hash_references": [],
+      "classification": "failed_or_incomplete_native_capture"
+    },
+    {
+      "capture": "rgb-fff-002-no-legacy",
+      "manifest_sha256": "a52af2dee4bb29058001402f237601dc90c7dddf9691898f2844ab30f0b64cba",
+      "manifest_success": false,
+      "mode": "--native-live-f440",
+      "recorded_environment": {
+        "FC_SOURCE_PATH": "C:\\oracle-input.fff",
+        "FC_C519_RENDER_SETTINGS": "1",
+        "FC_RUN_TIMEOUT": "90"
+      },
+      "phase_returncodes": {
+        "cleanup-before": 0,
+        "build": 0,
+        "capture": 1,
+        "cleanup-after": 0,
+        "restore": 0
+      },
+      "native_state": {
+        "calibration": "Not established by a retained control; source profile name is insufficient."
+      },
+      "source_expected_sha256": "023dc9777c00f6adec0445bd6206c825427367a12885ed3c91fb2d00ecb2f7e7",
+      "source_available": true,
+      "control_source_hash_verified": true,
+      "source_sha256": "023dc9777c00f6adec0445bd6206c825427367a12885ed3c91fb2d00ecb2f7e7",
+      "source_hash_verified": true,
+      "portable_source_files": [],
+      "dimensions": [
+        40,
+        24
+      ],
+      "expected_active_rgb_shape": [
+        24,
+        40,
+        3
+      ],
+      "history_index": 0,
+      "selected_correction": {
+        "streamableVersion": 11,
+        "Contrast": 0,
+        "Brightness": 0,
+        "Gamma": 2.0,
+        "Lightness": 0,
+        "ApplySliders": true,
+        "Gradations": [
+          {
+            "Points": [
+              {
+                "X": 0,
+                "Y": 0,
+                "DY": 1
+              },
+              {
+                "X": 255,
+                "Y": 255,
+                "DY": 1
+              }
+            ]
+          },
+          {
+            "Points": [
+              {
+                "X": 0,
+                "Y": 0,
+                "DY": 1
+              },
+              {
+                "X": 255,
+                "Y": 255,
+                "DY": 1
+              }
+            ]
+          },
+          {
+            "Points": [
+              {
+                "X": 0,
+                "Y": 0,
+                "DY": 1
+              },
+              {
+                "X": 255,
+                "Y": 255,
+                "DY": 1
+              }
+            ]
+          },
+          {
+            "Points": [
+              {
+                "X": 0,
+                "Y": 0,
+                "DY": 1
+              },
+              {
+                "X": 255,
+                "Y": 255,
+                "DY": 1
+              }
+            ]
+          },
+          {
+            "Points": [
+              {
+                "X": 0,
+                "Y": 0,
+                "DY": 1
+              },
+              {
+                "X": 255,
+                "Y": 255,
+                "DY": 1
+              }
+            ]
+          },
+          {
+            "Points": [
+              {
+                "X": 0,
+                "Y": 0,
+                "DY": 1
+              },
+              {
+                "X": 255,
+                "Y": 255,
+                "DY": 1
+              }
+            ]
+          },
+          {
+            "Points": [
+              {
+                "X": 0,
+                "Y": 0,
+                "DY": 1
+              },
+              {
+                "X": 255,
+                "Y": 255,
+                "DY": 1
+              }
+            ]
+          }
+        ],
+        "Threshold": 128,
+        "ApplyCurves": true,
+        "FilmCurve": 4,
+        "Shadow": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "Gray": [
+          128,
+          128,
+          128,
+          128
+        ],
+        "Highlight": [
+          15680,
+          15680,
+          15680,
+          15680
+        ],
+        "DotColor": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          255,
+          255,
+          255,
+          255,
+          255,
+          255,
+          255
+        ],
+        "EndPoints": [
+          1,
+          1
+        ],
+        "ApplyHistogram": true,
+        "ColorCorr": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "Saturation": 0,
+        "GradationSliders": [
+          0,
+          0,
+          0
+        ],
+        "ApplyCC": true,
+        "ColorModel": 0,
+        "USMAmount": 250,
+        "USMDarkLimit": 10,
+        "USMRadius": 10,
+        "USMNoiseLimit": 0,
+        "USMColFactor": [
+          100,
+          100,
+          100
+        ],
+        "ApplyUSM": true,
+        "NoiseFilterBias": 0,
+        "DustLevel": 50,
+        "ApplyDust": false,
+        "ColorNoiseRadius": 0,
+        "ApplyCNFilter": true,
+        "EnhancedShadow": false,
+        "ColorTemperature": 0,
+        "Tint": 0.0,
+        "EV": 1.0,
+        "Convert": false,
+        "SoftProof": false,
+        "EmbedProfile": true,
+        "InputProfile": {
+          "streamableVersion": 1,
+          "VRefNum": 0,
+          "ParID": 0,
+          "Name": "Flextight X5 & 949",
+          "Path": "",
+          "ReadOnly": false,
+          "Type": 0,
+          "Creator": 0
+        },
+        "RGBProfile": {
+          "streamableVersion": 1,
+          "VRefNum": 0,
+          "ParID": 0,
+          "Name": "sRGB Color Space Profile.icm",
+          "Path": "",
+          "ReadOnly": false,
+          "Type": 0,
+          "Creator": 0
+        },
+        "CMYKProfile": {
+          "streamableVersion": 1,
+          "VRefNum": 0,
+          "ParID": 0,
+          "Name": "Hasselblad 330Skel 30K75",
+          "Path": "",
+          "ReadOnly": false,
+          "Type": 0,
+          "Creator": 0
+        },
+        "GrayProfile": {
+          "streamableVersion": 1,
+          "VRefNum": 0,
+          "ParID": 0,
+          "Name": "Hasselblad Gray",
+          "Path": "",
+          "ReadOnly": false,
+          "Type": 0,
+          "Creator": 0
+        },
+        "Mode": 0,
+        "FilmType": 1,
+        "LensCorrection": 7,
+        "VignetteAmount": 100,
+        "AutoShadow": -2,
+        "AutoHighlight": -2,
+        "RemoveCastShadow": true,
+        "RemoveCastHighlight": true
+      },
+      "container_tags": {
+        "0x100": [
+          3,
+          1
+        ],
+        "0x101": [
+          3,
+          1
+        ],
+        "0xb4c7": [
+          1,
+          67
+        ],
+        "0xc519": [
+          1,
+          400000
+        ],
+        "0xc51a": [
+          1,
+          42
+        ]
+      },
+      "mosaic_present": false,
+      "native_available": true,
+      "native_tiff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_bytes": 0,
+      "native_hash_verified": true,
+      "portable_native_files": [],
+      "existing_pixel_hash_references": [],
+      "classification": "failed_or_incomplete_native_capture"
+    },
+    {
+      "capture": "rgb-fff-003-genuine-base",
+      "manifest_sha256": "d5ae15bfb25c9c4711d681d42a344f7236556ff34844a37ebe7370100f273f99",
+      "manifest_success": false,
+      "mode": "--native-live-f440",
+      "recorded_environment": {
+        "FC_SOURCE_PATH": "C:\\oracle-input.fff",
+        "FC_C519_RENDER_SETTINGS": "1",
+        "FC_RUN_TIMEOUT": "180"
+      },
+      "phase_returncodes": {
+        "cleanup-before": 0,
+        "build": 0,
+        "capture": 1,
+        "cleanup-after": 0,
+        "restore": 0
+      },
+      "native_state": {
+        "calibration": "Not established by a retained control; source profile name is insufficient."
+      },
+      "source_expected_sha256": "bb2fc7096ee7ac32f5f022e39031d8f913bf0a7f705b80a9f11099ac29bf7ab4",
+      "source_available": true,
+      "control_source_hash_verified": true,
+      "source_sha256": "bb2fc7096ee7ac32f5f022e39031d8f913bf0a7f705b80a9f11099ac29bf7ab4",
+      "source_hash_verified": true,
+      "portable_source_files": [],
+      "dimensions": [
+        1859,
+        1400
+      ],
+      "expected_active_rgb_shape": [
+        1400,
+        1859,
+        3
+      ],
+      "history_index": 0,
+      "selected_correction": {
+        "streamableVersion": 11,
+        "Contrast": 0,
+        "Brightness": 0,
+        "Gamma": 2.0,
+        "Lightness": 0,
+        "ApplySliders": true,
+        "Gradations": [
+          {
+            "Points": [
+              {
+                "X": 0,
+                "Y": 0,
+                "DY": 1
+              },
+              {
+                "X": 255,
+                "Y": 255,
+                "DY": 1
+              }
+            ]
+          },
+          {
+            "Points": [
+              {
+                "X": 0,
+                "Y": 0,
+                "DY": 1
+              },
+              {
+                "X": 255,
+                "Y": 255,
+                "DY": 1
+              }
+            ]
+          },
+          {
+            "Points": [
+              {
+                "X": 0,
+                "Y": 0,
+                "DY": 1
+              },
+              {
+                "X": 255,
+                "Y": 255,
+                "DY": 1
+              }
+            ]
+          },
+          {
+            "Points": [
+              {
+                "X": 0,
+                "Y": 0,
+                "DY": 1
+              },
+              {
+                "X": 255,
+                "Y": 255,
+                "DY": 1
+              }
+            ]
+          },
+          {
+            "Points": [
+              {
+                "X": 0,
+                "Y": 0,
+                "DY": 1
+              },
+              {
+                "X": 255,
+                "Y": 255,
+                "DY": 1
+              }
+            ]
+          },
+          {
+            "Points": [
+              {
+                "X": 0,
+                "Y": 0,
+                "DY": 1
+              },
+              {
+                "X": 255,
+                "Y": 255,
+                "DY": 1
+              }
+            ]
+          },
+          {
+            "Points": [
+              {
+                "X": 0,
+                "Y": 0,
+                "DY": 1
+              },
+              {
+                "X": 255,
+                "Y": 255,
+                "DY": 1
+              }
+            ]
+          }
+        ],
+        "Threshold": 128,
+        "ApplyCurves": true,
+        "FilmCurve": 4,
+        "Shadow": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "Gray": [
+          128,
+          128,
+          128,
+          128
+        ],
+        "Highlight": [
+          15680,
+          15680,
+          15680,
+          15680
+        ],
+        "DotColor": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          255,
+          255,
+          255,
+          255,
+          255,
+          255,
+          255
+        ],
+        "EndPoints": [
+          1,
+          1
+        ],
+        "ApplyHistogram": true,
+        "ColorCorr": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "Saturation": 0,
+        "GradationSliders": [
+          0,
+          0,
+          0
+        ],
+        "ApplyCC": true,
+        "ColorModel": 0,
+        "USMAmount": 250,
+        "USMDarkLimit": 10,
+        "USMRadius": 10,
+        "USMNoiseLimit": 0,
+        "USMColFactor": [
+          100,
+          100,
+          100
+        ],
+        "ApplyUSM": true,
+        "NoiseFilterBias": 0,
+        "DustLevel": 50,
+        "ApplyDust": false,
+        "ColorNoiseRadius": 0,
+        "ApplyCNFilter": true,
+        "EnhancedShadow": false,
+        "ColorTemperature": 0,
+        "Tint": 0.0,
+        "EV": 1.0,
+        "Convert": false,
+        "SoftProof": false,
+        "EmbedProfile": true,
+        "InputProfile": {
+          "streamableVersion": 1,
+          "VRefNum": 0,
+          "ParID": 0,
+          "Name": "Flextight X5 & 949",
+          "Path": "",
+          "ReadOnly": false,
+          "Type": 0,
+          "Creator": 0
+        },
+        "RGBProfile": {
+          "streamableVersion": 1,
+          "VRefNum": 0,
+          "ParID": 0,
+          "Name": "sRGB Color Space Profile.icm",
+          "Path": "",
+          "ReadOnly": false,
+          "Type": 0,
+          "Creator": 0
+        },
+        "CMYKProfile": {
+          "streamableVersion": 1,
+          "VRefNum": 0,
+          "ParID": 0,
+          "Name": "Hasselblad 330Skel 30K75",
+          "Path": "",
+          "ReadOnly": false,
+          "Type": 0,
+          "Creator": 0
+        },
+        "GrayProfile": {
+          "streamableVersion": 1,
+          "VRefNum": 0,
+          "ParID": 0,
+          "Name": "Hasselblad Gray",
+          "Path": "",
+          "ReadOnly": false,
+          "Type": 0,
+          "Creator": 0
+        },
+        "Mode": 0,
+        "FilmType": 1,
+        "LensCorrection": 7,
+        "VignetteAmount": 100,
+        "AutoShadow": -2,
+        "AutoHighlight": -2,
+        "RemoveCastShadow": true,
+        "RemoveCastHighlight": true
+      },
+      "container_tags": {
+        "0x100": [
+          3,
+          1
+        ],
+        "0x101": [
+          3,
+          1
+        ],
+        "0xb4c7": [
+          1,
+          67
+        ],
+        "0xc519": [
+          1,
+          400000
+        ],
+        "0xc51a": [
+          1,
+          203406
+        ]
+      },
+      "mosaic_present": false,
+      "native_available": true,
+      "native_tiff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_bytes": 0,
+      "native_hash_verified": true,
+      "portable_native_files": [],
+      "existing_pixel_hash_references": [],
+      "classification": "failed_or_incomplete_native_capture"
+    },
+    {
+      "capture": "rgb-fff-004-markers",
+      "manifest_sha256": "8574526d8334f8d9152094923f02369c014672320c409ae6728a35343a006ba5",
+      "manifest_success": false,
+      "mode": "--native-live-f440",
+      "recorded_environment": {
+        "FC_SOURCE_PATH": "C:\\oracle-input.fff",
+        "FC_C519_RENDER_SETTINGS": "1",
+        "FC_RUN_TIMEOUT": "90"
+      },
+      "phase_returncodes": {
+        "cleanup-before": 0,
+        "build": 1,
+        "cleanup-after": 0,
+        "restore": 0
+      },
+      "native_state": {
+        "calibration": "Not established by a retained control; source profile name is insufficient."
+      },
+      "source_expected_sha256": "023dc9777c00f6adec0445bd6206c825427367a12885ed3c91fb2d00ecb2f7e7",
+      "source_available": true,
+      "control_source_hash_verified": true,
+      "source_sha256": "023dc9777c00f6adec0445bd6206c825427367a12885ed3c91fb2d00ecb2f7e7",
+      "source_hash_verified": true,
+      "portable_source_files": [],
+      "dimensions": [
+        40,
+        24
+      ],
+      "expected_active_rgb_shape": [
+        24,
+        40,
+        3
+      ],
+      "history_index": 0,
+      "selected_correction": {
+        "streamableVersion": 11,
+        "Contrast": 0,
+        "Brightness": 0,
+        "Gamma": 2.0,
+        "Lightness": 0,
+        "ApplySliders": true,
+        "Gradations": [
+          {
+            "Points": [
+              {
+                "X": 0,
+                "Y": 0,
+                "DY": 1
+              },
+              {
+                "X": 255,
+                "Y": 255,
+                "DY": 1
+              }
+            ]
+          },
+          {
+            "Points": [
+              {
+                "X": 0,
+                "Y": 0,
+                "DY": 1
+              },
+              {
+                "X": 255,
+                "Y": 255,
+                "DY": 1
+              }
+            ]
+          },
+          {
+            "Points": [
+              {
+                "X": 0,
+                "Y": 0,
+                "DY": 1
+              },
+              {
+                "X": 255,
+                "Y": 255,
+                "DY": 1
+              }
+            ]
+          },
+          {
+            "Points": [
+              {
+                "X": 0,
+                "Y": 0,
+                "DY": 1
+              },
+              {
+                "X": 255,
+                "Y": 255,
+                "DY": 1
+              }
+            ]
+          },
+          {
+            "Points": [
+              {
+                "X": 0,
+                "Y": 0,
+                "DY": 1
+              },
+              {
+                "X": 255,
+                "Y": 255,
+                "DY": 1
+              }
+            ]
+          },
+          {
+            "Points": [
+              {
+                "X": 0,
+                "Y": 0,
+                "DY": 1
+              },
+              {
+                "X": 255,
+                "Y": 255,
+                "DY": 1
+              }
+            ]
+          },
+          {
+            "Points": [
+              {
+                "X": 0,
+                "Y": 0,
+                "DY": 1
+              },
+              {
+                "X": 255,
+                "Y": 255,
+                "DY": 1
+              }
+            ]
+          }
+        ],
+        "Threshold": 128,
+        "ApplyCurves": true,
+        "FilmCurve": 4,
+        "Shadow": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "Gray": [
+          128,
+          128,
+          128,
+          128
+        ],
+        "Highlight": [
+          15680,
+          15680,
+          15680,
+          15680
+        ],
+        "DotColor": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          255,
+          255,
+          255,
+          255,
+          255,
+          255,
+          255
+        ],
+        "EndPoints": [
+          1,
+          1
+        ],
+        "ApplyHistogram": true,
+        "ColorCorr": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "Saturation": 0,
+        "GradationSliders": [
+          0,
+          0,
+          0
+        ],
+        "ApplyCC": true,
+        "ColorModel": 0,
+        "USMAmount": 250,
+        "USMDarkLimit": 10,
+        "USMRadius": 10,
+        "USMNoiseLimit": 0,
+        "USMColFactor": [
+          100,
+          100,
+          100
+        ],
+        "ApplyUSM": true,
+        "NoiseFilterBias": 0,
+        "DustLevel": 50,
+        "ApplyDust": false,
+        "ColorNoiseRadius": 0,
+        "ApplyCNFilter": true,
+        "EnhancedShadow": false,
+        "ColorTemperature": 0,
+        "Tint": 0.0,
+        "EV": 1.0,
+        "Convert": false,
+        "SoftProof": false,
+        "EmbedProfile": true,
+        "InputProfile": {
+          "streamableVersion": 1,
+          "VRefNum": 0,
+          "ParID": 0,
+          "Name": "Flextight X5 & 949",
+          "Path": "",
+          "ReadOnly": false,
+          "Type": 0,
+          "Creator": 0
+        },
+        "RGBProfile": {
+          "streamableVersion": 1,
+          "VRefNum": 0,
+          "ParID": 0,
+          "Name": "sRGB Color Space Profile.icm",
+          "Path": "",
+          "ReadOnly": false,
+          "Type": 0,
+          "Creator": 0
+        },
+        "CMYKProfile": {
+          "streamableVersion": 1,
+          "VRefNum": 0,
+          "ParID": 0,
+          "Name": "Hasselblad 330Skel 30K75",
+          "Path": "",
+          "ReadOnly": false,
+          "Type": 0,
+          "Creator": 0
+        },
+        "GrayProfile": {
+          "streamableVersion": 1,
+          "VRefNum": 0,
+          "ParID": 0,
+          "Name": "Hasselblad Gray",
+          "Path": "",
+          "ReadOnly": false,
+          "Type": 0,
+          "Creator": 0
+        },
+        "Mode": 0,
+        "FilmType": 1,
+        "LensCorrection": 7,
+        "VignetteAmount": 100,
+        "AutoShadow": -2,
+        "AutoHighlight": -2,
+        "RemoveCastShadow": true,
+        "RemoveCastHighlight": true
+      },
+      "container_tags": {
+        "0x100": [
+          3,
+          1
+        ],
+        "0x101": [
+          3,
+          1
+        ],
+        "0xb4c7": [
+          1,
+          67
+        ],
+        "0xc519": [
+          1,
+          400000
+        ],
+        "0xc51a": [
+          1,
+          42
+        ]
+      },
+      "mosaic_present": false,
+      "native_available": false,
+      "existing_pixel_hash_references": [],
+      "classification": "failed_or_incomplete_native_capture"
+    },
+    {
+      "capture": "rgb-fff-005-markers",
+      "manifest_sha256": "c8ab4d4d23397c1bab3a3cf1964f17e553b26f6c14277fcb689a1a5ec7808ce7",
+      "manifest_success": false,
+      "mode": "--native-live-f440",
+      "recorded_environment": {
+        "FC_SOURCE_PATH": "C:\\oracle-input.fff",
+        "FC_C519_RENDER_SETTINGS": "1",
+        "FC_RUN_TIMEOUT": "90"
+      },
+      "phase_returncodes": {
+        "cleanup-before": 0,
+        "build": 0,
+        "capture": 1,
+        "cleanup-after": 0,
+        "restore": 0
+      },
+      "native_state": {
+        "calibration": "Not established by a retained control; source profile name is insufficient."
+      },
+      "source_expected_sha256": "023dc9777c00f6adec0445bd6206c825427367a12885ed3c91fb2d00ecb2f7e7",
+      "source_available": true,
+      "control_source_hash_verified": true,
+      "source_sha256": "023dc9777c00f6adec0445bd6206c825427367a12885ed3c91fb2d00ecb2f7e7",
+      "source_hash_verified": true,
+      "portable_source_files": [],
+      "dimensions": [
+        40,
+        24
+      ],
+      "expected_active_rgb_shape": [
+        24,
+        40,
+        3
+      ],
+      "history_index": 0,
+      "selected_correction": {
+        "streamableVersion": 11,
+        "Contrast": 0,
+        "Brightness": 0,
+        "Gamma": 2.0,
+        "Lightness": 0,
+        "ApplySliders": true,
+        "Gradations": [
+          {
+            "Points": [
+              {
+                "X": 0,
+                "Y": 0,
+                "DY": 1
+              },
+              {
+                "X": 255,
+                "Y": 255,
+                "DY": 1
+              }
+            ]
+          },
+          {
+            "Points": [
+              {
+                "X": 0,
+                "Y": 0,
+                "DY": 1
+              },
+              {
+                "X": 255,
+                "Y": 255,
+                "DY": 1
+              }
+            ]
+          },
+          {
+            "Points": [
+              {
+                "X": 0,
+                "Y": 0,
+                "DY": 1
+              },
+              {
+                "X": 255,
+                "Y": 255,
+                "DY": 1
+              }
+            ]
+          },
+          {
+            "Points": [
+              {
+                "X": 0,
+                "Y": 0,
+                "DY": 1
+              },
+              {
+                "X": 255,
+                "Y": 255,
+                "DY": 1
+              }
+            ]
+          },
+          {
+            "Points": [
+              {
+                "X": 0,
+                "Y": 0,
+                "DY": 1
+              },
+              {
+                "X": 255,
+                "Y": 255,
+                "DY": 1
+              }
+            ]
+          },
+          {
+            "Points": [
+              {
+                "X": 0,
+                "Y": 0,
+                "DY": 1
+              },
+              {
+                "X": 255,
+                "Y": 255,
+                "DY": 1
+              }
+            ]
+          },
+          {
+            "Points": [
+              {
+                "X": 0,
+                "Y": 0,
+                "DY": 1
+              },
+              {
+                "X": 255,
+                "Y": 255,
+                "DY": 1
+              }
+            ]
+          }
+        ],
+        "Threshold": 128,
+        "ApplyCurves": true,
+        "FilmCurve": 4,
+        "Shadow": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "Gray": [
+          128,
+          128,
+          128,
+          128
+        ],
+        "Highlight": [
+          15680,
+          15680,
+          15680,
+          15680
+        ],
+        "DotColor": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          255,
+          255,
+          255,
+          255,
+          255,
+          255,
+          255
+        ],
+        "EndPoints": [
+          1,
+          1
+        ],
+        "ApplyHistogram": true,
+        "ColorCorr": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "Saturation": 0,
+        "GradationSliders": [
+          0,
+          0,
+          0
+        ],
+        "ApplyCC": true,
+        "ColorModel": 0,
+        "USMAmount": 250,
+        "USMDarkLimit": 10,
+        "USMRadius": 10,
+        "USMNoiseLimit": 0,
+        "USMColFactor": [
+          100,
+          100,
+          100
+        ],
+        "ApplyUSM": true,
+        "NoiseFilterBias": 0,
+        "DustLevel": 50,
+        "ApplyDust": false,
+        "ColorNoiseRadius": 0,
+        "ApplyCNFilter": true,
+        "EnhancedShadow": false,
+        "ColorTemperature": 0,
+        "Tint": 0.0,
+        "EV": 1.0,
+        "Convert": false,
+        "SoftProof": false,
+        "EmbedProfile": true,
+        "InputProfile": {
+          "streamableVersion": 1,
+          "VRefNum": 0,
+          "ParID": 0,
+          "Name": "Flextight X5 & 949",
+          "Path": "",
+          "ReadOnly": false,
+          "Type": 0,
+          "Creator": 0
+        },
+        "RGBProfile": {
+          "streamableVersion": 1,
+          "VRefNum": 0,
+          "ParID": 0,
+          "Name": "sRGB Color Space Profile.icm",
+          "Path": "",
+          "ReadOnly": false,
+          "Type": 0,
+          "Creator": 0
+        },
+        "CMYKProfile": {
+          "streamableVersion": 1,
+          "VRefNum": 0,
+          "ParID": 0,
+          "Name": "Hasselblad 330Skel 30K75",
+          "Path": "",
+          "ReadOnly": false,
+          "Type": 0,
+          "Creator": 0
+        },
+        "GrayProfile": {
+          "streamableVersion": 1,
+          "VRefNum": 0,
+          "ParID": 0,
+          "Name": "Hasselblad Gray",
+          "Path": "",
+          "ReadOnly": false,
+          "Type": 0,
+          "Creator": 0
+        },
+        "Mode": 0,
+        "FilmType": 1,
+        "LensCorrection": 7,
+        "VignetteAmount": 100,
+        "AutoShadow": -2,
+        "AutoHighlight": -2,
+        "RemoveCastShadow": true,
+        "RemoveCastHighlight": true
+      },
+      "container_tags": {
+        "0x100": [
+          3,
+          1
+        ],
+        "0x101": [
+          3,
+          1
+        ],
+        "0xb4c7": [
+          1,
+          67
+        ],
+        "0xc519": [
+          1,
+          400000
+        ],
+        "0xc51a": [
+          1,
+          42
+        ]
+      },
+      "mosaic_present": false,
+      "native_available": true,
+      "native_tiff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_bytes": 0,
+      "native_hash_verified": true,
+      "portable_native_files": [],
+      "existing_pixel_hash_references": [],
+      "classification": "failed_or_incomplete_native_capture"
+    },
+    {
+      "capture": "rgb-fff-006-early-markers",
+      "manifest_sha256": "f30012678c4f29add0f697b279301e0dfe60f5be14dc500510f52257e2d73374",
+      "manifest_success": false,
+      "mode": "--native-live-f440",
+      "recorded_environment": {
+        "FC_SOURCE_PATH": "C:\\oracle-input.fff",
+        "FC_C519_RENDER_SETTINGS": "1",
+        "FC_RUN_TIMEOUT": "90"
+      },
+      "phase_returncodes": {
+        "cleanup-before": 0,
+        "build": 0,
+        "capture": 1,
+        "cleanup-after": 0,
+        "restore": 0
+      },
+      "native_state": {
+        "calibration": "Not established by a retained control; source profile name is insufficient."
+      },
+      "source_expected_sha256": "023dc9777c00f6adec0445bd6206c825427367a12885ed3c91fb2d00ecb2f7e7",
+      "source_available": true,
+      "control_source_hash_verified": true,
+      "source_sha256": "023dc9777c00f6adec0445bd6206c825427367a12885ed3c91fb2d00ecb2f7e7",
+      "source_hash_verified": true,
+      "portable_source_files": [],
+      "dimensions": [
+        40,
+        24
+      ],
+      "expected_active_rgb_shape": [
+        24,
+        40,
+        3
+      ],
+      "history_index": 0,
+      "selected_correction": {
+        "streamableVersion": 11,
+        "Contrast": 0,
+        "Brightness": 0,
+        "Gamma": 2.0,
+        "Lightness": 0,
+        "ApplySliders": true,
+        "Gradations": [
+          {
+            "Points": [
+              {
+                "X": 0,
+                "Y": 0,
+                "DY": 1
+              },
+              {
+                "X": 255,
+                "Y": 255,
+                "DY": 1
+              }
+            ]
+          },
+          {
+            "Points": [
+              {
+                "X": 0,
+                "Y": 0,
+                "DY": 1
+              },
+              {
+                "X": 255,
+                "Y": 255,
+                "DY": 1
+              }
+            ]
+          },
+          {
+            "Points": [
+              {
+                "X": 0,
+                "Y": 0,
+                "DY": 1
+              },
+              {
+                "X": 255,
+                "Y": 255,
+                "DY": 1
+              }
+            ]
+          },
+          {
+            "Points": [
+              {
+                "X": 0,
+                "Y": 0,
+                "DY": 1
+              },
+              {
+                "X": 255,
+                "Y": 255,
+                "DY": 1
+              }
+            ]
+          },
+          {
+            "Points": [
+              {
+                "X": 0,
+                "Y": 0,
+                "DY": 1
+              },
+              {
+                "X": 255,
+                "Y": 255,
+                "DY": 1
+              }
+            ]
+          },
+          {
+            "Points": [
+              {
+                "X": 0,
+                "Y": 0,
+                "DY": 1
+              },
+              {
+                "X": 255,
+                "Y": 255,
+                "DY": 1
+              }
+            ]
+          },
+          {
+            "Points": [
+              {
+                "X": 0,
+                "Y": 0,
+                "DY": 1
+              },
+              {
+                "X": 255,
+                "Y": 255,
+                "DY": 1
+              }
+            ]
+          }
+        ],
+        "Threshold": 128,
+        "ApplyCurves": true,
+        "FilmCurve": 4,
+        "Shadow": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "Gray": [
+          128,
+          128,
+          128,
+          128
+        ],
+        "Highlight": [
+          15680,
+          15680,
+          15680,
+          15680
+        ],
+        "DotColor": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          255,
+          255,
+          255,
+          255,
+          255,
+          255,
+          255
+        ],
+        "EndPoints": [
+          1,
+          1
+        ],
+        "ApplyHistogram": true,
+        "ColorCorr": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "Saturation": 0,
+        "GradationSliders": [
+          0,
+          0,
+          0
+        ],
+        "ApplyCC": true,
+        "ColorModel": 0,
+        "USMAmount": 250,
+        "USMDarkLimit": 10,
+        "USMRadius": 10,
+        "USMNoiseLimit": 0,
+        "USMColFactor": [
+          100,
+          100,
+          100
+        ],
+        "ApplyUSM": true,
+        "NoiseFilterBias": 0,
+        "DustLevel": 50,
+        "ApplyDust": false,
+        "ColorNoiseRadius": 0,
+        "ApplyCNFilter": true,
+        "EnhancedShadow": false,
+        "ColorTemperature": 0,
+        "Tint": 0.0,
+        "EV": 1.0,
+        "Convert": false,
+        "SoftProof": false,
+        "EmbedProfile": true,
+        "InputProfile": {
+          "streamableVersion": 1,
+          "VRefNum": 0,
+          "ParID": 0,
+          "Name": "Flextight X5 & 949",
+          "Path": "",
+          "ReadOnly": false,
+          "Type": 0,
+          "Creator": 0
+        },
+        "RGBProfile": {
+          "streamableVersion": 1,
+          "VRefNum": 0,
+          "ParID": 0,
+          "Name": "sRGB Color Space Profile.icm",
+          "Path": "",
+          "ReadOnly": false,
+          "Type": 0,
+          "Creator": 0
+        },
+        "CMYKProfile": {
+          "streamableVersion": 1,
+          "VRefNum": 0,
+          "ParID": 0,
+          "Name": "Hasselblad 330Skel 30K75",
+          "Path": "",
+          "ReadOnly": false,
+          "Type": 0,
+          "Creator": 0
+        },
+        "GrayProfile": {
+          "streamableVersion": 1,
+          "VRefNum": 0,
+          "ParID": 0,
+          "Name": "Hasselblad Gray",
+          "Path": "",
+          "ReadOnly": false,
+          "Type": 0,
+          "Creator": 0
+        },
+        "Mode": 0,
+        "FilmType": 1,
+        "LensCorrection": 7,
+        "VignetteAmount": 100,
+        "AutoShadow": -2,
+        "AutoHighlight": -2,
+        "RemoveCastShadow": true,
+        "RemoveCastHighlight": true
+      },
+      "container_tags": {
+        "0x100": [
+          3,
+          1
+        ],
+        "0x101": [
+          3,
+          1
+        ],
+        "0xb4c7": [
+          1,
+          67
+        ],
+        "0xc519": [
+          1,
+          400000
+        ],
+        "0xc51a": [
+          1,
+          42
+        ]
+      },
+      "mosaic_present": false,
+      "native_available": true,
+      "native_tiff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_bytes": 0,
+      "native_hash_verified": true,
+      "portable_native_files": [],
+      "existing_pixel_hash_references": [],
+      "classification": "failed_or_incomplete_native_capture"
+    },
+    {
+      "capture": "rgb-fff-007-prepare-markers",
+      "manifest_sha256": "ec1db32a8c6cbc2578bbe298c27d0b81fd052007c9b15eef376363bc3cff92d1",
+      "manifest_success": false,
+      "mode": "--native-live-f440",
+      "recorded_environment": {
+        "FC_SOURCE_PATH": "C:\\oracle-input.fff",
+        "FC_C519_RENDER_SETTINGS": "1",
+        "FC_RUN_TIMEOUT": "90"
+      },
+      "phase_returncodes": {
+        "cleanup-before": 0,
+        "build": 0,
+        "capture": 1,
+        "cleanup-after": 0,
+        "restore": 0
+      },
+      "native_state": {
+        "calibration": "Not established by a retained control; source profile name is insufficient."
+      },
+      "source_expected_sha256": "023dc9777c00f6adec0445bd6206c825427367a12885ed3c91fb2d00ecb2f7e7",
+      "source_available": true,
+      "control_source_hash_verified": true,
+      "source_sha256": "023dc9777c00f6adec0445bd6206c825427367a12885ed3c91fb2d00ecb2f7e7",
+      "source_hash_verified": true,
+      "portable_source_files": [],
+      "dimensions": [
+        40,
+        24
+      ],
+      "expected_active_rgb_shape": [
+        24,
+        40,
+        3
+      ],
+      "history_index": 0,
+      "selected_correction": {
+        "streamableVersion": 11,
+        "Contrast": 0,
+        "Brightness": 0,
+        "Gamma": 2.0,
+        "Lightness": 0,
+        "ApplySliders": true,
+        "Gradations": [
+          {
+            "Points": [
+              {
+                "X": 0,
+                "Y": 0,
+                "DY": 1
+              },
+              {
+                "X": 255,
+                "Y": 255,
+                "DY": 1
+              }
+            ]
+          },
+          {
+            "Points": [
+              {
+                "X": 0,
+                "Y": 0,
+                "DY": 1
+              },
+              {
+                "X": 255,
+                "Y": 255,
+                "DY": 1
+              }
+            ]
+          },
+          {
+            "Points": [
+              {
+                "X": 0,
+                "Y": 0,
+                "DY": 1
+              },
+              {
+                "X": 255,
+                "Y": 255,
+                "DY": 1
+              }
+            ]
+          },
+          {
+            "Points": [
+              {
+                "X": 0,
+                "Y": 0,
+                "DY": 1
+              },
+              {
+                "X": 255,
+                "Y": 255,
+                "DY": 1
+              }
+            ]
+          },
+          {
+            "Points": [
+              {
+                "X": 0,
+                "Y": 0,
+                "DY": 1
+              },
+              {
+                "X": 255,
+                "Y": 255,
+                "DY": 1
+              }
+            ]
+          },
+          {
+            "Points": [
+              {
+                "X": 0,
+                "Y": 0,
+                "DY": 1
+              },
+              {
+                "X": 255,
+                "Y": 255,
+                "DY": 1
+              }
+            ]
+          },
+          {
+            "Points": [
+              {
+                "X": 0,
+                "Y": 0,
+                "DY": 1
+              },
+              {
+                "X": 255,
+                "Y": 255,
+                "DY": 1
+              }
+            ]
+          }
+        ],
+        "Threshold": 128,
+        "ApplyCurves": true,
+        "FilmCurve": 4,
+        "Shadow": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "Gray": [
+          128,
+          128,
+          128,
+          128
+        ],
+        "Highlight": [
+          15680,
+          15680,
+          15680,
+          15680
+        ],
+        "DotColor": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          255,
+          255,
+          255,
+          255,
+          255,
+          255,
+          255
+        ],
+        "EndPoints": [
+          1,
+          1
+        ],
+        "ApplyHistogram": true,
+        "ColorCorr": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "Saturation": 0,
+        "GradationSliders": [
+          0,
+          0,
+          0
+        ],
+        "ApplyCC": true,
+        "ColorModel": 0,
+        "USMAmount": 250,
+        "USMDarkLimit": 10,
+        "USMRadius": 10,
+        "USMNoiseLimit": 0,
+        "USMColFactor": [
+          100,
+          100,
+          100
+        ],
+        "ApplyUSM": true,
+        "NoiseFilterBias": 0,
+        "DustLevel": 50,
+        "ApplyDust": false,
+        "ColorNoiseRadius": 0,
+        "ApplyCNFilter": true,
+        "EnhancedShadow": false,
+        "ColorTemperature": 0,
+        "Tint": 0.0,
+        "EV": 1.0,
+        "Convert": false,
+        "SoftProof": false,
+        "EmbedProfile": true,
+        "InputProfile": {
+          "streamableVersion": 1,
+          "VRefNum": 0,
+          "ParID": 0,
+          "Name": "Flextight X5 & 949",
+          "Path": "",
+          "ReadOnly": false,
+          "Type": 0,
+          "Creator": 0
+        },
+        "RGBProfile": {
+          "streamableVersion": 1,
+          "VRefNum": 0,
+          "ParID": 0,
+          "Name": "sRGB Color Space Profile.icm",
+          "Path": "",
+          "ReadOnly": false,
+          "Type": 0,
+          "Creator": 0
+        },
+        "CMYKProfile": {
+          "streamableVersion": 1,
+          "VRefNum": 0,
+          "ParID": 0,
+          "Name": "Hasselblad 330Skel 30K75",
+          "Path": "",
+          "ReadOnly": false,
+          "Type": 0,
+          "Creator": 0
+        },
+        "GrayProfile": {
+          "streamableVersion": 1,
+          "VRefNum": 0,
+          "ParID": 0,
+          "Name": "Hasselblad Gray",
+          "Path": "",
+          "ReadOnly": false,
+          "Type": 0,
+          "Creator": 0
+        },
+        "Mode": 0,
+        "FilmType": 1,
+        "LensCorrection": 7,
+        "VignetteAmount": 100,
+        "AutoShadow": -2,
+        "AutoHighlight": -2,
+        "RemoveCastShadow": true,
+        "RemoveCastHighlight": true
+      },
+      "container_tags": {
+        "0x100": [
+          3,
+          1
+        ],
+        "0x101": [
+          3,
+          1
+        ],
+        "0xb4c7": [
+          1,
+          67
+        ],
+        "0xc519": [
+          1,
+          400000
+        ],
+        "0xc51a": [
+          1,
+          42
+        ]
+      },
+      "mosaic_present": false,
+      "native_available": true,
+      "native_tiff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_bytes": 0,
+      "native_hash_verified": true,
+      "portable_native_files": [],
+      "existing_pixel_hash_references": [],
+      "classification": "failed_or_incomplete_native_capture"
+    },
+    {
+      "capture": "rgb-fff-008-profile-markers",
+      "manifest_sha256": "7655b6cf1e16ec29e737bf5716f4ed49c11817463ecc1f1ba2c2be1e8e246990",
+      "manifest_success": false,
+      "mode": "--native-live-f440",
+      "recorded_environment": {
+        "FC_SOURCE_PATH": "C:\\oracle-input.fff",
+        "FC_C519_RENDER_SETTINGS": "1",
+        "FC_RUN_TIMEOUT": "90"
+      },
+      "phase_returncodes": {
+        "cleanup-before": 0,
+        "build": 0,
+        "capture": 1,
+        "cleanup-after": 0,
+        "restore": 0
+      },
+      "native_state": {
+        "calibration": "Not established by a retained control; source profile name is insufficient."
+      },
+      "source_expected_sha256": "023dc9777c00f6adec0445bd6206c825427367a12885ed3c91fb2d00ecb2f7e7",
+      "source_available": true,
+      "control_source_hash_verified": true,
+      "source_sha256": "023dc9777c00f6adec0445bd6206c825427367a12885ed3c91fb2d00ecb2f7e7",
+      "source_hash_verified": true,
+      "portable_source_files": [],
+      "dimensions": [
+        40,
+        24
+      ],
+      "expected_active_rgb_shape": [
+        24,
+        40,
+        3
+      ],
+      "history_index": 0,
+      "selected_correction": {
+        "streamableVersion": 11,
+        "Contrast": 0,
+        "Brightness": 0,
+        "Gamma": 2.0,
+        "Lightness": 0,
+        "ApplySliders": true,
+        "Gradations": [
+          {
+            "Points": [
+              {
+                "X": 0,
+                "Y": 0,
+                "DY": 1
+              },
+              {
+                "X": 255,
+                "Y": 255,
+                "DY": 1
+              }
+            ]
+          },
+          {
+            "Points": [
+              {
+                "X": 0,
+                "Y": 0,
+                "DY": 1
+              },
+              {
+                "X": 255,
+                "Y": 255,
+                "DY": 1
+              }
+            ]
+          },
+          {
+            "Points": [
+              {
+                "X": 0,
+                "Y": 0,
+                "DY": 1
+              },
+              {
+                "X": 255,
+                "Y": 255,
+                "DY": 1
+              }
+            ]
+          },
+          {
+            "Points": [
+              {
+                "X": 0,
+                "Y": 0,
+                "DY": 1
+              },
+              {
+                "X": 255,
+                "Y": 255,
+                "DY": 1
+              }
+            ]
+          },
+          {
+            "Points": [
+              {
+                "X": 0,
+                "Y": 0,
+                "DY": 1
+              },
+              {
+                "X": 255,
+                "Y": 255,
+                "DY": 1
+              }
+            ]
+          },
+          {
+            "Points": [
+              {
+                "X": 0,
+                "Y": 0,
+                "DY": 1
+              },
+              {
+                "X": 255,
+                "Y": 255,
+                "DY": 1
+              }
+            ]
+          },
+          {
+            "Points": [
+              {
+                "X": 0,
+                "Y": 0,
+                "DY": 1
+              },
+              {
+                "X": 255,
+                "Y": 255,
+                "DY": 1
+              }
+            ]
+          }
+        ],
+        "Threshold": 128,
+        "ApplyCurves": true,
+        "FilmCurve": 4,
+        "Shadow": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "Gray": [
+          128,
+          128,
+          128,
+          128
+        ],
+        "Highlight": [
+          15680,
+          15680,
+          15680,
+          15680
+        ],
+        "DotColor": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          255,
+          255,
+          255,
+          255,
+          255,
+          255,
+          255
+        ],
+        "EndPoints": [
+          1,
+          1
+        ],
+        "ApplyHistogram": true,
+        "ColorCorr": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "Saturation": 0,
+        "GradationSliders": [
+          0,
+          0,
+          0
+        ],
+        "ApplyCC": true,
+        "ColorModel": 0,
+        "USMAmount": 250,
+        "USMDarkLimit": 10,
+        "USMRadius": 10,
+        "USMNoiseLimit": 0,
+        "USMColFactor": [
+          100,
+          100,
+          100
+        ],
+        "ApplyUSM": true,
+        "NoiseFilterBias": 0,
+        "DustLevel": 50,
+        "ApplyDust": false,
+        "ColorNoiseRadius": 0,
+        "ApplyCNFilter": true,
+        "EnhancedShadow": false,
+        "ColorTemperature": 0,
+        "Tint": 0.0,
+        "EV": 1.0,
+        "Convert": false,
+        "SoftProof": false,
+        "EmbedProfile": true,
+        "InputProfile": {
+          "streamableVersion": 1,
+          "VRefNum": 0,
+          "ParID": 0,
+          "Name": "Flextight X5 & 949",
+          "Path": "",
+          "ReadOnly": false,
+          "Type": 0,
+          "Creator": 0
+        },
+        "RGBProfile": {
+          "streamableVersion": 1,
+          "VRefNum": 0,
+          "ParID": 0,
+          "Name": "sRGB Color Space Profile.icm",
+          "Path": "",
+          "ReadOnly": false,
+          "Type": 0,
+          "Creator": 0
+        },
+        "CMYKProfile": {
+          "streamableVersion": 1,
+          "VRefNum": 0,
+          "ParID": 0,
+          "Name": "Hasselblad 330Skel 30K75",
+          "Path": "",
+          "ReadOnly": false,
+          "Type": 0,
+          "Creator": 0
+        },
+        "GrayProfile": {
+          "streamableVersion": 1,
+          "VRefNum": 0,
+          "ParID": 0,
+          "Name": "Hasselblad Gray",
+          "Path": "",
+          "ReadOnly": false,
+          "Type": 0,
+          "Creator": 0
+        },
+        "Mode": 0,
+        "FilmType": 1,
+        "LensCorrection": 7,
+        "VignetteAmount": 100,
+        "AutoShadow": -2,
+        "AutoHighlight": -2,
+        "RemoveCastShadow": true,
+        "RemoveCastHighlight": true
+      },
+      "container_tags": {
+        "0x100": [
+          3,
+          1
+        ],
+        "0x101": [
+          3,
+          1
+        ],
+        "0xb4c7": [
+          1,
+          67
+        ],
+        "0xc519": [
+          1,
+          400000
+        ],
+        "0xc51a": [
+          1,
+          42
+        ]
+      },
+      "mosaic_present": false,
+      "native_available": true,
+      "native_tiff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_bytes": 0,
+      "native_hash_verified": true,
+      "portable_native_files": [],
+      "existing_pixel_hash_references": [],
+      "classification": "failed_or_incomplete_native_capture"
+    },
+    {
+      "capture": "rgb-fff-009-profile-filename",
+      "manifest_sha256": "37a9bf4efdc0eccc065dd9295714826534df03e1a200264ed2d0cc2b5f6dbd6f",
+      "manifest_success": false,
+      "mode": "--native-live-f440",
+      "recorded_environment": {
+        "FC_SOURCE_PATH": "C:\\oracle-input.fff",
+        "FC_C519_RENDER_SETTINGS": "1",
+        "FC_RUN_TIMEOUT": "90"
+      },
+      "phase_returncodes": {
+        "cleanup-before": 0,
+        "build": 0,
+        "capture": 1,
+        "cleanup-after": 0,
+        "restore": 0
+      },
+      "native_state": {
+        "calibration": "Not established by a retained control; source profile name is insufficient."
+      },
+      "source_expected_sha256": "e2c27a848df221f4e9f474936903d940528274c09f2fd96886d035f441effbde",
+      "source_available": true,
+      "control_source_hash_verified": true,
+      "source_sha256": "e2c27a848df221f4e9f474936903d940528274c09f2fd96886d035f441effbde",
+      "source_hash_verified": true,
+      "portable_source_files": [],
+      "dimensions": [
+        40,
+        24
+      ],
+      "expected_active_rgb_shape": [
+        24,
+        40,
+        3
+      ],
+      "history_index": 0,
+      "selected_correction": {
+        "streamableVersion": 11,
+        "Contrast": 0,
+        "Brightness": 0,
+        "Gamma": 2.0,
+        "Lightness": 0,
+        "ApplySliders": true,
+        "Gradations": [
+          {
+            "Points": [
+              {
+                "X": 0,
+                "Y": 0,
+                "DY": 1
+              },
+              {
+                "X": 255,
+                "Y": 255,
+                "DY": 1
+              }
+            ]
+          },
+          {
+            "Points": [
+              {
+                "X": 0,
+                "Y": 0,
+                "DY": 1
+              },
+              {
+                "X": 255,
+                "Y": 255,
+                "DY": 1
+              }
+            ]
+          },
+          {
+            "Points": [
+              {
+                "X": 0,
+                "Y": 0,
+                "DY": 1
+              },
+              {
+                "X": 255,
+                "Y": 255,
+                "DY": 1
+              }
+            ]
+          },
+          {
+            "Points": [
+              {
+                "X": 0,
+                "Y": 0,
+                "DY": 1
+              },
+              {
+                "X": 255,
+                "Y": 255,
+                "DY": 1
+              }
+            ]
+          },
+          {
+            "Points": [
+              {
+                "X": 0,
+                "Y": 0,
+                "DY": 1
+              },
+              {
+                "X": 255,
+                "Y": 255,
+                "DY": 1
+              }
+            ]
+          },
+          {
+            "Points": [
+              {
+                "X": 0,
+                "Y": 0,
+                "DY": 1
+              },
+              {
+                "X": 255,
+                "Y": 255,
+                "DY": 1
+              }
+            ]
+          },
+          {
+            "Points": [
+              {
+                "X": 0,
+                "Y": 0,
+                "DY": 1
+              },
+              {
+                "X": 255,
+                "Y": 255,
+                "DY": 1
+              }
+            ]
+          }
+        ],
+        "Threshold": 128,
+        "ApplyCurves": true,
+        "FilmCurve": 4,
+        "Shadow": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "Gray": [
+          128,
+          128,
+          128,
+          128
+        ],
+        "Highlight": [
+          15680,
+          15680,
+          15680,
+          15680
+        ],
+        "DotColor": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          255,
+          255,
+          255,
+          255,
+          255,
+          255,
+          255
+        ],
+        "EndPoints": [
+          1,
+          1
+        ],
+        "ApplyHistogram": true,
+        "ColorCorr": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "Saturation": 0,
+        "GradationSliders": [
+          0,
+          0,
+          0
+        ],
+        "ApplyCC": true,
+        "ColorModel": 0,
+        "USMAmount": 250,
+        "USMDarkLimit": 10,
+        "USMRadius": 10,
+        "USMNoiseLimit": 0,
+        "USMColFactor": [
+          100,
+          100,
+          100
+        ],
+        "ApplyUSM": true,
+        "NoiseFilterBias": 0,
+        "DustLevel": 50,
+        "ApplyDust": false,
+        "ColorNoiseRadius": 0,
+        "ApplyCNFilter": true,
+        "EnhancedShadow": false,
+        "ColorTemperature": 0,
+        "Tint": 0.0,
+        "EV": 1.0,
+        "Convert": false,
+        "SoftProof": false,
+        "EmbedProfile": true,
+        "InputProfile": {
+          "streamableVersion": 1,
+          "VRefNum": 0,
+          "ParID": 0,
+          "Name": "Flextight_X5_949.icc",
+          "Path": "",
+          "ReadOnly": false,
+          "Type": 0,
+          "Creator": 0
+        },
+        "RGBProfile": {
+          "streamableVersion": 1,
+          "VRefNum": 0,
+          "ParID": 0,
+          "Name": "sRGB Color Space Profile.icm",
+          "Path": "",
+          "ReadOnly": false,
+          "Type": 0,
+          "Creator": 0
+        },
+        "CMYKProfile": {
+          "streamableVersion": 1,
+          "VRefNum": 0,
+          "ParID": 0,
+          "Name": "Hasselblad 330Skel 30K75",
+          "Path": "",
+          "ReadOnly": false,
+          "Type": 0,
+          "Creator": 0
+        },
+        "GrayProfile": {
+          "streamableVersion": 1,
+          "VRefNum": 0,
+          "ParID": 0,
+          "Name": "Hasselblad Gray",
+          "Path": "",
+          "ReadOnly": false,
+          "Type": 0,
+          "Creator": 0
+        },
+        "Mode": 0,
+        "FilmType": 1,
+        "LensCorrection": 7,
+        "VignetteAmount": 100,
+        "AutoShadow": -2,
+        "AutoHighlight": -2,
+        "RemoveCastShadow": true,
+        "RemoveCastHighlight": true
+      },
+      "container_tags": {
+        "0x100": [
+          3,
+          1
+        ],
+        "0x101": [
+          3,
+          1
+        ],
+        "0xb4c7": [
+          1,
+          67
+        ],
+        "0xc519": [
+          1,
+          400000
+        ],
+        "0xc51a": [
+          1,
+          42
+        ]
+      },
+      "mosaic_present": false,
+      "native_available": true,
+      "native_tiff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "native_bytes": 0,
+      "native_hash_verified": true,
+      "portable_native_files": [],
+      "existing_pixel_hash_references": [],
+      "classification": "failed_or_incomplete_native_capture"
+    }
+  ],
+  "component_manifests": [
+    {
+      "path": "gamma-components-001/manifest.json",
+      "sha256": "32fa09bb8bfe8218c7ceb37a5588d3908e11ceab9fec68fc51735e8d3d8df82a",
+      "kind": "component experiment; not a native-export manifest"
+    },
+    {
+      "path": "gamma-fpcw-001/manifest.json",
+      "sha256": "f18e25904fb6e64eaf2fb93c1f07a48781cd842b236a66dbfa3772d98f3d4b14",
+      "kind": "component experiment; not a native-export manifest"
+    }
+  ],
+  "same_source_different_native_rgb8_outputs": [
+    {
+      "source_sha256": "76be5e0c79e2cfca03a10888b44b4772dd9bb24a282ff0f449ce1b631c584d24",
+      "captures": [
+        {
+          "capture": "baseline-008-mode0",
+          "native_pixels_sha256": "2fd87b2c6b7bc7875b42b66be85a54e60c3d2ef709de0ac0ecac3ca6160cf08c",
+          "native_state": {
+            "calibration": "Not established by a retained control; source profile name is insufficient."
+          }
+        },
+        {
+          "capture": "baseline-009-rgb-pair",
+          "native_pixels_sha256": "2fd87b2c6b7bc7875b42b66be85a54e60c3d2ef709de0ac0ecac3ca6160cf08c",
+          "native_state": {
+            "calibration": "Not established by a retained control; source profile name is insufficient."
+          }
+        },
+        {
+          "capture": "baseline-011-no-leica-xml/capture",
+          "native_pixels_sha256": "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c",
+          "native_state": {
+            "control_path": "baseline-011-no-leica-xml/control.json",
+            "control_sha256": "3fbfddb40783e0384a14f4bb2b6da6deed4f855e35c7d0c77fe452f220e59c2a",
+            "returncode": 0,
+            "disabled_files": [
+              {
+                "name": "LUTTableleica.xml",
+                "sha256": "8d74b1a3e1f638c5b9eba6ca4510eaaec2b56ce9313e417e86475f51118ef48f"
+              }
+            ],
+            "control_source_sha256": "76be5e0c79e2cfca03a10888b44b4772dd9bb24a282ff0f449ce1b631c584d24",
+            "profiles_unchanged": true,
+            "original_xml_unchanged": true,
+            "recorded_restored_files": {
+              "LUTTableleica.xml": "8d74b1a3e1f638c5b9eba6ca4510eaaec2b56ce9313e417e86475f51118ef48f"
+            },
+            "calibration": "Leica XML explicitly disabled for this capture"
+          }
+        },
+        {
+          "capture": "c519-graph-001",
+          "native_pixels_sha256": "2fd87b2c6b7bc7875b42b66be85a54e60c3d2ef709de0ac0ecac3ca6160cf08c",
+          "native_state": {
+            "calibration": "Not established by a retained control; source profile name is insufficient."
+          }
+        },
+        {
+          "capture": "c519-graph-002",
+          "native_pixels_sha256": "2fd87b2c6b7bc7875b42b66be85a54e60c3d2ef709de0ac0ecac3ca6160cf08c",
+          "native_state": {
+            "calibration": "Not established by a retained control; source profile name is insufficient."
+          }
+        }
+      ]
+    }
+  ],
+  "unclaimed_tiffs": [
+    {
+      "path": "baseline-005/python.tif",
+      "sha256": "fc00a98e88c83e46b8b52512de2cbd18dc9472885f9c5042153315741e78fdcb",
+      "kind": "unclaimed TIFF; filename may identify a Python output, never assumed native"
+    },
+    {
+      "path": "c519-filmcurve1-rgb8/python-cli.tif",
+      "sha256": "cd0956d5733e187f7e361f82a2655bda64595c4359b63158ba6c626fa941d2cd",
+      "kind": "unclaimed TIFF; filename may identify a Python output, never assumed native"
+    },
+    {
+      "path": "c519-filmcurve3-raw/python-cli.tif",
+      "sha256": "310660899c9694b1694e83669b0ed233d1d260c953bfc6123fdba79cbe72be07",
+      "kind": "unclaimed TIFF; filename may identify a Python output, never assumed native"
+    },
+    {
+      "path": "c519-gamma18-full/python-cli.tif",
+      "sha256": "09aedcc481aee78dc2cc3d51fce49dfcd2e4a7438c68c441e4562de8fd920b3f",
+      "kind": "unclaimed TIFF; filename may identify a Python output, never assumed native"
+    },
+    {
+      "path": "c519-gamma24-full/python-cli.tif",
+      "sha256": "c3f0f7bd11167b702ffa1bd1575c0227b7f9fadd6bd5947893b8af14f3dd5fea",
+      "kind": "unclaimed TIFF; filename may identify a Python output, never assumed native"
+    }
+  ],
+  "unpaired_sources": [
+    {
+      "path": "rgb-type-guard-check.fff",
+      "sha256": "778723336f738e754ceba206fb876ec85a778c5c7bd9022108069918c304afa6"
+    }
+  ],
+  "controls_without_export_manifest": [
+    {
+      "path": "baseline-010-no-leica-xml/control.json",
+      "sha256": "48b51cfe58ce98ea3c361282a2ec8b95fc9805ecf6fed3fee00149376180c8b9",
+      "returncode": 2
+    }
+  ],
+  "explicit_calibration_research_pipeline": {
+    "scope": "Explicit external matrix/grid supplied to existing Python helpers on pinned source bytes. Separate from public rendering; no calibration or noise-selector inference.",
+    "calibration_state_sha256": "8e0f36c93d84338bc56555a0d8d7f525353a346d6b887b23df982ab3bf665e6d",
+    "native_chain_sha256": "428bd2ac8849f7e9283433ae76908ce2a0d6398cc214f1b3a4c0d41162a4ebda",
+    "cases": [
+      {
+        "capture": "baseline-008-mode0",
+        "gamma": 2.2,
+        "source_sha256": "76be5e0c79e2cfca03a10888b44b4772dd9bb24a282ff0f449ce1b631c584d24",
+        "native_tiff_sha256": "7f16742a4d324c0ab44256d78cff94f7b3cee595c20c188b0c9776f7eb5915cb",
+        "branches": {
+          "aligned": {
+            "demosaic_vs_retained_stage": {
+              "components": 2880,
+              "differences": 0,
+              "maximum_delta": 0,
+              "actual_sha256": "b6fea330134ff86556e8b24ee677c6f63dfd6d2b81988662508029da3b65cce5",
+              "native_sha256": "b6fea330134ff86556e8b24ee677c6f63dfd6d2b81988662508029da3b65cce5"
+            },
+            "fallback": {
+              "corrected_vs_retained_stage": {
+                "components": 2880,
+                "differences": 2763,
+                "maximum_delta": 58104,
+                "actual_sha256": "5844300e3a5442766d02a8e17e39fb9ea7313dc2e21f4bfeb86cff3b1cace05f",
+                "native_sha256": "28802e07f23153109ef329bb0ab35449447b4d0b3ffcb9bf04dd75ddab09b819"
+              },
+              "native_uint8_export": {
+                "components": 2880,
+                "differences": 1136,
+                "maximum_delta": 255,
+                "actual_sha256": "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c",
+                "native_sha256": "2fd87b2c6b7bc7875b42b66be85a54e60c3d2ef709de0ac0ecac3ca6160cf08c"
+              }
+            },
+            "explicit_captured": {
+              "corrected_vs_retained_stage": {
+                "components": 2880,
+                "differences": 0,
+                "maximum_delta": 0,
+                "actual_sha256": "28802e07f23153109ef329bb0ab35449447b4d0b3ffcb9bf04dd75ddab09b819",
+                "native_sha256": "28802e07f23153109ef329bb0ab35449447b4d0b3ffcb9bf04dd75ddab09b819"
+              },
+              "native_uint8_export": {
+                "components": 2880,
+                "differences": 0,
+                "maximum_delta": 0,
+                "actual_sha256": "2fd87b2c6b7bc7875b42b66be85a54e60c3d2ef709de0ac0ecac3ca6160cf08c",
+                "native_sha256": "2fd87b2c6b7bc7875b42b66be85a54e60c3d2ef709de0ac0ecac3ca6160cf08c"
+              }
+            }
+          },
+          "unaligned": {
+            "demosaic_vs_retained_stage": {
+              "components": 2880,
+              "differences": 0,
+              "maximum_delta": 0,
+              "actual_sha256": "b6fea330134ff86556e8b24ee677c6f63dfd6d2b81988662508029da3b65cce5",
+              "native_sha256": "b6fea330134ff86556e8b24ee677c6f63dfd6d2b81988662508029da3b65cce5"
+            },
+            "fallback": {
+              "corrected_vs_retained_stage": {
+                "components": 2880,
+                "differences": 2763,
+                "maximum_delta": 58104,
+                "actual_sha256": "5844300e3a5442766d02a8e17e39fb9ea7313dc2e21f4bfeb86cff3b1cace05f",
+                "native_sha256": "28802e07f23153109ef329bb0ab35449447b4d0b3ffcb9bf04dd75ddab09b819"
+              },
+              "native_uint8_export": {
+                "components": 2880,
+                "differences": 1136,
+                "maximum_delta": 255,
+                "actual_sha256": "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c",
+                "native_sha256": "2fd87b2c6b7bc7875b42b66be85a54e60c3d2ef709de0ac0ecac3ca6160cf08c"
+              }
+            },
+            "explicit_captured": {
+              "corrected_vs_retained_stage": {
+                "components": 2880,
+                "differences": 0,
+                "maximum_delta": 0,
+                "actual_sha256": "28802e07f23153109ef329bb0ab35449447b4d0b3ffcb9bf04dd75ddab09b819",
+                "native_sha256": "28802e07f23153109ef329bb0ab35449447b4d0b3ffcb9bf04dd75ddab09b819"
+              },
+              "native_uint8_export": {
+                "components": 2880,
+                "differences": 0,
+                "maximum_delta": 0,
+                "actual_sha256": "2fd87b2c6b7bc7875b42b66be85a54e60c3d2ef709de0ac0ecac3ca6160cf08c",
+                "native_sha256": "2fd87b2c6b7bc7875b42b66be85a54e60c3d2ef709de0ac0ecac3ca6160cf08c"
+              }
+            }
+          }
+        }
+      },
+      {
+        "capture": "c519-graph-003",
+        "gamma": 2.0,
+        "source_sha256": "49c762c577f800fa5dedb673f10b575cf4f225c2ea96e426b5e8d46198be911a",
+        "native_tiff_sha256": "14b2354155e9fd2b61a3c061df1ad7f8134e642631dc7ae9aba7592a5337f47b",
+        "branches": {
+          "aligned": {
+            "demosaic_vs_retained_stage": {
+              "components": 2880,
+              "differences": 0,
+              "maximum_delta": 0,
+              "actual_sha256": "b6fea330134ff86556e8b24ee677c6f63dfd6d2b81988662508029da3b65cce5",
+              "native_sha256": "b6fea330134ff86556e8b24ee677c6f63dfd6d2b81988662508029da3b65cce5"
+            },
+            "fallback": {
+              "corrected_vs_retained_stage": {
+                "components": 2880,
+                "differences": 2763,
+                "maximum_delta": 58104,
+                "actual_sha256": "5844300e3a5442766d02a8e17e39fb9ea7313dc2e21f4bfeb86cff3b1cace05f",
+                "native_sha256": "28802e07f23153109ef329bb0ab35449447b4d0b3ffcb9bf04dd75ddab09b819"
+              },
+              "native_uint8_export": {
+                "components": 2880,
+                "differences": 1020,
+                "maximum_delta": 255,
+                "actual_sha256": "42ee70e83aa034f4b09293c97b9bf5684585e51d7167816af39b1a4e5f463c09",
+                "native_sha256": "250b45c20842234d3c7ec3407c9784488ea6a4ae039e67c2c969dc3fe7f27bd2"
+              }
+            },
+            "explicit_captured": {
+              "corrected_vs_retained_stage": {
+                "components": 2880,
+                "differences": 0,
+                "maximum_delta": 0,
+                "actual_sha256": "28802e07f23153109ef329bb0ab35449447b4d0b3ffcb9bf04dd75ddab09b819",
+                "native_sha256": "28802e07f23153109ef329bb0ab35449447b4d0b3ffcb9bf04dd75ddab09b819"
+              },
+              "native_uint8_export": {
+                "components": 2880,
+                "differences": 0,
+                "maximum_delta": 0,
+                "actual_sha256": "250b45c20842234d3c7ec3407c9784488ea6a4ae039e67c2c969dc3fe7f27bd2",
+                "native_sha256": "250b45c20842234d3c7ec3407c9784488ea6a4ae039e67c2c969dc3fe7f27bd2"
+              }
+            }
+          },
+          "unaligned": {
+            "demosaic_vs_retained_stage": {
+              "components": 2880,
+              "differences": 0,
+              "maximum_delta": 0,
+              "actual_sha256": "b6fea330134ff86556e8b24ee677c6f63dfd6d2b81988662508029da3b65cce5",
+              "native_sha256": "b6fea330134ff86556e8b24ee677c6f63dfd6d2b81988662508029da3b65cce5"
+            },
+            "fallback": {
+              "corrected_vs_retained_stage": {
+                "components": 2880,
+                "differences": 2763,
+                "maximum_delta": 58104,
+                "actual_sha256": "5844300e3a5442766d02a8e17e39fb9ea7313dc2e21f4bfeb86cff3b1cace05f",
+                "native_sha256": "28802e07f23153109ef329bb0ab35449447b4d0b3ffcb9bf04dd75ddab09b819"
+              },
+              "native_uint8_export": {
+                "components": 2880,
+                "differences": 1020,
+                "maximum_delta": 255,
+                "actual_sha256": "42ee70e83aa034f4b09293c97b9bf5684585e51d7167816af39b1a4e5f463c09",
+                "native_sha256": "250b45c20842234d3c7ec3407c9784488ea6a4ae039e67c2c969dc3fe7f27bd2"
+              }
+            },
+            "explicit_captured": {
+              "corrected_vs_retained_stage": {
+                "components": 2880,
+                "differences": 0,
+                "maximum_delta": 0,
+                "actual_sha256": "28802e07f23153109ef329bb0ab35449447b4d0b3ffcb9bf04dd75ddab09b819",
+                "native_sha256": "28802e07f23153109ef329bb0ab35449447b4d0b3ffcb9bf04dd75ddab09b819"
+              },
+              "native_uint8_export": {
+                "components": 2880,
+                "differences": 0,
+                "maximum_delta": 0,
+                "actual_sha256": "250b45c20842234d3c7ec3407c9784488ea6a4ae039e67c2c969dc3fe7f27bd2",
+                "native_sha256": "250b45c20842234d3c7ec3407c9784488ea6a4ae039e67c2c969dc3fe7f27bd2"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "noise_selection_limit": "Both known reducers yield identical demosaic output for these two inputs; selector policy is not distinguished."
+  },
+  "inventory_mutates_production": false
+}

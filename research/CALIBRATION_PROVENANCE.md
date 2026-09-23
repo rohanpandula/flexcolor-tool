@@ -26,6 +26,28 @@ No proprietary calibration XML/grid is bundled as a runtime requirement.
 Public FFF rendering still selects the frozen fallback; the calibrated scalar
 remainder and automatic metadata-to-profile selection are not yet admitted.
 
+The retained original `LUTTableleica.xml` has SHA-256
+`8d74b1a3e1f638c5b9eba6ca4510eaaec2b56ce9313e417e86475f51118ef48f`.
+Its five `CbS`, `CbE`, `CrS`, `CrE`, `DivFactor` fields exactly equal the
+captured bounds `(-20, 84, -32, 56, 32)`. Every one of the 18,690 parsed
+`LUTTableFlashStd` values exactly equals the captured 89 × 105 × 2 grid,
+in order. `LUTTableFlashRepro` happens to have the same values; this single
+state does not distinguish the two Flash table names. The captured 3 × 3
+matrix does not directly equal any of the XML `mf`, `mfd`, or `mt` matrices;
+the XML `vf` and `vt` white points are three-element inputs, not a direct
+matrix. Its derivation remains open. The verifier checks the full grid and
+bounds on each run; this establishes those stored values, not the rule that
+selected or transformed the profile.
+
+The retained export census in [RETAINED_CAPTURE_INVENTORY.md](RETAINED_CAPTURE_INVENTORY.md)
+also replays two complete original-source pipelines with that captured
+calibration supplied explicitly. Both native uint8 TIFF exports match all
+2,880 RGB8 components: Gamma 2.2 and Gamma 2.0. Their public fallback
+renders differ in 1,136 and 1,020 components respectively. Both known
+noise reducers happen to agree on these inputs, so the noise selector remains
+unresolved. The 40 × 32 calibrated RGB16 geometry comparison is recorded
+separately in [curve_geometry_inventory.json](curve_geometry_inventory.json).
+
 ## Metadata boundary
 
 Native `0x70538508` reads AsShotNeutral (`C628`) into processing gains.
