@@ -75,6 +75,29 @@ installed ICC profiles, and the historical Gamma/Mode admission:
 five unavailable camera-input cases and nine missing native-TIFF comparisons;
 none are counted as passing coverage.
 
+The nine native-TIFF comparisons require these exact files relative to
+`FC_DIRECT_FIXTURES` (default `/private/tmp`). All nine corresponding source
+FFFs are restored. A read-only SHA-256 scan of the 38 distinct TIFF files in
+the oracle, original project, installer tree, and `/private/tmp` found none of
+the pinned TIFF hashes; the restored public-variants directory and this
+worktree contain no TIFFs. Four cases also require a second file beside the
+listed reference, with the **same** pinned SHA-256: `gray127-hooked-native.tif`,
+`gray2-hooked-native.tif`, `highlight15104-hooked-native.tif`, and
+`mixed-anchors-hooked-native.tif`, respectively. No native TIFF was generated
+from the Python renderer to satisfy these comparisons.
+
+| Case | Required TIFF path | SHA-256 |
+| --- | --- | --- |
+| Positive | `public-3f-positive-usm-state-v2/native.tif` | `32830a50ae7024b4a629bd994e140e18e761a348b9768fc871c7d88b93877168` |
+| Positive linear master | `public-3f-positive-history-index9/native.tif` | `706feb57488f87d12d63c60ea419f01f3b052e4c76c76c0ab13be41594185b82` |
+| B&W original | `public-3f-bw-gray-boundary-v2/native-original.tif` | `8b77a7c16da3d1132dd26743215040d89407894c1163980004599b835e5dd2a9` |
+| B&W USM | `public-3f-bw-history-index18-v2/native.tif` | `97e43a60b9f8642ecb661f9b353377cbe3d853917b8223d9234a2ace05276d94` |
+| B&W Shadow-0 | `public-3f-bw-shadow-boundary-v1/shadow0-reference-native.tif` | `351883c0158b8b214720d3fff5db1bf2d5b65eae22f3c62c5b68f1c2472ca43e` |
+| B&W Gray R127 | `public-3f-c519-next-gray127-v1/gray127-reference-native.tif` | `6989793d3867eb072848004471f4ea252767918657f752b0d49b6b54628549b1` |
+| B&W Gray G127 | `public-3f-c519-next-gray2-127-v1/gray2-reference-native.tif` | `22b888f84821f3f9aad1c2d6d6bb7a39c8a795e8f1a0ae5f9066f46a557ccad2` |
+| B&W Highlight R15104 | `public-3f-c519-next-highlight15104-v1/highlight15104-reference-native.tif` | `b56009e10656c90fdf7e188939007da0848013e91722b3098cddf7e8c383d3cf` |
+| B&W mixed anchors | `public-3f-c519-mixed-anchors-v1/mixed-anchors-reference-native.tif` | `5e348580bd1074d785fd026db849ec47e18401386fb5617f0f24026340e3145c` |
+
 ```sh
 FC_PUBLIC_SAMPLES=/Users/rohan/Projects/scanners/flexcolor-oracle/public-samples \
 FC_DIRECT_FIXTURES=/Users/rohan/Projects/scanners/flexcolor-oracle/public-variants \
