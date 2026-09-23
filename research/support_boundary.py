@@ -44,6 +44,12 @@ def support_boundary():
             "additional_pixel_guards": ["native noise branch convergence", "all-uint16 scratch invariance"],
             "historical_short_container_only_curves": [1, 3],
             "historical_short_container_only_geometries": [[250, 130], [482, 26]],
+            "historical_short_plain_cells_width_height_curve_gamma_mode": [
+                [40, 24, 1, 2.2, 1], [40, 24, 3, 2.2, 1],
+                [40, 24, 2, 1.8, 1], [40, 24, 2, 2.4, 1],
+                [40, 24, 2, 2.2, 0],
+                [250, 130, 2, 2.2, 1], [482, 26, 2, 2.2, 1],
+            ],
             "rejected_raw_metadata": ["C628", "8769", "927C", "014A"],
         },
         "direct_rgb": {

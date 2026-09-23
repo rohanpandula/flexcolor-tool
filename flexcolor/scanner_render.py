@@ -917,18 +917,32 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
         selected_correction.get("FilmCurve")
         if isinstance(selected_correction, dict) else None
     )
+    selected_gamma = (
+        selected_correction.get("Gamma")
+        if isinstance(selected_correction, dict) else None
+    )
+    selected_mode = (
+        selected_correction.get("Mode")
+        if isinstance(selected_correction, dict) else None
+    )
     historical_container = (
         selected_curve in (1, 3)
         or (fff.width, fff.height) in ((258, 138), (490, 34))
+        or all(tags.get(tag, ())[:2] == (3, 1) for tag in (T_IMAGEWIDTH, T_IMAGELENGTH))
     )
     if historical_container and (
         type(selected_curve) is not int
-        or (fff.width, fff.height, selected_curve) not in {
-            (48, 32, 1), (48, 32, 3), (258, 138, 2), (490, 34, 2),
+        or type(selected_gamma) is not float
+        or type(selected_mode) is not int
+        or (fff.width, fff.height, selected_curve, selected_gamma, selected_mode) not in {
+            (48, 32, 1, 2.2, 1), (48, 32, 3, 2.2, 1),
+            (48, 32, 2, 1.8, 1), (48, 32, 2, 2.4, 1),
+            (48, 32, 2, 2.2, 0),
+            (258, 138, 2, 2.2, 1), (490, 34, 2, 2.2, 1),
         }
         or selected_correction != {
             **_SUPPORTED_CORRECTION, "FilmCurve": selected_curve,
-            "Gamma": 2.2, "FilmType": 1, "Mode": 1,
+            "Gamma": selected_gamma, "FilmType": 1, "Mode": selected_mode,
             "Convert": False, "EmbedProfile": True,
         }
     ):

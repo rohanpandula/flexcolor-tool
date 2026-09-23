@@ -1,0 +1,143 @@
+{
+  "scope": "Exact historical synthetic source and native uint8 TIFF bytes: Gamma1.8/2.4 Mode1 and Gamma2.2 Mode0, all explicitly disabled-Leica fallback captures. Retained without native execution.",
+  "captures": [
+    {
+      "gamma": 1.8,
+      "source_sha256": "522fe53ca13fb0627f1776767e53d9399317a5bde09cef55d2aefc529401f783",
+      "native_tiff_sha256": "f6d8d402bd7b11599e144cbe12f646895e4c7bffe6f92c58b5e3272a0556cf93",
+      "native_rgb8_sha256": "d9a7678c6af75647986dfeded2861da428783a98adf8b0997b37becfd134b4a7",
+      "components": 2880,
+      "capture_success": true,
+      "c519_render_settings": "1",
+      "rgb8_export": "1",
+      "calibration": "LUTTableleica.xml explicitly disabled; fallback capture only. No automatic calibration selection claim.",
+      "files": [
+        {
+          "file": "gamma1.8-input.fff.gz",
+          "sha256": "522fe53ca13fb0627f1776767e53d9399317a5bde09cef55d2aefc529401f783",
+          "bytes": 817678,
+          "gzip_sha256": "07a5a3bc553eca1e67fe0ecec59cbb0f77c6c853bec5354dd7cf4bff43c09437",
+          "original_artifact": "c519-gamma18-full/capture/input.fff"
+        },
+        {
+          "file": "gamma1.8-native.tif.gz",
+          "sha256": "f6d8d402bd7b11599e144cbe12f646895e4c7bffe6f92c58b5e3272a0556cf93",
+          "bytes": 3500,
+          "gzip_sha256": "bf21cfcc62be6d6b97312c4b8b0bfff47c82fa7395a1291bd93363d6594806fe",
+          "original_artifact": "c519-gamma18-full/capture/ox_oracle.tif"
+        },
+        {
+          "file": "gamma1.8-control.json.gz",
+          "sha256": "a4b699872dc5855f8978d9de6363bdd75b78d1906c72c8f1c4270bc33b85ea02",
+          "bytes": 13330,
+          "gzip_sha256": "fd552e5ba47ce0d95d8d4e9a6f09cb01dddd5fb1a445ef34a499d0af2b48f78b",
+          "original_artifact": "c519-gamma18-full/control.json"
+        },
+        {
+          "file": "gamma1.8-capture.json.gz",
+          "sha256": "cf6ab720db2e69e1ea41ea38f9129b2a552e866d566aea40c41edb93cefa14a8",
+          "bytes": 2442,
+          "gzip_sha256": "1085787c4033663b29721dfcb0e904b4b8d2523eae3eeda9105317ed0873dbbe",
+          "original_artifact": "c519-gamma18-full/capture/manifest.json"
+        }
+      ],
+      "mode": 1,
+      "source_file": "gamma1.8-input.fff.gz",
+      "native_file": "gamma1.8-native.tif.gz",
+      "control_file": "gamma1.8-control.json.gz",
+      "capture_file": "gamma1.8-capture.json.gz"
+    },
+    {
+      "gamma": 2.4,
+      "source_sha256": "59bc93edfd27297e975e40576563b57cc1ba1f638963923c15870d9a40d9a212",
+      "native_tiff_sha256": "36f52d4767995bb834a0f07aabbde3ff722850ebdff89f9388d8312980b45cfb",
+      "native_rgb8_sha256": "6115c82f04025e3a20c200f62039a23ad5d6c60d0c99843d6ca3b651e658e147",
+      "components": 2880,
+      "capture_success": true,
+      "c519_render_settings": "1",
+      "rgb8_export": "1",
+      "calibration": "LUTTableleica.xml explicitly disabled; fallback capture only. No automatic calibration selection claim.",
+      "files": [
+        {
+          "file": "gamma2.4-input.fff.gz",
+          "sha256": "59bc93edfd27297e975e40576563b57cc1ba1f638963923c15870d9a40d9a212",
+          "bytes": 817678,
+          "gzip_sha256": "4f29a2db540a883208cebf6260321b8d9a8a105133735e44af4a4f8ff5ad789e",
+          "original_artifact": "c519-gamma24-full/capture/input.fff"
+        },
+        {
+          "file": "gamma2.4-native.tif.gz",
+          "sha256": "36f52d4767995bb834a0f07aabbde3ff722850ebdff89f9388d8312980b45cfb",
+          "bytes": 3500,
+          "gzip_sha256": "ed85aafd1204dfabaad56941f4d488314621327daba52e50f88a1ce1ae323464",
+          "original_artifact": "c519-gamma24-full/capture/ox_oracle.tif"
+        },
+        {
+          "file": "gamma2.4-control.json.gz",
+          "sha256": "2a0763e13b017442e6b1f55d51f58c829b9e3bb03265946677eb5e939b1587c6",
+          "bytes": 13479,
+          "gzip_sha256": "7da2ea1c7d1b33371450016c186f6f7d09051fb4b984f4dbefe69ce94afbe121",
+          "original_artifact": "c519-gamma24-full/control.json"
+        },
+        {
+          "file": "gamma2.4-capture.json.gz",
+          "sha256": "daa0080ffe264f2da1fa396b7c136dad07fc75054ce744c87bf89dad66cfee09",
+          "bytes": 2442,
+          "gzip_sha256": "99899b35b9cd6c243dea58304a2c20f7f2d956076ad8f7f4c60bbe9e9b30fb7f",
+          "original_artifact": "c519-gamma24-full/capture/manifest.json"
+        }
+      ],
+      "mode": 1,
+      "source_file": "gamma2.4-input.fff.gz",
+      "native_file": "gamma2.4-native.tif.gz",
+      "control_file": "gamma2.4-control.json.gz",
+      "capture_file": "gamma2.4-capture.json.gz"
+    },
+    {
+      "gamma": 2.2,
+      "mode": 0,
+      "source_sha256": "76be5e0c79e2cfca03a10888b44b4772dd9bb24a282ff0f449ce1b631c584d24",
+      "native_tiff_sha256": "e6ad1f12a7dba954c0fd6a9d4460df88746bc03abf0092aac4d18f1db39330c1",
+      "native_rgb8_sha256": "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c",
+      "components": 2880,
+      "capture_success": true,
+      "c519_render_settings": "1",
+      "rgb8_export": null,
+      "calibration": "LUTTableleica.xml explicitly disabled; fallback capture only. The same source has differing native outputs under other retained external states.",
+      "files": [
+        {
+          "file": "gamma2.2-mode0-input.fff.gz",
+          "sha256": "76be5e0c79e2cfca03a10888b44b4772dd9bb24a282ff0f449ce1b631c584d24",
+          "bytes": 817678,
+          "gzip_sha256": "ecdc6415d477726e1bf8db7cd0a576b69685cdcbbc35db031175af4503bfb619",
+          "original_artifact": "baseline-011-no-leica-xml/capture/input.fff"
+        },
+        {
+          "file": "gamma2.2-mode0-native.tif.gz",
+          "sha256": "e6ad1f12a7dba954c0fd6a9d4460df88746bc03abf0092aac4d18f1db39330c1",
+          "bytes": 3436,
+          "gzip_sha256": "108ceac9d6323934d636a5138272d621643b2cc4d1c21b1a4e55e9539232e148",
+          "original_artifact": "baseline-011-no-leica-xml/capture/ox_oracle.tif"
+        },
+        {
+          "file": "gamma2.2-mode0-control.json.gz",
+          "sha256": "3fbfddb40783e0384a14f4bb2b6da6deed4f855e35c7d0c77fe452f220e59c2a",
+          "bytes": 12926,
+          "gzip_sha256": "6b94fb0fd6b9b6c1b6b2ef7310cb8d124626079180ed90ea2216927ee1d80a92",
+          "original_artifact": "baseline-011-no-leica-xml/control.json"
+        },
+        {
+          "file": "gamma2.2-mode0-capture.json.gz",
+          "sha256": "d3cdbba600c58655ad0f9490f09db5fc16b410c4ac116bb0af5efe870b9a2216",
+          "bytes": 2586,
+          "gzip_sha256": "552a6c66749cc71988251ff0d21da2d0bfb1cdc1c4207f56b1dc4c2300bd104d",
+          "original_artifact": "baseline-011-no-leica-xml/capture/manifest.json"
+        }
+      ],
+      "source_file": "gamma2.2-mode0-input.fff.gz",
+      "native_file": "gamma2.2-mode0-native.tif.gz",
+      "control_file": "gamma2.2-mode0-control.json.gz",
+      "capture_file": "gamma2.2-mode0-capture.json.gz"
+    }
+  ]
+}

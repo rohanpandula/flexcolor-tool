@@ -15,10 +15,13 @@ estimate. The user requested the remaining work be pursued through sub-agents.
 | Profile point curves | Native anchored 2–10-point builder recovered; 196,608 words equal across 12 cases | `COLOR_PROFILE_RECOVERY.md`, `curve_point_native_evidence.json` |
 | Shadow/highlight wrapper | Native input/output scaling, endpoint bypass, and all nine extrapolation-mode pairs recovered; 229,376 words equal across 14 cases | Same curve evidence; component proof does not admit arbitrary selected graphs |
 | FilmCurve 1/3 | Retained historical source containers render at 0/2,880 RGB8 differences each; raw tables equal in full | `curve_13_native/` and `test_curve_recovery.py` |
+| Historical Gamma/Mode cells | Original-source CLI reproduces Gamma 1.8/2.4 Mode 1 and Gamma 2.2 Mode 0 at 0/2,880 RGB8 differences each | `historical_gamma_native/`, `test_historical_fallback_cells.py`; exact SHORT/284 plain cells and explicitly disabled Leica calibration only |
 | Historical geometry | 250×130 and 482×26 exports equal all 97,500 and 37,596 RGB8 components; low-variance counterexamples reject scratch dependence | `curve_geometry_native/`, `test_curve_geometry_recovery.py`; strict captured SHORT/284 source containers only |
-| Calibration | Explicit captured matrix/grid replay equals 2,880 native correction words; fallback differs in 2,763 | `CALIBRATION_PROVENANCE.md`, `verify_calibration_provenance.py` |
+| Calibration | Explicit captured state replays 2,880 correction words and both retained full RGB8 exports (0/2,880 differences each); fallback differs by 1,136 and 1,020 RGB8 components | `CALIBRATION_PROVENANCE.md`, `verify_calibration_provenance.py`; no automatic state selection |
+| Leica XML grid | Retained XML bounds and all 18,690 FlashStd grid doubles equal the captured state exactly | `CALIBRATION_PROVENANCE.md`, `verify_calibration_provenance.py`; 3×3 matrix derivation remains open |
 | Calibrated RGB16 fixture | Preserved 40×32 export matches all 3,840 words with explicit captured calibration, aligned noise, and existing LUT/packing rules; unaligned control differs in 886 words | `curve_geometry_inventory.json`, `curve_rgb16_native/`; no automatic calibration/pointer selection or public RGB16 admission |
 | Scoped geometry corpus | Five saved source/native-TIFF pairs exhausted: two exact admitted RGB8 exports, two scratch rejections, one research-only RGB16 proof | `curve_geometry_inventory.py`; no additional RGB8 geometry admitted |
+| Retained capture corpus | 28 native-export manifests classified: five exact public RGB8, four public fallback mismatches, one rejected calibrated Gamma 2.0/Mode 0, two separate RGB16, two wrong-geometry, and 14 failed/incomplete | `RETAINED_CAPTURE_INVENTORY.md`, `retained_capture_inventory.json`; no unreviewed successful full export in this scope |
 | Raw metadata | Unmodeled native calibration/source selectors rejected at both output boundaries | `test_scanner_metadata_boundary.py` |
 | Scratch memory | All-uint16 invariance guard prevents native heap-dependent noise output being called exact | `ORACLE_CAMPAIGN.md`, `evidence/noise_scratch_invariance_v1/` |
 | Gamma 0 | Native unchecked child lookup confirmed by instruction emulation; support revoked | `probe_gamma_zero_memory.py`, `evidence/gamma_zero_memory.json` |
@@ -32,7 +35,7 @@ estimate. The user requested the remaining work be pursued through sub-agents.
 | --- | --- | --- |
 | Automatic histogram/base selection | Profile-specific initialization, auto shadow/highlight/base computation, RemoveCast interactions | Native selected-settings graph and full tables while varying one control, then interacting controls |
 | General profile graph | Automatic effective-field/graph selection beyond the 33 retained cases; arbitrary profiles and combined controls | Additional selected-state and end-to-end evidence, including nonneutral manager state |
-| Input profiles/calibration | General metadata-to-sensor/profile resolution; calibrated scalar path; other scanner ICC transforms | Captured state and source/output pairs for each actual calibration branch |
+| Input profiles/calibration | Derive captured 3×3 matrix from Leica XML, automatic metadata-to-profile resolution, calibrated scalar path, and other scanner ICC transforms | Captured state and source/output pairs for each actual calibration branch |
 | Raw controls | General EV and temperature/tint gains, color-noise radii, dust and other active processing | Native constructor sweeps plus adversarial input planes and whole-image controls |
 | Geometry | Arbitrary dimensions, tiling/callback boundaries, phase, halos and native address effects | Component proofs and zero-difference full native exports; retain memory-invariance guards |
 | Direct-RGB admission | Arbitrary acquisition/layout/settings beyond 39 complete fingerprints | Demonstrated controlling native rules and new complete exports; do not drop identity/history/envelope guards to claim progress |
@@ -66,7 +69,21 @@ hashes. Runtime Python does not depend on those proprietary DLLs.
 
 ## Verification record
 
-Final integrated run on September 21, with restored public sources:
+Integrated run on September 23 with restored public sources and variants,
+installed ICC profiles, and the historical Gamma/Mode admission:
+**948 passed, 14 skipped, 2 subtests passed in 185.22 seconds**. The skips are
+five unavailable camera-input cases and nine missing native-TIFF comparisons;
+none are counted as passing coverage.
+
+```sh
+FC_PUBLIC_SAMPLES=/Users/rohan/Projects/scanners/flexcolor-oracle/public-samples \
+FC_DIRECT_FIXTURES=/Users/rohan/Projects/scanners/flexcolor-oracle/public-variants \
+FLEXCOLOR_ICC_DIR=/Users/rohan/Projects/scanners/hasselblad_fc4891/RE \
+FLEXCOLOR_RE=/Users/rohan/Projects/scanners/hasselblad_fc4891/RE \
+  python3 -m pytest -q -rs
+```
+
+Earlier integrated run on September 21, with restored public sources:
 **823 passed, 78 skipped, 2 subtests passed in 185.81 seconds**.
 
 ```sh

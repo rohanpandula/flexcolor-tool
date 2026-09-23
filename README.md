@@ -241,9 +241,13 @@ The admitted FilmCurve/Gamma tuples are:
 (4, 2.0)  (4, 2.2)
 ```
 
-FilmCurve 1/3 are limited to the retained historical 40×24 plain fixture
-container (SHORT dimensions and B4C7 count 284), with Gamma 2.2 and baseline
-controls. They do not relax the existing modern-container contract.
+The historical 40×24 plain fixture container (SHORT dimensions and B4C7 count
+284) admits only these captured `(FilmCurve, Gamma, Mode)` tuples:
+`(1, 2.2, 1)`, `(3, 2.2, 1)`, `(2, 1.8, 1)`, `(2, 2.4, 1)`, and `(2, 2.2, 0)`.
+All require the exact eight-field baseline correction dictionary. These five
+native captures explicitly disabled Leica calibration; the same source can
+produce different native pixels under other external calibration state.
+FilmCurve 1/3 remain rejected for modern LONG/282 containers.
 
 Gamma 0 and omitted Gamma are now rejected. Native code reads beyond a child
 lookup table for these settings, so a captured output table represents one
