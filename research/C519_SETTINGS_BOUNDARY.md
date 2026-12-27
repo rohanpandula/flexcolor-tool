@@ -1046,6 +1046,42 @@ Gamma-2.2 baseline-control cell. Integer spellings, uncaptured float values,
 cross-combinations, and other geometries remain fail-closed; no general EV
 arithmetic is inferred beyond these captured multipliers.
 
+## Computed white balance, 2026-12-27
+
+The admitted mosaic cells now calculate their shift-12 multipliers in
+[`scanner_white_balance.py`](../flexcolor/scanner_white_balance.py).
+The previously recorded integers are independent checks. A discrepancy stops
+rendering. The bypass cases preserve every source word, including zero.
+
+The 31 Robertson records as little-endian binary64 quadruples start at **file**
+offset `0x6e0e10`. The original installer and historical reference copy have
+the same 992-byte data block, SHA-256
+`a99c331793135f413f1e2cc43bc24c6dded4fa7ee15c805610ddc5488b59961f`.
+Only the seven knots used by the admitted cases are needed. Their ordered
+bytes have SHA-256
+`c7a7e3ce073bd30645407bd40b6720d8f96bc541f3be657d586efa3bf43372f9`.
+The 325 row has u = 0.24702 in these copies.
+
+Interpolate u and v in reciprocal megakelvin. At 3200 K use the normalized
+sum of the two unit isotherm directions at 300 and 325, then add Tint
+times that unit vector. Directly averaging the two slopes gives 7688
+and 13327 for blue with Tint +0.01 and −0.01. The recorded values are
+7691 and 13318. The successful construction is distinguished from this
+control, though other interpolations could round identically at the midpoint.
+
+Use `d = 2*u - 8*v + 4`, then `x = 3*u/d`, `y = 2*v/d`,
+`z = 1 - x - y`. The identity-profile gains are the maximum response
+divided by each channel. The three recorded binary64 vectors below match
+exactly. All eight active temperature/tint pairs match every fixed-point
+multiplier. The test suite checks every uint16 input at every Bayer phase
+against the pinned multipliers, plus image hashes and rejection boundaries.
+This gives no evidence for the automatically selected Leica temperature
+or other profile transforms.
+
+The three isolated EV cells also use the existing shift-12 rule. EV 1.0
+bypasses scaling, and truncating `EV * 4096` yields 6144 and 8192 at the
+two active values. Combined exposure and temperature remain unsupported.
+
 ## ColorTemperature
 
 The controlled source set adds one selected-C519 integer at a time for 2000,
@@ -1126,8 +1162,8 @@ The FXP capture's R/G/B words are statically proven stack reads and all 18 equal
 this uniquely infers scale 4096 and shift 12. The same capture's attempted shift
 and scale fields are not evidence: two live argument pushes move the true shift
 to hook `esp+0x5c`, while the hook read `esp+0x54` and derived a value from that
-wrong word. Production therefore uses the proven RGB integers and inference,
-not those invalid record fields.
+wrong word. The December constructor checks its output against the proven RGB integers
+and uses the independently inferred shift.
 
 All 18 reference/hooked/LUT sessions completed; every hooked TIFF was byte
 transparent and all six complete captured-LUT replays matched 2,880/2,880

@@ -43,6 +43,7 @@ from .inversion import (
     c519_lightness_lut,  # noqa: F401
     map_rgb14_luts,  # noqa: F401
 )
+from . import scanner_white_balance
 from .scanner_noise import reduce_aligned, reduce_unaligned
 from .scanner_preprocess import correct_pixel_plane
 from .scanner_selector import replay_selector
@@ -99,20 +100,6 @@ _C519_USM_KEYS = (
 _C519_USM_DEFAULT = (True, 0, 10, 10, 0, (100, 100, 100))
 _C519_USM_ACTIVE_OFF = (False, 250, 10, 10, 0, (100, 100, 100))
 _C519_USM_ACTIVE_ON = (True, 250, 10, 10, 0, (100, 100, 100))
-_C519_COLOR_TEMPERATURE_MULTIPLIERS = {
-    2000: (4096, 5219, 35956),
-    3200: (4096, 4339, 9707),
-    4000: (4096, 4136, 6418),
-    6500: (4741, 4594, 4096),
-    10000: (6292, 6125, 4096),
-}
-_C519_3200_TINT_MULTIPLIERS = {
-    "0x0.0p+0": (4096, 4339, 9707),
-    "0x1.47ae147ae147bp-7": (4096, 4532, 7691),
-    "-0x1.47ae147ae147bp-7": (4096, 4157, 13318),
-}
-_C519_INERT_TINT_HEX = "0x1.47ae147ae147bp-7"
-_C519_ZERO_TINT_HEX = "0x0.0p+0"
 _PROVEN_C519_GRADATION_SLIDER_SIGNATURES = frozenset({
     (0, 0, 0),
     (10, 0, 0),
@@ -1382,43 +1369,9 @@ def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
             has_ev
             and (type(exposure) is not float or exposure not in (1.0, 1.5, 2.0))
         )
-        or (
-            has_color_temperature
-            and (
-                type(color_temperature) is not int
-                or not (
-                    color_temperature in _C519_COLOR_TEMPERATURE_MULTIPLIERS
-                    or (
-                        color_temperature == 0
-                        and has_tint
-                        and type(tint) is float
-                        and tint.hex() == _C519_ZERO_TINT_HEX
-                    )
-                )
-            )
-        )
-        or (
-            has_tint
-            and (
-                type(tint) is not float
-                or not (
-                    (
-                        not has_color_temperature
-                        and tint.hex() == _C519_INERT_TINT_HEX
-                    )
-                    or (
-                        has_color_temperature
-                        and color_temperature == 3200
-                        and tint.hex() in _C519_3200_TINT_MULTIPLIERS
-                    )
-                    or (
-                        has_color_temperature
-                        and color_temperature == 0
-                        and tint.hex() == _C519_ZERO_TINT_HEX
-                    )
-                )
-            )
-        )
+        or (has_color_temperature and color_temperature is None)
+        or (has_tint and tint is None)
+        or not scanner_white_balance.supported(color_temperature, tint)
         or (
             has_gradations
             and gradations_signature != _PORTRA_160_NC_GRADATIONS
@@ -3919,8 +3872,8 @@ def _apply_c519_ev(descriptor: np.ndarray, exposure: float) -> np.ndarray:
         raise ValueError(f"unsupported EV: {exposure!r}")
     if exposure == 1.0:
         return source
-    # These are the captured native 12-bit multipliers, not a general EV rule.
-    multiplier = 6144 if exposure == 1.5 else 8192
+    # The admitted EV settings multiply a unit gain at shift 12.
+    multiplier = math.trunc(exposure * 4096)
     return np.clip(
         source.astype(np.uint32) * multiplier >> 12, 1, 65535,
     ).astype(np.uint16)
@@ -3932,39 +3885,10 @@ def _apply_c519_color_temperature(
 ) -> np.ndarray:
     """Replay proven native Kelvin/Tint Bayer-phase gains before CGradient."""
     source = np.asarray(descriptor, dtype=np.uint16)
-    if color_temperature is None:
-        if tint is None or (
-            type(tint) is float and tint.hex() == _C519_INERT_TINT_HEX
-        ):
-            return source
-        raise ValueError(f"unsupported Tint without ColorTemperature: {tint!r}")
-    if color_temperature == 0:
-        if (
-            type(color_temperature) is int
-            and type(tint) is float
-            and tint.hex() == _C519_ZERO_TINT_HEX
-        ):
-            return source
-        raise ValueError(
-            f"unsupported ColorTemperature/Tint: {color_temperature!r}, {tint!r}"
-        )
-    if (
-        type(color_temperature) is not int
-        or color_temperature not in _C519_COLOR_TEMPERATURE_MULTIPLIERS
-    ):
-        raise ValueError(f"unsupported ColorTemperature: {color_temperature!r}")
-    if tint is None:
-        red, green, blue = _C519_COLOR_TEMPERATURE_MULTIPLIERS[color_temperature]
-    elif (
-        type(tint) is float
-        and color_temperature == 3200
-        and tint.hex() in _C519_3200_TINT_MULTIPLIERS
-    ):
-        red, green, blue = _C519_3200_TINT_MULTIPLIERS[tint.hex()]
-    else:
-        raise ValueError(
-            f"unsupported ColorTemperature/Tint: {color_temperature!r}, {tint!r}"
-        )
+    gains = scanner_white_balance.multipliers(color_temperature, tint)
+    if gains is None:
+        return source
+    red, green, blue = gains
     scaled = source.astype(np.uint32)
     for row_phase, column_phase, multiplier in (
         (0, 0, red),
