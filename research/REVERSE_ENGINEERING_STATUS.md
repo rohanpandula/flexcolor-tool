@@ -1,8 +1,8 @@
 # Reverse-engineering completion ledger
 
-Campaign started 2026-09-21. **Complete: no.** This ledger separates algorithms,
-native evidence, public admission, and remaining work. It is not a percentage
-estimate. The user requested the remaining work be pursued through sub-agents.
+Campaign started 2026-09-21. **The reconstruction remains incomplete.** This
+ledger separates recovered algorithms, native evidence, public admission
+and remaining work.
 
 ## Verified advances in this campaign
 
@@ -18,7 +18,7 @@ estimate. The user requested the remaining work be pursued through sub-agents.
 | Historical Gamma/Mode cells | Original-source CLI reproduces Gamma 1.8/2.4 Mode 1 and Gamma 2.2 Mode 0 at 0/2,880 RGB8 differences each | `historical_gamma_native/`, `test_historical_fallback_cells.py`; exact SHORT/284 plain cells and explicitly disabled Leica calibration only |
 | Historical geometry | 250×130 and 482×26 exports equal all 97,500 and 37,596 RGB8 components; low-variance counterexamples reject scratch dependence | `curve_geometry_native/`, `test_curve_geometry_recovery.py`; strict captured SHORT/284 source containers only |
 | Calibration | Explicit captured state replays 2,880 correction words and both retained full RGB8 exports (0/2,880 differences each); fallback differs by 1,136 and 1,020 RGB8 components | `CALIBRATION_PROVENANCE.md`, `verify_calibration_provenance.py`; no automatic state selection |
-| Leica XML grid | Retained XML bounds and all 18,690 FlashStd grid doubles equal the captured state exactly | `CALIBRATION_PROVENANCE.md`, `verify_calibration_provenance.py`; see the December single-state result below |
+| Leica XML grid | Retained XML bounds and all 18,690 FlashStd grid doubles equal the captured state exactly | `CALIBRATION_PROVENANCE.md`, `verify_calibration_provenance.py` and the December single-state result below |
 | Calibrated RGB16 fixture | Preserved 40×32 export matches all 3,840 words with explicit captured calibration, aligned noise, and existing LUT/packing rules; unaligned control differs in 886 words | `curve_geometry_inventory.json`, `curve_rgb16_native/`; no automatic calibration/pointer selection or public RGB16 admission |
 | Scoped geometry corpus | Five saved source/native-TIFF pairs exhausted: two exact admitted RGB8 exports, two scratch rejections, one research-only RGB16 proof | `curve_geometry_inventory.py`; no additional RGB8 geometry admitted |
 | Retained capture corpus | 28 native-export manifests classified: five exact public RGB8, four public fallback mismatches, one rejected calibrated Gamma 2.0/Mode 0, two separate RGB16, two wrong-geometry, and 14 failed/incomplete | `RETAINED_CAPTURE_INVENTORY.md`, `retained_capture_inventory.json`; no unreviewed successful full export in this scope |
@@ -29,29 +29,69 @@ estimate. The user requested the remaining work be pursued through sub-agents.
 | Support inventory | Runtime-derived candidate geometry/curve/direct-cell JSON | `python3 -m research.support_boundary` |
 | Format documentation | Replaced the unsupported universal LogLuv claim with tag-selected codec and pinned scanner RGB16/B4C3 scope | `docs/FLEXCOLOR_FORMAT.md` §6; generic LogLuv remains validated only by synthetic fixtures |
 
-## Explicit calibration follow-up, 2026-12-27
+## Calibration follow-up, 2026-12-27
 
-[The matrix reconstruction](CALIBRATION_PROVENANCE.md) reproduces all nine
-intermediate and final doubles from the retained Leica profile at the recorded
-4892 K. The identity fallback checks the fixed transforms separately. From
+[The matrix reconstruction](CALIBRATION_PROVENANCE.md) predicts 4892 K
+from the explicitly selected Leica XML and 5454 K for the identity control.
+It reproduces all nine intermediate and final doubles. Of 28 installed
+lookup tables only the two identical Leica Flash grids match. From
 the original FFFs, the XML-derived correction matches five saved RGB8 and
 three RGB16 exports, four distinct outputs in total. This includes both 40×24
 RGB16 containers. The 40×32 unaligned control still differs in 886 words.
 A single calibrated state cannot establish how the temperature or profile is
 chosen. No public calibration or new output format was admitted.
 
+## Selected inversion and source checks, 2026-12-27
+
+The [selected pipeline report](SELECTED_PIPELINE.md) tracks 86 distinct
+FFF digests across two offline checks, including radius 10. They vary
+settings on the same 40×24 active mosaic, giving 25 distinct RGB8 outputs.
+On 79 inputs the public RGB8 path matches the recorded output. The other
+seven remain rejected. A separate experiment matched those seven from the
+original mosaics through all three stages and the final native rasters. Each
+has an admitted control with a single changed setting and a verified file
+digest. The report identifies stored TIFFs, raw raster bytes and hash-only
+comparisons separately.
+
+The 33 earlier graph cases and all seven negative controls reproduced.
+Ten legacy FFFs were byte-verified. Four Superia graph cases used saved
+fields because the original sources were unavailable. The four typed graphs
+remain neutral at the Gray manager. The stored Portra endpoints must survive
+both RemoveCast flags being false. Broadcasting both extrema changed 535
+of 2,880 native RGB16 components. The missing observation is the automatic
+calculation with no stored endpoints.
+
+The production path computes the isolated EV and white-balance multipliers
+and checks them against independent recorded values. All 65,536 codes at
+all four Bayer phases passed for each of eight active combinations. The
+four isolated contrast and brightness curves match 196,608 final table
+entries in total. A scalar recurrence verifies the shared vectorized slope
+limit. See [the settings ledger](C519_SETTINGS_BOUNDARY.md).
+
+Both the public CLI and an independent TIFF read with a two-pass
+[settings-driven calculation](../test_legacy_selected_pipeline.py) matched
+the ten legacy decoded native hashes, 560,594,718 RGB8 component bytes per
+pass. Both positives matched their source-oriented and rotated hashes. No
+new direct-RGB family, arbitrary profile, geometry or output mode was admitted.
+Both output boundaries now reject unsupported IFD0 Orientation and Boolean
+selectors. Selected mosaic descriptions are unverified. Legacy direct
+records pin the full description and exact history index. The 29 Superia
+configurations still rely on their ImageCorrection and acquisition
+fingerprints. No full modern description or history check was inferred
+from the missing originals.
+
 ## Remaining work and completion conditions
 
 | Area | What is still missing | Evidence needed to close it |
 | --- | --- | --- |
 | Automatic histogram/base selection | Profile-specific initialization, auto shadow/highlight/base computation, RemoveCast interactions | Native selected-settings graph and full tables while varying one control, then interacting controls |
-| General profile graph | Automatic effective-field/graph selection beyond the 33 retained cases; arbitrary profiles and combined controls | Additional selected-state and end-to-end evidence, including nonneutral manager state |
+| General profile graph | Automatic selection of effective fields beyond the verified stored settings, arbitrary profiles and combined controls | Additional selected-state and end-to-end evidence, including nonneutral manager state |
 | Input profiles/calibration | Verify interpolation on a second distinct calibrated state, automatic metadata-to-profile and temperature resolution, calibrated scalar path, and other scanner ICC transforms | Captured state and source/output pairs for each actual calibration branch |
 | Raw controls | General EV and temperature/tint gains, color-noise radii, dust and other active processing | Native constructor sweeps plus adversarial input planes and whole-image controls |
 | Geometry | Arbitrary dimensions, tiling/callback boundaries, phase, halos and native address effects | Component proofs and zero-difference full native exports; retain memory-invariance guards |
 | Direct-RGB admission | Arbitrary acquisition/layout/settings beyond 39 complete fingerprints | Demonstrated controlling native rules and new complete exports; do not drop identity/history/envelope guards to claim progress |
 | Formats | All TIFF/private-tag encodings, history variants, embedded metadata and alternate camera sources | Real source corpus and native parser/selection traces; current parsing is a documented subset |
-| Output | General exact rendered RGB16 beyond the explicitly initialized 40×32 fixture; CMYK/gray/ICC conversion, orientation and serialization semantics | Native output-domain comparisons; existing `--bits 16` exports source data, not a rendered positive |
+| Output | General rendered RGB16 beyond the retained 40×24 and 40×32 checks, CMYK/gray/ICC conversion, orientation and serialization semantics | Native output-domain comparisons; existing `--bits 16` exports source data, not a rendered positive |
 | Hardware/device stack | Complete scanner commands, mode pages, acquisition/calibration workflows and firmware behavior | SCSI transaction traces or deterministic firmware emulation with known hardware state; names and strings alone are not implementations |
 | Evidence retention | Restore/rebuild remaining lost native TIFF/stage artifacts and historical source variants | Hash-verified original fixtures or fresh native captures; skipped tests are not passing coverage |
 
@@ -79,6 +119,59 @@ constructor emulation uses original instructions and records binary/region
 hashes. Runtime Python does not depend on those proprietary DLLs.
 
 ## Verification record
+
+### December 27
+
+At `ec74fe2692020bd0e8d63c0f8acedfd2526b63e3` the suite reported
+**980 passed, 52 skipped, 2 subtests passed** on each of Python 3.14.11 and 3.15.3 with the
+environment in [the handoff](../HANDOFF.md). Those runs took
+432.89 and 433.43 seconds respectively. On Python 3.14.11, the earlier
+commit `9ab0d6f` with the same inputs produced 910 passed, 52 skipped and
+two passing subtests. The December skips comprise 38 Superia tests, nine
+missing native TIFF comparisons and five camera-input tests. A read-only
+search found no matching originals in the available locations. Identically
+named camera files with different hashes were excluded.
+
+| Python | NumPy | Pillow | tifffile | Verification |
+| --- | --- | --- | --- | --- |
+| 3.10.19 and 3.11.18 | 1.26.4 | 11.3.0 | 2024.9.20 | Focused |
+| 3.12.12 | 2.5.5 | 13.0.0 | 2026.12.12 | Focused |
+| 3.13.18 | 2.2.6 | 11.3.0 | 2025.6.11 | Focused |
+| 3.14.11 | 2.4.0 | 12.0.0 | 2026.5.2 | Full |
+| 3.15.3 | 2.5.5 | 13.0.0 | 2026.12.12 | Full and focused |
+
+Each focused run passed 219 tests with deprecation warnings treated as
+errors. All six environments produced the same calibration report, including
+the 28 installed lookup tables. In both RGB8 CLI paths Pillow now infers RGB
+from the three-channel byte array. The earlier explicit mode raised a
+deprecation warning on 11.3.0.
+
+The first complete run on 3.15 had 12 failures. All 12 reproduced in the
+DNG tests. The new TIFF writer added ExtraSamples to three-channel fixtures.
+The 2024 writer also required flat rational pairs. Explicit fixture metadata
+fixed the writer differences. The camera reader still rejects ExtraSamples.
+All six environments read all 24 generated files (contiguous and planar,
+with and without previews) with identical pixel hashes. Each rejected the
+two original mislabeled files. The 144 synthetic preview exports also
+matched a per-channel calculation using the common C519 tables. The CLI
+identified them as uncalibrated. The 61 DNG and linear TIFF checks passed
+in each environment. The test requiring a real Sony DNG remains skipped.
+
+All 13 offline evidence verifiers passed. The calibration and five-pair
+geometry inventories reproduced. The capture census retains the same 28
+classifications. Its additional decoded-hash references point to new
+evidence reports. A wheel installed in a temporary directory outside the
+checkout on Python 3.10.19 matched the seven admitted native RGB8 TIFFs
+with zero differences over 149,496 components. Both low-variance cases
+rejected without creating an output in the source run. The installed CLI
+also preserved existing RGB8 and X5 files on rejection, then succeeded on
+retry with an admitted input. The installed command reproduced the saved
+full-resolution color-negative RGB8 hash. The installed command on 3.15
+also matched 79 synthetic inputs across 25 distinct RGB8 outputs and
+preserved prior output files for all seven unsupported inputs. The repository preflight has no
+automatic test discovery for root-level pytest files. Pytest ran separately.
+
+### September 23
 
 Integrated run on September 23 with restored public sources and variants,
 installed ICC profiles, and the historical Gamma/Mode admission:
@@ -117,7 +210,9 @@ FLEXCOLOR_RE=/Users/rohan/Projects/scanners/hasselblad_fc4891/RE \
   python3 -m pytest -q -rs
 ```
 
-Earlier integrated run on September 21, with restored public sources:
+### September 21 historical baseline
+
+The earlier integrated run included restored public sources.
 **823 passed, 78 skipped, 2 subtests passed in 185.81 seconds**.
 
 ```sh
@@ -171,11 +266,11 @@ python3 -m research.restore_public_variants \
 The tests used `FC_PUBLIC_SAMPLES` for the original public-source directory
 and `FC_DIRECT_FIXTURES` for the reconstructed variants directory. The latter
 defaults to the historical `/private/tmp` location. Source files remain
-external. **14 cases remain unavailable: 9 native-TIFF comparisons and the
-5 camera-input cases above.** The original full-run result remains 823/78;
-the supplemental 12 ICC, 53 restored-source, and 5 new full-image-hash passes
-are recorded separately.
-The restoration script and test-path changes pass Ruff and `git diff --check`.
+external. Fourteen cases were unavailable at the end of the September
+campaign, comprising nine native TIFF comparisons and five camera-input
+cases. The 12 ICC, 53 restored-source and five full-image-hash passes were
+recorded separately from the September 21 run. The restoration script and
+test-path changes passed Ruff and `git diff --check`.
 
 Before this campaign: **764 passed, 94 skipped, 2 subtests passed**, rerun on
 September 21 in 154.49 seconds. The focused curve/geometry/noise suite passed
@@ -186,7 +281,7 @@ findings in the two legacy hook/runner research scripts remain. `git diff
 --check` passed. Preserve failures and negative controls; do not re-label old
 captures as newly executed native sessions.
 
-### Research-only continuation checks
+### September research-only continuation checks
 
 The offline graph audit passed all 33 saved settings cases and four typed
 capture checks. `python3 -m pytest -q test_direct_graph_recovery.py` passed

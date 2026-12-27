@@ -1,5 +1,29 @@
 # Color inversion recovery
 
+## Current position, 2026-12-27
+
+The selected settings explain all ten available full-resolution legacy
+outputs. The [independent replay](DIRECT_COLOR_RECOVERY.md#independent-legacy-selection-and-full-image-check)
+reads each original strip and selected record, sharing the low-level
+arithmetic but using a separate full-image traversal. It matches the recorded
+native decoded hashes for all 560,594,718 RGB8 component bytes.
+
+The [mosaic checks](SELECTED_PIPELINE.md) cover 86 settings files sharing
+a single synthetic image. The public renderer matches 79 and a controlled
+offline calculation matches seven. Automatic base and endpoint selection
+remains unresolved. On the measured Portra histogram the renderer must keep
+the stored per-channel anchors even when both RemoveCast flags are false.
+
+[White balance](C519_SETTINGS_BOUNDARY.md#computed-white-balance-2026-12-27)
+and the verified contrast and brightness cases now use calculated values.
+[Calibrated correction](CALIBRATION_PROVENANCE.md) matches eight saved
+exports by predicting 4892 K from the selected Leica XML. The identity
+control gives 5454 K. Only one independent calibrated state survives. A
+second state with a different recorded temperature and known profile
+would test this hypothesis.
+
+## Earlier checkpoints
+
 September 21 follow-up: the remaining captured direct-RGB color tables and
 positive sharpening tables have been replaced by exact constructors; anchored
 2–10-point curves are recovered. Gamma 0 was found to access memory outside its

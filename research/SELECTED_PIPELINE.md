@@ -86,6 +86,31 @@ RGB8 pixels or hashes on 79. The other seven match from source only in the
 offline experiment below. These counts overlap the graph and CLI test suites.
 Many cases share a mosaic, processing stages and even the complete TIFF.
 
+### How independent are those results?
+
+All 86 files use **one 48×32 raw mosaic** with a 40×24 active region.
+Removing the C519 allocation gives the same SHA-256 in all 86, recorded
+as `outside_c519_sha256` in the recovery manifest. The SHA-256 of the
+row-major big-endian B4C3 words is
+`2be0847e43269be8145769427a76b0f3d6a73c3a9f5a3b96e6c730942a83b770`.
+This isolates changes to saved settings. It provides no new information
+about adapting to a different negative.
+
+Deduplicating by full FFF digest, with each file assigned its strongest
+recorded comparison, gives the following counts.
+
+| Source files | Matching native TIFF | Native RGB16 raster only | Decoded RGB8 hash only | Total |
+| --- | ---: | ---: | ---: | ---: |
+| Public renderer checked | 52 | 1 | 26 | 79 |
+| Offline only | 7 | 0 | 0 | 7 |
+| Combined | 59 | 1 | 26 | 86 |
+
+Five distinct TIFFs cover the 59 file matches. For counting repeated
+results only, take the high byte of each RGB16 word and compare decoded
+RGB8 digests. There are 25 distinct results. The baseline RGB8 digest occurs 54 times,
+including all seven offline cases. The high-byte comparison is additional
+to the original native-depth checks above.
+
 ## Seven settings tested offline
 
 Each rejected source has an admitted control in the same campaign.

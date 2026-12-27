@@ -1,10 +1,49 @@
-# FlexColor reverse-engineering handoff (current as of 2026-09-23)
+# FlexColor reverse-engineering handoff, 2026-12-27
 
-**Objective:** Continue the FlexColor 4.8.9.1 compatibility reconstruction, but independently check earlier claims before extending public exact-render support. **The reverse engineering is incomplete.** Read this file first, then [`research/REVERSE_ENGINEERING_STATUS.md`](research/REVERSE_ENGINEERING_STATUS.md), the current completion ledger. The three `research/HANDOFF_flexcolor_oracle*.md` files are historical records, **not operating instructions**. Their old checkout, temporary Wine prefix, DLL patches, process-kill commands, `git push gitea main`, and claim that C621 means UniqueCameraModel are obsolete. C621 is ColorMatrix1 here.
+**Decision. Keep exact admission at the present boundary.** The selected
+negative pipeline is reproducible for the tested cases. For a new scan the
+unsolved step is how FlexColor chooses the profile, calibration temperature,
+base and histogram anchors. The most informative additional record would be
+a second independently observed Leica calibration at a different temperature,
+with its selected profile, matrix state, source and original full output.
+Validate the formula against that data before changing admission.
+
+## December checkpoint
+
+Code and evidence are at `ec74fe2692020bd0e8d63c0f8acedfd2526b63e3` on
+`codex/diavert-exactness-checkpoint`. The later documentation commit updates
+this handoff. No new native session was run. The original checkout and
+external evidence were left intact.
+
+- The [selected settings checks](research/SELECTED_PIPELINE.md) cover 86
+  distinct files using one synthetic 40×24 active image, with 25 distinct
+  decoded RGB8 results. The public renderer matches 79. Each of the seven
+  rejected files matches offline against a control differing in one field.
+- [Calibration](research/CALIBRATION_PROVENANCE.md) reconstructs the stored
+  matrix and eight full exports from the explicitly selected Leica XML.
+  The profile predicts 4892 K and the identity control gives 5454 K. This is
+  one calibrated state and four distinct outputs. Automatic profile choice
+  and the general temperature rule remain open.
+- [Legacy direct RGB](research/DIRECT_COLOR_RECOVERY.md) matches all ten
+  full-image pixel hashes from the actual selected settings. The original
+  native TIFFs are unavailable for those hash checks. Seven separately
+  preserved RGB8 TIFFs match the CLI at 0/149,496 components in total.
+- The renderer computes the admitted white-balance, EV, contrast and
+  brightness values. It rejects unverified TIFF transforms, changed legacy
+  histories or descriptions, Boolean history indices and selected mosaic
+  descriptions. An omitted `CurrentIx` still selects record zero.
+- **980 passed, 52 skipped, 2 subtests passed** on each of Python 3.14 and 3.15. The skips
+  include 38 tests for missing Superia originals, nine missing native TIFF
+  comparisons and five camera-input tests.
+
+Read [the current ledger](research/REVERSE_ENGINEERING_STATUS.md) for the
+verification boundary. The three older `research/HANDOFF_flexcolor_oracle*.md`
+files are historical records. Their checkout, VM and push instructions are
+obsolete. C621 is ColorMatrix1 here.
 
 ## Start without changing evidence
 
-1. Work in `/Users/rohan/.codex/worktrees/6f03/flexcolor-tool`, branch `codex/diavert-exactness-checkpoint`. The last clean committed checkpoint *before this handoff was added* was `0a51eb8ff0be3c8706494ebacddf0e85bd45a0bd`; expect a later `HEAD` once this file is committed. Run `pwd`, `git status --short`, `git branch --show-current`, and `git log -5 --oneline` first. If state has changed, inspect the diff and adapt; do not reset anyone's work.
+1. Work in `/Users/rohan/.codex/worktrees/6f03/flexcolor-tool`, branch `codex/diavert-exactness-checkpoint`. Run `pwd`, `git status --short`, `git branch --show-current`, and `git log -5 --oneline` first. Inspect any local changes before editing and preserve them.
 2. Treat `/Users/rohan/Projects/scanners/flexcolor-tool` as **read-only user work**. The retained oracle root is `/Users/rohan/Projects/scanners/flexcolor-oracle`; original public photos and restored variants are there under `public-samples/` and `public-variants/`. Installer resources are under `/Users/rohan/Projects/scanners/hasselblad_fc4891/RE`. Preserve raw captures, controls, manifests, hash values, and negative results. Keep proprietary files and photos out of Git.
 3. Do **not** run FlexColor, Wine, the DLL, the dedicated VM, or native capture scripts as part of this handoff. Earlier native setup/capture and a broad audit were rejected by platform safety screening. Do not retry or route around those screened tasks. A future native campaign needs separately allowed conditions. The named Colima VM was stopped with its disk intact; its existence is not permission to start it.
 4. The pristine installer DLL SHA-256 is `429d3992ec6315b1cfc1a474f22e87010fefdac6eeb48483e5eceab05c79a2e4`. The historical prehook baseline is `f6f226553c7c42c9614dc712b2641eab0a38050bbc666054830a92f4e5aa3c17` **and contains compatibility patches**. Never present results from the latter as pristine behavior without checking the relevant instruction regions against the former.
@@ -12,22 +51,31 @@
 
 ## Establish the baseline yourself
 
-The September 23 integrated run, using the following exact environment, recorded **948 passed, 14 skipped, 2 subtests passed**. The 14 skips are **nine missing native TIFF comparisons plus five tests needing unavailable camera inputs**; none count as passing. A different local dependency set may produce different skips, so record the actual outcome instead of copying the number.
+The December runs used Python 3.14.11 and 3.15.3. Set `FC_SUPERIA_DIR` if
+the 21 originals become available in another directory. The prior September
+verification included these inputs.
 
 ```sh
-FC_PUBLIC_SAMPLES=/Users/rohan/Projects/scanners/flexcolor-oracle/public-samples \
-FC_DIRECT_FIXTURES=/Users/rohan/Projects/scanners/flexcolor-oracle/public-variants \
-FLEXCOLOR_ICC_DIR=/Users/rohan/Projects/scanners/hasselblad_fc4891/RE \
-FLEXCOLOR_RE=/Users/rohan/Projects/scanners/hasselblad_fc4891/RE \
-  python3 -m pytest -q -rs
+export FC_ORACLE_ROOT=/Users/rohan/Projects/scanners/flexcolor-oracle
+export FC_PUBLIC_SAMPLES="$FC_ORACLE_ROOT/public-samples"
+export FC_DIRECT_FIXTURES="$FC_ORACLE_ROOT/public-variants"
+export FLEXCOLOR_RE=/Users/rohan/Projects/scanners/hasselblad_fc4891/RE
+export FLEXCOLOR_ICC_DIR="$FLEXCOLOR_RE"
+python3 -m pytest -q -rs
 python3 -m research.support_boundary
 for verifier in research/evidence/*/verify.py; do python3 "$verifier" || exit 1; done
-python3 -m research.verify_calibration_provenance /Users/rohan/Projects/scanners/flexcolor-oracle
+python3 -m research.verify_selected_pipeline
+python3 -m research.verify_c519_sources
+python3 -m research.verify_calibration_provenance "$FC_ORACLE_ROOT" \
+  --installer "$FLEXCOLOR_RE/FlexColor.dll" --profiles "$FLEXCOLOR_RE"
 git diff --check
-# If changes are staged, also run: git diff --cached --check
+git diff --cached --check
 ```
 
-`support_boundary` emits **candidate lists, not a Cartesian product**. Runtime validators make the final decision. The 13 `verify.py` scripts are retained, offline data checks; they are separate from pytest and from new native observations. If a baseline check fails, determine whether a path/dependency is missing or a real regression occurred before changing implementation.
+The runtime validators decide which candidates in `support_boundary` can
+render. The 13 `verify.py` scripts check recorded data offline, separately
+from pytest. Check fixture paths and dependencies before treating a failure
+as a regression.
 
 ## Double-check the earlier work independently
 
@@ -39,11 +87,11 @@ Do these checks before accepting the ledger's conclusions. Recompute, compare, a
 | Preserved native TIFF equality | Use the runnable comparison below on original compressed FFF/TIFF bytes. Independently verify bundle hashes, capture manifest, and control record. Then compare native uint8 pixels with Python, including shape, dtype, and all components. | FilmCurve 1/3 and the three Gamma/Mode historical cells each show 0/2,880 RGB8 differences under their recorded controls. A shifted uint16 array is not a native RGB8 export. Stop on any differing component or source/control hash. |
 | Complete-image hash only | Inspect `test_scanner_direct.py::test_public_bw_controlled_variant_matches_saved_native_rgb8_hash` and `research/public_variant_restoration.json`. Recompute each full Python pixel hash from the restored original FFF and compare to the pinned native decoded-pixel hash. | Five controlled B&W images match hashes across all 50,692,380 RGB8 bytes per image, but their original native TIFFs are **missing**. This is complete-image hash equality, not direct inspection of a retained TIFF; all five corresponding TIFF comparison tests remain skipped. |
 | Selected graph and constructors | Run `python3 -m pytest -q test_direct_graph_recovery.py test_scanner_curve_constructors.py test_curve_recovery.py`. Inspect raw table counts, hashes, and the seven deliberately wrong graph controls in `research/direct_graph_composition_evidence.json`. | The 33 graph cases give 25 distinct matching table fingerprints; component constructors match their pinned full tables. A matching final hash alone is weaker than full table and control checks. No general graph initialization follows from neutral Gray captures. |
-| Calibration | Run the verifier above and inspect XML and captured state **as data**. Compare all 18,690 grid doubles and five bounds, then independently compare the captured 3×3 matrix to XML `mf`, `mfd`, and `mt`. Inspect `research/RETAINED_CAPTURE_INVENTORY.md`. | Grid and bounds match; the matrix is not directly one of those XML matrices. Explicit captured state reproduces two full RGB8 exports, while public fallback differs by 1,136 and 1,020 components. **Automatic selection and matrix derivation remain open.** Stop if a proposed rule depends only on the C519 profile-name string. |
+| Calibration | Compare all 28 grids and five bounds. Derive the default temperature from the flash matrix and white point before computing the sensor and correction matrices. | At 4892 K the intermediate matrix and all three copies of the final matrix match all nine doubles. Confirm the independent identity control and the 4891/4893 K counterexamples. A second independent calibrated state is still needed. |
 | Geometry and memory dependence | Re-run `python3 -m research.curve_geometry_inventory /Users/rohan/Projects/scanners/flexcolor-oracle /Users/rohan/Projects/scanners/flexcolor-tool --output /tmp/flexcolor-geometry-review.json`; inspect both rejected low-variance cases and `test_noise_scratch_invariance.py`. | Scoped corpus has five source/native-TIFF pairs: two exact admitted RGB8, two scratch-dependent rejections, one explicitly calibrated RGB16 research match. Do not turn the RGB16 fixture into general output support or assume a scratch allocation value. |
 | Metadata and admission | Inspect `test_scanner_metadata_boundary.py` and `flexcolor/scanner_render.py::validate_supported`; try mutated serialized C621 and unmodeled C628/8769/927C/014A tags through **mosaic RGB8 and X5/RGB14** entry points. Inspect `flexcolor/scanner_direct.py::_validated_direct_cell` separately for direct-RGB admission. | Only the observed 72-byte big-endian SRATIONAL identity C621 is admitted for the pinned mosaic cells; unmodeled selectors reject. Direct-RGB has its own layout/history/fingerprint guards. Gamma 0/missing Gamma reject because the native lookup reads beyond its child table. Keep negative tests passing. |
 
-The old full-suite total in `README.md` may be stale; use the dated ledger and your own run. Files in `research/evidence/`, `research/historical_gamma_native/`, and `research/curve_rgb16_native/` have different provenance and output domains. A successful constructor, raw stage, or explicit-state replay **does not** imply automatic whole-image selection.
+Files in `research/evidence/`, `research/historical_gamma_native/`, and `research/curve_rgb16_native/` have different provenance and output domains. A successful constructor, raw stage, or explicit-state replay **does not** imply automatic whole-image selection.
 
 To independently compare the three preserved historical Gamma/Mode exports (data reading plus Python rendering only), run from the repo root:
 
@@ -98,22 +146,47 @@ Expected output is three lines, each `0 / 2880`. The control and restoration fla
 
 For each task: write down the exact source/control/native-output identity, vary one factor at a time, keep a wrong-rule control, compare complete outputs, add one meaningful regression check, then update the ledger and support boundary only if justified. If native evidence is absent, leave a precise open item rather than guessing.
 
-1. **Recover the calibrated 3×3 matrix rule using retained data.** Inputs: `research/CALIBRATION_PROVENANCE.md`, `research/RETAINED_CAPTURE_INVENTORY.md`, `flexcolor/lut.py`, the pinned Leica XML, and `baseline-007-no-legacy/raw-correction-state.bin` in the oracle. First verify matrix layout, units, precision, channel order, and whether existing XML matrices/white points can explain all nine captured values through a **documented deterministic transform**. Test the proposed transform on a second independent captured calibration state if one exists. **Stop** at a hypothesis if only one state fits or if coefficients are fitted from target output; do not add public automatic calibration.
-2. **Audit general settings composition offline.** Inputs: `research/direct_graph_composition_evidence.json`, `research/direct_graph_audit.py`, `research/DIRECT_COLOR_RECOVERY.md`, saved selected-state/typed-graph records, and existing C519 `verify.py` bundles. Reproduce all 33 cases with the command below, then inventory what input factors and interactions have *no* native selected-state plus full output. Priority gaps: automatic histogram/base points; RemoveCast; nonneutral Gray manager state; EV and temperature/tint; noise radii; dust; mixed settings. **Stop** where captures contain only a constructor table or neutral state. Report exactly which next native observation would distinguish competing rules; do not generalize the 33 cases.
+1. **Challenge calibration on independent evidence.** The single-state
+   derivation is in `research/calibration_matrix.py`. Existing repeats do
+   not select a second temperature. A prediction with a fractional part
+   above 0.5 would distinguish nearest from truncated Kelvin. Distinct
+   `mf` and `mfd` matrices are needed to identify the flash variant. A
+   profile name or a matching output alone cannot establish the selector.
+2. **Distinguish automatic initialization from selected settings.** The
+   [observation table](research/SELECTED_PIPELINE.md#missing-observations-that-would-distinguish-the-remaining-rules)
+   records the unresolved interactions. The existing 33 graph comparisons,
+   seven wrong-rule controls and four typed records were rechecked. Run
+   the following with saved Superia graph inputs when the sources are absent.
 
    ```sh
    python3 -m research.direct_graph_audit \
      --samples /Users/rohan/Projects/scanners/flexcolor-oracle/public-samples \
      --variants /Users/rohan/Projects/scanners/flexcolor-oracle/public-variants \
-     --modern /Users/rohan/Downloads/20200606-01-01-Superia800/20200606-01-01-05-Superia800-base-2000PPI.fff \
+     --saved-modern \
      --oracle /Users/rohan/Projects/scanners/flexcolor-oracle \
      --output /tmp/flexcolor-direct-graph-review.json > /dev/null
    ```
 
-   Inspect `/tmp/flexcolor-direct-graph-review.json` for case counts, table hashes, and mismatches.
-3. **Reconcile source formats and output domains.** Inputs: `docs/FLEXCOLOR_FORMAT.md`, `research/curve_geometry_inventory.json`, the five scoped geometry pairs, and direct-RGB source/variant reports. Check tag-selected encoding and active area against actual headers. Keep direct RGB, B4C3 mosaic, calibrated RGB16, and native RGB8 as separate proof categories. For any proposed new geometry, require a full native output with correct dimensions and scratch independence. **Stop** when only a hypothetical RGB8 derived from native RGB16 is available.
-4. **Recover missing evidence without fabrication.** Nine exact expected native TIFF paths and SHA-256s are in the ledger; all nine corresponding FFFs were restored, but the TIFF hashes were absent from the searched locations. Five camera tests need `DSC00448.ARW`, `DSC00449.ARW`, `DSC00450.ARW`, `GFX-RGB-002.raf`, `GFX-RGB-003.raf`, `GFX-RGB-004.raf`, and `Roll001_Frame001.dng`. Search read-only for authentic originals; verify hashes before enabling comparisons. **Stop** if absent. Python-generated TIFFs cannot fill native slots; a skip cannot become a pass by replacing an oracle.
-5. **Maintain an honest completion boundary.** After each proven increment, run focused tests and then the integrated suite for production changes; report pass/skip/fail counts, changed files, exact native-output comparisons, and remaining gaps. Update `research/REVERSE_ENGINEERING_STATUS.md`, relevant evidence docs, and `research/support_boundary.py` only to reflect demonstrated cells. Hardware commands, arbitrary FFF/3F layouts, general calibrated selection, other profile transforms, general RGB16, and CMYK/gray/ICC output still need evidence. Do not mark the project complete while these remain open.
+   Replace `--saved-modern` with `--modern "$FC_SUPERIA_DIR/20200606-01-01-05-Superia800-base-2000PPI.fff"`
+   when that source is available. The saved option verifies just the four
+   modern graph inputs. Ten legacy sources are verified in either mode.
+3. **Preserve the checked format and output boundaries.** Compare the
+   [recorded header types](docs/FLEXCOLOR_FORMAT.md#6-tiff-encodings-and-scanner-fff-decoding)
+   with the [geometry inventory](research/curve_geometry_inventory.json).
+   Continue to require the original output domain, actual dimensions and
+   memory-independent rendering for new geometry. A high byte of RGB16
+   cannot establish native RGB8 serialization.
+4. **Recover missing evidence from authentic originals.** The December
+   search did not locate the 21 Superia files, matching camera fixtures or
+   nine missing TIFF references. The [ledger](research/REVERSE_ENGINEERING_STATUS.md#verification-record)
+   lists the required TIFF paths and SHA-256 values. The camera tests need
+   `DSC00448.ARW`, `DSC00449.ARW`, `DSC00450.ARW`, `GFX-RGB-002.raf`,
+   `GFX-RGB-003.raf`, `GFX-RGB-004.raf` and `Roll001_Frame001.dng`. Check
+   newly available storage read-only. Preserve the skips if the originals
+   are unavailable.
+5. **Report what changed.** Run focused tests and the integrated suite for
+   production changes. Record full-image comparisons and limitations in the
+   ledger. Update `research/support_boundary.py` only for verified changes.
 
 The ledger's open categories all remain on the queue. Use this map to avoid silently declaring one finished:
 

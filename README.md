@@ -30,7 +30,15 @@ and numerical libraries may themselves contain native extensions.
 | C519 processing | Recovered tail and selected raw-stage controls are exact for the enumerated setting cells described below. |
 | Failure behavior | Parseable does not mean exactly renderable; unproven render combinations are rejected. |
 | Runtime | Python 3.10+, NumPy, Pillow, tifffile, RawPy, and OpenCV; no proprietary runtime files. |
-| Latest verification | Full suite: 823 passed, 78 skipped, 2 subtests passed. Supplemental checks: 12 ICC, 53 restored-source, and 5 full-image hash tests passed. All 13 offline evidence verifiers passed. |
+| Latest verification | December 27, 2026. 980 passed, 52 skipped, 2 subtests passed. All 13 offline evidence verifiers passed. |
+
+**How far does the inversion work?** The [selected pipeline checks](research/SELECTED_PIPELINE.md)
+cover 86 settings files built on one synthetic mosaic, with 25 distinct
+decoded RGB8 results. The public renderer matches 79 files. A separate
+offline calculation matches the seven files the CLI rejects.
+Ten full-resolution legacy scans also match their saved decoded RGB8 hashes.
+For a new negative the open question is how FlexColor automatically chooses
+calibration, film base, shadow, gray and highlight settings.
 
 ## Why this exists
 
@@ -206,7 +214,9 @@ The active-size geometry candidate allowlist is:
 Admission also requires the recovered native IFD/tag shapes, B4C7 four-pixel
 margins, orientation 0, gains `(1, 1, 1)`, the Flextight X5/949 input profile,
 sRGB output profile, the exact identity C621 ColorMatrix1 payload, and strictly
-typed renderer-relevant C519 values.
+typed renderer-relevant C519 values. The synthetic mosaic records have no
+selected `ImageDescription`. The exact renderer rejects any added one. An
+omitted `CurrentIx` selects record zero. A Boolean index is invalid.
 AsShotNeutral, ExifIFD, MakerNote, and SubIFDs are rejected because their native
 calibration/source-selection effects have not been integrated.
 
@@ -269,8 +279,11 @@ not admit their combination. Missing fields, strict integer versus float
 spellings, selected versus historical C519 records, and paired gate values can
 all be observable parts of a cell.
 
-The authoritative setting ledger and evidence links are in
-[`research/C519_SETTINGS_BOUNDARY.md`](research/C519_SETTINGS_BOUNDARY.md).
+The admitted exposure, temperature and Tint pairs now use computed gains
+with independent checks against the recorded multipliers. The four isolated
+contrast and brightness curves use integer arithmetic. See the
+[settings ledger](research/C519_SETTINGS_BOUNDARY.md) for the calculations
+and the [selection evidence](research/SELECTED_PIPELINE.md) for counterexamples.
 
 ### Direct-RGB FFF cells
 
@@ -285,9 +298,13 @@ There are 39 fingerprinted exact configurations:
 - Seven 3.5.1 black-and-white selected/history/boundary cells at 3356×5035.
 
 Admission pins the source layout, scanner/software identity, dimensions,
-resolution, holder, complete C519 fingerprint, and—for legacy cells—the exact
-history, description, rotation, or non-pixel envelope required by the captured
-record. It does not generalize an entire scanner family from one file.
+resolution, holder and complete selected ImageCorrection fingerprint.
+The ten legacy cells also require the recorded history index and full image
+description, including rotation and mirroring. B&W cells pin the non-pixel
+envelope. Both exact adapters require IFD0 Orientation to be absent or a
+single SHORT with value 1. The modern Superia configurations have no
+equivalent full ImageDescription check. Recheck those records against the
+originals before relying on a changed crop, rotation or history selection.
 
 Normal direct sources require zero in the low two bits. Captured positive and
 black-and-white records admit only the proven `00`/`10` residue policy; `01`
@@ -326,31 +343,27 @@ uncalibrated previews.
 
 ## Verification and evidence
 
-The most recent verification (2026-09-21), with the three restored public
-source scans available through `FC_PUBLIC_SAMPLES`, produced:
+On December 27 the suite reported **980 passed, 52 skipped, 2 subtests passed** on each of
+Python 3.14.11 and 3.15.3 with the three public legacy scans, seven restored
+variants, retained oracle data and installed ICC profiles. The focused
+checks also passed on Python 3.10 through 3.13. All 52 skips require
+missing originals.
 
-```text
-823 passed, 78 skipped, 2 subtests passed in 185.81s
-```
+| Missing fixture | Skipped tests |
+| --- | ---: |
+| 21 modern Superia FFFs, including the base frame for controlled variants | 38 |
+| Native TIFF references for legacy comparisons | 9 |
+| Optional camera inputs | 5 |
 
-The full run's 78 skips comprised 11 ICC-profile cases not found by the default
-lookup, 5 optional camera-input fixtures, and 62 direct-scanner
-controlled-source/native-evidence cases. A supplemental run using
-`FLEXCOLOR_ICC_DIR` passed all 11 previously skipped ICC checks; setting
-`FLEXCOLOR_RE` also passed the Day-5 parser's complete installed-profile check.
-Seven historical controlled-source fixtures were then restored byte-for-byte
-against their existing hashes, enabling **53 previously skipped tests**, all
-passing. Five added full-image tests also match the existing native RGB8 hashes
-for controlled monochrome variants. These supplemental results are recorded separately from the full-suite
-total. Remaining unavailable coverage comprises **14 tests**: 9 native-TIFF
-comparisons and 5 camera-input cases. Source restoration does not reproduce
-missing native outputs. This supersedes the September 16 result of 764
-passed and 94 skipped; skips are not passing coverage. Pytest is a development
-dependency rather than a runtime dependency:
+The original Superia scans were available for the September 23 verification.
+The December graph audit explicitly used four saved Superia settings records.
+That checks the selected tables only. Full-image tests still require the photos.
+The exact historical TIFF hashes and camera filenames are in the
+[verification record](research/REVERSE_ENGINEERING_STATUS.md#verification-record).
 
 ```bash
 python3 -m pip install pytest
-python3 -m pytest -q
+python3 -m pytest -q -rs
 ```
 
 To include the restored public-source cases, set `FC_PUBLIC_SAMPLES` to their
@@ -362,23 +375,36 @@ python3 -m research.restore_public_variants /path/to/public-samples /path/to/pub
 ```
 
 Set `FC_DIRECT_FIXTURES=/path/to/public-variants` alongside `FC_PUBLIC_SAMPLES`
-to enable their tests. The [restoration report](research/public_variant_restoration.json)
-records the complete source hashes and all 58 supplemental scanner outcomes.
+to enable their tests. Set `FC_SUPERIA_DIR` to the folder of original modern
+FFFs, `FC_ORACLE_ROOT` to the retained capture root, and `FLEXCOLOR_RE` and
+`FLEXCOLOR_ICC_DIR` to the installed profile directories when available.
+The [restoration report](research/public_variant_restoration.json) records
+the complete source hashes.
 
 Thirteen committed evidence bundles can be verified offline with the installed
 project dependencies and no FlexColor installation:
 
 ```bash
 for verifier in research/evidence/*/verify.py; do
-  python3 "$verifier"
+  python3 "$verifier" || exit 1
 done
+python3 -m research.verify_selected_pipeline
+python3 -m research.verify_c519_sources
 ```
 
 The bundles preserve native sources or deltas, captured stages and tables,
 hashes, session provenance, and cleanup integrity for their C519
 differentials.
 
-Selected zero-tolerance results include:
+The December CLI compared seven complete RGB8 TIFFs against retained
+native files, with 0/149,496 differing components and maximum delta zero.
+Two low-variance cases rejected because the native output depends on unknown
+scratch memory. The [ten legacy checks](research/DIRECT_COLOR_RECOVERY.md#independent-legacy-selection-and-full-image-check)
+matched saved native hashes across 560,594,718 RGB8 component bytes. Their
+original native TIFF containers were unavailable.
+
+Selected results from the full record, including earlier native comparisons,
+appear below.
 
 | Boundary | Result |
 | --- | --- |
@@ -404,7 +430,7 @@ source mapping rather than Python heap.
 ## Current limitations and next work
 
 The [current recovery ledger](research/REVERSE_ENGINEERING_STATUS.md) records
-the September 21 parallel campaign and unresolved work. A machine-readable
+the verified results and unresolved work. A machine-readable
 snapshot of candidate geometries, curves, and all direct-RGB configurations is
 available with `python3 -m research.support_boundary`; these lists are not a
 Cartesian product and do not replace the runtime validators.
@@ -415,21 +441,21 @@ also recovered; proving a component does not admit arbitrary profile graphs
 or settings combinations. Details: [direct color](research/DIRECT_COLOR_RECOVERY.md)
 and [point/film curves](research/COLOR_PROFILE_RECOVERY.md).
 
-Current priority: recover the general inversion/color constructors. The
-[color inversion recovery ledger](research/COLOR_INVERSION_RECOVERY.md)
-documents the 2026-09-16 replacement of captured FilmCurve 2/4, Portra,
-monochrome, and EnhancedShadow output tables with exact generated tables,
-along with the remaining profile and settings-interaction gaps.
+The current priority is selecting effective settings and calibration on
+new negatives. A [single-state Leica calculation](research/CALIBRATION_PROVENANCE.md)
+predicts 4892 K from the selected XML profile and reproduces eight retained
+exports. A second independent state at a different temperature is needed to
+test that rule. The public renderer continues to use the verified
+missing-profile fallback for the admitted mosaic fixtures.
 
-This is not yet a universal FFF renderer. The main remaining reverse-
-engineering work is:
+The remaining work includes the following.
 
 1. Admit additional genuine full-resolution B4C3 files and scanner families
    only after zero-difference native comparison.
 2. Derive broader geometry, tiling, pointer, noise-branch, and halo/state rules
    from native evidence instead of deleting guards speculatively.
-3. Classify the remaining effective C519 fields and prove useful interactions,
-   not only isolated setting differentials.
+3. Prove the interactions among effective C519 fields, starting with
+   automatic histogram and base selection on asymmetric inputs.
 4. Generalize direct-RGB support beyond complete fingerprints only where the
    controlling native rules have been demonstrated.
 5. Extend bounded-memory processing to additional proven full-size paths while
@@ -445,6 +471,8 @@ are not completion criteria.
 - [`flexcolor/scanner_fff.py`](flexcolor/scanner_fff.py): FFF container parsing.
 - [`flexcolor/scanner_render.py`](flexcolor/scanner_render.py): mosaic admission,
   exact raw pipeline, and selected-C519 processing.
+- [`flexcolor/scanner_white_balance.py`](flexcolor/scanner_white_balance.py)
+  computes gains for the verified temperature and Tint cases.
 - [`flexcolor/scanner_direct.py`](flexcolor/scanner_direct.py): fingerprinted
   direct-RGB admission and streaming render paths.
 - [`flexcolor/scanner_preprocess.py`](flexcolor/scanner_preprocess.py),
