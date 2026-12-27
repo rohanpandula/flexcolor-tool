@@ -1,0 +1,547 @@
+{
+  "scope": "Fit and test on different captures, without paired scanner images. Combined response for each camera, light and film. Relative error percentages are from an arithmetic sum of separately observed exposures. No physical white-light image or scanner verification.",
+  "sony_two_rolls": {
+    "train_frames": 39,
+    "test_frames": 16,
+    "excluded_train": 0,
+    "excluded_test": 1,
+    "test_tiles": 87840,
+    "sum_over_one_fraction": 0.0,
+    "matrix_rgb_by_light": [
+      [
+        1.0,
+        0.10262244,
+        0.04244473
+      ],
+      [
+        0.16505217,
+        1.0,
+        0.45209754
+      ],
+      [
+        0.02002797,
+        0.24958494,
+        1.0
+      ]
+    ],
+    "condition_2": 2.17701,
+    "test_median_matrix_diagnostic": [
+      [
+        1.0,
+        0.11296338,
+        0.04517923
+      ],
+      [
+        0.16697121,
+        1.0,
+        0.46797008
+      ],
+      [
+        0.02070325,
+        0.24749573,
+        1.0
+      ]
+    ],
+    "fit": {
+      "mean_abs_offdiag_error_pp": 0.53818,
+      "median_pct": [
+        1.5709,
+        1.57338,
+        1.08806
+      ],
+      "p95_pct": [
+        3.15905,
+        2.976,
+        4.08328
+      ],
+      "max_pct": [
+        5.37044,
+        19.3884,
+        9.07303
+      ],
+      "nonpositive_predictions": [
+        0,
+        0,
+        0
+      ]
+    },
+    "no_separation": {
+      "mean_abs_offdiag_error_pp": 17.65257,
+      "median_pct": [
+        20.92625,
+        46.71002,
+        35.21796
+      ],
+      "p95_pct": [
+        28.42092,
+        58.53481,
+        49.74692
+      ],
+      "max_pct": [
+        74.49033,
+        143.9402,
+        63.31914
+      ],
+      "nonpositive_predictions": [
+        0,
+        0,
+        0
+      ]
+    },
+    "other_models": {
+      "generic_sony": {
+        "mean_abs_offdiag_error_pp": 8.59527,
+        "median_pct": [
+          5.81804,
+          24.26618,
+          3.95184
+        ],
+        "p95_pct": [
+          7.00044,
+          31.353,
+          4.65436
+        ],
+        "max_pct": [
+          11.55815,
+          82.88187,
+          8.5126
+        ],
+        "nonpositive_predictions": [
+          0,
+          0,
+          0
+        ]
+      },
+      "weta_proxy": {
+        "mean_abs_offdiag_error_pp": 5.23054,
+        "median_pct": [
+          2.59345,
+          12.47112,
+          4.0016
+        ],
+        "p95_pct": [
+          4.06464,
+          15.61536,
+          4.68923
+        ],
+        "max_pct": [
+          6.02735,
+          38.38591,
+          6.98617
+        ],
+        "nonpositive_predictions": [
+          0,
+          0,
+          0
+        ]
+      },
+      "earlier_triplet": {
+        "mean_abs_offdiag_error_pp": 1.37461,
+        "median_pct": [
+          1.29902,
+          4.36401,
+          1.88511
+        ],
+        "p95_pct": [
+          4.59784,
+          5.91542,
+          6.66755
+        ],
+        "max_pct": [
+          15.71779,
+          10.01156,
+          12.64623
+        ],
+        "nonpositive_predictions": [
+          0,
+          0,
+          0
+        ]
+      }
+    }
+  },
+  "sony_other_day": {
+    "train_frames": 39,
+    "test_frames": 62,
+    "excluded_train": 0,
+    "excluded_test": 1,
+    "test_tiles": 191708,
+    "sum_over_one_fraction": 0.313508,
+    "matrix_rgb_by_light": [
+      [
+        1.0,
+        0.10262244,
+        0.04244473
+      ],
+      [
+        0.16505217,
+        1.0,
+        0.45209754
+      ],
+      [
+        0.02002797,
+        0.24958494,
+        1.0
+      ]
+    ],
+    "condition_2": 2.17701,
+    "test_median_matrix_diagnostic": [
+      [
+        1.0,
+        0.10620676,
+        0.04223277
+      ],
+      [
+        0.16381881,
+        1.0,
+        0.45876885
+      ],
+      [
+        0.01937677,
+        0.24954702,
+        1.0
+      ]
+    ],
+    "fit": {
+      "mean_abs_offdiag_error_pp": 0.52089,
+      "median_pct": [
+        0.56414,
+        1.01304,
+        0.72892
+      ],
+      "p95_pct": [
+        4.52191,
+        6.03834,
+        3.21727
+      ],
+      "max_pct": [
+        5.15732,
+        26.67193,
+        12.87291
+      ],
+      "nonpositive_predictions": [
+        0,
+        0,
+        0
+      ]
+    },
+    "no_separation": {
+      "mean_abs_offdiag_error_pp": 17.57075,
+      "median_pct": [
+        15.12108,
+        59.28788,
+        29.17235
+      ],
+      "p95_pct": [
+        23.67188,
+        79.39996,
+        44.45933
+      ],
+      "max_pct": [
+        71.9572,
+        205.78718,
+        68.27032
+      ],
+      "nonpositive_predictions": [
+        0,
+        0,
+        0
+      ]
+    },
+    "other_models": {
+      "generic_sony": {
+        "mean_abs_offdiag_error_pp": 8.55783,
+        "median_pct": [
+          3.59907,
+          30.14624,
+          1.38505
+        ],
+        "p95_pct": [
+          6.0149,
+          39.8272,
+          2.66933
+        ],
+        "max_pct": [
+          9.83787,
+          119.72289,
+          9.64095
+        ],
+        "nonpositive_predictions": [
+          0,
+          0,
+          0
+        ]
+      },
+      "weta_proxy": {
+        "mean_abs_offdiag_error_pp": 5.19761,
+        "median_pct": [
+          1.01049,
+          15.41455,
+          1.87773
+        ],
+        "p95_pct": [
+          4.83376,
+          21.06548,
+          3.28405
+        ],
+        "max_pct": [
+          8.27942,
+          56.63071,
+          10.33986
+        ],
+        "nonpositive_predictions": [
+          0,
+          0,
+          0
+        ]
+      },
+      "earlier_triplet": {
+        "mean_abs_offdiag_error_pp": 1.55501,
+        "median_pct": [
+          2.27474,
+          4.82211,
+          2.27589
+        ],
+        "p95_pct": [
+          4.35081,
+          11.9232,
+          7.93787
+        ],
+        "max_pct": [
+          15.98561,
+          13.49778,
+          18.5484
+        ],
+        "nonpositive_predictions": [
+          0,
+          0,
+          0
+        ]
+      }
+    }
+  },
+  "fuji_chronological": {
+    "train_frames": 18,
+    "test_frames": 18,
+    "excluded_train": 0,
+    "excluded_test": 0,
+    "test_tiles": 162218,
+    "sum_over_one_fraction": 0.081477,
+    "matrix_rgb_by_light": [
+      [
+        1.0,
+        0.13179642,
+        0.04275292
+      ],
+      [
+        0.13561254,
+        1.0,
+        0.44130602
+      ],
+      [
+        0.01802625,
+        0.2468918,
+        1.0
+      ]
+    ],
+    "condition_2": 2.14808,
+    "test_median_matrix_diagnostic": [
+      [
+        1.0,
+        0.1211585,
+        0.04141932
+      ],
+      [
+        0.13583845,
+        1.0,
+        0.42874434
+      ],
+      [
+        0.01776681,
+        0.2547939,
+        1.0
+      ]
+    ],
+    "fit": {
+      "mean_abs_offdiag_error_pp": 0.59158,
+      "median_pct": [
+        1.37843,
+        2.02093,
+        1.116
+      ],
+      "p95_pct": [
+        3.94098,
+        6.01971,
+        2.88732
+      ],
+      "max_pct": [
+        20.21926,
+        27.34039,
+        21.48703
+      ],
+      "nonpositive_predictions": [
+        0,
+        0,
+        0
+      ]
+    },
+    "no_separation": {
+      "mean_abs_offdiag_error_pp": 16.68509,
+      "median_pct": [
+        16.0511,
+        60.04463,
+        24.72306
+      ],
+      "p95_pct": [
+        24.4226,
+        77.55751,
+        37.00109
+      ],
+      "max_pct": [
+        59.27767,
+        166.10061,
+        77.829
+      ],
+      "nonpositive_predictions": [
+        0,
+        0,
+        0
+      ]
+    },
+    "other_models": {}
+  },
+  "sony_sweep": {
+    "bracket": {
+      "camera": "sony ilce-7cr",
+      "measured_order": "RGB",
+      "center_tiles": 5490,
+      "usable_tiles": 5043,
+      "center_clipped_tiles_by_light": [
+        0,
+        0,
+        0
+      ],
+      "center_diagonal": [
+        0.839827,
+        0.710308,
+        0.600772
+      ],
+      "channels_by_light": [
+        [
+          1.0,
+          0.08488574,
+          0.03797015
+        ],
+        [
+          0.16342921,
+          1.0,
+          0.41359427
+        ],
+        [
+          0.02070599,
+          0.25653512,
+          1.0
+        ]
+      ]
+    },
+    "calibration_1": {
+      "camera": "sony ilce-7cr",
+      "measured_order": "RGB",
+      "center_tiles": 5490,
+      "usable_tiles": 5475,
+      "center_clipped_tiles_by_light": [
+        15,
+        0,
+        0
+      ],
+      "center_diagonal": [
+        0.862754,
+        0.862682,
+        0.848883
+      ],
+      "channels_by_light": [
+        [
+          1.0,
+          0.10075119,
+          0.04177181
+        ],
+        [
+          0.16062996,
+          1.0,
+          0.45020617
+        ],
+        [
+          0.01908753,
+          0.24437706,
+          1.0
+        ]
+      ]
+    },
+    "calibration_2": {
+      "camera": "sony ilce-7cr",
+      "measured_order": "RGB",
+      "center_tiles": 5490,
+      "usable_tiles": 5490,
+      "center_clipped_tiles_by_light": [
+        0,
+        0,
+        0
+      ],
+      "center_diagonal": [
+        0.776506,
+        0.863328,
+        0.801475
+      ],
+      "channels_by_light": [
+        [
+          1.0,
+          0.10125272,
+          0.0417786
+        ],
+        [
+          0.16057581,
+          1.0,
+          0.45069754
+        ],
+        [
+          0.01921354,
+          0.24428696,
+          1.0
+        ]
+      ]
+    },
+    "subject": {
+      "camera": "sony ilce-7cr",
+      "measured_order": "RGB",
+      "center_tiles": 5490,
+      "usable_tiles": 5490,
+      "center_clipped_tiles_by_light": [
+        0,
+        0,
+        0
+      ],
+      "center_diagonal": [
+        0.584857,
+        0.613234,
+        0.587354
+      ],
+      "channels_by_light": [
+        [
+          1.0,
+          0.10419573,
+          0.04182794
+        ],
+        [
+          0.16190417,
+          1.0,
+          0.45084766
+        ],
+        [
+          0.01906801,
+          0.24465728,
+          1.0
+        ]
+      ]
+    }
+  }
+}

@@ -78,7 +78,7 @@ if __name__ == "__main__":
     for ix, path in enumerate(args.files):
         try:
             result = compare(path, chart, trial, response, args.stride, args.base_rect, args.detail, args.rim_color)
-        except ValueError as exc:
-            result = dict(skip=str(exc))
+        except (OSError, ValueError):
+            result = dict(skip="input or measurement rejected")
         print(json.dumps(dict(index=ix, metering_stride=args.stride,
                               approximate_metering=args.stride != 1, **result), allow_nan=False), flush=True)

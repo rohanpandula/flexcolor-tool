@@ -1,5 +1,10 @@
 # Can we model FlexColor without another scan?
 
+**Acquisition update.** [The scanner and midtone checks](RGB_VERIFICATION.md)
+identify the archived Superia plane as a 949 record under the available
+model map. Its profile is shared with the X5. The two devices cannot be
+distinguished from that profile alone.
+
 **We can estimate the camera, lamp and scanner separately.** The new
 profile preview is the best tested against the X5 profile. The alternative
 transmission preview is a closer fit to one piece of clear negative film.

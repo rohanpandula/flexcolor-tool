@@ -1,0 +1,561 @@
+{
+  "scope": "Midtones selected by chart 64 <= Yprime < 192. Full-resolution base and area. Roll reduced by 10 before metering, then every third sample. Pixel errors are absolute 8-bit code differences, equally weighted per frame. Three targets are chart, trial, square root. Reference chart is a model, not a measured scan.",
+  "automatic": {
+    "count": 29,
+    "linked_improved_over_trial": 29,
+    "linked_improved_over_sqrt": 24,
+    "trial": {
+      "median_luma_rgb": [
+        21.8554,
+        21.8611
+      ],
+      "mean_luma_rgb": [
+        23.84,
+        23.3192
+      ],
+      "max_luma_rgb": [
+        35.8678,
+        34.4222
+      ]
+    },
+    "linked": {
+      "median_luma_rgb": [
+        3.998,
+        5.3918
+      ],
+      "mean_luma_rgb": [
+        4.6277,
+        6.4238
+      ],
+      "max_luma_rgb": [
+        10.3905,
+        16.8878
+      ]
+    },
+    "sqrt_unit": {
+      "median_luma_rgb": [
+        3.7369,
+        5.0729
+      ],
+      "mean_luma_rgb": [
+        6.0679,
+        6.8111
+      ],
+      "max_luma_rgb": [
+        18.4782,
+        17.8742
+      ]
+    }
+  },
+  "with_recovery": {
+    "count": 37,
+    "linked_improved_over_trial": 37,
+    "linked_improved_over_sqrt": 31,
+    "trial": {
+      "median_luma_rgb": [
+        20.8616,
+        21.5212
+      ],
+      "mean_luma_rgb": [
+        23.0968,
+        22.588
+      ],
+      "max_luma_rgb": [
+        35.8678,
+        34.4222
+      ]
+    },
+    "linked": {
+      "median_luma_rgb": [
+        3.1253,
+        4.7937
+      ],
+      "mean_luma_rgb": [
+        4.0764,
+        5.8337
+      ],
+      "max_luma_rgb": [
+        10.3905,
+        16.8878
+      ]
+    },
+    "sqrt_unit": {
+      "median_luma_rgb": [
+        3.6117,
+        4.4278
+      ],
+      "mean_luma_rgb": [
+        5.4166,
+        6.168
+      ],
+      "max_luma_rgb": [
+        18.4782,
+        17.8742
+      ]
+    }
+  },
+  "full_resolution_metering": {
+    "case_1": {
+      "step": 12,
+      "sampled": 364794,
+      "chart_midtone_pixels": 252238,
+      "gray_chart_trial": [
+        [
+          64,
+          138,
+          133
+        ],
+        [
+          71,
+          93,
+          89
+        ]
+      ],
+      "target_chart_trial": [
+        111,
+        84
+      ],
+      "columns": [
+        "mean_Yprime",
+        "mean_mid_Yprime",
+        "mid_Yprime_MAE",
+        "mid_RGB_MAE",
+        "rail_component_pct"
+      ],
+      "chart": [
+        103.63,
+        137.3956,
+        0.0,
+        0.0,
+        0.0839
+      ],
+      "trial": [
+        80.3932,
+        107.0798,
+        30.3158,
+        29.5183,
+        0.2944
+      ],
+      "trial_with_chart_output_only": [
+        100.9894,
+        132.2972,
+        6.6497,
+        6.4519,
+        0.1244
+      ],
+      "trial_without_scene": [
+        80.3932,
+        107.0798,
+        30.3158,
+        29.5183,
+        0.2944
+      ],
+      "effects_mean_and_mid": {
+        "projection": [
+          -41.4161,
+          -52.1917
+        ],
+        "endpoints": [
+          13.582,
+          16.4429
+        ],
+        "gray_inputs": [
+          24.2512,
+          29.0881
+        ],
+        "gray_target": [
+          -19.6538,
+          -23.6552
+        ]
+      },
+      "sum_of_effects": [
+        -23.2368,
+        -30.3158
+      ],
+      "grouped_effect_projection_and_levels": [
+        -28.0404,
+        -36.5889
+      ],
+      "then_gray_inputs": [
+        25.3998,
+        31.4905
+      ],
+      "then_gray_target": [
+        -20.5962,
+        -25.2174
+      ],
+      "metering_stride": 1,
+      "approximate_metering": false
+    },
+    "case_2": {
+      "step": 12,
+      "sampled": 268182,
+      "chart_midtone_pixels": 45231,
+      "gray_chart_trial": [
+        [
+          101,
+          158,
+          119
+        ],
+        [
+          108,
+          119,
+          79
+        ]
+      ],
+      "target_chart_trial": [
+        126,
+        102
+      ],
+      "columns": [
+        "mean_Yprime",
+        "mean_mid_Yprime",
+        "mid_Yprime_MAE",
+        "mid_RGB_MAE",
+        "rail_component_pct"
+      ],
+      "chart": [
+        44.4612,
+        110.1152,
+        0.0,
+        0.0,
+        4.1389
+      ],
+      "trial": [
+        35.7772,
+        88.1497,
+        21.9655,
+        20.9703,
+        8.6544
+      ],
+      "trial_with_chart_output_only": [
+        44.6076,
+        109.9233,
+        1.8281,
+        4.1794,
+        6.3546
+      ],
+      "trial_without_scene": [
+        38.0618,
+        93.9385,
+        16.1766,
+        21.0136,
+        7.9419
+      ],
+      "effects_mean_and_mid": {
+        "projection": [
+          -22.2514,
+          -52.409
+        ],
+        "endpoints": [
+          11.6599,
+          26.804
+        ],
+        "gray_inputs": [
+          10.9616,
+          24.2624
+        ],
+        "gray_target": [
+          -9.054,
+          -20.6228
+        ]
+      },
+      "sum_of_effects": [
+        -8.684,
+        -21.9655
+      ],
+      "grouped_effect_projection_and_levels": [
+        -10.1263,
+        -25.2967
+      ],
+      "then_gray_inputs": [
+        10.2727,
+        25.1048
+      ],
+      "then_gray_target": [
+        -8.8304,
+        -21.7736
+      ],
+      "metering_stride": 1,
+      "approximate_metering": false
+    },
+    "case_3": {
+      "step": 12,
+      "sampled": 349932,
+      "chart_midtone_pixels": 229299,
+      "gray_chart_trial": [
+        [
+          62,
+          131,
+          134
+        ],
+        [
+          77,
+          91,
+          89
+        ]
+      ],
+      "target_chart_trial": [
+        109,
+        85
+      ],
+      "columns": [
+        "mean_Yprime",
+        "mean_mid_Yprime",
+        "mid_Yprime_MAE",
+        "mid_RGB_MAE",
+        "rail_component_pct"
+      ],
+      "chart": [
+        130.4741,
+        121.9043,
+        0.0,
+        0.0,
+        0.0122
+      ],
+      "trial": [
+        108.9543,
+        97.0091,
+        24.8952,
+        25.0854,
+        0.0217
+      ],
+      "trial_with_chart_output_only": [
+        128.0356,
+        119.89,
+        3.9473,
+        5.2023,
+        0.0076
+      ],
+      "trial_without_scene": [
+        106.9494,
+        94.5951,
+        27.3092,
+        25.0915,
+        0.0369
+      ],
+      "effects_mean_and_mid": {
+        "projection": [
+          -48.7573,
+          -53.6641
+        ],
+        "endpoints": [
+          24.2815,
+          25.5182
+        ],
+        "gray_inputs": [
+          20.8746,
+          24.762
+        ],
+        "gray_target": [
+          -17.9186,
+          -21.5113
+        ]
+      },
+      "sum_of_effects": [
+        -21.5198,
+        -24.8952
+      ],
+      "grouped_effect_projection_and_levels": [
+        -25.013,
+        -28.708
+      ],
+      "then_gray_inputs": [
+        22.5745,
+        26.6938
+      ],
+      "then_gray_target": [
+        -19.0814,
+        -22.8809
+      ],
+      "metering_stride": 1,
+      "approximate_metering": false
+    },
+    "case_4": {
+      "index": 0,
+      "metering_stride": 1,
+      "approximate_metering": false,
+      "step": 12,
+      "sampled": 352836,
+      "chart_midtone_pixels": 293838,
+      "gray_chart_trial": [
+        [
+          72,
+          115,
+          98
+        ],
+        [
+          67,
+          76,
+          81
+        ]
+      ],
+      "target_chart_trial": [
+        95,
+        74
+      ],
+      "columns": [
+        "mean_Yprime",
+        "mean_mid_Yprime",
+        "mid_Yprime_MAE",
+        "mid_RGB_MAE",
+        "rail_component_pct"
+      ],
+      "chart": [
+        129.2784,
+        144.1245,
+        0.0,
+        0.0,
+        0.0033
+      ],
+      "trial": [
+        109.9364,
+        122.4115,
+        21.713,
+        26.0017,
+        0.0043
+      ],
+      "trial_with_chart_output_only": [
+        127.7597,
+        141.1775,
+        5.7625,
+        15.5732,
+        0.0028
+      ],
+      "trial_without_scene": [
+        106.1713,
+        118.4219,
+        25.7026,
+        26.0077,
+        0.0046
+      ],
+      "effects_mean_and_mid": {
+        "projection": [
+          -59.0028,
+          -64.1626
+        ],
+        "endpoints": [
+          32.8585,
+          35.3256
+        ],
+        "gray_inputs": [
+          23.1368,
+          24.2492
+        ],
+        "gray_target": [
+          -16.3344,
+          -17.1252
+        ]
+      },
+      "sum_of_effects": [
+        -19.342,
+        -21.713
+      ],
+      "grouped_effect_projection_and_levels": [
+        -27.4505,
+        -30.5232
+      ],
+      "then_gray_inputs": [
+        25.9319,
+        27.5762
+      ],
+      "then_gray_target": [
+        -17.8233,
+        -18.7659
+      ]
+    },
+    "case_5": {
+      "index": 1,
+      "metering_stride": 1,
+      "approximate_metering": false,
+      "step": 12,
+      "sampled": 364610,
+      "chart_midtone_pixels": 248512,
+      "gray_chart_trial": [
+        [
+          62,
+          134,
+          133
+        ],
+        [
+          78,
+          89,
+          69
+        ]
+      ],
+      "target_chart_trial": [
+        109,
+        78
+      ],
+      "columns": [
+        "mean_Yprime",
+        "mean_mid_Yprime",
+        "mid_Yprime_MAE",
+        "mid_RGB_MAE",
+        "rail_component_pct"
+      ],
+      "chart": [
+        133.5106,
+        139.5713,
+        0.0,
+        0.0,
+        2.5472
+      ],
+      "trial": [
+        98.1435,
+        99.6692,
+        39.9021,
+        34.4438,
+        0.7443
+      ],
+      "trial_with_chart_output_only": [
+        123.1153,
+        128.5632,
+        11.106,
+        14.0979,
+        0.7569
+      ],
+      "trial_without_scene": [
+        101.5098,
+        103.5554,
+        36.0159,
+        34.231,
+        0.8087
+      ],
+      "effects_mean_and_mid": {
+        "projection": [
+          -43.7841,
+          -49.0535
+        ],
+        "endpoints": [
+          7.2967,
+          7.9591
+        ],
+        "gray_inputs": [
+          24.5162,
+          28.2767
+        ],
+        "gray_target": [
+          -23.396,
+          -27.0844
+        ]
+      },
+      "sum_of_effects": [
+        -35.3671,
+        -39.9021
+      ],
+      "grouped_effect_projection_and_levels": [
+        -37.0209,
+        -41.5724
+      ],
+      "then_gray_inputs": [
+        26.6256,
+        30.5642
+      ],
+      "then_gray_target": [
+        -24.9718,
+        -28.894
+      ]
+    }
+  }
+}

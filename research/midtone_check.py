@@ -25,6 +25,12 @@ def tones(codes, levels, inputs, target):
 
 def measure(chart, trial, info, step=12):
     """The path index order is projected codes, endpoints, Gray inputs, Gray output."""
+    if info[0].get("crop_xywh") != info[1].get("crop_xywh"):
+        raise ValueError("expected matching source crops")
+    for raster in (chart, trial):
+        if (raster.ndim != 3 or raster.shape[-1] != 3 or raster.dtype.kind not in "iu"
+                or not raster.size or raster.min() < 0 or raster.max() > 16383):
+            raise ValueError("expected three channels of RGB14 integer codes")
     if step < 1 or chart.shape != trial.shape or info[0]["meter_xywh_in_crop"] != info[1]["meter_xywh_in_crop"]:
         raise ValueError("expected matching rasters and metering rectangles")
     codes = [_crop(c, info[0]["meter_xywh_in_crop"])[::step, ::step] for c in (chart, trial)]
