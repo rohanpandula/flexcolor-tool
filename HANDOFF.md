@@ -1,12 +1,31 @@
 # FlexColor reverse-engineering handoff, 2026-12-27
 
-**Decision. Keep exact admission at the present boundary.** The selected
-negative pipeline is reproducible for the tested cases. For a new scan the
-unsolved step is how FlexColor chooses the profile, calibration temperature,
-base and histogram anchors. The most informative additional record would be
-a second independently observed Leica calibration at a different temperature,
-with its selected profile, matrix state, source and original full output.
-Validate the formula against that data before changing admission.
+**Use the new automatic preview for unfamiliar negatives. Keep exact admission
+unchanged.** Implementation commit `fc1be8d72f240c2fa441266cd1d038a85ca5a50d`
+on `codex/flexcolor-auto-levels` follows `e5a1bc3`. The documentation commit
+adds this checkpoint. See [Auto Levels](research/AUTO_LEVELS.md) for commands,
+formulas and reproducible reports. The original user worktree stays read-only.
+Use a separate checkout of this branch for further work on Auto.
+
+- `detect-film` estimates the two color classes. Both color negatives and
+  the positive matched the saved class under a gamma 2 input hypothesis.
+  The B&W control came back positive. Use explicit `--monochrome`.
+- `auto-negative` analyzes a new frame and writes a preview only with `-o`.
+  Camera mapping, border detection and midtone estimates are local heuristics.
+  Full-resolution output was decoded and inspected for the two color FFFs,
+  one B&W FFF and one 9504×6336 camera RAW.
+- The three new evidence reports reproduced byte for byte. The 73 numerical
+  regions matched across the two archived binaries. None of 39 saved history
+  records matched all six measured crop endpoints exactly. The histories
+  include preset choices and edits with no explicit Auto marker.
+- The next decisive comparison needs independently recorded before/after
+  Auto settings, the input prescan raster, the exact crop and the full
+  exported image from the same scanner session on different color negatives.
+  The Leica calibration below is a separate mosaic investigation.
+- No native session, automatic push or merge took place. The last code
+  changes passed 605 focused tests with five unavailable fixture skips.
+  The separately run full suite and package checks are recorded alongside
+  the local release files.
 
 ## December checkpoint
 
@@ -43,7 +62,7 @@ obsolete. C621 is ColorMatrix1 here.
 
 ## Start without changing evidence
 
-1. Work in `/Users/rohan/.codex/worktrees/6f03/flexcolor-tool`, branch `codex/diavert-exactness-checkpoint`. Run `pwd`, `git status --short`, `git branch --show-current`, and `git log -5 --oneline` first. Inspect any local changes before editing and preserve them.
+1. The previous exactness checkpoint remains in `/Users/rohan/.codex/worktrees/6f03/flexcolor-tool`, branch `codex/diavert-exactness-checkpoint`. Keep further Auto work on the separate `codex/flexcolor-auto-levels` branch. Run `pwd`, `git status --short`, `git branch --show-current`, and `git log -5 --oneline` first. Inspect any local changes before editing and preserve them.
 2. Treat `/Users/rohan/Projects/scanners/flexcolor-tool` as **read-only user work**. The retained oracle root is `/Users/rohan/Projects/scanners/flexcolor-oracle`; original public photos and restored variants are there under `public-samples/` and `public-variants/`. Installer resources are under `/Users/rohan/Projects/scanners/hasselblad_fc4891/RE`. Preserve raw captures, controls, manifests, hash values, and negative results. Keep proprietary files and photos out of Git.
 3. Do **not** run FlexColor, Wine, the DLL, the dedicated VM, or native capture scripts as part of this handoff. Earlier native setup/capture and a broad audit were rejected by platform safety screening. Do not retry or route around those screened tasks. A future native campaign needs separately allowed conditions. The named Colima VM was stopped with its disk intact; its existence is not permission to start it.
 4. The pristine installer DLL SHA-256 is `429d3992ec6315b1cfc1a474f22e87010fefdac6eeb48483e5eceab05c79a2e4`. The historical prehook baseline is `f6f226553c7c42c9614dc712b2641eab0a38050bbc666054830a92f4e5aa3c17` **and contains compatibility patches**. Never present results from the latter as pristine behavior without checking the relevant instruction regions against the former.

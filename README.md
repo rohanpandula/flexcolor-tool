@@ -30,15 +30,44 @@ and numerical libraries may themselves contain native extensions.
 | C519 processing | Recovered tail and selected raw-stage controls are exact for the enumerated setting cells described below. |
 | Failure behavior | Parseable does not mean exactly renderable; unproven render combinations are rejected. |
 | Runtime | Python 3.10+, NumPy, Pillow, tifffile, RawPy, and OpenCV; no proprietary runtime files. |
-| Latest verification | December 27, 2026. 980 passed, 52 skipped, 2 subtests passed. All 13 offline evidence verifiers passed. |
+| Exactness checkpoint | December 27, 2026. 980 passed, 52 skipped, 2 subtests passed. All 13 offline evidence verifiers passed. |
+| Automatic preview | Experimental. Three new static and offline reports reproduced. See [Auto Levels](research/AUTO_LEVELS.md). |
 
 **How far does the inversion work?** The [selected pipeline checks](research/SELECTED_PIPELINE.md)
 cover 86 settings files built on one synthetic mosaic, with 25 distinct
 decoded RGB8 results. The public renderer matches 79 files. A separate
 offline calculation matches the seven files the CLI rejects.
 Ten full-resolution legacy scans also match their saved decoded RGB8 hashes.
-For a new negative the open question is how FlexColor automatically chooses
-calibration, film base, shadow, gray and highlight settings.
+The [Auto Levels research](research/AUTO_LEVELS.md) separates color film
+detection, the operator’s chosen film setup and image-dependent endpoints.
+Camera calibration and exact automatic choices on new material remain open.
+
+## Preview a new negative
+
+Run `auto-negative` without `-o` to see the measurements. Add a new output
+filename for a positive preview. Saved levels are ignored. This experimental
+command never changes the source and never overwrites an existing output.
+
+```sh
+flexcolor auto-negative scan.fff -o positive.png
+flexcolor auto-negative negative.ARW -o camera.tif
+flexcolor auto-negative linear.tif --input-space linear-rgb -o preview.png
+flexcolor auto-negative scan.fff --monochrome -o gray.tif
+flexcolor detect-film scan.fff
+```
+
+The default measures 3×3 areas. Try `--method histogram` for an alternative
+that clips small tails. `--use-fff-preview --method capture` simulates an
+earlier scanner decision. The read-only `detect-film` diagnostic estimates
+color negative versus positive. Always specify black and white yourself.
+Use `--tone-profile stock.xml` for a known stock. The tool does not identify
+a stock by sight.
+
+For a single supported camera RAW or linear TIFF, the tool estimates clear
+film, checks for a bright rim and balances midtones. This is an uncalibrated
+approximation. Check its metering area and use `--crop X Y WIDTH HEIGHT` if
+needed. Read the [input rules and limits](research/AUTO_LEVELS.md).
+The exact `fff` renderer and calibrated `invert` command remain separate.
 
 ## Why this exists
 

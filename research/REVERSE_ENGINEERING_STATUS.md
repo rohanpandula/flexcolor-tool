@@ -4,6 +4,14 @@ Campaign started 2026-09-21. **The reconstruction remains incomplete.** This
 ledger separates recovered algorithms, native evidence, public admission
 and remaining work.
 
+## Automatic choices
+
+[Auto Levels](AUTO_LEVELS.md) documents two crop measurements, the distinct
+scanner capture calculation, a two-class film detector and the negative Gray
+manager bypass. Three color files agreed on class under one input hypothesis.
+The 39 historical records lack explicit Auto labels. No new exact render cell
+was admitted. Camera and transmission estimates are experimental previews.
+
 ## Verified advances in this campaign
 
 | Area | Result | Evidence |
@@ -84,7 +92,7 @@ from the missing originals.
 
 | Area | What is still missing | Evidence needed to close it |
 | --- | --- | --- |
-| Automatic histogram/base selection | Profile-specific initialization, auto shadow/highlight/base computation, RemoveCast interactions | Native selected-settings graph and full tables while varying one control, then interacting controls |
+| Automatic histogram/base selection | Identify the prescan raster, preprocessing, initial setup and any separate base calculation. Verify measured endpoints and sharing on labeled Auto examples | Native selected-settings graph and full tables while varying one control, then interacting controls |
 | General profile graph | Automatic selection of effective fields beyond the verified stored settings, arbitrary profiles and combined controls | Additional selected-state and end-to-end evidence, including nonneutral manager state |
 | Input profiles/calibration | Verify interpolation on a second distinct calibrated state, automatic metadata-to-profile and temperature resolution, calibrated scalar path, and other scanner ICC transforms | Captured state and source/output pairs for each actual calibration branch |
 | Raw controls | General EV and temperature/tint gains, color-noise radii, dust and other active processing | Native constructor sweeps plus adversarial input planes and whole-image controls |
