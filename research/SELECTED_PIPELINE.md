@@ -1,0 +1,95 @@
+# Which selected settings survive the full pipeline?
+
+The retained 40×24 B4C3 cases distinguish applying already selected anchors
+from calculating new ones. In the stored Portra case, switching both
+RemoveCast flags off still preserves the unequal channel endpoints. Replacing
+them by the minimum shadow and maximum highlight changes 535 of 2,880 RGB16
+components. Automatic endpoint calculation remains open.
+
+## Reproduce the December 27 check
+
+Run from the repository root. The data is portable. Each campaign verifier
+checks the original records, controls and provenance. The second command
+checks the Python pipeline against their data.
+
+```sh
+for verifier in research/evidence/*/verify.py; do python3 "$verifier" || exit 1; done
+python3 -m research.verify_selected_pipeline > /tmp/selected-pipeline.json
+cmp /tmp/selected-pipeline.json research/selected_pipeline_evidence.json
+python3 -m pytest -q test_selected_pipeline.py
+```
+
+[The report](selected_pipeline_evidence.json) lists each group and label.
+The corresponding `research/evidence/c519_<group>_v1/` directory holds the
+source, control and native hashes. Noise filter bias uses v3. The verifier
+reconstructs the complete original FFF using its original C519 allocation,
+checks its SHA-256 and reads the selected record through the actual parser.
+It uses neutral curves and anchors only for fields missing from these specific
+fixtures. Supplied values override those defaults.
+
+| Comparison | Result |
+| --- | --- |
+| Original FFF through final raster | 37 cases matched, 33 RGB16 and 4 RGB8 |
+| Public rejection plus predicted output from the captured serializer input | 7 cases matched at this last stage only, 6 RGB16 and 1 RGB8 |
+| Complete raw chain from source | All 36 available comparisons matched at demosaic, correction and serializer input, including low bits. The remaining supported dust case has no saved chain. |
+| Generated versus captured lookup tables | All 49,152 words matched in each of 37 cases with tables, including the seven rejected cases |
+| Radius 10, counted separately | Reconstructed source, three-stage chain and decoded RGB8 matched historical hashes. No original TIFF was available. |
+
+The 44 comparisons include repeated baselines. There are **41 distinct source
+hashes, three distinct captured table sets, three distinct chains and six
+distinct rasters**. The two groups of 37 above overlap. These counts describe
+the same data from different stages.
+
+For metadata and default-field experiments the verifier looks up complete
+TIFF bytes by the recorded file SHA-256. The matching containers also occur
+in the historical Gamma 2.2 Mode 0 and Threshold bundles. This recovers
+native-depth comparisons even where a campaign stored only decoded RGB8.
+There are 43 cases with a matching TIFF and one with a saved RGB16 raster
+only (EnhancedShadow enabled). Five distinct TIFF files cover the 43 cases.
+No native bytes are generated or replaced.
+
+For these 40×24 captures the generated table receives the corrected 16-bit
+code shifted right by two. The output is the resulting 14-bit word shifted
+left by two for native RGB16 or right by six for native RGB8. The public
+RGB8 result also matches the high byte of each admitted RGB16 raster.
+The comparisons keep these output formats separate. The research packing
+check does not enable rendered RGB16 in the CLI.
+
+## Counterexamples
+
+All rows below change one assumption against a preserved native RGB16 output.
+A zero table count for EV or radius reflects where the changed processing
+occurs. It alters the indices supplied to the same table.
+
+| Wrong assumption | Changed LUT words | Changed RGB16 components | Largest absolute error |
+| --- | ---: | ---: | ---: |
+| Broadcast stored shadows | 19,671 | 318 | 13,728 |
+| Broadcast stored highlights | 16,586 | 286 | 16,128 |
+| Broadcast both | 30,492 | 535 | 16,128 |
+| Use each channel's own Gray output | 18,152 | 285 | 2,048 |
+| Ignore EnhancedShadow | 48,062 | 1,828 | 4,196 |
+| Ignore radius 2 | 0 | 264 | 10,376 |
+| Ignore EV 1.5 | 0 | 1,192 | 65,296 |
+
+The rejected cases are explicit Threshold 0 and 65535, ColorModel 1 in
+Modes 0 and 1, and streamableVersion 0, 10 and 12. Both public entry points
+must continue to reject them. A changed table word fails the test even if
+no image pixel uses the changed entry.
+
+## Missing observations that would distinguish the remaining rules
+
+These are evidence requirements for evaluating separately available records.
+All require the actual selected state, source identity, profile and calibration
+controls, and the complete native output for the same input.
+
+| Question | Distinguishing observation |
+| --- | --- |
+| Does initialization use fixed profile anchors or image statistics? | With no stored histogram, compare two inputs sharing a profile and central patch but with different asymmetric channel tails. Compare selected endpoints and base values, then the patch output. Repeat with explicit anchors as a control. |
+| When does RemoveCast share endpoints? | On the asymmetric input without stored anchors, compare each Boolean pair with the per-channel and shared extrema. The saved pair tests above cover only replay after selection. |
+| Does the color manager alter Gray? | For Gray [128,128,127,128] and a nonneutral profile, compare the three observed GrayIn/GrayOut pairs and full tables against common 127, rounded 128 and channel-specific outputs. All existing typed manager captures have neutral 128→128. |
+| Where are exposure and white balance rounded? | A combined 1.5 EV, 3200 K, nonzero Tint case with dark odd codes and near-clipping values on all four phases would separate two shift-and-clip operations from a single product. The individual captures cannot establish their interaction. |
+| How do noise and dust combine? | For an isolated chromatic edge, compare adjacent radii around 2, the filter disabled, then dust with nonzero bias. First divergence in the prefilter, corrected image or serializer distinguishes the active stage. The recorded zero-bias case bypasses the noise call. |
+| How do disabled Histogram and active curves combine? | A nonidentity master gradation with Histogram disabled and stored Gamma 2.2 would distinguish suppression of only histogram and Gamma from suppression of the entire curve group. |
+
+The historical evidence uses the compatibility-patched prehook baseline.
+No new native runs, device operations or admission expansions are involved.

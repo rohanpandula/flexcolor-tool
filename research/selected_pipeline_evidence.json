@@ -1,0 +1,160 @@
+{
+  "scope": "40x24 saved selections only. Counts include repeated baselines and deduplicated data.",
+  "cases": {
+    "remove_cast": {
+      "source": [
+        "missing-baseline",
+        "s0-h0",
+        "s0-h1",
+        "s1-h0",
+        "s1-h1"
+      ]
+    },
+    "gradation_sliders": {
+      "source": [
+        "apply-true-control",
+        "apply-true-zero",
+        "axis0-10",
+        "axis1-10",
+        "axis2-10",
+        "missing-baseline"
+      ]
+    },
+    "threshold": {
+      "source": [
+        "missing-baseline",
+        "threshold-128"
+      ],
+      "captured serializer input": [
+        "threshold-0",
+        "threshold-65535"
+      ]
+    },
+    "metadata": {
+      "source": [
+        "m0-colormodel-0",
+        "m0-missing",
+        "m1-colormodel-0",
+        "m1-genuine-both",
+        "m1-missing",
+        "m1-stream-11"
+      ],
+      "captured serializer input": [
+        "m0-colormodel-1",
+        "m1-colormodel-1",
+        "m1-stream-0",
+        "m1-stream-10",
+        "m1-stream-12"
+      ]
+    },
+    "default_fields": {
+      "source": [
+        "m0-softproof-false",
+        "m0-softproof-true",
+        "m1-enhancedshadow-false",
+        "m1-enhancedshadow-true",
+        "m1-explicit-defaults",
+        "m1-missing",
+        "m1-softproof-false",
+        "m1-softproof-true",
+        "m1-vignetteamount-0",
+        "m1-vignetteamount-100",
+        "m1-vignetteamount-200"
+      ]
+    },
+    "color_noise_zero_true": {
+      "source": [
+        "zero-true"
+      ]
+    },
+    "color_temperature_zero_tint_zero": {
+      "source": [
+        "ct0-tint0"
+      ]
+    },
+    "contrast_zero_brightness_zero": {
+      "source": [
+        "contrast0-brightness0"
+      ]
+    },
+    "endpoints_one": {
+      "source": [
+        "endpoints-one"
+      ]
+    },
+    "color_noise_radius2": {
+      "source": [
+        "radius2"
+      ]
+    },
+    "ev_1p5": {
+      "source": [
+        "ev-1p5"
+      ]
+    },
+    "noise_filter_bias_zero": {
+      "source": [
+        "dust-true-bias-0"
+      ]
+    }
+  },
+  "counts": {
+    "source": 37,
+    "captured tables": 37,
+    "predicted complete chains": 36,
+    "native TIFF": 43,
+    "source RGB16": 33,
+    "captured serializer input": 7,
+    "captured serializer input RGB16": 6,
+    "source RGB8": 4,
+    "captured serializer input RGB8": 1
+  },
+  "distinct": {
+    "sources": 41,
+    "tables": 3,
+    "chains": 3,
+    "rasters": 6
+  },
+  "negative_controls": {
+    "broadcast stored Shadow": {
+      "changed_table_words": 19671,
+      "changed_rgb16_components": 318,
+      "maximum_absolute_delta": 13728
+    },
+    "broadcast stored Highlight": {
+      "changed_table_words": 16586,
+      "changed_rgb16_components": 286,
+      "maximum_absolute_delta": 16128
+    },
+    "broadcast stored Shadow and Highlight": {
+      "changed_table_words": 30492,
+      "changed_rgb16_components": 535,
+      "maximum_absolute_delta": 16128
+    },
+    "use per-channel Gray output": {
+      "changed_table_words": 18152,
+      "changed_rgb16_components": 285,
+      "maximum_absolute_delta": 2048
+    },
+    "ignore EnhancedShadow": {
+      "changed_table_words": 48062,
+      "changed_rgb16_components": 1828,
+      "maximum_absolute_delta": 4196
+    },
+    "ignore radius2": {
+      "changed_table_words": 0,
+      "changed_rgb16_components": 264,
+      "maximum_absolute_delta": 10376
+    },
+    "ignore ev-1p5": {
+      "changed_table_words": 0,
+      "changed_rgb16_components": 1192,
+      "maximum_absolute_delta": 65296
+    }
+  },
+  "separate_radius_10_hash_only": {
+    "source_sha256": "cee90750824c4e49c43c38df1d4e92fe022d7d92d632bc974c4a4e3074543c3a",
+    "chain_sha256": "523d393916dd9dc1f842637bf033c79bdb2b468d2188c769b097407495bfef63",
+    "decoded_rgb8_sha256": "d75b14f5843a00d2429d69e769e0d26ef4882738a62480885aecbd976d2084e8"
+  }
+}
