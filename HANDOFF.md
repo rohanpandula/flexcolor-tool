@@ -1,5 +1,42 @@
 # FlexColor reverse-engineering handoff, 2026-12-27
 
+## Sony estimates without paired negatives
+
+**Use an unedited ILCE-7CR ARW with a visible film edge. Treat the result
+as a preview.** Engine `a3917b187d8403bf9f034b00dc96c389f39d5b29` and roll
+checker `c29cdb37c5cd4e54b332a96a052bcde9f5fa00e2` are on
+`codex/flexcolor-unpaired-sony`, following `8971e25`.
+[The guide](research/UNPAIRED_SONY.md) covers the pinned DCP and X5 ICC,
+manual recovery and optional film references. The local launchers in
+`flexcolor-sony-a3917b1` use the engine wheel without installing it.
+
+- The profile model's chart RMS was 5.616 on 108 reserved patches out of
+  528. The conversion from chart codes to raw negative codes and the actual
+  Sony-to-X5 color error are unknown. No paired negatives were used.
+- On 37 real Sony files, two edges agreed on 29 frames. The color ratios
+  from one frame admitted six more. Two remaining frames rendered using
+  explicit patches. An additional frame with conflicting camera identifiers
+  on another roll was rejected. Do not override the Sony check from a
+  thumbnail alone.
+- The optional film density fit improved 19 synthetic neutrals but degraded
+  a 19-patch subset with absorption near 630 nm. Leave it off by default.
+  On the 60 MP example, all 278,301 negative green predictions in that mode
+  were outside the metered area. Replaying only that area matched the
+  original levels and Gray with zero out-of-range components.
+- Reproduced all three numerical reports. The three packaged modes matched
+  their source TIFFs byte for byte. The existing automatic default also
+  reproduced its original TIFF byte for byte. The preflight script passed
+  and found no built-in pytest runner. Pytest ran separately.
+- The complete engine run passed 1282 tests and 2 subtests with 52
+  fixture skips. After adding the roll checker, the focused suite passed
+  211 with five skips. No native application, remote service or original
+  negative was changed.
+
+The next physical test is to measure the copy light and calibrate each
+device independently against characterized transmission targets. Reserve
+unused measurements for validation. Final pixel equivalence still needs
+native reference output with matching settings.
+
 ## Calibration and midtone balance
 
 **Use the saved film setup when available. For a camera rig, measure
