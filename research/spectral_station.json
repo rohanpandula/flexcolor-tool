@@ -1,0 +1,105 @@
+{
+  "scope": "An alternative preview. No direct measurement of the individual A7CR, copy light or X5.",
+  "sony_sha256": "2e2efe8ca7b92ba65e54029e751d8e363ba1e40dec513fd8d65f9357bc592033",
+  "skier_sha256": "55a8fc5b7aa377a4fbc5a3f9ec486c84af0261b6bcef276c204bfa6d28894296",
+  "sony_peak_nm": [
+    590,
+    530,
+    460
+  ],
+  "band_model": "One Sony negative, assumed impulses with unknown true spectra. Six off-diagonal ratios.",
+  "assumed_nm": [
+    665,
+    525,
+    455
+  ],
+  "generic_sony": {
+    "channels_by_lights": [
+      [
+        1.0,
+        0.0744458,
+        0.0173487
+      ],
+      [
+        0.1319631,
+        1.0,
+        0.1661563
+      ],
+      [
+        0.0478703,
+        0.1600925,
+        1.0
+      ]
+    ],
+    "mean_abs_error_percentage_points": {
+      "left": 7.49937,
+      "right": 7.58107
+    }
+  },
+  "weta_proxy": {
+    "channels_by_lights": [
+      [
+        1.0,
+        0.0888885,
+        0.0368041
+      ],
+      [
+        0.1619601,
+        1.0,
+        0.2922302
+      ],
+      [
+        0.0510045,
+        0.1751419,
+        1.0
+      ]
+    ],
+    "mean_abs_error_percentage_points": {
+      "left": 4.34288,
+      "right": 4.37804
+    }
+  },
+  "lamp_comparison": {
+    "scope": "41 samples at 380 to 780 nm, peak normalized separately. May share a source.",
+    "correlation": 0.9997133,
+    "rms_pct_peak": 0.67767,
+    "worst_pct_peak": 2.18225,
+    "plot": {
+      "peak_nm": 450,
+      "estimated_kelvin": 5345,
+      "estimated_duv": -0.00307
+    },
+    "sidecar": {
+      "peak_nm": 450,
+      "estimated_kelvin": 5367,
+      "estimated_duv": -0.00312
+    },
+    "plot_finer": {
+      "peak_nm": 453,
+      "estimated_kelvin": 5346,
+      "estimated_duv": -0.00301
+    }
+  },
+  "predicted_base_rg_bg": {
+    "generic_sidecar": [
+      0.7716649,
+      0.4237586
+    ],
+    "proxy_chart": [
+      0.7159705,
+      0.4002875
+    ],
+    "proxy_sidecar": [
+      0.7150381,
+      0.4019799
+    ],
+    "limits": "Assumes relative channel gains, lamp, dye spectrum, lens and film base. No fitting to rim values."
+  },
+  "settings_count": {
+    "arw": 37,
+    "identical_skier": 37,
+    "including_sony_and_ultramax": 36,
+    "missing": 0,
+    "unreadable_curve": 0
+  }
+}

@@ -1,0 +1,124 @@
+{
+  "limits": "One Superia base only. Power selected after inspecting this frame, red matched by design. No independent validation of this encoding, other stock or image pixels.",
+  "method": "Normalize the three effective weight functions to unit integral before multiplying by transmission. Trial powers applied before the existing inversion engine.",
+  "base_signal": [
+    0.35592399,
+    0.14249612,
+    0.07242451
+  ],
+  "observed_rgb14": [
+    10640.0,
+    7131.0,
+    5184.0
+  ],
+  "trial_powers": {
+    "1.0": {
+      "predicted_base_rgb14": [
+        5831.1,
+        2334.5,
+        1186.5
+      ],
+      "predicted_mid_rgb14_no_reference": [
+        666.5,
+        205.0,
+        77.0
+      ],
+      "base_scaled_to_match_red": [
+        10640.0,
+        4259.8,
+        2165.1
+      ],
+      "remaining_gb_relative_error_pct": [
+        -40.26,
+        -58.24
+      ]
+    },
+    "1.8": {
+      "predicted_base_rgb14": [
+        9228.8,
+        5549.9,
+        3810.6
+      ],
+      "predicted_mid_rgb14_no_reference": [
+        2766.0,
+        1436.7,
+        834.1
+      ],
+      "base_scaled_to_match_red": [
+        10640.0,
+        6398.5,
+        4393.3
+      ],
+      "remaining_gb_relative_error_pct": [
+        -10.27,
+        -15.25
+      ]
+    },
+    "2.0": {
+      "predicted_base_rgb14": [
+        9774.0,
+        6184.4,
+        4409.0
+      ],
+      "predicted_mid_rgb14_no_reference": [
+        3304.5,
+        1832.6,
+        1123.4
+      ],
+      "base_scaled_to_match_red": [
+        10640.0,
+        6732.3,
+        4799.6
+      ],
+      "remaining_gb_relative_error_pct": [
+        -5.59,
+        -7.41
+      ]
+    },
+    "2.2": {
+      "predicted_base_rgb14": [
+        10243.9,
+        6757.1,
+        4967.7
+      ],
+      "predicted_mid_rgb14_no_reference": [
+        3822.2,
+        2236.4,
+        1433.4
+      ],
+      "base_scaled_to_match_red": [
+        10640.0,
+        7018.4,
+        5159.8
+      ],
+      "remaining_gb_relative_error_pct": [
+        -1.58,
+        -0.47
+      ]
+    },
+    "2.4": {
+      "predicted_base_rgb14": [
+        10652.7,
+        7274.6,
+        5487.1
+      ],
+      "predicted_mid_rgb14_no_reference": [
+        4315.1,
+        2640.1,
+        1756.0
+      ],
+      "base_scaled_to_match_red": [
+        10640.0,
+        7266.0,
+        5480.6
+      ],
+      "remaining_gb_relative_error_pct": [
+        1.89,
+        5.72
+      ]
+    }
+  },
+  "selected_for_experiment": 2.2,
+  "gain_from_red": 1.038667913544,
+  "transfer_to_ultramax": "Untested across these stocks. No observed Superia base was used as an UltraMax color reference."
+}

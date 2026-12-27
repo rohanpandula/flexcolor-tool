@@ -224,3 +224,25 @@ def test_csv_support_rejects_bad_grid_or_rank(tmp_path):
     pytest.importorskip("colour")
     with pytest.raises(ValueError, match="independent channels"):
         fit_density.fit(cam, base, mid, "test")
+
+
+@pytest.mark.parametrize("station_file,extra,flag", [
+    ("sony_transmission.json", [], "inferred_transmission"),
+    ("sony_skier.json", ["--monotone-x5"], "chart_response"),
+])
+def test_opt_in_render_paths(scene, capsys, tmp_path, station_file, extra, flag):
+    if "FLEXCOLOR_RE" not in os.environ:
+        pytest.skip("local X5/949 profile required")
+    _, source, _ = scene
+    path = tmp_path/"experimental.tif"
+    icc = Path(os.environ["FLEXCOLOR_RE"])/"Flextight_X5_949.icc"
+    args = ["test.ARW", "--density-x5", STATION.with_name(station_file), icc, *extra]
+    analysis = invoke(capsys, *args)
+    assert analysis["output"] is None and not path.exists()
+    assert flag in analysis["calibration"] and not analysis["calibration"]["physical_calibration"]
+    assert not analysis["exact"]
+    written = invoke(capsys, *args, "-o", path)
+    assert written["gray_rgb"] == analysis["gray_rgb"]
+    assert tifffile.imread(path).shape == source.pixels.shape
+    with pytest.raises(SystemExit, match="already exists"):
+        invoke(capsys, *args, "-o", path)

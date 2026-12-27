@@ -75,6 +75,8 @@ def main(argv=None):
     unpaired = p_auto.add_mutually_exclusive_group()
     unpaired.add_argument("--density-x5", nargs=2, metavar=("STATION_JSON", "X5_ICC"),
                           help="estimate X5 codes through a film and copy-light density model")
+    p_auto.add_argument("--monotone-x5", action="store_true",
+                        help="use an experimental monotone ICC response with --density-x5")
     p_auto.add_argument("--white-gate", metavar="EMPTY_ARW",
                         help="separate same-exposure empty white holder for --density-x5")
     unpaired.add_argument("--unpaired-x5", nargs=2, metavar=("SONY_DCP", "X5_ICC"),

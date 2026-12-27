@@ -55,7 +55,11 @@ def band_samples(rng, n, base, mid, centers, widths):
 
 
 def fit(camera, base, mid, label):
-    cie = _d50()
+    return _fit_target(camera, base, mid, label, _d50())
+
+
+def _fit_target(camera, base, mid, label, cie):
+    """Fit in the requested three-channel observer space."""
     if not (np.all((0 < mid) & (mid <= base) & (base <= 1)) and np.linalg.matrix_rank(camera) == 3):
         raise ValueError("require a darker neutral and three independent channels")
     rng = np.random.default_rng(712971)

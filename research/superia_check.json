@@ -1,0 +1,118 @@
+{
+  "scope": "One Superia 800 base, using a published typical specimen. No paired photo, no measured neutral, no output adjustments.",
+  "limitations": "Unknown exact stock revision, age, processing, illumination and device exposure. Scaling red in code space is a diagnostic, not an exposure model.",
+  "sheet_sha256": "90ff7f3f589d09b017782d5ca21d8e76853e937cae14c98a3f24817473605390",
+  "rgb14_plane_sha256": "5869552c0e793e1654657c4f4692fb2eab749094b25b82d4eb5f5b47fbdb842c",
+  "base_xywh": [
+    300,
+    100,
+    1200,
+    400
+  ],
+  "observed_median_rgb14": [
+    10640.0,
+    7131.0,
+    5184.0
+  ],
+  "block_span_rgb14": [
+    126.0,
+    87.5,
+    79.0
+  ],
+  "xyz_relative_base_mid": [
+    [
+      0.2506234,
+      0.1874529,
+      0.0655098
+    ],
+    [
+      0.0324466,
+      0.0211589,
+      0.0039448
+    ]
+  ],
+  "previous_unit_white": {
+    "predicted_base_rgb14": [
+      10356.1,
+      5431.9,
+      4131.7
+    ],
+    "predicted_mid_rgb14_no_reference": [
+      3819.0,
+      1244.5,
+      741.7
+    ],
+    "base_scaled_to_match_red": [
+      10640.0,
+      5580.9,
+      4245.0
+    ],
+    "remaining_gb_relative_error_pct": [
+      -21.74,
+      -18.11
+    ]
+  },
+  "monotone_unit_white": {
+    "predicted_base_rgb14": [
+      10420.8,
+      5502.0,
+      4182.2
+    ],
+    "predicted_mid_rgb14_no_reference": [
+      3757.8,
+      1185.7,
+      678.4
+    ],
+    "base_scaled_to_match_red": [
+      10640.0,
+      5617.8,
+      4270.2
+    ],
+    "remaining_gb_relative_error_pct": [
+      -21.22,
+      -17.63
+    ]
+  },
+  "monotone_media_white": {
+    "predicted_base_rgb14": [
+      11707.5,
+      6343.3,
+      4777.1
+    ],
+    "predicted_mid_rgb14_no_reference": [
+      4259.5,
+      1410.1,
+      812.6
+    ],
+    "base_scaled_to_match_red": [
+      10640.0,
+      5764.9,
+      4341.5
+    ],
+    "remaining_gb_relative_error_pct": [
+      -19.16,
+      -16.25
+    ]
+  },
+  "inferred_spectral_model": {
+    "predicted_base_rgb14": [
+      10746.2,
+      6544.2,
+      4408.0
+    ],
+    "predicted_mid_rgb14_no_reference": [
+      3572.3,
+      1730.6,
+      960.8
+    ],
+    "base_scaled_to_match_red": [
+      10640.0,
+      6479.5,
+      4364.4
+    ],
+    "remaining_gb_relative_error_pct": [
+      -9.14,
+      -15.81
+    ]
+  }
+}

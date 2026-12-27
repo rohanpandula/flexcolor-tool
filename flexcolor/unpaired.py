@@ -203,6 +203,8 @@ def estimate_x5(source, crop, forward, chart, args):
 
 
 def unpaired_profiles(args):
+    if args.monotone_x5 and args.density_x5 is None:
+        raise ValueError("--monotone-x5 requires --density-x5")
     if args.stock_midtones and (args.density_x5 is None or args.tone_profile):
         raise ValueError("--stock-midtones requires --density-x5 without a tone donor")
     if args.white_gate == "":
@@ -223,15 +225,25 @@ def unpaired_profiles(args):
             or args.monochrome or args.use_fff_preview or args.method == "capture"):
         raise ValueError("unpaired estimation requires a single color ARW with spatial or histogram levels")
     if args.density_x5 is not None:
-        from .density import read_station
-        from .x5_response import load_response
+        from .density import TransmissionStation, read_station
         if any(v is not None for v in (args.film_base_xyz, args.film_mid_xyz,
                                        args.film_mid_ratio, args.light_k)):
             raise ValueError("--density-x5 uses its own film references and lamp")
         if args.white_gate and args.film_base is not None:
             raise ValueError("--white-gate requires a film-base patch with coordinates")
         model, icc = args.density_x5
-        return read_station(model), load_response(icc)
+        station = read_station(model)
+        if isinstance(station, TransmissionStation):
+            if args.monotone_x5:
+                raise ValueError("--monotone-x5 requires an XYZ station")
+            from .x5_chart import _tags
+            _tags(icc)  # verify the profile used to derive the supplied response
+            return station, station.response
+        if args.monotone_x5:
+            from .monotone_x5 import load_response
+        else:
+            from .x5_response import load_response
+        return station, load_response(icc)
     if args.film_mid_xyz is not None and args.film_base_xyz is None:
         raise ValueError("--film-mid-xyz requires --film-base-xyz from the same reference")
     if args.film_mid_ratio is not None and args.film_mid_xyz is None:

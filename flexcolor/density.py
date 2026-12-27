@@ -1,4 +1,4 @@
-"""Estimate XYZ from relative camera density for one modeled film and station.
+"""Estimate XYZ or scanner transmission from relative camera density for one modeled film and station.
 
 Camera, light and film responses enter through a station file fitted from
 spectra. Rendering never uses a matching scanner frame or an Adobe look.
@@ -16,6 +16,18 @@ from .x5_chart import X5_SHA256
 
 
 FORMAT = "sony-relative-density-v1"
+TRANSMISSION = "sony-inferred-x5-transmission-v1"
+
+
+@dataclass(frozen=True)
+class TransmissionResponse:
+    """A common trial encoding after independent spectral integration."""
+
+    exponent: float
+    gain: float
+
+    def evaluate(self, signals):
+        return self.gain * signals**(1/self.exponent), np.ones(signals.shape[:-1])
 
 
 def features(d):
@@ -24,16 +36,13 @@ def features(d):
 
 
 @dataclass(frozen=True)
-class Station:
+class DensityModel:
     label: str
     digest: str
     camera_base: np.ndarray
     camera_mid_ratio: np.ndarray
-    xyz_base: np.ndarray
-    xyz_mid: np.ndarray
-    coefficients: np.ndarray
 
-    def xyz(self, ratio):
+    def project(self, ratio):
         """Evaluate in relative OD, preserving black and limiting extrapolation."""
         rgb = np.asarray(ratio, dtype=float)
         if rgb.shape[-1:] != (3,) or not np.all(np.isfinite(rgb) & (rgb >= 0)):
@@ -49,10 +58,36 @@ class Station:
         spread = np.ptp(d, axis=1, keepdims=True)
         bounded = center + (d - center) * (.65 / np.maximum(.65, spread))
         mapped = np.einsum("ij,jk->ik", features(bounded), self.coefficients)
-        xyz = self.xyz_base * 10 ** (-np.clip(mapped, -.25, 4.)) * scale
+        signals = self.target_base * 10 ** (-np.clip(mapped, -.25, 4.)) * scale
         limit = ((spread[:, 0] > .65) | np.any((relative < .01) | (relative > 1.6), axis=1)
                  | (scale[:, 0] < 1.) | np.any((mapped < -.25) | (mapped > 4.), axis=1))
-        return xyz.reshape(np.shape(ratio)), limit.reshape(np.shape(ratio)[:-1])
+        return signals.reshape(np.shape(ratio)), limit.reshape(np.shape(ratio)[:-1])
+
+
+@dataclass(frozen=True)
+class Station(DensityModel):
+    """Original profile workflow with a D50-relative XYZ target."""
+
+    xyz_base: np.ndarray
+    xyz_mid: np.ndarray
+    coefficients: np.ndarray
+    xyz = DensityModel.project
+
+    @property
+    def target_base(self):
+        return self.xyz_base
+
+    @property
+    def target_mid(self):
+        return self.xyz_mid
+
+
+@dataclass(frozen=True)
+class TransmissionStation(DensityModel):
+    target_base: np.ndarray
+    target_mid: np.ndarray
+    coefficients: np.ndarray
+    response: TransmissionResponse
 
 
 def read_station(path):
@@ -62,11 +97,18 @@ def read_station(path):
         raise ValueError("station file too large")
     try:
         obj = json.loads(data)
-        if (not isinstance(obj, dict) or obj.get("format") != FORMAT
+        if (not isinstance(obj, dict) or obj.get("format") not in (FORMAT, TRANSMISSION)
                 or not isinstance(obj.get("label"), str) or not 1 <= len(obj["label"]) <= 150):
             raise ValueError("expected a relative Sony density model")
         vectors = []
-        for key in ("camera_base", "camera_mid_ratio", "xyz_base", "xyz_mid"):
+        direct = obj["format"] == TRANSMISSION
+        prefix = "transmission" if direct else "xyz"
+        if direct:
+            power, gain = obj["power"], obj["gain"]
+            if (obj["scanner_sha256"] != X5_SHA256 or type(power) not in (int, float)
+                    or type(gain) not in (int, float) or not 1 <= power <= 3 or not .5 <= gain <= 2):
+                raise ValueError("invalid experimental transmission encoding")
+        for key in ("camera_base", "camera_mid_ratio", prefix+"_base", prefix+"_mid"):
             v = np.asarray(obj[key])
             if v.shape != (3,) or v.dtype.kind not in "fiu" or not np.all((v > .0001) & (v < 1)):
                 raise ValueError(f"invalid {key} in station model")
@@ -76,10 +118,14 @@ def read_station(path):
             raise ValueError("invalid density coefficients")
     except (KeyError, TypeError, OverflowError, RecursionError) as exc:
         raise ValueError("invalid station model") from exc
-    station = Station(obj["label"], hashlib.sha256(data).hexdigest(), *vectors, coeff)
-    estimate, limited = station.xyz(station.camera_mid_ratio)
-    if limited or np.any(station.xyz_mid >= station.xyz_base) or not np.allclose(
-            estimate, station.xyz_mid, atol=1e-7, rtol=0):
+    fields = (obj["label"], hashlib.sha256(data).hexdigest(), *vectors, coeff)
+    if direct:
+        station = TransmissionStation(*fields, TransmissionResponse(power, gain))
+    else:
+        station = Station(*fields)
+    estimate, limited = station.project(station.camera_mid_ratio)
+    if limited or np.any(station.target_mid >= station.target_base) or not np.allclose(
+            estimate, station.target_mid, atol=1e-7, rtol=0):
         raise ValueError("inconsistent midtone in station model")
     return station
 
@@ -95,8 +141,8 @@ def _project(pixels, base, station, chart, gate, offset):
         block = pixels[i:i+step]
         if gate is not None:
             block = gate.correct(block, offset[0], offset[1] + i)
-        xyz, constrained = station.xyz(block / base)
-        encoded, weight = chart.evaluate(xyz)
+        signals, constrained = station.project(block / base)
+        encoded, weight = chart.evaluate(signals)
         below += np.count_nonzero(encoded < 0, axis=(0, 1))
         above += np.count_nonzero(encoded > 1, axis=(0, 1))
         limited += int(constrained.sum())
@@ -142,7 +188,10 @@ def estimate(source, crop, station, chart, args):
         residual = -np.log10(transmission / station.camera_base)
         if np.any(transmission >= 1) or np.max(np.abs(residual)) > .10:
             raise ValueError("empty gate and measured film base disagree with the film/light model")
-    predicted = chart.unbounded(np.array([station.xyz_base, station.xyz_mid]))
+    direct = isinstance(station, TransmissionStation)
+    if direct != isinstance(chart, TransmissionResponse) or (direct and chart != station.response):
+        raise ValueError("station and encoding do not agree")
+    predicted = chart.evaluate(np.array([station.target_base, station.target_mid]))[0]
     if not np.all((0 < predicted[1]) & (predicted[1] < predicted[0]) & (predicted[0] < 1)):
         raise ValueError("station anchors outside the usable X5 chart response")
     clear, mid = np.rint(predicted * MAX_RGB14).astype(int).tolist()
@@ -155,6 +204,11 @@ def estimate(source, crop, station, chart, args):
         "decoder_black_white": meta.get("decoder_levels"),
         "station": station.label, "station_sha256": station.digest,
         "scanner_profile_sha256": X5_SHA256,
+        **({"inferred_transmission": {"power": chart.exponent, "gain": chart.gain,
+            "limits": "Experimental effective response. Encoding has no independent validation."}}
+           if direct else {}),
+        **({"chart_response": "monotone ray interpolation, bounded before RGB14 scaling"}
+           if args.monotone_x5 else {}),
         "base_source": origin, "base_xywh": rect, "camera_film_base_rgb": raw_base.tolist(),
         "base_rg_bg": (raw_base[[0, 2]] / raw_base[1]).tolist(),
         "center_meter_fallback": center_meter, "rim_evidence": rim.evidence if rim else None,
@@ -165,7 +219,8 @@ def estimate(source, crop, station, chart, args):
         "measured_base_transmission": None if gate is None else transmission.tolist(),
         "observed_minus_model_od": None if gate is None else residual.tolist(),
         "white_gate": None if gate is None else gate.report(),
-        "limits": "Estimated film, camera and X5 chart response. No verified negative transfer.",
+        "limits": ("Inferred scanner transmission. No verified negative transfer." if direct else
+                   "Estimated film, camera and X5 chart response. No verified negative transfer."),
         **counts,
     }
 

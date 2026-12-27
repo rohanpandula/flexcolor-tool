@@ -1,0 +1,269 @@
+{
+  "limits": "X5 profiling colors only. Fitted weights include unknown optics, exposure and processing. No raw negative response. The 848 exports are separate.",
+  "x5_sha256": "f6d1e40f3551843ecc141ac7b27b809b1d92fb2ba1d5bb02d25bf717a16831b7",
+  "other_sha256": "6f6d7cf9fe0d2208817b7a12ee35b91f9bcfe5b332de27f67b6221b0ad10968a",
+  "set9": {
+    "testscan9cgt.zip": "6fe6f76cbaaf9c3d2c8ee883409c0c2de9d42dfab77eb9e2fb49d96d0d81496f",
+    "Imacon 848.zip": "bd62ceac9d42784ee74cea0bd3183c3a49511bbcfa3add8c45918dfcda4c943c"
+  },
+  "matched_chart_patches": 528,
+  "chart_train": 419,
+  "heldout_rows": "DINS",
+  "profile_transfer": {
+    "same_rgb": {
+      "patches": 108,
+      "rmse_rgb8": 1.73059,
+      "median_absolute_rgb8": 1.06,
+      "p95_absolute_rgb8": 3.5685,
+      "max_absolute_rgb8": 4.23
+    },
+    "cubic_delta": {
+      "patches": 108,
+      "rmse_rgb8": 0.36943,
+      "median_absolute_rgb8": 0.2282,
+      "p95_absolute_rgb8": 0.78243,
+      "max_absolute_rgb8": 1.51571
+    }
+  },
+  "set9_validation": {
+    "train": "Slides 1 to 4. The prior uses only their transmission spectra.",
+    "test": "Slide 5, measured spectra and downscaled 16-bit Flextight 848 TIFF. Mixed XMP labels across the five slides.",
+    "cgt_d50_xyz_rms": 8.96e-05,
+    "slide5_spectrum_rms_fraction": 0.003475,
+    "slide5_reconstruction_p99_absolute_fraction": 0.015131,
+    "848_profile_vs_export": {
+      "patches": 288,
+      "rmse_rgb8": 20.39078,
+      "median_absolute_rgb8": 15.36603,
+      "p95_absolute_rgb8": 34.77921,
+      "max_absolute_rgb8": 61.97332
+    },
+    "848_fit_measured_spectra_vs_export": {
+      "patches": 288,
+      "rmse_rgb8": 2.89424,
+      "median_absolute_rgb8": 1.17573,
+      "p95_absolute_rgb8": 6.03997,
+      "max_absolute_rgb8": 18.11718
+    },
+    "848_fit_inferred_spectra_vs_export": {
+      "patches": 288,
+      "rmse_rgb8": 2.93807,
+      "median_absolute_rgb8": 1.33488,
+      "p95_absolute_rgb8": 6.1141,
+      "max_absolute_rgb8": 18.50817
+    }
+  },
+  "x5_assumption": "HCT-layout colors given Velvia-like spectra. No source spectra are supplied by this ICC. Unclipped values. Vary second difference penalty and endpoint damping.",
+  "wavelengths_nm": [
+    400,
+    410,
+    420,
+    430,
+    440,
+    450,
+    460,
+    470,
+    480,
+    490,
+    500,
+    510,
+    520,
+    530,
+    540,
+    550,
+    560,
+    570,
+    580,
+    590,
+    600,
+    610,
+    620,
+    630,
+    640,
+    650,
+    660,
+    670,
+    680,
+    690,
+    700,
+    710
+  ],
+  "sensitivity_by_smoothing": {
+    "0.2": {
+      "effective_peak_nm": [
+        610,
+        540,
+        470
+      ],
+      "effective_centroids_nm": [
+        636.86,
+        549.19,
+        467.03
+      ],
+      "gamma": [
+        1.92886,
+        1.828365,
+        1.791063
+      ],
+      "x5_heldout": {
+        "patches": 108,
+        "rmse_rgb8": 2.95495,
+        "median_absolute_rgb8": 1.86797,
+        "p95_absolute_rgb8": 5.93736,
+        "max_absolute_rgb8": 12.94182
+      }
+    },
+    "1.0": {
+      "effective_peak_nm": [
+        630,
+        550,
+        470
+      ],
+      "effective_centroids_nm": [
+        633.12,
+        549.27,
+        466.11
+      ],
+      "gamma": [
+        1.969298,
+        1.828872,
+        1.795035
+      ],
+      "x5_heldout": {
+        "patches": 108,
+        "rmse_rgb8": 3.16667,
+        "median_absolute_rgb8": 1.99194,
+        "p95_absolute_rgb8": 6.04737,
+        "max_absolute_rgb8": 16.0162
+      },
+      "weights_rgb_by_nm": [
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.018429213,
+          0.060792573,
+          0.110330252,
+          0.143457449,
+          0.156599102,
+          0.159301383,
+          0.155958051,
+          0.145162879,
+          0.123883883,
+          0.090649032,
+          0.048638818,
+          0.011391517,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.003490323,
+          0.008614156,
+          0.010718611,
+          0.007041156,
+          0.000291967,
+          0.0,
+          0.017180153,
+          0.057260023,
+          0.11086903,
+          0.160621303,
+          0.191814098,
+          0.198230742,
+          0.181551562,
+          0.147714692,
+          0.104569062,
+          0.061368695,
+          0.027638504,
+          0.008440664,
+          0.001500893,
+          0.001460593,
+          0.003417731,
+          0.004058579,
+          0.002303715,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.02949964,
+          0.058420382,
+          0.086161232,
+          0.115392419,
+          0.147776892,
+          0.1784036,
+          0.195458055,
+          0.186317547,
+          0.1481212,
+          0.093232661,
+          0.042612312,
+          0.011016457,
+          0.0,
+          0.000976926,
+          0.005397891,
+          0.006446029,
+          0.002933433,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    "10.0": {
+      "effective_peak_nm": [
+        640,
+        550,
+        460
+      ],
+      "effective_centroids_nm": [
+        636.28,
+        548.58,
+        463.05
+      ],
+      "gamma": [
+        1.88152,
+        1.749776,
+        1.792345
+      ],
+      "x5_heldout": {
+        "patches": 108,
+        "rmse_rgb8": 3.89872,
+        "median_absolute_rgb8": 2.58432,
+        "p95_absolute_rgb8": 7.3548,
+        "max_absolute_rgb8": 19.08882
+      }
+    }
+  }
+}

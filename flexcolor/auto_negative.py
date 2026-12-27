@@ -350,6 +350,8 @@ def run_auto_negative(args):
     mapping = "direct scanner codes"
     if transmission:
         mapping = "uncalibrated transmission estimate"
+    elif args.density_x5 is not None and "inferred_transmission" in calibration:
+        mapping = "inferred X5 spectral transmission with experimental encoding"
     elif args.density_x5 is not None:
         mapping = "relative optical density and X5 chart estimate"
     elif profiles is not None:

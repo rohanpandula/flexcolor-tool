@@ -1,0 +1,64 @@
+{
+  "scope": "Device codes on the X5/949 ICC chart. No validation of actual negatives.",
+  "limits": "Model and guard choices explored on this same profile. Row groups excluded from each fit. Scores are internal diagnostics.",
+  "protocol": "55 monomials in fifth roots, 3 faces of 33 by 33 directions and 49 increasing intensities. No 848 or Sony inputs.",
+  "heldout_rows": "DINS",
+  "training": 419,
+  "previous": {
+    "patches": 108,
+    "rmse_rgb8": 0.78793,
+    "median_absolute_rgb8": 0.51396,
+    "p95_absolute_rgb8": 1.71306,
+    "max_absolute_rgb8": 2.72138
+  },
+  "monotone": {
+    "patches": 108,
+    "rmse_rgb8": 0.47446,
+    "median_absolute_rgb8": 0.28897,
+    "p95_absolute_rgb8": 0.95643,
+    "max_absolute_rgb8": 2.23987
+  },
+  "training_cross_validation": {
+    "groups": [
+      "AGMT",
+      "BHOU",
+      "CJPV",
+      "EKQ",
+      "FLR"
+    ],
+    "pooled": {
+      "patches": 419,
+      "rmse_rgb8": 0.82403,
+      "median_absolute_rgb8": 0.35165,
+      "p95_absolute_rgb8": 1.35225,
+      "max_absolute_rgb8": 8.39419
+    }
+  },
+  "neutral_minimum_rgb8_steps": [
+    0.011812,
+    0.0038529,
+    0.00579017
+  ],
+  "stress": "129 steps per color through peak 1. The monotone table bounds outputs before testing.",
+  "previous_stress": {
+    "rays": 528,
+    "clipped_components": 1599,
+    "any_fallback": 9457,
+    "falling_steps_below_minus_0.000001": 353,
+    "most_negative_or_zero_rgb8": -1.851568
+  },
+  "monotone_stress": {
+    "rays": 528,
+    "clipped_components": 0,
+    "any_fallback": 10572,
+    "falling_steps_below_minus_0.000001": 0,
+    "most_negative_or_zero_rgb8": -0.0
+  },
+  "monotone_extended_stress": {
+    "rays": 528,
+    "clipped_components": 0,
+    "any_fallback": 22785,
+    "falling_steps_below_minus_0.000001": 0,
+    "most_negative_or_zero_rgb8": -0.0
+  }
+}

@@ -22,7 +22,7 @@ _NM = np.arange(360, 791, 10)
 
 
 def _curves(data, key, count=1):
-    """Read only the observed definite-length CBOR float arrays in a trusted sidecar."""
+    """Read only the observed definite-length CBOR numeric arrays in a trusted sidecar."""
     marker = bytes([0x60 + len(key)]) + key
     if data.count(marker) != 1:
         raise ValueError("missing or ambiguous spectral field")
@@ -38,9 +38,14 @@ def _curves(data, key, count=1):
     for curve in values:
         expect(b"\xa3\x68interval\x0a\x66points\x98\x2c")
         for i in range(len(_NM)):
-            fmt = {b"\xfa": ">f", b"\xfb": ">d"}.get(stream.read(1))
+            token = stream.read(1)
+            # Some sidecars encode exact zero and one as CBOR integers.
+            if token in (b"\x00", b"\x01"):
+                curve[i] = token[0]
+                continue
+            fmt = {b"\xfa": ">f", b"\xfb": ">d"}.get(token)
             if fmt is None:
-                raise ValueError("expected floating-point spectral data")
+                raise ValueError("expected numeric spectral sample")
             try:
                 curve[i], = struct.unpack(fmt, stream.read(struct.calcsize(fmt)))
             except struct.error as exc:
