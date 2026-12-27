@@ -1,5 +1,43 @@
 # FlexColor reverse-engineering handoff, 2026-12-27
 
+## Spectral evidence without new scans
+
+**Use the chart preview first. Keep the transmission trial experimental.**
+Engine `62d744e94b5188b1edff0e0fdf2719b062bede1f` is on
+`codex/flexcolor-spectral-evidence` following `7bd2bac`. The local
+`flexcolor-spectra-62d744e` package includes `./sony-spectral`,
+`./sony-spectral --trial` and the previous `./sony-density`. See the
+[measurements and reproducible commands](research/SPECTRAL_EVIDENCE.md).
+
+- Wētā A7R IV is a proxy for the A7CR. It improved the three-band
+  comparison and worsened red/green on the actual film edge. The Skier
+  plot agrees with all 37 associated light settings within 0.68% of peak
+  RMS. Neither the physical unit nor stock was independently identified.
+- The opt-in X5 chart estimate reduced RMS on 108 internal test colors from
+  0.788 to 0.474 out of 255. No decreases on the 528 fixed XYZ rays.
+  This guarantee stops at that stage. The density limits and automatic
+  midtones have no such guarantee.
+- Reconstructed a possible effective response using measured Velvia
+  transmissions. One existing Superia base allowed an exploratory encoding
+  check. A common 2.2 root and gain fitted to red left green 1.58% and
+  blue 0.47% low. The same frame informed the choice of power. No validation
+  of negative image colors or generalization across film stocks.
+- The packaged 60 MP chart, trial and previous frame 070 TIFFs matched their
+  respective controls byte for byte. The chart result changed by 0.71 and
+  the trial by 18.69 levels on average from the previous preview. Verified
+  a 180° rotation on 047 and explicit border selection on 062. Existing
+  output and conflicting options were refused. Original ARWs, scans,
+  proprietary profiles, raw spectral reference files and image examples
+  remain outside Git.
+
+The final pytest run recorded 1407 passed, 53 skipped, 2 subtests passed.
+The skipped checks require external camera files or the original Superia corpus.
+The preflight gate passed. Pytest ran separately.
+
+The next decisive check would use an existing X5/949 transmission target
+FFF with its own reference data, independent of this film base. No new
+scan or matching Sony photograph was required for the estimates above.
+
 ## Independent camera, copy light and X5 estimates
 
 **Keep the Sony density workflow experimental.** Engine

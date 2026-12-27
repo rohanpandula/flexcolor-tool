@@ -19,6 +19,10 @@ FlexColor and Wine are reference oracles for maintainers, never runtime
 dependencies. The reconstructed FlexColor logic is Python; its declared image
 and numerical libraries may themselves contain native extensions.
 
+[Experimental Sony A7CR and Skier estimates](research/SPECTRAL_EVIDENCE.md)
+include the spectral evidence, two opt-in previews and a check against
+archived Superia film. The exact scanner renderer remains separate.
+
 ## Status at a glance
 
 | Area | Current state |
