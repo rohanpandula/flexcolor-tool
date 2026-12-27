@@ -72,6 +72,35 @@ def compare(name, correction, expected, **provenance):
             "generated_sha256": digest, "entries": int(generated.size), **provenance}
 
 
+_MODERN_BASE_SHA256 = "8963af3399320524acf9e49db330b3d652d8f3c96babbb6e51699b0217a6922d"
+_MODERN_CHANGES = (
+    ({"ApplyCurves": False}, "c382b5d36d44304caad5dc508227d40a8f9d528b9ef16aeb4798c3140cbc1310",
+     direct._DIRECT_CURVES_OFF_CORRECTION_SHA256, direct._DIRECT_LUT_SHA256),
+    ({"ApplyHistogram": False}, "96848d1545cef7bfe4d46db0cd98a5f9f1e8630117261f31d03c92e06c59c8a5",
+     direct._DIRECT_HISTOGRAM_OFF_CORRECTION_SHA256, render.RGB_LUT_SHA256[2.0]),
+    ({"ApplyHistogram": False, "ApplyUSM": False},
+     "24ed74e7467add6a45ed112d205ece8074be429c171ad4c4a173373accc53b8d",
+     direct._DIRECT_HISTOGRAM_USM_OFF_CORRECTION_SHA256, render.RGB_LUT_SHA256[2.0]),
+)
+
+
+def saved_modern_cases():
+    """Replay only the retained graph inputs. No source or pixel verification."""
+    path = Path(__file__).with_name("direct_graph_composition_evidence.json")
+    stored = json.loads(path.read_text())["cases"]
+    results = []
+    base = ({}, _MODERN_BASE_SHA256, direct._DIRECT_USM_ON_CORRECTION_SHA256, direct._DIRECT_LUT_SHA256)
+    for _, source_hash, correction_hash, table in (base, *_MODERN_CHANGES):
+        row, = (case for case in stored if case.get("source_sha256") == source_hash)
+        if (row["correction_sha256"], row["expected_native_sha256"]) != (correction_hash, table):
+            raise ValueError(f"saved modern provenance changed for {row['name']}")
+        results.append(compare(row["name"], row["inputs"], table,
+                               saved_source_sha256=source_hash,
+                               saved_correction_sha256=correction_hash,
+                               verification="saved graph inputs only"))
+    return results
+
+
 def source_cases(samples, variants, modern):
     cases = [
         (samples / "color_negative.fff",
@@ -84,7 +113,8 @@ def source_cases(samples, variants, modern):
                 direct._BW_SHADOW0_GRAY2_127_DIRECT_LUT_SHA256,
                 direct._BW_SHADOW0_HIGHLIGHT15104_DIRECT_LUT_SHA256, direct._BW_MIXED_ANCHORS_DIRECT_LUT_SHA256)
     cases.extend((variants / record[3], record[4], table) for record, table in zip(VARIANTS, expected))
-    cases.append((modern, "8963af3399320524acf9e49db330b3d652d8f3c96babbb6e51699b0217a6922d", direct._DIRECT_LUT_SHA256))
+    if modern is not None:
+        cases.append((modern, _MODERN_BASE_SHA256, direct._DIRECT_LUT_SHA256))
     results = []
     for source, source_hash, table in cases:
         assert sha256(source.read_bytes()) == source_hash, source
@@ -93,16 +123,15 @@ def source_cases(samples, variants, modern):
         results.append(compare(source.name, correction, table, source_sha256=source_hash,
                                history_index=fff.current_ix,
                                correction_sha256=direct.correction_fingerprint(correction)))
+    if modern is None:
+        return results
     original = modern.read_bytes()
-    for fields, source_hash, table in (
-        ({"ApplyCurves": False}, "c382b5d36d44304caad5dc508227d40a8f9d528b9ef16aeb4798c3140cbc1310", direct._DIRECT_LUT_SHA256),
-        ({"ApplyHistogram": False}, "96848d1545cef7bfe4d46db0cd98a5f9f1e8630117261f31d03c92e06c59c8a5", render.RGB_LUT_SHA256[2.0]),
-        ({"ApplyHistogram": False, "ApplyUSM": False}, "24ed74e7467add6a45ed112d205ece8074be429c171ad4c4a173373accc53b8d", render.RGB_LUT_SHA256[2.0]),
-    ):
+    for fields, source_hash, correction_hash, table in _MODERN_CHANGES:
         document = read_c519(original)
         correction = document["ImageSettings"][document["CurrentIx"]]["ImageCorrection"]
         correction.update(fields)
         assert sha256(replace_c519(original, document)) == source_hash
+        assert direct.correction_fingerprint(correction) == correction_hash
         results.append(compare(f"modern-{fields}", correction, table, source_sha256=source_hash,
                                correction_sha256=direct.correction_fingerprint(correction)))
     return results
@@ -202,10 +231,18 @@ def retained_graphs(oracle):
     return rows
 
 
-def audit(samples=None, variants=None, modern=None, oracle=None):
+def audit(samples=None, variants=None, modern=None, oracle=None, *, saved_modern=False):
+    if (samples is None) != (variants is None):
+        raise ValueError("--samples and --variants are required together")
+    if modern is not None and saved_modern:
+        raise ValueError("choose --modern or --saved-modern")
+    if (samples is not None) != (modern is not None or saved_modern):
+        raise ValueError("source audit requires --samples, --variants and either --modern or --saved-modern")
     cases = [compare(name, correction, expected) for name, correction, expected in component_cases()]
     if samples is not None:
         cases += source_cases(samples, variants, modern)
+    if saved_modern:
+        cases += saved_modern_cases()
     distinct = len({row["expected_native_sha256"] for row in cases})
     return {"scope": "Offline comparison with retained evidence only; no production admission changes.",
             "cases": cases, "entries_compared": sum(row["entries"] for row in cases),
@@ -218,12 +255,18 @@ def audit(samples=None, variants=None, modern=None, oracle=None):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    for name in ("samples", "variants", "modern", "oracle", "output"):
+    for name in ("samples", "variants", "oracle", "output"):
         parser.add_argument(f"--{name}", type=Path)
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument("--modern", type=Path, help="full original Superia base FFF")
+    source.add_argument("--saved-modern", action="store_true",
+                        help="replay four saved Superia table inputs without verifying the original photos")
     args = parser.parse_args()
-    if args.samples and (not args.variants or not args.modern):
-        parser.error("--samples requires --variants and --modern")
-    result = audit(args.samples, args.variants, args.modern, args.oracle)
+    try:
+        result = audit(args.samples, args.variants, args.modern, args.oracle,
+                       saved_modern=args.saved_modern)
+    except ValueError as error:
+        parser.error(str(error))
     text = json.dumps(result, indent=2) + "\n"
     if args.output:
         args.output.write_text(text)

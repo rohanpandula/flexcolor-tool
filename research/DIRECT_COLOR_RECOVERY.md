@@ -211,7 +211,7 @@ during automatic initialization.
 The report [`direct_graph_composition_evidence.json`](direct_graph_composition_evidence.json)
 retains input metadata, immutable native fingerprints, source/capture hashes,
 distinct-table counts, and all negative controls. It contains no photographs.
-The **45 portable tests** replay these metadata snapshots without external
+The **47 portable tests** replay these metadata snapshots without external
 photos, TIFFs, DLLs, Wine, or an emulator:
 
 ```sh
@@ -220,3 +220,16 @@ python3 -m research.direct_graph_audit --samples /path/to/public-samples \
   --variants /path/to/public-variants --modern /path/to/Superia-base.fff \
   --oracle /path/to/flexcolor-oracle --output direct-graph-audit.json
 ```
+
+When the Superia original is unavailable, explicitly replace
+`--modern /path/to/Superia-base.fff` with `--saved-modern`. This keeps the
+19 effective-field cases, rechecks the ten original or restored legacy
+sources, and replays four saved sets of graph fields. Those four rows carry
+`saved_source_sha256` and `saved_correction_sha256` for provenance. They do
+not verify a photograph, its complete current settings, or an export. Passing
+a missing file to `--modern` still fails. The full modern photo tests accept
+`FC_SUPERIA_DIR` for the folder holding the 21 originals.
+
+On December 27 the mixed audit matched all 33 previous tables, all seven
+wrong-rule counts and all four typed graph records. Only ten source files
+were available for this recheck.

@@ -69,10 +69,10 @@ def test_histogram_gray_mean_truncates_two_thirds(monkeypatch):
         scanner_render._build_c519_histogram_rgb_luts(2.2, histogram)
 
 
-_GENUINE_SOURCE = Path(
-    "/Users/rohan/Downloads/20200606-01-01-Superia800/"
-    "20200606-01-01-05-Superia800-base-2000PPI.fff"
-)
+_SUPERIA_DIR = Path(os.environ.get(
+    "FC_SUPERIA_DIR", Path.home() / "Downloads" / "20200606-01-01-Superia800",
+))
+_GENUINE_SOURCE = _SUPERIA_DIR / "20200606-01-01-05-Superia800-base-2000PPI.fff"
 _GENUINE_SOURCE_SHA256 = (
     "8963af3399320524acf9e49db330b3d652d8f3c96babbb6e51699b0217a6922d"
 )
@@ -353,70 +353,49 @@ _SUPERIA_HISTOGRAM_OFF_CELLS = (
         "fe72f29543d0b960a1650d7e1bb82b6e70838c1959f93487b84ef19a36cb1011",
     ),
 )
-_F06_SOURCE = Path(
-    "/Users/rohan/Downloads/20200606-01-01-Superia800/"
-    "20200606-01-01-06-Superia800-F06-2000PPI.fff"
-)
+_F06_SOURCE = _SUPERIA_DIR / "20200606-01-01-06-Superia800-F06-2000PPI.fff"
 _F06_SOURCE_SHA256 = (
     "17bd0ee2f46ae3c36a3df93d13b4ccb7d7bad9cbf6d9fe06094d7021f63a09e3"
 )
 _F06_NATIVE_RGB8_SHA256 = (
     "54d339ca7ef0f57a560d7f8c73da55d83a78a162ebf3ee8fd9808f6e1e0c0b6a"
 )
-_F04_F05_F06_STRIP_SOURCE = Path(
-    "/Users/rohan/Downloads/20200606-01-01-Superia800/"
-    "20200606-01-01-05-Superia800-F04-F05-F06-2000PPI.fff"
-)
+_F04_F05_F06_STRIP_SOURCE = _SUPERIA_DIR / "20200606-01-01-05-Superia800-F04-F05-F06-2000PPI.fff"
 _F04_F05_F06_STRIP_SOURCE_SHA256 = (
     "170cf242f55915848c25bcfdac5efc277cfdcdf51de0f36251aebe140daa6901"
 )
 _F04_F05_F06_STRIP_NATIVE_RGB8_SHA256 = (
     "1f3d6ddef8118874d190f44685cd36fd0bd83e8c2c774a697f6d9c176ab0840a"
 )
-_F04_SOURCE = Path(
-    "/Users/rohan/Downloads/20200606-01-01-Superia800/"
-    "20200606-01-01-06-Superia800-F04-2000PPI.fff"
-)
+_F04_SOURCE = _SUPERIA_DIR / "20200606-01-01-06-Superia800-F04-2000PPI.fff"
 _F04_SOURCE_SHA256 = (
     "1ebbbc98f0621049ac7eef9355154ecbe0879d3ff6cc09c80dfcc9193e1346cb"
 )
 _F04_NATIVE_RGB8_SHA256 = (
     "8a019719f6f5469f7c26fa75046906d93023fd8338ba47ac57a1958b67be949b"
 )
-_F04_4000_SOURCE = Path(
-    "/Users/rohan/Downloads/20200606-01-01-Superia800/"
-    "20200606-01-01-06-Superia800-F04-4000PPI.fff"
-)
+_F04_4000_SOURCE = _SUPERIA_DIR / "20200606-01-01-06-Superia800-F04-4000PPI.fff"
 _F04_4000_SOURCE_SHA256 = (
     "061172ceadd8816c6d16a5d121644598c002d779a3304b1457c5d224341849c8"
 )
 _F04_4000_NATIVE_RGB8_SHA256 = (
     "6f84395dbeae530edcbb064371af3e6af3ddcd003f420bd8b8ca69b7e90642bc"
 )
-_F04_8000_SOURCE = Path(
-    "/Users/rohan/Downloads/20200606-01-01-Superia800/"
-    "20200606-01-01-06-Superia800-F04-8000PPI.fff"
-)
+_F04_8000_SOURCE = _SUPERIA_DIR / "20200606-01-01-06-Superia800-F04-8000PPI.fff"
 _F04_8000_SOURCE_SHA256 = (
     "2fe66e3835802b58db8b635aec294c6f82a216a601ccb08046b1c5c15badaede"
 )
 _F04_8000_NATIVE_RGB8_SHA256 = (
     "743ddb98b353af3b6d1fd046a17881ced685db279f5a248f259de7a992f3d2c4"
 )
-_F06_4000_SOURCE = Path(
-    "/Users/rohan/Downloads/20200606-01-01-Superia800/"
-    "20200606-01-01-06-Superia800-F06-4000PPI.fff"
-)
+_F06_4000_SOURCE = _SUPERIA_DIR / "20200606-01-01-06-Superia800-F06-4000PPI.fff"
 _F06_4000_SOURCE_SHA256 = (
     "89f6a9cca953d2924e9dce8e43aa844901dc07421d7416d95e1e174ab51568f8"
 )
 _F06_4000_NATIVE_RGB8_SHA256 = (
     "b36e1ed694169451201839fe36dd6301191f3312cb6a0eacb73eb98629152be1"
 )
-_F06_8000_SOURCE = Path(
-    "/Users/rohan/Downloads/20200606-01-01-Superia800/"
-    "20200606-01-01-06-Superia800-F06-8000PPI.fff"
-)
+_F06_8000_SOURCE = _SUPERIA_DIR / "20200606-01-01-06-Superia800-F06-8000PPI.fff"
 _F06_8000_SOURCE_SHA256 = (
     "6dc0b0b0ebd881e62ebbe87cecc2223441d1fcbbc097e68d6b8771264c53b560"
 )
@@ -426,30 +405,21 @@ _F06_8000_NATIVE_RGB8_SHA256 = (
 _EXACT_4000PPI_CELLS = (
     (
         "F01",
-        Path(
-            "/Users/rohan/Downloads/20200606-01-01-Superia800/"
-            "20200606-01-01-06-Superia800-F01-4000PPI.fff"
-        ),
+        _SUPERIA_DIR / "20200606-01-01-06-Superia800-F01-4000PPI.fff",
         "cc62a7c854d2d7010236465cd0d6f9373f77ea15eec79722814a3cc6d72b04b2",
         5807,
         "bbe1515316467ced70a5652c70c7c3b5b31b788a7609ae79bacf6b21790ab45f",
     ),
     (
         "F02",
-        Path(
-            "/Users/rohan/Downloads/20200606-01-01-Superia800/"
-            "20200606-01-01-06-Superia800-F02-4000PPI.fff"
-        ),
+        _SUPERIA_DIR / "20200606-01-01-06-Superia800-F02-4000PPI.fff",
         "45dc82a28753f18f2d62d51058f14707e48cd907df2ef4bdb16f370a41855666",
         5900,
         "f6e5a0109c6f828fbeafd7e553ebbbdae979cd7deeea0f7623a35bfe08efcea9",
     ),
     (
         "F05",
-        Path(
-            "/Users/rohan/Downloads/20200606-01-01-Superia800/"
-            "20200606-01-01-06-Superia800-F05-4000PPI.fff"
-        ),
+        _SUPERIA_DIR / "20200606-01-01-06-Superia800-F05-4000PPI.fff",
         "41cf29e35c10541d64376d2d76c820f69cc51d8e991d62e7f84250327dd72bf6",
         6027,
         "4be5d343aab43fe530f86ad5e4b37b7d5f17fa66faad7b603f5ba23fc4cfec7d",
@@ -458,30 +428,21 @@ _EXACT_4000PPI_CELLS = (
 _EXACT_8000PPI_CELLS = (
     (
         "F01",
-        Path(
-            "/Users/rohan/Downloads/20200606-01-01-Superia800/"
-            "20200606-01-01-06-Superia800-F01-8000PPI.fff"
-        ),
+        _SUPERIA_DIR / "20200606-01-01-06-Superia800-F01-8000PPI.fff",
         "842672945a6a998107cd15c8b38fad09d7adcfabcc92d18888248010846f1ce9",
         11681,
         "9f2acf6281c2847206874dfe80df112a5c863b6f07ca4d8a0ced6e139554781f",
     ),
     (
         "F02",
-        Path(
-            "/Users/rohan/Downloads/20200606-01-01-Superia800/"
-            "20200606-01-01-06-Superia800-F02-8000PPI.fff"
-        ),
+        _SUPERIA_DIR / "20200606-01-01-06-Superia800-F02-8000PPI.fff",
         "ed6b1c58e6e3fa9756f51474c935cd8028e227107d29a1f04f6c2cdb8547e689",
         11801,
         "953656ecd9b49c3c70868b8b665a03ab16ce5fea6cac988d8284b8dd4439d03c",
     ),
     (
         "F05",
-        Path(
-            "/Users/rohan/Downloads/20200606-01-01-Superia800/"
-            "20200606-01-01-06-Superia800-F05-8000PPI.fff"
-        ),
+        _SUPERIA_DIR / "20200606-01-01-06-Superia800-F05-8000PPI.fff",
         "57dff8faf66a1ac4be8fe8f2a1598a3afaf805eaf38364cbd698ead6d73b6f67",
         12078,
         "0688b922f6d37a26c8af8a804b7496bbcae17d35a6ea6e271d6314d6cce7f3c2",
@@ -490,70 +451,49 @@ _EXACT_8000PPI_CELLS = (
 _FINAL_EXACT_CORPUS_CELLS = (
     (
         "F01-F02-F03-strip-2000",
-        Path(
-            "/Users/rohan/Downloads/20200606-01-01-Superia800/"
-            "20200606-01-01-05-Superia800-F01-F02-F03-2000PPI.fff"
-        ),
+        _SUPERIA_DIR / "20200606-01-01-05-Superia800-F01-F02-F03-2000PPI.fff",
         "e9b2be8ca9ad91f1e40f45d97ab38095713a7dcc431c88a7ae2a8f1a0871254e",
         8905,
         "ae00f92bbe05ddb46afc3162f651d405f853d26bb106aea921e7553f7cf98619",
     ),
     (
         "F01-2000",
-        Path(
-            "/Users/rohan/Downloads/20200606-01-01-Superia800/"
-            "20200606-01-01-06-Superia800-F01-2000PPI.fff"
-        ),
+        _SUPERIA_DIR / "20200606-01-01-06-Superia800-F01-2000PPI.fff",
         "ca09c6d299f1b974b47424a2bc7a8f41d15c7c644c969c6b085281c26f3d44a8",
         2927,
         "4fb294d0aea8c4b8ac628c146ad7fbb534c5442472903b02de7f6cf6ca6516b4",
     ),
     (
         "F02-2000",
-        Path(
-            "/Users/rohan/Downloads/20200606-01-01-Superia800/"
-            "20200606-01-01-06-Superia800-F02-2000PPI.fff"
-        ),
+        _SUPERIA_DIR / "20200606-01-01-06-Superia800-F02-2000PPI.fff",
         "844dbe950dc87f9fb698c76d244bd6fc39b90fa3c9b8fcb041dfcdd7a558e0f5",
         2950,
         "d5a2daa89a6d51a8e8c1fc7d1c43e88b209e80283ee08fb32447308acf07d1dd",
     ),
     (
         "F03-2000",
-        Path(
-            "/Users/rohan/Downloads/20200606-01-01-Superia800/"
-            "20200606-01-01-06-Superia800-F03-2000PPI.fff"
-        ),
+        _SUPERIA_DIR / "20200606-01-01-06-Superia800-F03-2000PPI.fff",
         "b68e0156fb8f76d4ad171ef8f02e4d040b8d7d69b2aedef247bc15af4df64ae2",
         3007,
         "66645347bd0596988c8d74ad77de4f40e45d26ce1bd469a083042f03a0ab0c03",
     ),
     (
         "F05-2000",
-        Path(
-            "/Users/rohan/Downloads/20200606-01-01-Superia800/"
-            "20200606-01-01-06-Superia800-F05-2000PPI.fff"
-        ),
+        _SUPERIA_DIR / "20200606-01-01-06-Superia800-F05-2000PPI.fff",
         "173dd4421359902686406b91939935b30d2b64bdc4b3733114d9c9396b451b6e",
         3000,
         "59f185b84b7c730399d1e3f90c720334081d724cf8325f6ea6a8b8fd92dd84b6",
     ),
     (
         "F03-4000",
-        Path(
-            "/Users/rohan/Downloads/20200606-01-01-Superia800/"
-            "20200606-01-01-06-Superia800-F03-4000PPI.fff"
-        ),
+        _SUPERIA_DIR / "20200606-01-01-06-Superia800-F03-4000PPI.fff",
         "e8d0d71865d1319642d72784542381a48b6baa4cffa38a912b3d4bef0bc76252",
         6014,
         "b27915c28a01b69bb8ca3f26296e88245263dd52f599d8cb3c1562b387c2a40d",
     ),
     (
         "F03-8000",
-        Path(
-            "/Users/rohan/Downloads/20200606-01-01-Superia800/"
-            "20200606-01-01-06-Superia800-F03-8000PPI.fff"
-        ),
+        _SUPERIA_DIR / "20200606-01-01-06-Superia800-F03-8000PPI.fff",
         "82a528ef7b60123bc812def1ed55d6c25fcd9fb8cb9536870f702172996c1633",
         11974,
         "b4b17c8a45bcb84f1d805169c713d5b874dee476cbd8114ec2311e2063f82be0",

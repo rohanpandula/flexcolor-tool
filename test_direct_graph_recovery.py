@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from research.direct_color_recovery import selected_curve_graph, sha256
-from research.direct_graph_audit import negative_controls, neutral
+from research.direct_graph_audit import audit, negative_controls, neutral, saved_modern_cases
 
 
 EVIDENCE = json.loads((Path(__file__).parent / "research/direct_graph_composition_evidence.json").read_text())
@@ -43,3 +43,24 @@ def test_histogram_off_with_nonidentity_curves_remains_unproven():
     correction["ApplyHistogram"] = False
     with pytest.raises(ValueError, match="identity curves"):
         selected_curve_graph(correction)
+
+
+def test_saved_modern_inputs_are_replayed_without_claiming_source_verification():
+    results = saved_modern_cases()
+    assert len(results) == 4
+    for actual, saved in zip(results, EVIDENCE["cases"][-4:], strict=True):
+        assert actual["verification"] == "saved graph inputs only"
+        assert "source_sha256" not in actual and "correction_sha256" not in actual
+        assert actual["saved_source_sha256"] == saved["source_sha256"]
+        assert actual["saved_correction_sha256"] == saved["correction_sha256"]
+        assert actual["generated_sha256"] == saved["expected_native_sha256"]
+        assert actual["inputs"] == saved["inputs"]
+
+
+def test_graph_audit_never_silently_substitutes_saved_inputs(tmp_path):
+    with pytest.raises(ValueError, match="either --modern or --saved-modern"):
+        audit(tmp_path, tmp_path)
+    with pytest.raises(ValueError, match="choose --modern or --saved-modern"):
+        audit(tmp_path, tmp_path, tmp_path, saved_modern=True)
+    with pytest.raises(ValueError, match="required together"):
+        audit(tmp_path, saved_modern=True)
