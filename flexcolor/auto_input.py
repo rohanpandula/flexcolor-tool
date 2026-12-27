@@ -10,7 +10,7 @@ import numpy as np
 
 from . import input_adapters as adapters
 from . import scanner_fff as scanner
-from .inversion import MAX_RGB14
+from .inversion import MAX_RGB14, LinearRGB
 from .scanner_fff import UnsupportedFFF
 
 
@@ -150,22 +150,51 @@ def load_auto_input(
     if analysis_preview:
         raise ValueError("--use-fff-preview requires a direct scanner FFF")
 
+    source = load_linear_source(path, input_space=input_space)
+    return np.rint(source.pixels * MAX_RGB14).astype(np.uint16), source.space
+
+
+def load_linear_source(
+    path: str | Path, *, input_space: str | None = None, preprocessing_revision: str | None = None,
+) -> LinearRGB:
+    """Keep full adapter precision and provenance until camera mapping is complete."""
+    path = Path(path)
+    suffix = path.suffix.lower()
     kind = adapters.dng_file_kind(path) if suffix == ".dng" else None
     if suffix in (".tif", ".tiff") or kind == "tiff":
         if input_space not in ("linear-rgb", "scanner-x5-rgb14"):
             raise ValueError("TIFF input requires --input-space linear-rgb or scanner-x5-rgb14")
-        source = adapters.load_linear_tiff(path, space=input_space)
+        source = adapters.load_linear_tiff(
+            path, space=input_space, upstream_preprocessing_revision=preprocessing_revision,
+        )
     elif suffix in (".arw", ".dng"):
         if kind == "unsupported":
             raise ValueError("DNG has no CFA or LinearRaw image, only unsupported IFDs")
         if input_space is not None:
             raise ValueError("--input-space cannot relabel camera-native RAW input")
         if kind == "linear-raw":
-            source = adapters.load_dng_linear_raw(path)
+            source = adapters.load_dng_linear_raw(
+                path, upstream_preprocessing_revision=preprocessing_revision,
+            )
         else:
+            if preprocessing_revision is not None:
+                raise ValueError("preprocessing revision applies only to linear TIFF or LinearRaw DNG")
             source = adapters.load_raw_linear(path)
     else:
         raise ValueError("expected a scanner FFF, linear TIFF, ARW or DNG negative")
     if not source.pixels.size:
         raise ValueError("empty negative")
-    return np.rint(source.pixels * MAX_RGB14).astype(np.uint16), source.space
+    return source
+
+
+def read_scanner_tone(path: str | Path) -> dict:
+    """Get a selected correction from a direct scan without reading its pixels."""
+    try:
+        fff = scanner.read_scanner_fff(Path(path), load_ifd0_pixels=False)
+        _check_direct_source(fff)
+        correction = (fff.settings or {}).get("ImageCorrection")
+        if not isinstance(correction, dict):
+            raise UnsupportedFFF("missing scanner tone settings (C519)")
+        return correction
+    except (struct.error, IndexError, TypeError, OverflowError) as error:
+        raise UnsupportedFFF(f"malformed scanner tone metadata: {error}") from error

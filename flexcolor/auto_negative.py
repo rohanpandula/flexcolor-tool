@@ -12,11 +12,16 @@ import plistlib
 
 import numpy as np
 
-from .auto_input import load_auto_input, load_detector_preview
+from .auto_input import (
+    load_auto_input, load_detector_preview, load_linear_source, read_scanner_tone,
+)
 from .auto_levels import auto_levels
 from .capture_levels import capture_levels, prepare_detector_rows
 from .film_detector import detect_film
-from .inversion import MAX_RGB14, map_rgb14_luts
+from .inversion import (
+    MAX_RGB14, camera_to_x5_rgb14, estimate_film_base, load_x5_calibration,
+    map_rgb14_luts, validate_x5_source,
+)
 from .transmission_preview import estimate_gray, metering_area, transmission_proxy
 from .profiles import image_setting, load_profile
 from .scanner_direct import _rgb14_to_gray14
@@ -30,9 +35,12 @@ def _tone_setup(path, monochrome):
         return {"FilmType": film, "Gamma": 2.0, "Gray": [128] * 4,
                 "Gradations": [identity] * 7}
     try:
-        ic = image_setting(load_profile(path))
+        ic = (read_scanner_tone(path) if Path(path).suffix.lower() == ".fff"
+              else image_setting(load_profile(path)))
         if type(ic.get("FilmType")) is not int or ic["FilmType"] != film:
             raise ValueError(f"expected a FilmType {film} negative tone profile")
+        if ic.get("ApplyHistogram", True) is not True:
+            raise ValueError("tone donor must have Histogram enabled to reuse its Gray and Gamma")
         # Import tone fields only. Never feed a profile's stored endpoints
         # into the measurement or silently import sharpening/color settings.
         setup = {k: ic[k] for k in ("FilmType", "Gamma", "Gray", "Gradations")}
@@ -55,6 +63,53 @@ def _crop(source, rect):
     return source[y:y + h, x:x + w]
 
 
+def _load_for_preview(args):
+    revision = args.linear_preprocessing_revision
+    if args.x5_calibration is None:
+        if any(x is not None for x in (args.rig_id, revision, args.film_base, args.base_rect)):
+            raise ValueError("rig, preprocessing and film-base options require --x5-calibration")
+        original, space = load_auto_input(
+            args.image, input_space=args.input_space, monochrome=args.monochrome,
+        )
+        return _crop(original, args.crop), space, None, original.shape[:2]
+
+    if args.input_space == "scanner-x5-rgb14" or Path(args.image).suffix.lower() == ".fff":
+        raise ValueError("scanner input cannot take --x5-calibration")
+    if not args.rig_id or not args.rig_id.strip():
+        raise ValueError("--x5-calibration requires --rig-id")
+    if args.film_base is None and args.base_rect is None:
+        raise ValueError("--x5-calibration requires --film-base or --base-rect")
+    calibration = load_x5_calibration(args.x5_calibration)
+    source = load_linear_source(
+        args.image, input_space=args.input_space, preprocessing_revision=revision,
+    )
+    validate_x5_source(source, calibration, args.rig_id)
+    # Read clear film before cropping. The unexposed rim usually lies outside
+    # the photograph. Preserve camera precision until conversion to scanner codes.
+    base = (np.asarray(args.film_base, dtype=np.float32) if args.film_base is not None
+            else estimate_film_base(source.pixels, rect=args.base_rect))
+    if args.base_rect is not None:
+        x, y, w, h = args.base_rect
+        patch = source.pixels[y:y+h, x:x+w]
+        if patch.min() <= 0 or patch.max() >= 1:
+            raise ValueError("film-base rectangle contains clipped samples")
+    if not np.all((base > 0) & (base < 1)):
+        raise ValueError("measured camera film base must be unclipped and strictly inside (0, 1)")
+    crop = _crop(source.pixels, args.crop)
+    pixels = np.empty(crop.shape, dtype=np.uint16)
+    for y in range(0, len(crop), 128):
+        pixels[y:y + 128] = camera_to_x5_rgb14(crop[y:y + 128], base, calibration)
+    return pixels, source.space, {
+        "rig_id": calibration.rig_id,
+        "camera_model": calibration.camera_model,
+        "adapter": calibration.source_adapter,
+        "preprocessing_revision": calibration.preprocessing_revision,
+        "camera_film_base_rgb": base.tolist(),
+        "base_xywh": args.base_rect,
+        "x5_clear_base_rgb14": calibration.x5_clear_base_rgb14.tolist(),
+    }, source.pixels.shape[:2]
+
+
 def _tables(setup, levels):
     fields = dict(setup, Shadow=[min(levels.shadow), *levels.shadow],
                   Highlight=[max(levels.highlight), *levels.highlight])
@@ -62,6 +117,70 @@ def _tables(setup, levels):
         return selected_curve_graph(fields)
     except (AttributeError, IndexError, KeyError, TypeError, OverflowError) as exc:
         raise ValueError("invalid tone profile fields") from exc
+
+
+def _patch_rgb(patch, tables):
+    # A single pixel follows the scanner picker directly. The median for a
+    # larger area is our noise-robust extension. Map first, then drop six bits.
+    mapped = map_rgb14_luts(patch, tables)
+    return (np.median(mapped, axis=(0, 1)).astype(np.int32) >> 6).tolist()
+
+
+def _balance(args, setup, levels, pixels, analysis, shared):
+    setup = setup.copy()
+    method = "plain"
+    if args.tone_profile:
+        method = ("saved scanner tone" if Path(args.tone_profile).suffix.lower() == ".fff"
+                  else "film setup")
+    sample = None
+    if args.neutral_rect or args.gray_rgb:
+        if args.monochrome:
+            raise ValueError("RGB balance requires a color negative")
+        if args.neutral_rect:
+            x, y, w, h = args.neutral_rect
+            if args.crop:
+                x -= args.crop[0]
+                y -= args.crop[1]
+            if (min(x, y) < 0 or min(w, h) < 1
+                    or x + w > pixels.shape[1] or y + h > pixels.shape[0]):
+                raise ValueError("neutral rectangle must be inside the selected image crop")
+            patch = pixels[y:y+h, x:x+w]
+            # Start with Gray reset, retaining the other tone settings. Sampling
+            # an already corrected patch would compound a setup's Gray balance.
+            baseline = _tables(dict(setup, Gray=[128] * 4), levels)
+            # Keep whole RGB samples together. Even the median of a black
+            # pixel and a white pixel would otherwise look like useful gray.
+            mapped = map_rgb14_luts(patch, baseline) >> 6
+            usable = ((mapped > 0) & (mapped < 255)).all(axis=2)
+            if not usable.any():
+                raise ValueError("neutral sample is clipped, choose a midtone")
+            patch = patch[usable][None]
+            rgb = _patch_rgb(patch, baseline)
+            method = "neutral patch"
+            sample = {
+                "xywh": args.neutral_rect, "gray_reset_rgb8": rgb,
+                "usable_pixels": int(usable.sum()), "excluded_pixels": int((~usable).sum()),
+            }
+        else:
+            rgb = args.gray_rgb
+            if min(rgb) < 1 or max(rgb) > 255:
+                raise ValueError("--gray-rgb values must be between 1 and 255")
+            method = "explicit RGB"
+        setup["Gray"] = [128, *rgb]
+    tables = _tables(setup, levels)
+    if sample is not None:
+        sample["after_rgb8"] = _patch_rgb(patch, tables)
+    if shared and not args.monochrome and not args.keep_midtones and method == "plain":
+        estimated = estimate_gray(analysis, tables)
+        if estimated is not None:
+            method = "camera estimate"
+            setup["Gray"] = estimated
+            tables = _tables(setup, levels)
+    rgb = setup["Gray"][1:]
+    return tables, {
+        "gray_source": method, "gray_rgb": rgb, "gray_target": sum(rgb) // 3,
+        "midtone_estimated": method == "camera estimate", "neutral_patch": sample,
+    }
 
 
 def _render(pixels, tables, monochrome):
@@ -118,11 +237,8 @@ def run_auto_negative(args):
             raise ValueError("preview output must be a new .png, .tif or .tiff")
         if os.path.lexists(output):
             raise ValueError(f"output already exists, choose another filename ({output})")
-    original, source = load_auto_input(
-        args.image, input_space=args.input_space, monochrome=args.monochrome,
-    )
-    pixels = _crop(original, args.crop)
-    transmission = source in ("linear-rgb", "camera-native")
+    pixels, source, calibration, original_hw = _load_for_preview(args)
+    transmission = calibration is None and source in ("linear-rgb", "camera-native")
     if (args.whole_frame or args.keep_midtones) and not transmission:
         raise ValueError("--whole-frame and --keep-midtones apply to uncalibrated input only")
     if args.keep_midtones and (args.tone_profile or args.monochrome):
@@ -154,7 +270,7 @@ def run_auto_negative(args):
         rect = None
         if args.crop:
             x, y, w, h = args.crop
-            fh, fw = original.shape[:2]
+            fh, fw = original_hw
             ph, pw = reduced.shape[:2]
             rect = x * pw // fw, y * ph // fh, w * pw // fw, h * ph // fh
             if min(rect[2:]) < 3:
@@ -174,13 +290,12 @@ def run_auto_negative(args):
     else:
         levels = auto_levels(analysis, method=args.method,
                              enhanced_shadow=setup.get("EnhancedShadow", False), **controls)
-    tables = _tables(setup, levels)
-    gray = None
-    if shared and not args.monochrome and not args.keep_midtones:
-        gray = estimate_gray(analysis, tables)
-        if gray is not None:
-            setup["Gray"] = gray
-            tables = _tables(setup, levels)
+    tables, balance = _balance(args, setup, levels, pixels, analysis, shared)
+    mapping = "direct scanner codes"
+    if transmission:
+        mapping = "uncalibrated transmission estimate"
+    elif calibration:
+        mapping = "fitted camera to scanner density model"
     report = {
         "status": "analyzed" if output is None else "preview written",
         "exact": False, "source": source,
@@ -196,10 +311,10 @@ def run_auto_negative(args):
         "shadow_rgb14": levels.shadow, "highlight_rgb14": levels.highlight,
         "capture_detector_estimate": asdict(detector) if detector else None,
         "shared_negative_transfer": bool(shared or args.monochrome),
-        "midtone_estimated": gray is not None, "rotation_clockwise": args.rotate,
+        **balance, "rotation_clockwise": args.rotate,
         "tone_profile": args.tone_profile or "plain", "gamma": setup["Gamma"],
-        "gray_rgb": setup["Gray"][1:], "enhanced_shadow": setup.get("EnhancedShadow", False),
-        "mapping": "uncalibrated transmission estimate" if base else "direct scanner codes",
+        "enhanced_shadow": setup.get("EnhancedShadow", False),
+        "mapping": mapping, "calibration": calibration,
         "estimated_clear_rgb": base, "output": str(output) if output else None,
     }
     if output is not None:

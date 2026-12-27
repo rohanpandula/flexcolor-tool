@@ -1,16 +1,98 @@
 {
-  "scope": "Explicit Leica XML. Predicted default and identity temperatures. One calibrated state. No general profile, white balance, noise or scalar selection.",
+  "scope": "One retained Leica calibration and one neutral control. Other keys and temperatures have no native validation. No general FFF, white balance, noise or scalar selection.",
+  "profile_selection": {
+    "lookup": {
+      "0x4": "LUTTableIxpress.xml",
+      "0x7": "LUTTableLeica.xml",
+      "0x8": "LUTTable31MP.xml",
+      "0x9": "LUTTable39MP.xml",
+      "0x404": "LUTTable22MPC.xml",
+      "0x408": "LUTTable31MPC.xml",
+      "0x409": "LUTTable39MPC.xml"
+    },
+    "dng_default_primary_without_child": 7,
+    "state_word_offsets": [
+      "0x594",
+      "0x598"
+    ],
+    "calibrated_request": {
+      "primary": 7,
+      "secondary_equals_four": false,
+      "lookup_key": "0x7",
+      "requested_filename": "LUTTableLeica.xml"
+    },
+    "identity_request": {
+      "primary": 7,
+      "secondary_equals_four": false,
+      "lookup_key": "0x7",
+      "requested_filename": "LUTTableLeica.xml"
+    },
+    "secondary_words_differ": true,
+    "identity_grid": {
+      "bounds": [
+        -13,
+        54,
+        -19,
+        35,
+        20
+      ],
+      "matching_binary64_values": 7480,
+      "sha256": "a1bd03b5f1388727e208c4edd1c6288a84ce48f79a4805e0a25af8a46ca20e05"
+    },
+    "restored_dll_sha256": "f6f226553c7c42c9614dc712b2641eab0a38050bbc666054830a92f4e5aa3c17",
+    "limits": "The secondary word is observed only. The prehook differs at the reader success check. A filename request does not establish that the XML loaded."
+  },
   "temperature_prediction": {
     "flash_kelvin": 4892.2185,
     "identity_kelvin": 5454.027643,
     "flash_integer": 4892,
     "identity_integer": 5454,
-    "rounding": "Truncation and nearest agree on both observations.",
+    "rounding": "The default path truncates. Nearest agrees on both retained observations.",
     "alternate_kelvin": {
       "neutral_flash_input": 5000.520914,
       "unscaled_flash_input": 4748.057109,
       "tungsten_matrix": 5058.434126,
       "interpolated_first": 4900.48807
+    }
+  },
+  "identity_export": {
+    "capture": "c519-filmcurve3-raw/capture",
+    "manifest_sha256": "2bd154af68a1f050ec3009761d9f782355a8f6df866c486dd1d2b430efc2672c",
+    "source_sha256": "34ce84aa331f2ad362ff249315e39d84560b8f645a6f48cd08cd29706f6d024f",
+    "native_tiff_sha256": "ff7ee4d88b10a3ea8a205e9fbb072f9fc879b2aee2113c2de5783c5e97c73688",
+    "native_shape": [
+      24,
+      40,
+      3
+    ],
+    "native_dtype": "uint8",
+    "film_curve": 3,
+    "gamma": 2.2,
+    "branches": {
+      "aligned": {
+        "identity": {
+          "components": 2880,
+          "differences": 0,
+          "maximum_delta": 0,
+          "actual_sha256": "85f6c702a293f2c1dccf65b14f0d5c6d7d80bbb9a84de68770c133b1f8f39835",
+          "native_sha256": "85f6c702a293f2c1dccf65b14f0d5c6d7d80bbb9a84de68770c133b1f8f39835"
+        },
+        "control_differences": {
+          "xml_4892": 1085
+        }
+      },
+      "unaligned": {
+        "identity": {
+          "components": 2880,
+          "differences": 0,
+          "maximum_delta": 0,
+          "actual_sha256": "85f6c702a293f2c1dccf65b14f0d5c6d7d80bbb9a84de68770c133b1f8f39835",
+          "native_sha256": "85f6c702a293f2c1dccf65b14f0d5c6d7d80bbb9a84de68770c133b1f8f39835"
+        },
+        "control_differences": {
+          "xml_4892": 1085
+        }
+      }
     }
   },
   "identity_manifest_sha256": "2bd154af68a1f050ec3009761d9f782355a8f6df866c486dd1d2b430efc2672c",
@@ -464,6 +546,13 @@
           "different_shared_words": 18685,
           "matches": false
         }
+      },
+      "unit_gain_prediction": {
+        "mf_vf_kelvin": 2568.982729,
+        "truncated_kelvin": 2568,
+        "mfd_vf_control_kelvin": 2627.648697,
+        "below_tungsten_anchor": true,
+        "sensor_to_xyz_sha256": "728ba83ef7e790d01dc3a9a2d3b23dbb3851b770794af0c29a9777de0b93eb6b"
       }
     },
     "LUTTable31MP.xml": {
@@ -490,6 +579,13 @@
           "different_shared_words": 18685,
           "matches": false
         }
+      },
+      "unit_gain_prediction": {
+        "mf_vf_kelvin": 1762.627513,
+        "truncated_kelvin": 1762,
+        "mfd_vf_control_kelvin": 1868.530054,
+        "below_tungsten_anchor": true,
+        "sensor_to_xyz_sha256": "a6e87e3745800dd8cb6515cb4f61cc2566d376458c2a266b1e88954bca9fbc48"
       }
     },
     "LUTTable31MPC.xml": {
@@ -516,6 +612,13 @@
           "different_shared_words": 18682,
           "matches": false
         }
+      },
+      "unit_gain_prediction": {
+        "mf_vf_kelvin": 1815.993723,
+        "truncated_kelvin": 1815,
+        "mfd_vf_control_kelvin": 1927.513757,
+        "below_tungsten_anchor": true,
+        "sensor_to_xyz_sha256": "90776809b5bd2f3b92e872bcc0acdc8f3c375e0b69c877c1099e12e5e5821785"
       }
     },
     "LUTTable39MP.xml": {
@@ -542,6 +645,13 @@
           "different_shared_words": 18684,
           "matches": false
         }
+      },
+      "unit_gain_prediction": {
+        "mf_vf_kelvin": 1666.666667,
+        "truncated_kelvin": 1666,
+        "mfd_vf_control_kelvin": 1680.453049,
+        "below_tungsten_anchor": true,
+        "sensor_to_xyz_sha256": "2993ddf6dcd162d55ff9934504c06b6d6decd4097e87c278985a3db7f39c10ad"
       }
     },
     "LUTTable39MPC.xml": {
@@ -568,6 +678,13 @@
           "different_shared_words": 18684,
           "matches": false
         }
+      },
+      "unit_gain_prediction": {
+        "mf_vf_kelvin": 1791.480992,
+        "truncated_kelvin": 1791,
+        "mfd_vf_control_kelvin": 1858.878594,
+        "below_tungsten_anchor": true,
+        "sensor_to_xyz_sha256": "0735d1e1ca25f72b665f6fdd3d6e7eca55ba6636b96d585316a9373acd5cec0b"
       }
     },
     "LUTTableIxpress.xml": {
@@ -594,6 +711,13 @@
           "different_shared_words": 18681,
           "matches": false
         }
+      },
+      "unit_gain_prediction": {
+        "mf_vf_kelvin": 2403.91497,
+        "truncated_kelvin": 2403,
+        "mfd_vf_control_kelvin": 2394.682337,
+        "below_tungsten_anchor": true,
+        "sensor_to_xyz_sha256": "db3fbec91fe287edaa8c47d5ce2590d7cc8a9cea5ba6b3ad23ccb9f1f57cff4d"
       }
     },
     "LUTTableleica.xml": {
@@ -620,15 +744,229 @@
           "different_shared_words": 18688,
           "matches": false
         }
+      },
+      "unit_gain_prediction": {
+        "mf_vf_kelvin": 4892.2185,
+        "truncated_kelvin": 4892,
+        "mfd_vf_control_kelvin": 4892.2185,
+        "below_tungsten_anchor": false,
+        "sensor_to_xyz_sha256": "c11ebbfe2998900754d78c143ec02ac52a2e882202db7a66ce6c104c5ff4ee75"
       }
     }
   },
   "numeric_constants": {
+    "temperature_regions": {
+      "xml_field_mapping": {
+        "file_offset": "0x529eff",
+        "end_exclusive": "0x52a0fe",
+        "sha256": "e17976894ebf69bd81eb63817f4d6765325bff7da28ca1b2d1f58c1fb4e8a981"
+      },
+      "coefficient_decoder": {
+        "file_offset": "0x529990",
+        "end_exclusive": "0x5299f9",
+        "sha256": "d30fbfd1e5b1a6611958418d27c2b1c8d564fed66c48ccd9a9d7d40dd9dbb470"
+      },
+      "converter_setup": {
+        "file_offset": "0x5967e0",
+        "end_exclusive": "0x596858",
+        "sha256": "d792878138378ca25aba8b9eba842ad100f2d06d0f05f4b7b30e7e23fe49a460"
+      },
+      "profile_request": {
+        "file_offset": "0x52b960",
+        "end_exclusive": "0x52b9aa",
+        "sha256": "fd197e2cd04dcb9d961aedaa5a788dd3728a48bf19c512ccec41ecf1a92ae59d"
+      },
+      "matrix_selector": {
+        "file_offset": "0x52b270",
+        "end_exclusive": "0x52b2b4",
+        "sha256": "a92ee01492dc47f4a1b0b4e7ae838ddd1176a6e81ccc3bb1f040a64c98ee989a"
+      },
+      "flash_matrix_and_white": {
+        "file_offset": "0x52b482",
+        "end_exclusive": "0x52b650",
+        "sha256": "c056a6bb715a75876b36f58d3ae43a7cbdcf243c4f1ce2e8cbd98c0e2b79b0c3"
+      },
+      "inverse_matrix": {
+        "file_offset": "0x2fd1b0",
+        "end_exclusive": "0x2fd25a",
+        "sha256": "ca031f51e475652fafeed3a5f5bb770f11ff1c2a90b8c6d74d3e0775174e8af5"
+      },
+      "matrix_vector_product": {
+        "file_offset": "0x2fd7b0",
+        "end_exclusive": "0x2fd803",
+        "sha256": "91f0af099ded136091e6e060488b1c1e9fb2cda988ea7c1f2f93870cf16e48fb"
+      },
+      "temperature_from_gains": {
+        "file_offset": "0x5964c0",
+        "end_exclusive": "0x59670f",
+        "sha256": "d2887546475e44b46b9cb5cc84cea41097e68bb0199e8668310d521cb4087c4a"
+      },
+      "truncate_integer": {
+        "file_offset": "0x61b7c0",
+        "end_exclusive": "0x61b86b",
+        "sha256": "e862a92979534c25456c4618e942e184c814f792e78bbdbcdc1855743028a2d7"
+      },
+      "default_temperature_call": {
+        "file_offset": "0x23fc30",
+        "end_exclusive": "0x23fcbc",
+        "sha256": "c5dd1daa33d51f049a91f7babb11b378146b7d1da3bb2097ff56d00053518a9b"
+      },
+      "explicit_or_default_temperature": {
+        "file_offset": "0x341648",
+        "end_exclusive": "0x341676",
+        "sha256": "507c46b495a94ddb4ddad8790f9018b15de6b3b08e38497c4ad3e51b18972d72"
+      },
+      "sensor_matrix_call": {
+        "file_offset": "0x31fdf7",
+        "end_exclusive": "0x31fe3a",
+        "sha256": "7554ccbe4f4723ffe5470d7be69333ba5541705dad603e3156a0d1279fd14471"
+      },
+      "sensor_matrix_setup": {
+        "file_offset": "0x52b9b0",
+        "end_exclusive": "0x52ba39",
+        "sha256": "969355c7bb354a2335cdab88a9209afdb71389f0caf38dbc09c3c041282b584d"
+      },
+      "sensor_matrix_inputs": {
+        "file_offset": "0x52b650",
+        "end_exclusive": "0x52b84a",
+        "sha256": "be415164ba38836f8c1525182e9b81810da1724963c6763d91eeb9a513fc3bfd"
+      },
+      "sensor_matrix_interpolation": {
+        "file_offset": "0x529cf0",
+        "end_exclusive": "0x529d67",
+        "sha256": "c9d11b591045ddee92b02c71564510620c7a2114425db070dae3f97719df470d"
+      }
+    },
+    "profile_regions": {
+      "c621_reader_mode": {
+        "file_offset": "0x33af27",
+        "end_exclusive": "0x33afe1",
+        "sha256": "f80819ce02ae8914d3a634337cb8791e2fd557acde862bbad07e3bc0b4fe16c2"
+      },
+      "reader_dispatch": {
+        "file_offset": "0x33b05a",
+        "end_exclusive": "0x33b087",
+        "sha256": "294038b98be9ce649d6f0d9d5f1ce8712ebe4bee792db467860d8f0e6e6da1ec"
+      },
+      "b4c7_mode_check": {
+        "file_offset": "0x33cc8e",
+        "end_exclusive": "0x33ccd2",
+        "sha256": "78b6b90f9a959d7c4e3022bcddc10b990d2e5d8f2286ad8ff9063113b0b82cf5"
+      },
+      "reader_init": {
+        "file_offset": "0x535f80",
+        "end_exclusive": "0x535f8a",
+        "sha256": "5025bd71a0efbceb4db9ab9711ef9ff9c547878c93deda93b80f71c08130c6f4"
+      },
+      "dng_default_id": {
+        "file_offset": "0x535edc",
+        "end_exclusive": "0x535ee6",
+        "sha256": "465119da98b1f94e472c3a62a98f17a2a57b7071a092a5e212a78d1f0c38e8db"
+      },
+      "child_directories": {
+        "file_offset": "0x2e3d0f",
+        "end_exclusive": "0x2e3d85",
+        "sha256": "b447b026631534e6cbb0a46e64f44a6d5f8629a2b1aace4fab18f131277f00fb"
+      },
+      "nested_selector": {
+        "file_offset": "0x536b53",
+        "end_exclusive": "0x536bad",
+        "sha256": "d6aa5308310b6716e1f5b750ad2268261f6a1beeb0dcbb3d83cf12fe5edadf61"
+      },
+      "camera_constructor_call": {
+        "file_offset": "0x33b18a",
+        "end_exclusive": "0x33b1cd",
+        "sha256": "77a1b8205aa59d57f68a51c15fcb94cdfe9e833b1c8fdba2a2c57f4d4f8f2618"
+      },
+      "camera_primary": {
+        "file_offset": "0x31ce26",
+        "end_exclusive": "0x31ce2f",
+        "sha256": "a1055f494435d7ee1cf461510c23e4c9d1f0d0c0858c094953da9cb5204ab987"
+      },
+      "selector_accessors": {
+        "file_offset": "0x341cd0",
+        "end_exclusive": "0x341d57",
+        "sha256": "02ee41b5ef3889f67bb51c4c84b0789af13422f2b814a325519f4b8029c1c8c8"
+      },
+      "camera_arguments": {
+        "file_offset": "0x3415f3",
+        "end_exclusive": "0x34160b",
+        "sha256": "8ea9a1bd5985c22bcd53d468b0423ad59f7b1f600efa11292e741eb739b143ca"
+      },
+      "correction_setup": {
+        "file_offset": "0x23f73d",
+        "end_exclusive": "0x23f75d",
+        "sha256": "16a4c55694894a750b0f7b95b335d13ff7bc817121d20f91a6d932ee40094a5a"
+      },
+      "correction_arguments": {
+        "file_offset": "0x23fb1c",
+        "end_exclusive": "0x23fbb4",
+        "sha256": "3e0c85e94a4714ee2c3fb49a6dd19e70514f8d3fe231791bafe6b2c147ae1be6"
+      },
+      "correction_constructor_call": {
+        "file_offset": "0x3233aa",
+        "end_exclusive": "0x3233c6",
+        "sha256": "99fc5bb43d457d769f26042a13d6092ce668ba2c77996557cf8128a2acdae792"
+      },
+      "correction_selectors": {
+        "file_offset": "0x31f302",
+        "end_exclusive": "0x31f34f",
+        "sha256": "3a88e720853d1490452c4079e40dd3b5c7a64ad6b6cf9243d1ada2de0770430e"
+      },
+      "profile_key": {
+        "file_offset": "0x52bb40",
+        "end_exclusive": "0x52bb87",
+        "sha256": "b7dd3ee23deef92f1b2955f26371f0b1b45640fd2f70215ad04d75a512754260"
+      },
+      "profile_cache": {
+        "file_offset": "0x52b0d6",
+        "end_exclusive": "0x52b156",
+        "sha256": "63f6d95c2ea391a4e2a6534de1cc24bda24a1829090ce9e54f8f14ec336ef3aa"
+      },
+      "filename_request": {
+        "file_offset": "0x529db0",
+        "end_exclusive": "0x529dd5",
+        "sha256": "bce26fe3e74416e85b2aaed7abd004160c6cc243c79156b5ec31972442d2db8f"
+      },
+      "filename_lookup": {
+        "file_offset": "0x529a6a",
+        "end_exclusive": "0x529c18",
+        "sha256": "5969b919e8807e84112f1608e2517b99fc53dfb184f9c53ad7c2f39f86ec544d"
+      },
+      "filename_data": {
+        "file_offset": "0x71c314",
+        "end_exclusive": "0x71c3a0",
+        "sha256": "9b44312e54b31968cf0e336306077a14a350e290d7752d56b8cf3bad84431093"
+      },
+      "xml_load": {
+        "file_offset": "0x529e55",
+        "end_exclusive": "0x529eff",
+        "sha256": "a61e8110b17f11e3c4a927c5805b1f2f91f93b257aef4888d5da9b6fcc3e9752"
+      },
+      "identity_white_and_matrices": {
+        "file_offset": "0x52a9c7",
+        "end_exclusive": "0x52aad7",
+        "sha256": "49f861e56503067e5a5af086ec2a804653f07cfcc465e24a819a50fe2df25725"
+      },
+      "identity_grid": {
+        "file_offset": "0x52aad7",
+        "end_exclusive": "0x52ac35",
+        "sha256": "962d4e6149758c9a37aabab212701e42dbb70135c6631306c087393148941823"
+      }
+    },
     "installer": "429d3992ec6315b1cfc1a474f22e87010fefdac6eeb48483e5eceab05c79a2e4",
     "prehook": "f6f226553c7c42c9614dc712b2641eab0a38050bbc666054830a92f4e5aa3c17",
+    "different_reader_success_check": {
+      "file_offset": "0x33b087",
+      "end_exclusive": "0x33b08d",
+      "installer_sha256": "9e6512f715241e0cc961ae119d51be6093298a9f0d3a7f9970b0ff17ca0f02ee",
+      "prehook_sha256": "ff35ffe14925642da6f3a258b35811e08101c03f8b5db346e5afcca448677564"
+    },
     "coefficients_per_image": 18,
     "matrix_bytes_sha256": "e62978b6adab0bdd13548574312feba1769619183694ec07e6931e76e2f2eb8f",
     "isotherm_rows_per_image": 3,
-    "isotherm_bytes_sha256": "200be795a11f45127bd696ade2c4cbae19aa2ca121736a2675bc5907b8209c13"
+    "isotherm_bytes_sha256": "200be795a11f45127bd696ade2c4cbae19aa2ca121736a2675bc5907b8209c13",
+    "profile_rows_per_image": 18,
+    "profile_rows_sha256": "51dc3392b86d183f9ac5495dc294a96765be921e214d94edfdd6d5365601147a"
   }
 }

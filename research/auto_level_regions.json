@@ -1,7 +1,7 @@
 {
   "installer_sha256": "429d3992ec6315b1cfc1a474f22e87010fefdac6eeb48483e5eceab05c79a2e4",
   "prehook_sha256": "f6f226553c7c42c9614dc712b2641eab0a38050bbc666054830a92f4e5aa3c17",
-  "matching_regions": 73,
+  "matching_regions": 87,
   "regions": {
     "crop_dispatch_and_endpoint_adjustment": {
       "start": "0x702dbe30",
@@ -307,6 +307,76 @@
       "start": "0x707338f0",
       "end_exclusive": "0x707338f8",
       "sha256": "a7ca1349517e14c0690dccc98bf9a515019b2018116a3191f6c7d53831c0432a"
+    },
+    "histogram_initialization": {
+      "start": "0x702d6700",
+      "end_exclusive": "0x702d6717",
+      "sha256": "a469774dd3dd81b3c76d40f99bf8b75a84910805869f541e16a4f05e6e7bcb16"
+    },
+    "histogram_reset": {
+      "start": "0x702d6a80",
+      "end_exclusive": "0x702d6b19",
+      "sha256": "304f9821f217388ff1de045b3366287acdd5887b0db1ca4d28111b01dc395b98"
+    },
+    "ui_histogram_auto_finish": {
+      "start": "0x7016f316",
+      "end_exclusive": "0x7016f353",
+      "sha256": "c44c011a036020118a8bb4355c7e3bf107fc2c28cad1473ea76f41d377616df9"
+    },
+    "ui_histogram_reset": {
+      "start": "0x7016f360",
+      "end_exclusive": "0x7016f375",
+      "sha256": "d7bc63589a7eb47a764e6d0f6f9b8976289a7a33863a91e8586bd5c0275c1713"
+    },
+    "ui_endpoint_sync": {
+      "start": "0x7016e860",
+      "end_exclusive": "0x7016eb7e",
+      "sha256": "47e93048e3b738f03a2335bbe9aba86560dd6be7d6e7a71801bbc0bd039d8214"
+    },
+    "picker_dispatch_slot": {
+      "start": "0x706e729c",
+      "end_exclusive": "0x706e72a0",
+      "sha256": "13f0530f12f6a14638f08124d07498bfe860f95d4c70e00691a3f11b230aa913"
+    },
+    "picker_route": {
+      "start": "0x70024a40",
+      "end_exclusive": "0x70024ad2",
+      "sha256": "90322cffa8240ee2c04b3bf5ab9fdacbca996c4fc35327b0356bbaea2e33f407"
+    },
+    "picker_camera_ratios": {
+      "start": "0x70024ad2",
+      "end_exclusive": "0x70024b52",
+      "sha256": "ee9298a48faa6c85672e334c697bff4a1f283fb200015e52a37da886813ac690"
+    },
+    "picker_scanner_rgb": {
+      "start": "0x70024b52",
+      "end_exclusive": "0x70024bd2",
+      "sha256": "5c0562eea51ad5b850e5276cdfaeac18c2dae2b086fc7ffda15d3a175e27bd35"
+    },
+    "picker_scanner_assignment": {
+      "start": "0x70024be0",
+      "end_exclusive": "0x70024dde",
+      "sha256": "966886e3ebeecd7f4d3eae4eb410dd300e3a39a928ede80ddfea9d34a596fe20"
+    },
+    "picker_camera_dispatch": {
+      "start": "0x700e2320",
+      "end_exclusive": "0x700e2387",
+      "sha256": "1fd9982faaab55b8dd41cc9b38f17a6a7d5b2608206ad8663fb429a8118b7016"
+    },
+    "picker_camera_parameters": {
+      "start": "0x700e2030",
+      "end_exclusive": "0x700e2072",
+      "sha256": "a86eb2e52ca31149ad2443fec0f69c6e63f011eff5d870dc9e2743eb288fbb22"
+    },
+    "white_balance_conversion": {
+      "start": "0x705970c0",
+      "end_exclusive": "0x7059730f",
+      "sha256": "d2887546475e44b46b9cb5cc84cea41097e68bb0199e8668310d521cb4087c4a"
+    },
+    "white_balance_table_90_to_600": {
+      "start": "0x706e2530",
+      "end_exclusive": "0x706e27f0",
+      "sha256": "3bfbe9c9ef2f8f59179ebd7e2624342c144270b56eb597d73f8134591f3fbaba"
     },
     "gray_constructor": {
       "start": "0x702d4840",

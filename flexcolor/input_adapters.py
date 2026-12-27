@@ -1277,6 +1277,7 @@ def load_linear_tiff(
             "preprocessing_revision": preprocessing_revision,
             "path": str(path),
             "declared_space": space,
+            "sample_dtype": pixels.dtype.name,
             "sample_encoding": (
                 "uint16-rgb14-code"
                 if space == "scanner-x5-rgb14" and pixels.dtype == np.uint16

@@ -40,6 +40,9 @@ Choose a local output path if writing to a removable volume fails.
   deliberately omitted. All 90 color and 13 monochrome negative XML setups in
   the local collection constructed tables on one common endpoint test. That
   checks compatibility only. It gives no evidence of a native visual match.
+  A selected record in a direct scanner FFF can also supply the tone fields.
+  Use a donor with Histogram enabled. See [Balance](BALANCE.md) for the
+  picker, explicit Gray, setup transfer and archived pixel tests.
 - Direct scanner FFF requires the observed 49- or 63-byte acquisition record,
   an uncompressed big-endian RGB16 strip and supported sample alignment.
   A conflicting saved film type or orientation is rejected for rendering.
@@ -65,8 +68,8 @@ fits the spatial path below. Other branches treat those controls differently.
 
 The numerical rules below come from read-only inspection of the Windows
 4.8.9.1 installer. [Region hashes](auto_level_regions.json) match between
-the pristine file and historical compatibility-patched baseline in all 73
-selected regions (10,191 bytes). No DLL or scanner session was run. Region
+the pristine file and historical compatibility-patched baseline in all 87
+selected regions (13,627 bytes). No DLL or scanner session was run. Region
 identity supports static interpretation. It cannot tell us what happened
 when an older scan was saved.
 
@@ -195,8 +198,8 @@ retaining RGB. Estimate Gray by measuring channel deviations from the pixel
 mean in low-chroma midtones and limiting the correction to 24 steps.
 Use `--keep-midtones` on intentionally warm or cool scenes. Explicit stock
 tone profiles use their own curves and Gray entries. For a physical rig with
-known calibration and blank film measurements, the existing calibrated
-`invert` workflow is still available. The new preview does not infer an ICC
+known calibration and blank film measurements, both `auto-negative` and
+`invert` can apply a [measured camera model](PAIRED_PATCHES.md). The new preview does not infer an ICC
 profile, a camera matrix or the photographer's intended color.
 
 On a real 9504×6336 ARW, the automatic meter chose a rectangle starting at

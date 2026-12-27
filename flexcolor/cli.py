@@ -4,6 +4,27 @@ from pathlib import Path
 import sys
 
 
+def _camera_calibration_options(parser):
+    parser.add_argument("--x5-calibration", metavar="FILE",
+                        help="versioned camera-density to corrected-X5 JSON model")
+    parser.add_argument("--rig-id",
+                        help="physical rig ID required by the X5 calibration")
+    parser.add_argument(
+        "--linear-preprocessing-revision", metavar="TOKEN",
+        help=(
+            "upstream producer/converter revision for calibrated linear TIFF "
+            "or LinearRaw DNG input"
+        ),
+    )
+    p_base = parser.add_mutually_exclusive_group()
+    p_base.add_argument("--film-base", nargs=3, type=float,
+                        metavar=("R", "G", "B"),
+                        help="measured clear-film linear RGB")
+    p_base.add_argument("--base-rect", nargs=4, type=int,
+                        metavar=("X", "Y", "WIDTH", "HEIGHT"),
+                        help="clear-film patch in adapter output coordinates")
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="flexcolor",
         description="Parse/apply Hasselblad FlexColor film profiles & LUTs")
@@ -46,11 +67,18 @@ def main(argv=None):
     p_auto.add_argument("image", help="direct scanner FFF, linear TIFF, ARW or DNG")
     p_auto.add_argument("-o", "--out", help="new RGB8 or gray8 PNG/TIFF (never overwritten)")
     p_auto.add_argument("--input-space", choices=("linear-rgb", "scanner-x5-rgb14"),
-                        help="required for TIFF. Linear and camera previews are uncalibrated")
+                        help="required for TIFF. Camera mapping is estimated unless calibrated")
     auto_area = p_auto.add_mutually_exclusive_group()
     auto_area.add_argument("--whole-frame", action="store_true",
                            help="include camera or linear input borders in measurements")
-    p_auto.add_argument("--keep-midtones", action="store_true",
+    _camera_calibration_options(p_auto)
+    balance = p_auto.add_mutually_exclusive_group()
+    balance.add_argument("--gray-rgb", type=int, nargs=3, metavar=("R", "G", "B"),
+                         help="set the three Gray inputs (1..255) instead of estimating them")
+    balance.add_argument("--neutral-rect", nargs=4, type=int,
+                         metavar=("X", "Y", "WIDTH", "HEIGHT"),
+                         help="replace Gray from a neutral patch in full source coordinates")
+    balance.add_argument("--keep-midtones", action="store_true",
                         help="skip estimated midtone balance on plain camera or linear color")
     p_auto.add_argument("--rotate", type=int, default=0, choices=(0, 90, 180, 270),
                         help="clockwise output rotation after analysis")
@@ -58,8 +86,8 @@ def main(argv=None):
                         help="analyze and export this full-resolution rectangle only")
     p_auto.add_argument("--monochrome", action="store_true",
                         help="black-and-white film scanned as three channels")
-    p_auto.add_argument("--tone-profile", metavar="XML",
-                        help="import negative Gamma, Gray, Gradations and EnhancedShadow only")
+    p_auto.add_argument("--tone-profile", metavar="XML_OR_FFF",
+                        help="reuse negative tone fields only, including Gray, from a setup or scan")
     p_auto.add_argument("--use-fff-preview", action="store_true",
                         help="measure reduced scanner RGB16 and apply to the full scan")
     p_auto.add_argument("--method", choices=("spatial", "histogram", "capture"), default="spatial",
@@ -85,29 +113,12 @@ def main(argv=None):
     p_invert.add_argument("--input-space",
                           choices=("linear-rgb", "scanner-x5-rgb14"),
                           help="declared TIFF/DNG space; scanner-x5-rgb14 bypasses calibration")
-    p_invert.add_argument("--x5-calibration", metavar="FILE",
-                          help="versioned camera-density to corrected-X5 JSON model")
     p_invert.add_argument(
         "--preview-x5-clear-base", nargs=3, type=float,
         metavar=("R14", "G14", "B14"),
         help="uncalibrated identity-density preview anchored to measured X5 base",
     )
-    p_invert.add_argument("--rig-id",
-                          help="physical rig ID required by the X5 calibration")
-    p_invert.add_argument(
-        "--linear-preprocessing-revision", metavar="TOKEN",
-        help=(
-            "upstream producer/converter revision for calibrated linear TIFF "
-            "or LinearRaw DNG input"
-        ),
-    )
-    p_base = p_invert.add_mutually_exclusive_group()
-    p_base.add_argument("--film-base", nargs=3, type=float,
-                        metavar=("R", "G", "B"),
-                        help="measured clear-film linear RGB")
-    p_base.add_argument("--base-rect", nargs=4, type=int,
-                        metavar=("X", "Y", "WIDTH", "HEIGHT"),
-                        help="clear-film patch in adapter output coordinates")
+    _camera_calibration_options(p_invert)
     p_invert.add_argument("--base-percentile", type=float, default=99.9,
                           help="uncalibrated-preview whole-frame film-base percentile")
     p_invert.add_argument(
@@ -119,6 +130,15 @@ def main(argv=None):
                           help="native-proven FlexColor serializer Gamma")
     p_invert.add_argument("--rotate", type=int, default=0,
                           choices=(0, 90, 180, 270))
+
+    p_patches = sub.add_parser(
+        "calibrate-patches", help="fit camera to X5 and measure error on reserved patches",
+    )
+    p_patches.add_argument("manifest", help="JSON defining paired inputs, bases and patch locations")
+    action = p_patches.add_mutually_exclusive_group()
+    action.add_argument("-o", "--out", help="save a new calibration JSON after assessment")
+    action.add_argument("--check", metavar="RIG_JSON",
+                        help="score an existing calibration on a separate pair without fitting")
 
     p_calibrate = sub.add_parser(
         "calibrate-x5",
@@ -454,6 +474,15 @@ def main(argv=None):
         assignment = source.metadata.get("axis_assignment")
         if assignment:
             print("RGB lights:", assignment)
+
+    elif args.cmd == "calibrate-patches":
+        import json
+        from .paired_patches import run_paired_patches
+        try:
+            report = run_paired_patches(args.manifest, args.out, check=args.check)
+        except (ValueError, OSError, ImportError, RuntimeError) as exc:
+            sys.exit(f"cannot calibrate patches: {exc}")
+        print(json.dumps(report, indent=2, allow_nan=False))
 
     elif args.cmd == "calibrate-x5":
         from .inversion import fit_x5_calibration_file, save_x5_calibration

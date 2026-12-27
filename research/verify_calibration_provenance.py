@@ -1,8 +1,8 @@
 """Compare computed camera calibration against retained states and whole TIFFs.
 
 Run: python3 -m research.verify_calibration_provenance /path/to/flexcolor-oracle
-The profile is explicit. Predict the default temperature from the XML before
-reading any native state, reference image or source file. All inputs are read only.
+Predict temperature from an explicit XML before reading any native state or
+image. Check the request and load outcome separately. All inputs are read only.
 """
 
 import argparse
@@ -19,8 +19,10 @@ from flexcolor import scanner_render as render
 from flexcolor.lut import load_lut
 from flexcolor.scanner_fff import read_scanner_fff
 from research.calibration_matrix import (
-    correction_matrix, correlated_temperature, flash_xyz, profile_matrix,
-    unambiguous_kelvin, verify_constants, verify_state, xml_calibration,
+    DNG_DEFAULT_ID, PREHOOK_HASH, PROFILE_NAMES,
+    correlated_temperature, flash_xyz, identity_calibration, profile_key,
+    profile_matrix, requested_profile, truncate_kelvin, verify_constants,
+    verify_state, xml_calibration,
 )
 from research.retained_capture_inventory import compare
 
@@ -52,6 +54,7 @@ def _records():
 def _manifest(directory, record):
     manifest = json.loads(checked(directory / "manifest.json", record["manifest_sha256"]))
     if (manifest["success"] is not True or not manifest["phases"]
+            or manifest["restored_dll_sha256"] != PREHOOK_HASH
             or any(p["returncode"] != 0 for p in manifest["phases"])
             or manifest["source"]["sha256"] != record["source_sha256"]
             or manifest["artifacts"]["ox_oracle.tif"]["sha256"] != record["native_tiff_sha256"]):
@@ -94,9 +97,10 @@ def _read_export(directory, record):
             or fff.settings["ImageCorrection"] != record["selected_correction"]):
         raise ValueError(f"inconsistent source or decoded image in {directory}")
     identity = b"".join(struct.pack(">ii", value, 1) for value in (1, 0, 0, 0, 1, 0, 0, 0, 1))
-    if (fff.color_matrix1_bytes != identity or fff.acquisition["gains"] != (1.0, 1.0, 1.0)
+    if (0xB4C3 not in fff._ifds[0] or fff.color_matrix1_bytes != identity
+            or fff.acquisition["gains"] != (1.0, 1.0, 1.0)
             or {"ColorTemperature", "Tint", "EV"}.intersection(fff.settings["ImageCorrection"])
-            or {0xC628, 0x8769, 0x927C, 0x014A}.intersection(fff._ifds[0])):
+            or any({0xC628, 0x8769, 0x927C, 0x014A}.intersection(tags) for tags in fff._ifds)):
         raise ValueError(f"unexpected white balance or calibration selector in {directory}")
     return fff, native
 
@@ -108,7 +112,7 @@ def _encode(corrected, gamma, dtype):
     return np.stack([tables[c][corrected[..., c] >> 2] for c in range(3)], axis=-1) << 2
 
 
-def _replay(directory, record, calibrations, predicted):
+def _replay(directory, record, calibrations, predicted, control):
     fff, native = _read_export(directory, record)
     settings = fff.settings["ImageCorrection"]
     geometry = tuple(fff.acquisition[k] for k in ("raw_width", "raw_height", "left", "top", "right", "bottom"))
@@ -126,7 +130,7 @@ def _replay(directory, record, calibrations, predicted):
             results[label] = compare(actual, native)
         observed = results[predicted]["differences"]
         expected = 886 if name == "unaligned" and record["capture"] == "capture40x32" else 0
-        if observed != expected or results["fallback"]["differences"] == 0:
+        if observed != expected or results[control]["differences"] == 0:
             raise ValueError(f"unexpected {name} replay in {directory}")
         branches[name] = {
             predicted: results.pop(predicted),
@@ -143,7 +147,7 @@ def temperature_prediction(profile):
     response = flash_xyz(profile)
     calibrated = correlated_temperature(response)
     identity = correlated_temperature(np.ones(3))
-    kelvin = unambiguous_kelvin(calibrated)
+    kelvin = truncate_kelvin(calibrated)
     # Vary the white-point encoding or matrix, keeping all other inputs fixed.
     alternatives = {
         "neutral_flash_input": flash_xyz({**profile, "vf": [0, 0, 0]}),
@@ -156,13 +160,28 @@ def temperature_prediction(profile):
         raise ValueError("a temperature control does not distinguish the hypothesis")
     return {
         "flash_kelvin": round(calibrated, 6), "identity_kelvin": round(identity, 6),
-        "flash_integer": kelvin, "identity_integer": unambiguous_kelvin(identity),
-        "rounding": "Truncation and nearest agree on both observations.",
+        "flash_integer": kelvin, "identity_integer": truncate_kelvin(identity),
+        "rounding": "The default path truncates. Nearest agrees on both retained observations.",
         "alternate_kelvin": estimates,
     }
 
 
-def compare_profile_tables(directory, bounds, grid_bytes):
+def unit_gain_prediction(profile):
+    """Predict one explicit profile, with mfd as a separate selection control."""
+    temperature = correlated_temperature(flash_xyz(profile))
+    kelvin = truncate_kelvin(temperature)
+    sensor = profile_matrix(profile, kelvin)
+    alternate = correlated_temperature(flash_xyz({**profile, "mf": profile["mfd"]}))
+    return {
+        "mf_vf_kelvin": round(temperature, 6),
+        "truncated_kelvin": kelvin,
+        "mfd_vf_control_kelvin": round(alternate, 6),
+        "below_tungsten_anchor": kelvin < profile["tt"],
+        "sensor_to_xyz_sha256": hashlib.sha256(sensor.astype("<f8").tobytes()).hexdigest(),
+    }
+
+
+def compare_profile_tables(directory, bounds, grid_bytes, *, predict=False):
     """Identify possible grid sources without selecting a profile for new scans."""
     target = np.frombuffer(grid_bytes, "<u8")
     results = {}
@@ -190,9 +209,34 @@ def compare_profile_tables(directory, bounds, grid_bytes):
             "same_flash_matrices": profile["mf"] == profile["mfd"],
             "tables": counts,
         }
+        if predict:
+            results[path.name]["unit_gain_prediction"] = unit_gain_prediction(profile)
     if not results:
         raise ValueError("no LUTTable XML files found")
     return results
+
+
+def _retained_request(state, xml_name):
+    """Check the no-child DNG default against the two actual correction words."""
+    primary, secondary = struct.unpack_from("<II", state, 0x594)
+    filename = requested_profile(primary, secondary)
+    if primary != DNG_DEFAULT_ID or filename is None or filename.casefold() != xml_name.casefold():
+        raise ValueError("retained selectors do not request the expected XML")
+    return {
+        "primary": primary, "secondary_equals_four": secondary == 4,
+        "lookup_key": hex(profile_key(primary, secondary)), "requested_filename": filename,
+    }
+
+
+def _fallback_grid(state):
+    calibration = identity_calibration()
+    _, bounds, grid = calibration
+    if bounds != struct.unpack_from("<5i", state, 0x68C) or grid.tobytes() != state[0x406F0:]:
+        raise ValueError("unexpected identity grid or bounds")
+    return calibration, {
+        "bounds": list(bounds), "matching_binary64_values": int(grid.size),
+        "sha256": hashlib.sha256(grid.tobytes()).hexdigest(),
+    }
 
 
 def verify(root, installer=None, profiles=None):
@@ -209,11 +253,11 @@ def verify(root, installer=None, profiles=None):
     state = _artifact(root, records["baseline-007-no-legacy"], "raw-correction-state.bin", STATE_HASH)
     fallback_record = records["c519-filmcurve3-raw/capture"]
     fallback_state = _artifact(root, fallback_record, "raw-correction-state.bin", FALLBACK_HASH)
-    _read_export(root / "evidence" / fallback_record["capture"], fallback_record)
     pair_data = _artifact(root, records["baseline-009-rgb-pair"], "R11D3DEC0.bin", CHAIN_HASH)
     pairs = np.frombuffer(pair_data, dtype="<u2").reshape(3, 24, 40, 3)
     calibrated = verify_state(state, profile_matrix(profile, kelvin), matrix)
-    fallback = verify_state(fallback_state, np.eye(3), correction_matrix(np.eye(3)))
+    neutral, neutral_grid = _fallback_grid(fallback_state)
+    fallback = verify_state(fallback_state, np.eye(3), neutral[0])
     if (calibrated["temperature"] != kelvin
             or fallback["temperature"] != prediction["identity_integer"]):
         raise ValueError("predicted temperature differs from the retained state")
@@ -230,6 +274,7 @@ def verify(root, installer=None, profiles=None):
     np.testing.assert_array_equal(actual, pairs[1])
     np.testing.assert_array_equal(actual, pairs[2])
     wrong = render._correct_x5_949_simd(pairs[0], lut)
+    np.testing.assert_array_equal(wrong, render._correct_x5_949_simd(pairs[0], lut, calibration=neutral))
     mismatch = int(np.count_nonzero(wrong != pairs[1]))
     if mismatch != 2763:
         raise ValueError("unexpected fallback control")
@@ -237,11 +282,27 @@ def verify(root, installer=None, profiles=None):
                 for t in (kelvin - 1, kelvin + 1, profile["tf"])}
     predicted = f"xml_{kelvin}"
     candidates = {predicted: calibration, **controls, "fallback": None}
-    exports = [_replay(directory, record, candidates, predicted)
+    exports = [_replay(directory, record, candidates, predicted, "fallback")
                for directory, record in _exports(root, records)]
+    identity_export = _replay(
+        root / "evidence" / fallback_record["capture"], fallback_record,
+        {"identity": neutral, predicted: calibration}, "identity", predicted,
+    )
     result = {
-        "scope": "Explicit Leica XML. Predicted default and identity temperatures. One calibrated state. No general profile, white balance, noise or scalar selection.",
+        "scope": "One retained Leica calibration and one neutral control. Other keys and temperatures have no native validation. No general FFF, white balance, noise or scalar selection.",
+        "profile_selection": {
+            "lookup": {hex(key): name for key, name in PROFILE_NAMES.items()},
+            "dng_default_primary_without_child": DNG_DEFAULT_ID,
+            "state_word_offsets": ["0x594", "0x598"],
+            "calibrated_request": _retained_request(state, xml.name),
+            "identity_request": _retained_request(fallback_state, xml.name),
+            "secondary_words_differ": state[0x598:0x59C] != fallback_state[0x598:0x59C],
+            "identity_grid": neutral_grid,
+            "restored_dll_sha256": PREHOOK_HASH,
+            "limits": "The secondary word is observed only. The prehook differs at the reader success check. A filename request does not establish that the XML loaded.",
+        },
         "temperature_prediction": prediction,
+        "identity_export": identity_export,
         "identity_manifest_sha256": fallback_record["manifest_sha256"],
         "xml_sha256": XML_HASH, "calibration_state_sha256": STATE_HASH,
         "fallback_state_sha256": FALLBACK_HASH, "chain_sha256": CHAIN_HASH,
@@ -255,8 +316,11 @@ def verify(root, installer=None, profiles=None):
     }
     if profiles is not None:
         result["profile_comparison"] = compare_profile_tables(
-            profiles, struct.unpack_from("<5i", state, 0x68C), state[0x406F0:],
+            profiles, struct.unpack_from("<5i", state, 0x68C), state[0x406F0:], predict=True,
         )
+        expected = sorted(name.casefold() for name in PROFILE_NAMES.values())
+        if sorted(name.casefold() for name in result["profile_comparison"]) != expected:
+            raise ValueError("installed profiles differ from the filename table")
     if installer is not None:
         result["numeric_constants"] = verify_constants(installer, root / "FlexColor.dll.prehook")
     return result
@@ -265,7 +329,7 @@ def verify(root, installer=None, profiles=None):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("oracle_root", type=Path)
-    parser.add_argument("--installer", type=Path, help="Also verify numeric constants in both local files as data")
-    parser.add_argument("--profiles", type=Path, help="Compare every installed LUTTable grid with the saved state")
+    parser.add_argument("--installer", type=Path, help="Verify constants and static regions in both local files")
+    parser.add_argument("--profiles", type=Path, help="Compare installed grids and predict unit-gain temperatures")
     args = parser.parse_args()
     print(json.dumps(verify(args.oracle_root, args.installer, args.profiles), indent=2))

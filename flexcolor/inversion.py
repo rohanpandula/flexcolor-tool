@@ -812,6 +812,81 @@ def estimate_film_base(
     return np.asarray(base, dtype=np.float32)
 
 
+def validate_x5_source(
+    source: LinearRGB, x5_calibration: X5Calibration, rig_id: str | None,
+) -> None:
+    """Require the same rig, signal space and preprocessing used to fit the model."""
+    if not isinstance(rig_id, str) or not rig_id.strip():
+        raise ValueError("X5 calibration requires an explicit nonempty rig ID")
+    if rig_id != x5_calibration.rig_id:
+        raise ValueError(
+            f"X5 calibration rig ID {x5_calibration.rig_id!r} "
+            f"does not match caller rig ID {rig_id!r}"
+        )
+    if source.space != x5_calibration.source_space:
+        raise ValueError(
+            f"X5 calibration source space {x5_calibration.source_space!r} "
+            f"does not match input space {source.space!r}"
+        )
+    if source.metadata.get("adapter") != x5_calibration.source_adapter:
+        raise ValueError(
+            f"X5 calibration source adapter {x5_calibration.source_adapter!r} "
+            f"does not match input adapter {source.metadata.get('adapter')!r}"
+        )
+    preprocessing_revision = source.metadata.get("preprocessing_revision")
+    linear_tiff_prefix = f"{LINEAR_TIFF_PREPROCESSING_REVISION}/"
+    if (
+        source.metadata.get("adapter") == "linear-tiff"
+        and (
+            not isinstance(preprocessing_revision, str)
+            or not preprocessing_revision.startswith(linear_tiff_prefix)
+            or preprocessing_revision == linear_tiff_prefix
+        )
+    ):
+        raise ValueError(
+            "X5 calibration with linear TIFF input requires an explicit "
+            "upstream preprocessing revision"
+        )
+    if (
+        source.metadata.get("adapter") == "dng-linearraw"
+        and (
+            not isinstance(
+                source.metadata.get("upstream_preprocessing_revision"), str,
+            )
+            or not source.metadata["upstream_preprocessing_revision"]
+        )
+    ):
+        raise ValueError(
+            "X5 calibration with LinearRaw DNG input requires an explicit "
+            "upstream preprocessing revision"
+        )
+    if (
+        preprocessing_revision != x5_calibration.preprocessing_revision
+    ):
+        raise ValueError(
+            "X5 calibration preprocessing revision "
+            f"{x5_calibration.preprocessing_revision!r} does not match input "
+            f"revision {preprocessing_revision!r}"
+        )
+    if (
+        source.space in {"camera-isolated", "camera-native"}
+        and source.metadata.get("camera_model") != x5_calibration.camera_model
+    ):
+        raise ValueError(
+            f"X5 calibration camera model {x5_calibration.camera_model!r} "
+            f"does not match input camera model "
+            f"{source.metadata.get('camera_model')!r}"
+        )
+    if (
+        source.space == "camera-isolated"
+        and source.metadata.get("method") != x5_calibration.raw_method
+    ):
+        raise ValueError(
+            f"X5 calibration raw method {x5_calibration.raw_method!r} "
+            f"does not match input raw method {source.metadata.get('method')!r}"
+        )
+
+
 def render_linear_rgb8(
     source: LinearRGB,
     luts: np.ndarray,
@@ -871,75 +946,7 @@ def render_linear_rgb8(
         return (encoded >> 6).astype(np.uint8), None
 
     if x5_calibration is not None:
-        if not isinstance(rig_id, str) or not rig_id.strip():
-            raise ValueError("X5 calibration requires an explicit nonempty rig ID")
-        if rig_id != x5_calibration.rig_id:
-            raise ValueError(
-                f"X5 calibration rig ID {x5_calibration.rig_id!r} "
-                f"does not match caller rig ID {rig_id!r}"
-            )
-        if source.space != x5_calibration.source_space:
-            raise ValueError(
-                f"X5 calibration source space {x5_calibration.source_space!r} "
-                f"does not match input space {source.space!r}"
-            )
-        if source.metadata.get("adapter") != x5_calibration.source_adapter:
-            raise ValueError(
-                f"X5 calibration source adapter {x5_calibration.source_adapter!r} "
-                f"does not match input adapter {source.metadata.get('adapter')!r}"
-            )
-        preprocessing_revision = source.metadata.get("preprocessing_revision")
-        linear_tiff_prefix = f"{LINEAR_TIFF_PREPROCESSING_REVISION}/"
-        if (
-            source.metadata.get("adapter") == "linear-tiff"
-            and (
-                not isinstance(preprocessing_revision, str)
-                or not preprocessing_revision.startswith(linear_tiff_prefix)
-                or preprocessing_revision == linear_tiff_prefix
-            )
-        ):
-            raise ValueError(
-                "X5 calibration with linear TIFF input requires an explicit "
-                "upstream preprocessing revision"
-            )
-        if (
-            source.metadata.get("adapter") == "dng-linearraw"
-            and (
-                not isinstance(
-                    source.metadata.get("upstream_preprocessing_revision"), str,
-                )
-                or not source.metadata["upstream_preprocessing_revision"]
-            )
-        ):
-            raise ValueError(
-                "X5 calibration with LinearRaw DNG input requires an explicit "
-                "upstream preprocessing revision"
-            )
-        if (
-            preprocessing_revision != x5_calibration.preprocessing_revision
-        ):
-            raise ValueError(
-                "X5 calibration preprocessing revision "
-                f"{x5_calibration.preprocessing_revision!r} does not match input "
-                f"revision {preprocessing_revision!r}"
-            )
-        if (
-            source.space in {"camera-isolated", "camera-native"}
-            and source.metadata.get("camera_model") != x5_calibration.camera_model
-        ):
-            raise ValueError(
-                f"X5 calibration camera model {x5_calibration.camera_model!r} "
-                f"does not match input camera model "
-                f"{source.metadata.get('camera_model')!r}"
-            )
-        if (
-            source.space == "camera-isolated"
-            and source.metadata.get("method") != x5_calibration.raw_method
-        ):
-            raise ValueError(
-                f"X5 calibration raw method {x5_calibration.raw_method!r} "
-                f"does not match input raw method {source.metadata.get('method')!r}"
-            )
+        validate_x5_source(source, x5_calibration, rig_id)
 
     if film_base is not None and film_base_rect is not None:
         raise ValueError(

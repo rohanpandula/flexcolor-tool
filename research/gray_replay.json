@@ -1,0 +1,40 @@
+{
+  "scope": "One edited negative with known endpoints and finishing. No Auto label.",
+  "source_sha256": "e15fbef9a35c8647860ef0fdbfb63a7cca27669cfd3377e397d32ddc99f7a976",
+  "selected_index": 3,
+  "selection_fields": [
+    "FilmType",
+    "Shadow",
+    "Highlight",
+    "Gradations"
+  ],
+  "profile": "Kodak_VPS_III_160.xml_2",
+  "profile_sha256": "f3e344baf1107cbf6500c2d6ca6ffc87c27849b2612d5204ca6b55653d0ff6f5",
+  "predicted_gray": [
+    128,
+    133,
+    143,
+    124
+  ],
+  "target": 133,
+  "matching_history_indices": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "table_sha256": "f0e501cfbd89cf96816070a1042152948f5d96db4202190d0df8030ac37791ca",
+  "native_rgb8_sha256": "c2fcdd746e460c7f384769643bfc9860c9d540131fae7d6a41a678aaf2bd673e",
+  "components": 71925996,
+  "reset_control": {
+    "rgb8_sha256": "830d1eb7f15c134f38487f413068583809f7f3f016083cc7e249974f329097e5",
+    "changed_lut_entries": 13853,
+    "changed_components": 38789415,
+    "changed_rgb": [
+      2857692,
+      18848278,
+      17083445
+    ],
+    "max_abs_delta_rgb8": 13
+  }
+}

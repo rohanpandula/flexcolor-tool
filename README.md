@@ -40,7 +40,9 @@ offline calculation matches the seven files the CLI rejects.
 Ten full-resolution legacy scans also match their saved decoded RGB8 hashes.
 The [Auto Levels research](research/AUTO_LEVELS.md) separates color film
 detection, the operator’s chosen film setup and image-dependent endpoints.
-Camera calibration and exact automatic choices on new material remain open.
+The [balance checks](research/BALANCE.md) reproduce the edited Kodak image
+from its preset Gray and the remaining saved edits. Exact automatic choices
+on new material remain open.
 
 ## Preview a new negative
 
@@ -51,6 +53,8 @@ command never changes the source and never overwrites an existing output.
 ```sh
 flexcolor auto-negative scan.fff -o positive.png
 flexcolor auto-negative negative.ARW -o camera.tif
+flexcolor auto-negative frame.fff --tone-profile earlier.fff -o transfer.tif
+flexcolor auto-negative frame.ARW --neutral-rect 1200 900 20 20 -o neutral.tif
 flexcolor auto-negative linear.tif --input-space linear-rgb -o preview.png
 flexcolor auto-negative scan.fff --monochrome -o gray.tif
 flexcolor detect-film scan.fff
@@ -67,7 +71,11 @@ For a single supported camera RAW or linear TIFF, the tool estimates clear
 film, checks for a bright rim and balances midtones. This is an uncalibrated
 approximation. Check its metering area and use `--crop X Y WIDTH HEIGHT` if
 needed. Read the [input rules and limits](research/AUTO_LEVELS.md).
-The exact `fff` renderer and calibrated `invert` command remain separate.
+Use [calibrate-patches](research/PAIRED_PATCHES.md) to measure camera and
+scanner captures of the same negative and check a separate pair. Then use
+`auto-negative --x5-calibration rig.json --rig-id bench-A --base-rect X Y W H`
+with a new input from that rig. A measured camera mapping still produces
+an experimental preview. Exact `fff` replay remains separate.
 
 ## Why this exists
 
@@ -356,6 +364,7 @@ admission are separate capabilities.
 | `icc ICC [--trc TAG]` | Inspect an ICC profile or one TRC. | Parser/inspection tool. |
 | `apply PROFILE IMAGE -o OUT` | Apply an RGB8 profile gradation curve. | Curve-only; not a full FlexColor render. |
 | `render PROFILE IMAGE -o OUT [--lut LUT]` | Run the early high-level reconstruction. | Experimental/representative; not exact. |
+| `calibrate-patches PAIRS.json [-o RIG.json]` | Fit paired measurements. Use a second manifest with `--check RIG.json` to check unseen data. |
 | `decode IMAGE -o OUT ...` | Decode supported SGILog/SGILog24/uncompressed data and normalize it. | Conversion/research utility; not the exact scanner renderer. |
 | `fff FFF ...` | Inspect, export, or render scanner FFF data. | Exact only when strict admission succeeds. |
 | `compare ACTUAL REFERENCE` | Compare decoded RGB8 pixels. | Zero-tolerance acceptance gate. |
