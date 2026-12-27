@@ -126,14 +126,21 @@ def _patch_rgb(patch, tables):
     return (np.median(mapped, axis=(0, 1)).astype(np.int32) >> 6).tolist()
 
 
-def _balance(args, setup, levels, pixels, analysis, shared):
+def _balance(args, setup, levels, pixels, analysis, estimate, mid_codes=None, camera_ok=None):
     setup = setup.copy()
     method = "plain"
     if args.tone_profile:
         method = ("saved scanner tone" if Path(args.tone_profile).suffix.lower() == ".fff"
                   else "film setup")
     sample = None
-    if args.neutral_rect or args.gray_rgb:
+    if mid_codes is not None:
+        baseline = _tables(dict(setup, Gray=[128] * 4), levels)
+        rgb = (baseline[np.arange(3), mid_codes] >> 6).tolist()
+        if min(rgb) == 0 or max(rgb) == 255:
+            raise ValueError("film midtone reference clips at the measured levels")
+        method = "film midtone XYZ estimate"
+        setup["Gray"] = [128, *rgb]
+    elif args.neutral_rect or args.gray_rgb:
         if args.monochrome:
             raise ValueError("RGB balance requires a color negative")
         if args.neutral_rect:
@@ -152,6 +159,8 @@ def _balance(args, setup, levels, pixels, analysis, shared):
             # pixel and a white pixel would otherwise look like useful gray.
             mapped = map_rgb14_luts(patch, baseline) >> 6
             usable = ((mapped > 0) & (mapped < 255)).all(axis=2)
+            if camera_ok is not None:
+                usable &= camera_ok & ((patch > 0) & (patch < MAX_RGB14)).all(axis=2)
             if not usable.any():
                 raise ValueError("neutral sample is clipped, choose a midtone")
             patch = patch[usable][None]
@@ -170,7 +179,7 @@ def _balance(args, setup, levels, pixels, analysis, shared):
     tables = _tables(setup, levels)
     if sample is not None:
         sample["after_rgb8"] = _patch_rgb(patch, tables)
-    if shared and not args.monochrome and not args.keep_midtones and method == "plain":
+    if estimate and not args.monochrome and not args.keep_midtones and method == "plain":
         estimated = estimate_gray(analysis, tables)
         if estimated is not None:
             method = "camera estimate"
@@ -179,7 +188,8 @@ def _balance(args, setup, levels, pixels, analysis, shared):
     rgb = setup["Gray"][1:]
     return tables, {
         "gray_source": method, "gray_rgb": rgb, "gray_target": sum(rgb) // 3,
-        "midtone_estimated": method == "camera estimate", "neutral_patch": sample,
+        "midtone_estimated": method in ("camera estimate", "film midtone XYZ estimate"),
+        "neutral_patch": sample,
     }
 
 
@@ -237,9 +247,30 @@ def run_auto_negative(args):
             raise ValueError("preview output must be a new .png, .tif or .tiff")
         if os.path.lexists(output):
             raise ValueError(f"output already exists, choose another filename ({output})")
-    pixels, source, calibration, original_hw = _load_for_preview(args)
-    transmission = calibration is None and source in ("linear-rgb", "camera-native")
-    if (args.whole_frame or args.keep_midtones) and not transmission:
+    from .unpaired import estimate_x5, unpaired_profiles
+    profiles = unpaired_profiles(args)
+    mid_codes = None
+    camera_ok = None
+    if profiles is not None:
+        linear = load_linear_source(args.image)
+        source, original_hw = linear.space, linear.pixels.shape[:2]
+        if args.neutral_rect:
+            # The color matrix can hide clipping in a single sensor channel.
+            x, y, w, h = args.neutral_rect
+            raw_patch = linear.pixels[y:y+h, x:x+w]
+            camera_ok = ((raw_patch > 0) & (raw_patch < 1)).all(axis=2)
+            del raw_patch
+        pixels, area, calibration = estimate_x5(
+            linear, _crop(linear.pixels, args.crop), *profiles, args,
+        )
+        del linear
+        mid_codes = calibration["predicted_mid_rgb14"]
+        transmission = False
+    else:
+        pixels, source, calibration, original_hw = _load_for_preview(args)
+        transmission = calibration is None and source in ("linear-rgb", "camera-native")
+        area = (0, 0, pixels.shape[1], pixels.shape[0])
+    if (args.whole_frame or args.keep_midtones) and not transmission and profiles is None:
         raise ValueError("--whole-frame and --keep-midtones apply to uncalibrated input only")
     if args.keep_midtones and (args.tone_profile or args.monochrome):
         raise ValueError("--keep-midtones applies only to plain color transmission previews")
@@ -254,7 +285,6 @@ def run_auto_negative(args):
     # RGB channel unless a specific stock's tone settings are requested.
     shared = transmission and not args.tone_profile
     setup = _tone_setup(args.tone_profile, args.monochrome or shared)
-    area = (0, 0, pixels.shape[1], pixels.shape[0])
     base = None
     if transmission:
         if not args.crop and not args.whole_frame:
@@ -290,10 +320,14 @@ def run_auto_negative(args):
     else:
         levels = auto_levels(analysis, method=args.method,
                              enhanced_shadow=setup.get("EnhancedShadow", False), **controls)
-    tables, balance = _balance(args, setup, levels, pixels, analysis, shared)
+    tables, balance = _balance(
+        args, setup, levels, pixels, analysis, shared or profiles is not None, mid_codes, camera_ok,
+    )
     mapping = "direct scanner codes"
     if transmission:
         mapping = "uncalibrated transmission estimate"
+    elif profiles is not None:
+        mapping = "unpaired DCP and X5 chart estimate"
     elif calibration:
         mapping = "fitted camera to scanner density model"
     report = {

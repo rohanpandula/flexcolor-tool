@@ -1167,6 +1167,7 @@ def load_raw_linear(path: str | Path) -> LinearRGB:
         if len(used_levels) != 1:
             raise ValueError("raw adapter requires equal Bayer black/white levels")
         black_level, white_level = used_levels.pop()
+        as_shot = getattr(raw, "camera_whitebalance", None)
         pixels = raw.postprocess(
             **_linear_postprocess_kwargs(rawpy, white_level, black_level)
         ).astype(np.float32) / 65535.0
@@ -1177,6 +1178,7 @@ def load_raw_linear(path: str | Path) -> LinearRGB:
         metadata={
             "adapter": "rawpy-linear",
             "camera_model": camera_model,
+            "as_shot_gains_rgb": tuple(as_shot[:3]) if as_shot is not None else None,
             "preprocessing_revision": preprocessing_revision,
             "path": str(path),
             "icc_profile": None,

@@ -1,0 +1,54 @@
+{
+  "scope": "Generic Sony + Skier, observed clear-film RGB and gains, a7CR DCP at 5500 K. Target is the X5 chart model applied to D50 spectral XYZ.",
+  "limits": "Simulations reuse the fitted base and mid spectra. No independent film, measured scanner output or final positive error bound.",
+  "fit": "Scale XYZ to the base. Fit a power per relative axis at the midtone. Test density factors 0.1 to 2 in steps of 0.1 excluding 1.",
+  "perturbations": "Extra optical density in Gaussian bands at 450, 540, 630 nm and their complements, sigma 35 nm. The 630 nm subset is included in the 0.30 total.",
+  "units": "Unrounded predicted chart codes on 0–255. RMSE pools all channels. Max is worst absolute channel error. Improved counts lower RGB squared error.",
+  "power_xyz": [
+    0.93970631,
+    0.98236223,
+    1.1423234
+  ],
+  "neutral": {
+    "patches": 19,
+    "improved": 19,
+    "rmse_before": 4.72481,
+    "rmse_after": 0.51826,
+    "max_before": 8.45729,
+    "max_after": 1.48729
+  },
+  "colored": {
+    "0.12": {
+      "patches": 114,
+      "improved": 99,
+      "rmse_before": 4.71555,
+      "rmse_after": 1.91717,
+      "max_before": 10.09103,
+      "max_after": 6.69656
+    },
+    "0.30": {
+      "patches": 114,
+      "improved": 73,
+      "rmse_before": 5.5012,
+      "rmse_after": 4.136,
+      "max_before": 13.29373,
+      "max_after": 15.44144
+    },
+    "0.60": {
+      "patches": 114,
+      "improved": 57,
+      "rmse_before": 7.26883,
+      "rmse_after": 6.83673,
+      "max_before": 20.20161,
+      "max_after": 26.39881
+    }
+  },
+  "subset_630nm_0.30": {
+    "patches": 19,
+    "improved": 0,
+    "rmse_before": 3.06875,
+    "rmse_after": 5.80953,
+    "max_before": 10.82822,
+    "max_after": 15.44144
+  }
+}

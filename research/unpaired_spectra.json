@@ -1,0 +1,33 @@
+{
+  "scope": "Generic Sony + Skier and CIE 1931 2° D50, each channel divided by its clear response. 360–790 nm in 10 nm steps.",
+  "limits": "Synthetic transmissions only. No demonstrated stock metamers, measured X5 response or error estimate. A restricted film model could be identifiable.",
+  "predictions": {
+    "film_base": {
+      "sony_rgb": [0.50146316, 0.26944017, 0.16045976],
+      "d50_xyz": [0.42889721, 0.34742398, 0.13578476],
+      "predicted_chart_rgb_255": [199.54429, 128.33547, 94.50373]
+    },
+    "mid_scale_neutral": {
+      "sony_rgb": [0.14009995, 0.05425291, 0.02755088],
+      "d50_xyz": [0.11809794, 0.08352698, 0.02285297],
+      "predicted_chart_rgb_255": [110.9704, 52.98221, 38.47202]
+    },
+    "synthetic_a": {
+      "sony_rgb": [0.1804536, 0.10452217, 0.06108492],
+      "d50_xyz": [0.14872172, 0.12625348, 0.04535656],
+      "predicted_chart_rgb_255": [112.14036, 74.26413, 54.64453]
+    },
+    "synthetic_b": {
+      "sony_rgb": [0.1804536, 0.10452217, 0.06108492],
+      "d50_xyz": [0.16934146, 0.14132906, 0.06246805],
+      "predicted_chart_rgb_255": [120.53004, 78.35991, 63.44791]
+    }
+  },
+  "synthetic_pair": {
+    "transmission_range": [0.00917165, 0.36555375],
+    "max_fraction_of_base": 0.71965577,
+    "max_abs_sony_difference_below": 1e-12,
+    "abs_d50_difference": [0.02061974, 0.01507558, 0.0171115],
+    "abs_predicted_chart_difference_255": [8.38968, 4.09578, 8.80338]
+  }
+}

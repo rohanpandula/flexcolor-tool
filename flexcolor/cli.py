@@ -72,7 +72,19 @@ def main(argv=None):
     auto_area.add_argument("--whole-frame", action="store_true",
                            help="include camera or linear input borders in measurements")
     _camera_calibration_options(p_auto)
+    p_auto.add_argument("--unpaired-x5", nargs=2, metavar=("SONY_DCP", "X5_ICC"),
+                        help="estimate X5-like codes from ILCE-7CR ARW and two profiles")
+    p_auto.add_argument("--light-k", type=int,
+                        help="unpaired profile interpolation in kelvin (default 5500)")
+    p_auto.add_argument("--rim-color", nargs=2, type=float, metavar=("R/G", "B/G"),
+                        help="allow one stable strip matching the raw film color on this roll")
+    p_auto.add_argument("--film-base-xyz", nargs=3, type=float, metavar=("X", "Y", "Z"),
+                        help="unpaired film-base transmittance relative to D50 on each axis")
+    p_auto.add_argument("--film-mid-ratio", nargs=3, type=float, metavar=("R", "G", "B"),
+                        help="camera midtone / clear film ratios for the --film-mid-xyz reference")
     balance = p_auto.add_mutually_exclusive_group()
+    balance.add_argument("--film-mid-xyz", nargs=3, type=float, metavar=("X", "Y", "Z"),
+                         help="unpaired neutral density reference, same scale as --film-base-xyz")
     balance.add_argument("--gray-rgb", type=int, nargs=3, metavar=("R", "G", "B"),
                          help="set the three Gray inputs (1..255) instead of estimating them")
     balance.add_argument("--neutral-rect", nargs=4, type=int,
