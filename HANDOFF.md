@@ -1,4 +1,33 @@
 # FlexColor reverse-engineering handoff, 2026-12-27
+## RGB archive and midtones without paired scans
+
+**Use the chart command as before, or add `--linked` to test the transmission
+color at the chart midpoint.** The new option estimates the target from each
+frame. It is slower and still a preview. Engine `54fc556679bb6b0ba39c2d53945165d0e681aecb`
+on `codex/flexcolor-rgb-verification` follows `902e0dc`. The local package is
+`flexcolor-rgb-54fc556`. The earlier two commands remain unchanged. See the
+[checks and reproduction steps](research/RGB_VERIFICATION.md).
+
+- Metered the two projections separately. Kept the transmission levels and
+  Gray inputs while applying only the chart target. On one portrait the
+  target rose from 85 to 109 and average absolute midtone brightness
+  difference from the chart fell from 24.90 to 3.95 out of 255. Five
+  full-resolution checks improved. The 37-frame test used reduced metering
+  and needed a same-roll edge reference for six and manual borders for two.
+- Archive checks use separate Sony and Fuji fits, independent captured
+  fields, rejected clipped examples and one original hash-verified Sony
+  triplet. The full inventory, split files, field paths and photo examples
+  stay in the local package outside Git. Do not apply the three-band matrices
+  to Skier white-light captures.
+- The scanner ID in the Superia record maps to 949 and the public scans to
+  848 under the available third-party mapping. No independently verified
+  X5 original with measured spectral references was found. The ideal next
+  evidence is an archived X5 transmission target with its own measurements.
+  The exact scanner adapter is unchanged.
+- The full suite ran with 1,414 passes, 52 skips and two passing subtests.
+  A follow-up focused run passed eight checks including two additional
+  real-field analysis tests with synthetic inputs. The host preflight passed.
+  The package was tested on a reopened 60 MP output and repeat rendering.
 
 ## Spectral evidence without new scans
 

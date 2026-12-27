@@ -543,5 +543,165 @@
         ]
       ]
     }
+  },
+  "sony_other_captures_at_least_half_center_usable": {
+    "train_frames": 39,
+    "test_frames": 152,
+    "excluded_train": 0,
+    "excluded_test": 0,
+    "test_tiles": 694547,
+    "sum_over_one_fraction": 0.157415,
+    "matrix_rgb_by_light": [
+      [
+        1.0,
+        0.10262244,
+        0.04244473
+      ],
+      [
+        0.16505217,
+        1.0,
+        0.45209754
+      ],
+      [
+        0.02002797,
+        0.24958494,
+        1.0
+      ]
+    ],
+    "condition_2": 2.17701,
+    "test_median_matrix_diagnostic": [
+      [
+        1.0,
+        0.10939223,
+        0.04325846
+      ],
+      [
+        0.165564,
+        1.0,
+        0.46276233
+      ],
+      [
+        0.01950806,
+        0.24905373,
+        1.0
+      ]
+    ],
+    "fit": {
+      "mean_abs_offdiag_error_pp": 0.95852,
+      "median_pct": [
+        0.87756,
+        1.39571,
+        1.01014
+      ],
+      "p95_pct": [
+        7.45676,
+        5.55152,
+        4.49065
+      ],
+      "max_pct": [
+        9.41196,
+        26.67193,
+        20.41692
+      ],
+      "nonpositive_predictions": [
+        0,
+        0,
+        0
+      ]
+    },
+    "no_separation": {
+      "mean_abs_offdiag_error_pp": 18.00945,
+      "median_pct": [
+        15.34145,
+        58.27469,
+        30.62583
+      ],
+      "p95_pct": [
+        33.73386,
+        78.67502,
+        46.45987
+      ],
+      "max_pct": [
+        97.31541,
+        205.78718,
+        71.1086
+      ],
+      "nonpositive_predictions": [
+        0,
+        0,
+        0
+      ]
+    },
+    "other_models": {
+      "generic_sony": {
+        "mean_abs_offdiag_error_pp": 8.94861,
+        "median_pct": [
+          3.81705,
+          29.25688,
+          1.61304
+        ],
+        "p95_pct": [
+          11.0744,
+          41.84964,
+          5.24715
+        ],
+        "max_pct": [
+          19.73728,
+          119.72289,
+          25.69969
+        ],
+        "nonpositive_predictions": [
+          0,
+          0,
+          0
+        ]
+      },
+      "weta_proxy": {
+        "mean_abs_offdiag_error_pp": 5.5812,
+        "median_pct": [
+          1.41763,
+          14.92512,
+          2.03007
+        ],
+        "p95_pct": [
+          7.99298,
+          22.54459,
+          5.78625
+        ],
+        "max_pct": [
+          10.15296,
+          56.63071,
+          26.0574
+        ],
+        "nonpositive_predictions": [
+          0,
+          0,
+          0
+        ]
+      },
+      "earlier_triplet": {
+        "mean_abs_offdiag_error_pp": 1.8437,
+        "median_pct": [
+          1.92517,
+          4.98835,
+          2.54805
+        ],
+        "p95_pct": [
+          5.66521,
+          10.98409,
+          8.62744
+        ],
+        "max_pct": [
+          25.59053,
+          28.80818,
+          21.09666
+        ],
+        "nonpositive_predictions": [
+          0,
+          0,
+          0
+        ]
+      }
+    }
   }
 }

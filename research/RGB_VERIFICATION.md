@@ -40,6 +40,8 @@ On separate captures compare the fitted matrix to observed ratios. Also add the 
 
 The Sony fit reduced the average absolute error of the six off-diagonal ratios on the second roll from 5.23 percentage points for the Wētā proxy at three assumed wavelengths to 0.54. This tests relative band response. The assumed wavelengths and actual LED distributions remain uncertain. Do not insert that matrix into the Skier white-light preset. In the other-day Sony test 31.35% of arithmetic sums exceeded one in at least one channel. The Fuji figure was 8.15%. A real simultaneous exposure might clip. The 95th percentile of the Fuji green recovery error was 6.02%, with a maximum of 27.34%. See [matrices, counts and tails](rgb_validation.json).
 
+Some dark or overexposed groups had very little usable area. In a further check, require at least half of the central tiles to qualify. On 152 additional Sony groups with this coverage, including some of the other-day tests, median errors were 0.88%, 1.40%, 1.01%. The off-diagonal ratio error was 0.96 percentage points against 5.58 for the three idealized proxy bands. This is a mixed set of tests, fields and possible repeated frames. These 152 sets cannot be counted as additional independent negatives. The coverage filter was chosen after seeing the tile counts.
+
 A separate exposure sweep had unclipped red, green and blue fields at 1/6, 1/25 and 1/50 second respectively. The ratio of green to blue under blue light was 0.414, versus 0.451 in a later subject set. Unknown lamp settings, material and exposure conditions make a single hard-coded response unsafe. Both Fuji reference sets clipped in the center. Even with the same 1 s exposure, one Sony field had a weaker red reading than the film. None is treated as an absolute empty-gate reference.
 
 **A real spatial check.** On another sequence, all eight A7CR captures used 0.8 s and ISO 100. Fit three scalar weights to the left side of one measured reference using three individual fields. Predict the right side of a second reference with three *other* individual captures. The median channel errors were 0.30%, 0.61%, 0.73%. Fitting three channel gains using the green field alone gave 0.72%, 1.08%, 1.79%. Repeating the reference itself gave 0.37%, 0.71%, 0.82%. The differences are small even for a repeated exposure. These are smooth fields. This test supports spatial consistency, without identifying a light recipe, film, full spectral response or an X5 conversion. [Field results](rgb_fields.json)
@@ -60,6 +62,7 @@ Use the adjacent local package's private split manifests for the two-camera test
 python3 -m research.rgb_validation "$INVENTORY/sony-split.json"
 python3 -m research.rgb_validation "$INVENTORY/sony-other-day-split.json"
 python3 -m research.rgb_validation "$INVENTORY/fuji-split.json"
+python3 -m research.rgb_validation "$INVENTORY/sony-coverage-split.json"
 python3 -m research.rgb_fields R1.ARW G1.ARW B1.ARW reference1.ARW R2.ARW G2.ARW B2.ARW reference2.ARW
 python3 -m research.midtone_roll "$ICC" frame.ARW --stride 1 --detail
 python3 -m research.midtone_roll "$ICC" roll/*.ARW --stride 10
