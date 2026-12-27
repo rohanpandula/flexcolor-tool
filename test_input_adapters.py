@@ -959,6 +959,58 @@ def test_linear_tiff_adapter_preserves_rgb_order_and_linear_values(tmp_path):
     np.testing.assert_allclose(loaded.pixels, values / 65535.0, rtol=0, atol=1e-7)
 
 
+@pytest.mark.parametrize("width", [3, 7])
+@pytest.mark.parametrize("space", ["linear-rgb", "scanner-x5-rgb14"])
+def test_linear_tiff_adapter_rejects_separate_rgb_planes(tmp_path, width, space):
+    # For a three-pixel-wide image, CxHxW also looks like HxWx3.
+    path = tmp_path / "planes.tif"
+    values = np.arange(6 * width * 3, dtype=np.uint16).reshape(6, width, 3)
+    tifffile.imwrite(
+        path, np.moveaxis(values, -1, 0), photometric="rgb",
+        planarconfig="separate", metadata=None,
+    )
+
+    with pytest.raises(ValueError, match="interleaved RGB"):
+        load_linear_tiff(path, space=space)
+
+
+@pytest.mark.parametrize("layout", ["contig", "separate"])
+def test_linear_tiff_adapter_rejects_alpha_planes(tmp_path, layout):
+    path = tmp_path / "alpha.tif"
+    values = np.zeros((6, 3, 4), dtype=np.uint16)
+    tifffile.imwrite(
+        path, np.moveaxis(values, -1, 0) if layout == "separate" else values,
+        photometric="rgb", planarconfig=layout, metadata=None,
+    )
+
+    with pytest.raises(ValueError, match="exactly three RGB samples"):
+        load_linear_tiff(path)
+
+
+@pytest.mark.parametrize("options, error", [
+    ({"extratags": [(50706, "B", 4, (1, 4, 0, 0), False)]}, "DNGVersion"),
+    ({"subfiletype": 1}, "full-resolution"),
+])
+def test_linear_tiff_adapter_rejects_disguised_preview(tmp_path, options, error):
+    path = tmp_path / "preview.tif"
+    tifffile.imwrite(
+        path, np.zeros((6, 8, 3), np.uint16), photometric="rgb", metadata=None, **options,
+    )
+
+    with pytest.raises(ValueError, match=error):
+        load_linear_tiff(path)
+
+
+def test_linear_tiff_adapter_rejects_ambiguous_subifds(tmp_path):
+    path = tmp_path / "multiple-images.tif"
+    with tifffile.TiffWriter(path) as writer:
+        writer.write(np.zeros((6, 8, 3), np.uint16), photometric="rgb", subifds=1)
+        writer.write(np.ones((6, 8, 3), np.uint16), photometric="rgb")
+
+    with pytest.raises(ValueError, match="SubIFD"):
+        load_linear_tiff(path)
+
+
 def test_linear_tiff_adapter_binds_the_upstream_preprocessing_revision(tmp_path):
     path = tmp_path / "linear.tif"
     tifffile.imwrite(

@@ -1190,7 +1190,7 @@ def load_linear_tiff(
     space: str = "linear-rgb",
     upstream_preprocessing_revision: str | None = None,
 ) -> LinearRGB:
-    """Load a linear TIFF/DNG in a caller-declared transmission or X5 space."""
+    """Load a single interleaved RGB TIFF in a declared transmission or X5 space."""
     if space not in ("linear-rgb", "scanner-x5-rgb14"):
         raise ValueError(
             "linear TIFF input space must be linear-rgb or scanner-x5-rgb14"
@@ -1223,10 +1223,20 @@ def load_linear_tiff(
         if len(tiff.pages) != 1:
             raise ValueError("linear TIFF must contain exactly one image page")
         page = tiff.pages[0]
+        if 50706 in page.tags:
+            raise ValueError("linear TIFF has DNGVersion. Use the original .dng as RAW input")
+        if page.subfiletype != 0 or 330 in page.tags:
+            raise ValueError("linear TIFF requires one full-resolution image without SubIFDs")
         if page.photometric != tifffile.PHOTOMETRIC.RGB:
             raise ValueError(
                 "linear TIFF must declare RGB PhotometricInterpretation"
             )
+        if page.samplesperpixel != 3 or page.extrasamples:
+            raise ValueError("linear TIFF requires exactly three RGB samples per pixel")
+        # A separate-plane image three pixels wide also has a trailing axis
+        # of length three. Shape alone cannot establish RGB channel order.
+        if page.planarconfig != tifffile.PLANARCONFIG.CONTIG:
+            raise ValueError("linear TIFF requires interleaved RGB. Separate planes are unsupported")
         orientation = page.tags.get(274)
         if orientation is not None and int(orientation.value) != 1:
             raise ValueError(
