@@ -1,0 +1,377 @@
+{
+  "hypotheses": "Both raster and method choices are hypotheses. Saved edits do not identify Auto.",
+  "geometry": "Scanner coordinates. Zero crop uses all pixels. Frame inferred from largest origin-aligned crop.",
+  "units": "Unrounded method outputs in RGB14, shadow RGB then highlight RGB. Both rasters shifted right two bits.",
+  "counts": "Equal channels out of six, ordered preview spatial, preview histogram, full spatial, full histogram.",
+  "equal_if_floored": "Diagnostic only. Floor each prediction to a multiple of 64 before comparison.",
+  "files": {
+    "black&white.fff": {
+      "sha256": "c1d8c860377587e538d9dc1ab73fa1bce0bf52bc5467f13dae12dbf491c1af39",
+      "records": 21,
+      "controls": {
+        "negative": true,
+        "auto_shadow": 0,
+        "auto_highlight": 0,
+        "enhanced_shadow": false,
+        "remove_cast_shadow": true,
+        "remove_cast_highlight": true
+      },
+      "inferred_frame": [28.414133071899414, 42.62966537475586],
+      "regions": [
+        {
+          "crop": [0.0, 0.0, 0.0, 0.0],
+          "preview": {
+            "xywh": [0, 0, 419, 629],
+            "spatial": [177, 185, 107, 16040, 16059, 16062],
+            "histogram": [256, 256, 128, 15936, 15936, 15936]
+          },
+          "full": {
+            "xywh": [0, 0, 3356, 5035],
+            "spatial": [0, 0, 0, 16108, 16137, 16121],
+            "histogram": [192, 192, 64, 15936, 15936, 15936]
+          },
+          "comparisons": [
+            {
+              "indexes": [0, 4],
+              "saved": [256, 320, 128, 15424, 15424, 15616],
+              "equal": [0, 2, 0, 0],
+              "equal_if_floored": [0, 2, 0, 0]
+            }
+          ]
+        },
+        {
+          "crop": [1.1631516218185425, 1.0505365133285522, 27.4725341796875, 41.302669525146484],
+          "preview": {
+            "xywh": [17, 15, 387, 593],
+            "spatial": [262, 283, 132, 13635, 13755, 14119],
+            "histogram": [256, 256, 128, 12864, 12992, 13376]
+          },
+          "full": {
+            "xywh": [137, 124, 3107, 4754],
+            "spatial": [183, 194, 82, 15106, 15207, 15385],
+            "histogram": [192, 192, 64, 13056, 13184, 13504]
+          },
+          "comparisons": [
+            {
+              "indexes": [1, 2, 3],
+              "saved": [256, 320, 128, 15424, 15424, 15616],
+              "equal": [0, 2, 0, 0],
+              "equal_if_floored": [2, 2, 0, 0]
+            }
+          ]
+        },
+        {
+          "crop": [0.0, 0.0, 28.414133071899414, 42.62966537475586],
+          "preview": {
+            "xywh": [0, 0, 418, 628],
+            "spatial": [177, 185, 107, 16040, 16059, 16062],
+            "histogram": [256, 256, 128, 15936, 15936, 15936]
+          },
+          "full": {
+            "xywh": [0, 0, 3355, 5034],
+            "spatial": [0, 0, 0, 16108, 16137, 16121],
+            "histogram": [192, 192, 64, 15936, 15936, 15936]
+          },
+          "comparisons": [
+            {
+              "indexes": [5, 6, 7, 9],
+              "saved": [256, 320, 128, 15424, 15424, 15616],
+              "equal": [0, 2, 0, 0],
+              "equal_if_floored": [0, 2, 0, 0]
+            },
+            {
+              "indexes": [15, 16, 17],
+              "saved": [0, 0, 0, 15040, 15040, 15040],
+              "equal": [0, 0, 3, 0],
+              "equal_if_floored": [0, 0, 3, 0]
+            },
+            {
+              "indexes": [18, 19, 20],
+              "saved": [960, 960, 960, 15040, 15040, 15040],
+              "equal": [0, 0, 0, 0],
+              "equal_if_floored": [0, 0, 0, 0]
+            }
+          ]
+        },
+        {
+          "crop": [2.09367299079895, 2.6176111698150635, 26.17091178894043, 38.067543029785156],
+          "preview": {
+            "xywh": [30, 38, 355, 523],
+            "spatial": [264, 283, 133, 13635, 13755, 14119],
+            "histogram": [256, 256, 128, 12928, 13056, 13440]
+          },
+          "full": {
+            "xywh": [247, 309, 2843, 4186],
+            "spatial": [183, 194, 82, 15106, 15207, 15385],
+            "histogram": [192, 192, 64, 13120, 13248, 13632]
+          },
+          "comparisons": [
+            {
+              "indexes": [8],
+              "saved": [256, 256, 128, 13632, 13696, 14080],
+              "equal": [0, 3, 0, 0],
+              "equal_if_floored": [6, 3, 0, 0]
+            }
+          ]
+        },
+        {
+          "crop": [1.1245698928833008, 0.22436664998531342, 27.51447868347168, 41.732200622558594],
+          "preview": {
+            "xywh": [16, 3, 389, 612],
+            "spatial": [262, 283, 130, 13635, 13755, 14119],
+            "histogram": [256, 256, 128, 12864, 12992, 13312]
+          },
+          "full": {
+            "xywh": [132, 26, 3116, 4902],
+            "spatial": [183, 194, 81, 15106, 15207, 15385],
+            "histogram": [192, 192, 64, 12992, 13120, 13504]
+          },
+          "comparisons": [
+            {
+              "indexes": [10, 11],
+              "saved": [256, 320, 128, 15424, 15424, 15616],
+              "equal": [0, 2, 0, 0],
+              "equal_if_floored": [2, 2, 0, 0]
+            },
+            {
+              "indexes": [12],
+              "saved": [0, 0, 0, 15040, 15040, 15040],
+              "equal": [0, 0, 0, 0],
+              "equal_if_floored": [0, 0, 0, 0]
+            }
+          ]
+        },
+        {
+          "crop": [1.0507538318634033, 0.655841052532196, 27.49472427368164, 41.18681335449219],
+          "preview": {
+            "xywh": [15, 9, 389, 598],
+            "spatial": [262, 283, 130, 13635, 13755, 14119],
+            "histogram": [256, 256, 128, 12864, 12992, 13376]
+          },
+          "full": {
+            "xywh": [124, 77, 3123, 4787],
+            "spatial": [183, 194, 81, 15106, 15207, 15385],
+            "histogram": [192, 192, 64, 13056, 13184, 13504]
+          },
+          "comparisons": [
+            {
+              "indexes": [13, 14],
+              "saved": [0, 0, 0, 15040, 15040, 15040],
+              "equal": [0, 0, 0, 0],
+              "equal_if_floored": [0, 0, 0, 0]
+            }
+          ]
+        }
+      ]
+    },
+    "color_negative.fff": {
+      "sha256": "e15fbef9a35c8647860ef0fdbfb63a7cca27669cfd3377e397d32ddc99f7a976",
+      "records": 4,
+      "controls": {
+        "negative": true,
+        "auto_shadow": 0,
+        "auto_highlight": 0,
+        "enhanced_shadow": false,
+        "remove_cast_shadow": true,
+        "remove_cast_highlight": true
+      },
+      "inferred_frame": [41.291934967041016, 41.622135162353516],
+      "regions": [
+        {
+          "crop": [0.0, 0.0, 0.0, 0.0],
+          "preview": {
+            "xywh": [0, 0, 609, 614],
+            "spatial": [251, 2299, 4161, 14358, 15422, 15592],
+            "histogram": [256, 2304, 4288, 11904, 14400, 15040]
+          },
+          "full": {
+            "xywh": [0, 0, 4877, 4916],
+            "spatial": [167, 849, 1051, 15376, 15905, 16008],
+            "histogram": [192, 2048, 3968, 11968, 14400, 15104]
+          },
+          "comparisons": [
+            {
+              "indexes": [0],
+              "saved": [128, 2624, 5760, 12352, 14400, 14848],
+              "equal": [0, 1, 0, 1],
+              "equal_if_floored": [0, 1, 1, 1]
+            },
+            {
+              "indexes": [1],
+              "saved": [256, 2368, 4288, 14400, 15488, 15616],
+              "equal": [0, 2, 0, 0],
+              "equal_if_floored": [0, 2, 0, 0]
+            }
+          ]
+        },
+        {
+          "crop": [0.0, 0.0, 41.291934967041016, 41.622135162353516],
+          "preview": {
+            "xywh": [0, 0, 609, 614],
+            "spatial": [251, 2299, 4161, 14358, 15422, 15592],
+            "histogram": [256, 2304, 4288, 11904, 14400, 15040]
+          },
+          "full": {
+            "xywh": [0, 0, 4876, 4915],
+            "spatial": [167, 1074, 1260, 15376, 15905, 16008],
+            "histogram": [192, 2048, 3968, 11968, 14400, 15104]
+          },
+          "comparisons": [
+            {
+              "indexes": [2, 3],
+              "saved": [256, 2368, 4288, 14400, 15488, 15616],
+              "equal": [0, 2, 0, 0],
+              "equal_if_floored": [0, 2, 0, 0]
+            }
+          ]
+        }
+      ]
+    },
+    "color_positive.fff": {
+      "sha256": "17ad0258bf6f3da2d8e821b60b79d2f9b0957c29ab6c7e454566d3b1fc3517bb",
+      "records": 13,
+      "controls": {
+        "negative": false,
+        "auto_shadow": 0,
+        "auto_highlight": 0,
+        "enhanced_shadow": false,
+        "remove_cast_shadow": true,
+        "remove_cast_highlight": true
+      },
+      "inferred_frame": [35.83940124511719, 44.61086654663086],
+      "regions": [
+        {
+          "crop": [0.0, 0.0, 0.0, 0.0],
+          "preview": {
+            "xywh": [0, 0, 529, 658],
+            "spatial": [791, 799, 816, 15117, 14446, 13877],
+            "histogram": [768, 768, 768, 13376, 12992, 12480]
+          },
+          "full": {
+            "xywh": [0, 0, 4233, 5269],
+            "spatial": [767, 767, 789, 15315, 14627, 14060],
+            "histogram": [768, 768, 768, 13440, 13056, 12608]
+          },
+          "comparisons": [
+            {
+              "indexes": [0, 2],
+              "saved": [960, 960, 960, 14400, 14400, 14400],
+              "equal": [0, 0, 0, 0],
+              "equal_if_floored": [1, 0, 0, 0]
+            },
+            {
+              "indexes": [1],
+              "saved": [1088, 896, 896, 6400, 7808, 5888],
+              "equal": [0, 0, 0, 0],
+              "equal_if_floored": [0, 0, 0, 0]
+            },
+            {
+              "indexes": [3],
+              "saved": [1024, 832, 896, 15104, 14400, 13824],
+              "equal": [0, 0, 0, 0],
+              "equal_if_floored": [3, 0, 0, 0]
+            }
+          ]
+        },
+        {
+          "crop": [9.153576850891113, 5.570303440093994, 30.657215118408203, 28.28745460510254],
+          "preview": {
+            "xywh": [135, 82, 317, 335],
+            "spatial": [1050, 881, 943, 14740, 14245, 13719],
+            "histogram": [1024, 896, 960, 13120, 12096, 11584]
+          },
+          "full": {
+            "xywh": [1081, 657, 2539, 2683],
+            "spatial": [950, 856, 894, 14981, 14427, 13905],
+            "histogram": [1024, 832, 896, 13120, 12224, 11712]
+          },
+          "comparisons": [
+            {
+              "indexes": [4, 5],
+              "saved": [960, 960, 960, 14400, 14400, 14400],
+              "equal": [0, 1, 0, 0],
+              "equal_if_floored": [0, 1, 1, 0]
+            }
+          ]
+        },
+        {
+          "crop": [0.0, 0.0, 35.83940124511719, 44.61086654663086],
+          "preview": {
+            "xywh": [0, 0, 528, 657],
+            "spatial": [791, 800, 816, 15117, 14446, 13877],
+            "histogram": [768, 768, 768, 13376, 12992, 12480]
+          },
+          "full": {
+            "xywh": [0, 0, 4232, 5269],
+            "spatial": [767, 767, 789, 15315, 14627, 14060],
+            "histogram": [768, 768, 768, 13440, 13056, 12608]
+          },
+          "comparisons": [
+            {
+              "indexes": [6, 7],
+              "saved": [960, 960, 960, 14400, 14400, 14400],
+              "equal": [0, 0, 0, 0],
+              "equal_if_floored": [1, 0, 0, 0]
+            },
+            {
+              "indexes": [8, 9, 10, 11, 12],
+              "saved": [1472, 1472, 1600, 15104, 14400, 13824],
+              "equal": [0, 0, 0, 0],
+              "equal_if_floored": [3, 0, 0, 0]
+            }
+          ]
+        }
+      ]
+    },
+    "genuine-base-mode0.fff": {
+      "sha256": "bb2fc7096ee7ac32f5f022e39031d8f913bf0a7f705b80a9f11099ac29bf7ab4",
+      "records": 1,
+      "controls": {
+        "negative": true,
+        "auto_shadow": -2,
+        "auto_highlight": -2,
+        "enhanced_shadow": false,
+        "remove_cast_shadow": true,
+        "remove_cast_highlight": true
+      },
+      "inferred_frame": null,
+      "regions": [
+        {
+          "crop": [0.0, 0.0, 0.0, 0.0],
+          "preview": {
+            "xywh": [0, 0, 464, 350],
+            "spatial": [561, 5004, 8892, 10030, 13970, 15154],
+            "histogram": [249, 4285, 7855, 10631, 14467, 15441]
+          },
+          "full": {
+            "xywh": [0, 0, 1859, 1400],
+            "spatial": [132, 3762, 7067, 10953, 14572, 15583],
+            "histogram": [0, 1904, 4505, 13968, 16080, 16383]
+          },
+          "comparisons": [
+            {
+              "indexes": [0],
+              "saved": [0, 0, 0, 15680, 15680, 15680],
+              "equal": [0, 0, 0, 1],
+              "equal_if_floored": [0, 0, 0, 1]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "profiles": {
+    "image_settings": 114,
+    "sha256_of_sorted_hex_digests": "31d691123f0ccf1ec0f93aff14f9ad75bab68e4e5f8c7ac8fa9303b53c6d2786",
+    "color_negative_count": 90,
+    "median_color_shadow": [576.0, 4992.0, 8160.0],
+    "color_negative_record_0_fields": [
+      "Shadow",
+      "Highlight",
+      "Gray",
+      "Gradations"
+    ],
+    "matching_presets": 1,
+    "kodak_vps_iii_160_matches": true
+  }
+}

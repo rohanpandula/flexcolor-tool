@@ -1,0 +1,170 @@
+{
+  "hypotheses": "Direct uses IFD2 RGB16 >> 2. Squared uses floor(direct squared / 16383) to test gamma 2. Both use the same horizontal median filter.",
+  "limits": "Saved film type may be forced. Neither preview represents verified live sensor input.",
+  "control": "Black and white is outside this detector's two classes. Exclude this control from color counts.",
+  "decision": "Eligible samples with four or more of nine votes return color negative. Fewer return positive. Insufficient signal returns undetermined.",
+  "forced_negative_levels": "Independent capture prediction with negative forced, default zero percentages and both cast corrections. Shown only for negatives.",
+  "units": "RGB14 bounds. Low and high are the 5% and 95% estimates. Angles are in degrees in low, high order.",
+  "color_files": 3,
+  "color_agreements": {
+    "direct": 2,
+    "squared": 3
+  },
+  "files": {
+    "black&white.fff": {
+      "sha256": "c1d8c860377587e538d9dc1ab73fa1bce0bf52bc5467f13dae12dbf491c1af39",
+      "preview_wh": [419, 629],
+      "stored_film_type": 2,
+      "stored_class": "black and white",
+      "role": "unsupported monochrome control",
+      "forced_negative_levels": {
+        "direct": {
+          "shadow": [15, 16, 7],
+          "highlight": [11619, 11748, 11787]
+        },
+        "squared": {
+          "shadow": [254, 275, 128],
+          "highlight": [15782, 15782, 15782]
+        }
+      },
+      "direct": {
+        "film_type": 0,
+        "low": [4018, 3958, 3786],
+        "high": [12202, 12132, 12810],
+        "minimum": [1088, 1054, 1044],
+        "maximum": [12316, 12240, 12910],
+        "valid_counts": [263551, 263551, 263551],
+        "angles": [31, 27],
+        "votes": 3,
+        "returned_class": "positive",
+        "matches_stored": false
+      },
+      "squared": {
+        "film_type": 0,
+        "low": [1106, 1092, 1014],
+        "high": [9086, 8984, 10016],
+        "minimum": [122, 122, 122],
+        "maximum": [9258, 9144, 10172],
+        "valid_counts": [259964, 259559, 259597],
+        "angles": [30, 28],
+        "votes": 3,
+        "returned_class": "positive",
+        "matches_stored": false
+      }
+    },
+    "color_negative.fff": {
+      "sha256": "e15fbef9a35c8647860ef0fdbfb63a7cca27669cfd3377e397d32ddc99f7a976",
+      "preview_wh": [609, 614],
+      "stored_film_type": 1,
+      "stored_class": "color negative",
+      "role": "color comparison",
+      "forced_negative_levels": {
+        "direct": {
+          "shadow": [14, 235, 559],
+          "highlight": [6785, 9460, 10136]
+        },
+        "squared": {
+          "shadow": [236, 2263, 4123],
+          "highlight": [14351, 15512, 15704]
+        }
+      },
+      "direct": {
+        "film_type": 0,
+        "low": [4278, 2780, 2268],
+        "high": [12188, 9192, 7810],
+        "minimum": [2648, 1704, 1500],
+        "maximum": [12388, 9368, 8044],
+        "valid_counts": [373926, 373926, 373926],
+        "angles": [17, 15],
+        "votes": 3,
+        "returned_class": "positive",
+        "matches_stored": false
+      },
+      "squared": {
+        "film_type": 1,
+        "low": [1118, 472, 314],
+        "high": [9066, 5158, 3724],
+        "minimum": [428, 178, 138],
+        "maximum": [9366, 5356, 3950],
+        "valid_counts": [373926, 373926, 373926],
+        "angles": [4, 6],
+        "votes": 8,
+        "returned_class": "color negative",
+        "matches_stored": true
+      }
+    },
+    "color_positive.fff": {
+      "sha256": "17ad0258bf6f3da2d8e821b60b79d2f9b0957c29ab6c7e454566d3b1fc3517bb",
+      "preview_wh": [529, 658],
+      "stored_film_type": 0,
+      "stored_class": "positive",
+      "role": "color comparison",
+      "forced_negative_levels": null,
+      "direct": {
+        "film_type": 0,
+        "low": [858, 850, 854],
+        "high": [12604, 11902, 11528],
+        "minimum": [792, 800, 816],
+        "maximum": [14996, 14450, 13882],
+        "valid_counts": [348028, 348082, 348082],
+        "angles": [32, 24],
+        "votes": 3,
+        "returned_class": "positive",
+        "matches_stored": true
+      },
+      "squared": {
+        "film_type": 0,
+        "low": [154, 180, 176],
+        "high": [10164, 9322, 8740],
+        "minimum": [122, 122, 122],
+        "maximum": [13932, 12742, 11762],
+        "valid_counts": [220235, 207454, 203895],
+        "angles": [36, 23],
+        "votes": 0,
+        "returned_class": "positive",
+        "matches_stored": true
+      }
+    },
+    "genuine-base-mode0.fff": {
+      "sha256": "bb2fc7096ee7ac32f5f022e39031d8f913bf0a7f705b80a9f11099ac29bf7ab4",
+      "preview_wh": [464, 350],
+      "stored_film_type": 1,
+      "stored_class": "color negative",
+      "role": "color comparison",
+      "forced_negative_levels": {
+        "direct": {
+          "shadow": [47, 749, 1971],
+          "highlight": [2513, 5831, 8085]
+        },
+        "squared": {
+          "shadow": [655, 4979, 8687],
+          "highlight": [9793, 13715, 15011]
+        }
+      },
+      "direct": {
+        "film_type": 1,
+        "low": [6106, 4022, 2878],
+        "high": [10862, 7292, 5344],
+        "minimum": [5122, 3058, 2158],
+        "maximum": [11288, 7542, 5656],
+        "valid_counts": [162400, 162400, 162400],
+        "angles": [15, 10],
+        "votes": 4,
+        "returned_class": "color negative",
+        "matches_stored": true
+      },
+      "squared": {
+        "film_type": 1,
+        "low": [2276, 988, 506],
+        "high": [7200, 3244, 1744],
+        "minimum": [1602, 572, 284],
+        "maximum": [7776, 3472, 1952],
+        "valid_counts": [162400, 162400, 162400],
+        "angles": [1, 3],
+        "votes": 9,
+        "returned_class": "color negative",
+        "matches_stored": true
+      }
+    }
+  }
+}
