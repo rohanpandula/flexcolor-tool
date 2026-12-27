@@ -113,6 +113,15 @@ from the generic LogLuv codec; scanner RGB16 values are not automatically
 linear sRGB. Selected settings, calibration, and the exact renderer's source
 guards still apply. See [the scanner pipeline](../README.md#scanner-pipeline-architecture).
 
+For exact RGB8 and X5 RGB14 output, IFD0 Orientation must be absent or
+a single SHORT with value 1 (top left). Other values would require a separate
+transform. C519 also stores rotation, mirroring and crop in the selected
+`ImageDescription`, outside `ImageCorrection`. The legacy direct-RGB cells
+pin that full description and `CurrentIx`. The negative selects index 3,
+the positives select 12 or 9, and the black-and-white sources select 20, 18
+or 17 according to the captured correction and source. Inspection and raw
+source export do not apply those render transforms.
+
 ```sh
 python -m flexcolor fff scan.fff
 python -m flexcolor fff scan.fff -o positive.tif

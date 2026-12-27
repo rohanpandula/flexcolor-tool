@@ -33,6 +33,7 @@ def support_boundary():
         "complete_reverse_engineering": False,
         "lists_are_not_cartesian_products": True,
         "acceptance": "zero differing decoded RGB8 components, subject to all runtime guards",
+        "ifd0_orientation": "absent or a single SHORT with value 1",
         "mosaic": {
             "geometry_candidates": sorted(scanner_render.PROVEN_ACTIVE_SIZES),
             "streaming_candidates": sorted(scanner_mosaic_stream.PROVEN_STREAMING_SIZES),
@@ -54,6 +55,10 @@ def support_boundary():
         },
         "direct_rgb": {
             "configuration_count": len(cells),
+            "legacy_selected_history_indices": {
+                "negative": 3, "positive": 12, "positive_linear_master": 9,
+                "bw": 20, "bw_usm": 18, "bw_controlled_anchors": 17,
+            },
             "validator": "flexcolor.scanner_direct._validated_direct_cell",
             "additional_guards": "TIFF layout, acquisition identity, low-bit policy, legacy history/description/envelope",
             "cells": cells,

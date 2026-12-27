@@ -39,6 +39,7 @@ T_BITSPERSAMPLE = 0x0102
 T_COMPRESSION = 0x0103
 T_PHOTOMETRIC = 0x0106
 T_STRIPOFFSETS = 0x0111
+T_ORIENTATION = 0x0112
 T_SAMPLESPERPIXEL = 0x0115
 T_ROWSPERSTRIP = 0x0116
 T_STRIPBYTECOUNTS = 0x0117
@@ -55,6 +56,18 @@ T_C621 = 0xC621   # DNG ColorMatrix1
 
 class UnsupportedFFF(ValueError):
     """Raised when a file does not match the confirmed scanner FFF subset."""
+
+
+def validate_render_orientation(fff) -> None:
+    """Exact adapters cannot combine a TIFF transform with C519 rotation."""
+    directories = getattr(fff, "_ifds", None)
+    entry = directories[0].get(T_ORIENTATION) if directories else None
+    if entry is None:
+        return
+    kind, count, raw = entry
+    order = "<" if fff.byteorder else ">"
+    if (kind, count) != (3, 1) or raw[:2] != struct.pack(order + "H", 1):
+        raise UnsupportedFFF("unsupported exact scanner TIFF Orientation")
 
 
 def _read_tag_raw(data, tag_entry, order):

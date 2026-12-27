@@ -27,7 +27,7 @@ from .inversion import (
     map_rgb14_luts,  # noqa: F401
 )
 from .scanner_curves import highshadow_curve_lut, point_curve_lut
-from .scanner_fff import UnsupportedFFF
+from .scanner_fff import UnsupportedFFF, validate_render_orientation
 
 
 _DIRECT_USM_OFF_CORRECTION_SHA256 = (
@@ -62,6 +62,9 @@ _DIRECT_LUT_SHA256 = (
 )
 _LEGACY_DIRECT_CORRECTION_SHA256 = (
     "a3a5a2206a7e6dce40ffd72a655434c5303a752aa8d28ba8c87cd7274efd1a22"
+)
+_LEGACY_NEGATIVE_DESCRIPTION_SHA256 = (
+    "6c1b4d227eb1603e3452f59e2576862f5799c4fa93837d201ca52c3855d1573e"
 )
 _LEGACY_DIRECT_LUT_SHA256 = (
     "f0e501cfbd89cf96816070a1042152948f5d96db4202190d0df8030ac37791ca"
@@ -1148,8 +1151,19 @@ def _source_file_envelope_sha256(fff) -> str:
         raise UnsupportedFFF(f"cannot hash exact direct-RGB source: {error}") from error
 
 
+def _check_legacy_selection(fff, index: int, description_sha256: str) -> None:
+    # Rotation, mirroring and crop live outside the ImageCorrection fingerprint.
+    current = getattr(fff, "current_ix", None)
+    if type(current) is not int or current != index:
+        raise UnsupportedFFF("unsupported exact direct-RGB C519 history index")
+    description = (fff.settings or {}).get("ImageDescription")
+    if not isinstance(description, dict) or correction_fingerprint(description) != description_sha256:
+        raise UnsupportedFFF("unsupported exact direct-RGB ImageDescription/rotation cell")
+
+
 def _validated_direct_cell(fff) -> _DirectCell:
     """Return the complete processing contract for one admitted direct cell."""
+    validate_render_orientation(fff)
     if getattr(fff, "has_b4c3_tag", False):
         raise UnsupportedFFF("B4C3-tagged files belong to the mosaic adapter")
     facts = (
@@ -1205,32 +1219,15 @@ def _validated_direct_cell(fff) -> _DirectCell:
     if modern and cell in _DIRECT_CELLS:
         return _MODERN_USM_ON_CELL if _DIRECT_CELLS[cell] else _MODERN_USM_OFF_CELL
     if legacy and cell == _LEGACY_NEGATIVE_DIRECT_CELL:
+        _check_legacy_selection(fff, 3, _LEGACY_NEGATIVE_DESCRIPTION_SHA256)
         return _LEGACY_NEGATIVE_CELL
     if legacy and cell in (
         _POSITIVE_DIRECT_CELL,
         _POSITIVE_DIRECT_LINEAR_MASTER_CELL,
     ):
-        if (
-            cell == _POSITIVE_DIRECT_LINEAR_MASTER_CELL
-            and getattr(fff, "current_ix", None) != 9
-        ):
-            raise UnsupportedFFF(
-                "unsupported exact direct-RGB C519 history index"
-            )
-        description = (fff.settings or {}).get("ImageDescription")
-        if (
-            not isinstance(description, dict)
-            or correction_fingerprint(description)
-            != _POSITIVE_DIRECT_DESCRIPTION_SHA256
-        ):
-            raise UnsupportedFFF(
-                "unsupported exact direct-RGB ImageDescription/rotation cell"
-            )
-        return (
-            _LEGACY_POSITIVE_LINEAR_MASTER_CELL
-            if cell == _POSITIVE_DIRECT_LINEAR_MASTER_CELL
-            else _LEGACY_POSITIVE_CELL
-        )
+        linear = cell == _POSITIVE_DIRECT_LINEAR_MASTER_CELL
+        _check_legacy_selection(fff, 9 if linear else 12, _POSITIVE_DIRECT_DESCRIPTION_SHA256)
+        return _LEGACY_POSITIVE_LINEAR_MASTER_CELL if linear else _LEGACY_POSITIVE_CELL
     if legacy_bw and cell in (
         _BW_DIRECT_CELL,
         _BW_DIRECT_USM_CELL,
@@ -1268,7 +1265,7 @@ def _validated_direct_cell(fff) -> _DirectCell:
             direct_cell = _LEGACY_BW_SHADOW0_USM_CELL
         else:
             expected_envelope = _BW_DIRECT_ENVELOPE_SHA256
-            expected_ix = None
+            expected_ix = 20
             direct_cell = _LEGACY_BW_CELL
         try:
             actual_envelope = _source_file_envelope_sha256(fff)
@@ -1276,18 +1273,7 @@ def _validated_direct_cell(fff) -> _DirectCell:
             raise UnsupportedFFF("unsupported exact B&W source payload") from error
         if actual_envelope != expected_envelope:
             raise UnsupportedFFF("unsupported exact B&W source payload")
-        if expected_ix is not None and getattr(fff, "current_ix", None) != expected_ix:
-            raise UnsupportedFFF(
-                "unsupported exact direct-RGB C519 history index"
-            )
-        description = (fff.settings or {}).get("ImageDescription")
-        if (
-            not isinstance(description, dict)
-            or correction_fingerprint(description) != _BW_DIRECT_DESCRIPTION_SHA256
-        ):
-            raise UnsupportedFFF(
-                "unsupported exact direct-RGB ImageDescription/rotation cell"
-            )
+        _check_legacy_selection(fff, expected_ix, _BW_DIRECT_DESCRIPTION_SHA256)
         return direct_cell
     raise UnsupportedFFF(
         "unsupported exact direct-RGB geometry/holder/C519 cell"

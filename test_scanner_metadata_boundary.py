@@ -1,17 +1,35 @@
-"""Native raw metadata must not silently select an unmodeled calibration."""
+"""Guard raw calibration and orientation at both exact output boundaries."""
 
 import gzip
 from pathlib import Path
 import struct
+from types import SimpleNamespace
 
 import pytest
 
-from flexcolor.scanner_fff import UnsupportedFFF, read_scanner_fff
+from flexcolor.scanner_fff import (
+    T_ORIENTATION, UnsupportedFFF, read_scanner_fff, validate_render_orientation,
+)
 from flexcolor.scanner_render import render_rgb8, render_x5_rgb14
 
 
-@pytest.mark.parametrize("tag", [0xC628, 0x8769, 0x927C, 0x014A])
-def test_raw_calibration_metadata_is_rejected_at_both_render_boundaries(tmp_path, tag):
+@pytest.mark.parametrize("order", ["<", ">"])
+def test_render_orientation_allows_only_absent_or_single_top_left_short(order):
+    tags = {}
+    fff = SimpleNamespace(_ifds=[tags], byteorder=order == "<")
+    validate_render_orientation(fff)
+    top_left = struct.pack(order + "HH", 1, 0)
+    tags[T_ORIENTATION] = (3, 1, top_left)
+    validate_render_orientation(fff)
+    for entry in ((4, 1, top_left), (3, 2, top_left), (3, 1, bytes(4)),
+                  (3, 1, struct.pack(order + "HH", 6, 0))):
+        tags[T_ORIENTATION] = entry
+        with pytest.raises(UnsupportedFFF, match="TIFF Orientation"):
+            validate_render_orientation(fff)
+
+
+@pytest.mark.parametrize("tag", [0xC628, 0x8769, 0x927C, 0x014A, T_ORIENTATION])
+def test_unmodeled_metadata_is_rejected_at_both_render_boundaries(tmp_path, tag):
     path = tmp_path / "metadata.fff"
     path.write_bytes(gzip.decompress((Path(__file__).parent / "research/evidence/"
         "c519_endpoints_one_v1/reference.fff.gz").read_bytes()))
@@ -23,7 +41,11 @@ def test_raw_calibration_metadata_is_rejected_at_both_render_boundaries(tmp_path
     entries = [bytes(data[old_ifd + 2 + i * 12:old_ifd + 14 + i * 12])
                for i in range(count)]
     payload_offset = len(data)
-    if tag == 0xC628:
+    message = "unproven raw calibration metadata"
+    if tag == T_ORIENTATION:
+        entry = struct.pack(">HHIHH", tag, 3, 1, 6, 0)
+        message = "TIFF Orientation"
+    elif tag == 0xC628:
         data.extend(struct.pack(">6I", 1, 1, 2, 1, 1, 1))
         entry = struct.pack(">HHII", tag, 5, 3, payload_offset)
     else:
@@ -38,7 +60,7 @@ def test_raw_calibration_metadata_is_rejected_at_both_render_boundaries(tmp_path
     path.write_bytes(data)
     fff = read_scanner_fff(path)
     for render in (render_rgb8, render_x5_rgb14):
-        with pytest.raises(UnsupportedFFF, match="unproven raw calibration metadata"):
+        with pytest.raises(UnsupportedFFF, match=message):
             render(fff)
 
 

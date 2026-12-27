@@ -1,7 +1,11 @@
 import base64
 import hashlib
 import lzma
+import mmap
 import os
+import re
+import shutil
+import struct
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -38,7 +42,7 @@ from flexcolor.scanner_direct import (
     write_x5_rgb14,
 )
 from flexcolor.scanner_fff import UnsupportedFFF, read_scanner_fff
-from research.build_c519_variants import read_c519, replace_c519
+from research.build_c519_variants import c519_allocation, read_c519, replace_c519
 from test_scanner_fff import build_synthetic_fff
 
 
@@ -887,7 +891,8 @@ def _legacy_direct_stub():
             "ppi": 2198,
             "frame_holder": 101,
         },
-        settings={"ImageCorrection": {}},
+        current_ix=3,
+        settings={"ImageCorrection": {}, "ImageDescription": {"Rotation": 0}},
     )
 
 
@@ -896,7 +901,9 @@ def test_legacy_direct_cell_preserves_boolean_validation_contract(monkeypatch):
     monkeypatch.setattr(
         scanner_direct,
         "correction_fingerprint",
-        lambda _correction: (
+        lambda record: (
+            "6c1b4d227eb1603e3452f59e2576862f5799c4fa93837d201ca52c3855d1573e"
+            if "Rotation" in record else
             "a3a5a2206a7e6dce40ffd72a655434c5303a752aa8d28ba8c87cd7274efd1a22"
         ),
     )
@@ -966,6 +973,63 @@ def test_legacy_direct_pipeline_is_block_invariant(monkeypatch):
         digests.append(digest.hexdigest())
 
     assert len(set(digests)) == 1
+
+
+@pytest.mark.parametrize("source,index", (
+    (_LEGACY_PUBLIC_SOURCE, 3), (_POSITIVE_PUBLIC_SOURCE, 12), (_BW_PUBLIC_SOURCE, 20),
+))
+def test_legacy_selected_history_must_match_both_output_paths(source, index):
+    if not source.is_file():
+        pytest.skip("public legacy source is not installed")
+    fff = read_scanner_fff(source, load_ifd0_pixels=False)
+    assert fff.current_ix == index
+    validate_supported(fff)
+    for wrong in (index - 1, float(index), True):
+        fff.current_ix = wrong
+        for iterator in (iter_x5_rgb14, render_blocks):
+            with pytest.raises(UnsupportedFFF, match="C519 history index"):
+                next(iterator(fff))
+
+
+@pytest.mark.parametrize("orientation", [2, 3, 4, 5, 6, 7, 8])
+def test_direct_tiff_orientation_rejected_before_mapping(orientation):
+    fff = _legacy_direct_stub()
+    fff._ifds = [{274: (3, 1, struct.pack(">HH", orientation, 0))}]
+    for iterator in (iter_x5_rgb14, render_blocks):
+        with pytest.raises(UnsupportedFFF, match="TIFF Orientation"):
+            next(iterator(fff))
+
+
+def test_negative_serialized_rotation_rejected_before_output(tmp_path):
+    from flexcolor.cli import main
+
+    if not _LEGACY_PUBLIC_SOURCE.is_file():
+        pytest.skip("public legacy negative is not installed")
+    original = read_scanner_fff(_LEGACY_PUBLIC_SOURCE, load_ifd0_pixels=False)
+    changed = tmp_path / "rotate.fff"
+    shutil.copyfile(_LEGACY_PUBLIC_SOURCE, changed)
+    with changed.open("r+b") as stream, mmap.mmap(stream.fileno(), 0) as data:
+        offset, size = c519_allocation(data)
+        length, = struct.unpack_from(">I", data, offset)
+        xml = data[offset + 4:offset + 4 + length]
+        rotations = list(re.finditer(rb"<key>Rotation</key>\s*<integer>(\d+)</integer>", xml))
+        start, end = rotations[original.current_ix].span(1)
+        assert xml[start:end] == b"0"
+        payload = xml[:start] + b"90" + xml[end:]
+        assert len(payload) + 4 <= size
+        data[offset:offset + 4 + len(payload)] = struct.pack(">I", len(payload)) + payload
+    mutated = read_scanner_fff(changed, load_ifd0_pixels=False)
+    assert mutated.settings["ImageCorrection"] == original.settings["ImageCorrection"]
+    assert mutated.settings["ImageDescription"] == {
+        **original.settings["ImageDescription"], "Rotation": 90,
+    }
+    for option in ("-o", "--x5-out"):
+        destination = tmp_path / "existing.tif"
+        destination.write_bytes(b"preserve")
+        with pytest.raises(SystemExit, match="ImageDescription/rotation"):
+            main(["fff", str(changed), option, str(destination)])
+        assert destination.read_bytes() == b"preserve"
+    assert not list(tmp_path.glob("*.tmp.tif"))
 
 
 def test_public_legacy_direct_rgb_matches_native_zero_tolerance():
