@@ -71,6 +71,13 @@ For a single supported camera RAW or linear TIFF, the tool estimates clear
 film, checks for a bright rim and balances midtones. This is an uncalibrated
 approximation. Check its metering area and use `--crop X Y WIDTH HEIGHT` if
 needed. Read the [input rules and limits](research/AUTO_LEVELS.md).
+
+For Sony ILCE-7CR color negatives, the [independent profile estimate](research/UNPAIRED_SONY.md)
+uses a camera DCP, the Flextight X5 & 949 ICC and a clear film edge.
+No paired negative scans are needed. Use
+`auto-negative frame.ARW --unpaired-x5 camera.dcp scanner.icc` to inspect
+the measurements before writing a preview. This cannot certify scanner color.
+
 Use [calibrate-patches](research/PAIRED_PATCHES.md) to measure camera and
 scanner captures of the same negative and check a separate pair. Then use
 `auto-negative --x5-calibration rig.json --rig-id bench-A --base-rect X Y W H`
