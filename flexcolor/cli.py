@@ -155,9 +155,12 @@ def main(argv=None):
     elif args.cmd == "lut":
         from . import lut
         d = lut.load_lut(args.lut_xml)
-        print("matrices:"); _p(lut.matrices(d))
-        print("white pts:"); _p(lut.white_points(d))
-        print("clip:"); _p(lut.clip(d))
+        print("matrices:")
+        _p(lut.matrices(d))
+        print("white pts:")
+        _p(lut.white_points(d))
+        print("clip:")
+        _p(lut.clip(d))
         for k, v in lut.lut_tables(d).items():
             print(f"  {k}: {len(v)} floats, first={v[0]:.2f} last={v[-1]:.2f}")
 
@@ -371,7 +374,7 @@ def main(argv=None):
             sys.exit(f"cannot invert input: {error}")
         if args.rotate:
             pixels = np.rot90(pixels, args.rotate // 90)
-        Image.fromarray(pixels, "RGB").save(args.out)
+        Image.fromarray(pixels).save(args.out)
         if args.preview_x5_clear_base is not None:
             output_kind = "uncalibrated base-anchored X5 preview RGB8"
         elif source.space != "scanner-x5-rgb14" and calibration is None:
@@ -501,9 +504,9 @@ def main(argv=None):
         else:
             print("settings   : (none / not parseable)")
         if s["has_thumbnail"]:
-            print(f"thumbnail  : present")
+            print("thumbnail  : present")
         if s["has_legacy_settings"]:
-            print(f"legacy     : B4C5 present")
+            print("legacy     : B4C5 present")
         if s["has_mosaic"]:
             width, height = s["active_mosaic_size"]
             print(f"B4C3 raw   : present ({width}x{height} active)")
@@ -606,7 +609,7 @@ def main(argv=None):
                             pixels = scanner_render.render_rgb8(fff)
                         except scanner_fff.UnsupportedFFF as e:
                             sys.exit(f"unsupported exact scanner render: {e}")
-                        Image.fromarray(pixels, "RGB").save(args.out)
+                        Image.fromarray(pixels).save(args.out)
                         height, width = pixels.shape[:2]
                 else:
                     from . import scanner_direct

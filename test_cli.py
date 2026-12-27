@@ -124,6 +124,7 @@ def test_invert_linear_tiff_uses_shared_tail_without_false_color_tag(
     tables = c519_rgb_luts(2.0, 1)
     expected = (tables[np.arange(3), rgb14] >> 6).astype(np.uint8)
     with Image.open(output) as image:
+        assert image.mode == "RGB"
         np.testing.assert_array_equal(np.asarray(image), expected)
         assert image.info.get("icc_profile") is None
         assert 34675 not in image.tag_v2  # ICC profile
