@@ -28,11 +28,11 @@ def analyze(frame, station, response):
                        meter_xywh_in_crop=[0, 0, codes.shape[1], codes.shape[0]], **balance)
 
 
-def compare(path, chart, trial, response, stride, base_rect=None, detail=False):
+def compare(path, chart, trial, response, stride, base_rect=None, detail=False, rim_color=None):
     source = load_raw_linear(path, fixed_scale=True)
     if source.metadata["camera_model"] != "sony ilce-7cr":
         raise ValueError("expected Sony A7CR")
-    rim = measure_film_rim(source.pixels)
+    rim = measure_film_rim(source.pixels, rim_color)
     if rim is None and base_rect is None:
         return {"skip": "no automatic rim"}
     base = _base(source.pixels, None, base_rect, rim)[0]
@@ -64,7 +64,10 @@ if __name__ == "__main__":
     parser.add_argument("--stride", type=int, default=10)
     parser.add_argument("--detail", action="store_true", help="all 16 swaps, every 12th metered pixel")
     parser.add_argument("--base-rect", type=int, nargs=4)
+    parser.add_argument("--rim-color", type=float, nargs=2)
     args = parser.parse_args()
+    if args.rim_color and args.base_rect:
+        parser.error("choose either a roll reference or a rectangle")
     if args.base_rect and len(args.files) != 1:
         parser.error("manual rectangle requires one frame")
     if args.stride < 1:
@@ -74,7 +77,8 @@ if __name__ == "__main__":
     response = load_response(args.icc)
     for ix, path in enumerate(args.files):
         try:
-            result = compare(path, chart, trial, response, args.stride, args.base_rect, args.detail)
+            result = compare(path, chart, trial, response, args.stride, args.base_rect, args.detail, args.rim_color)
         except ValueError as exc:
             result = dict(skip=str(exc))
-        print(json.dumps(dict(index=ix, **result), allow_nan=False), flush=True)
+        print(json.dumps(dict(index=ix, metering_stride=args.stride,
+                              approximate_metering=args.stride != 1, **result), allow_nan=False), flush=True)

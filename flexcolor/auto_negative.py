@@ -379,6 +379,9 @@ def run_auto_negative(args):
         tables = _tables(dict(setup, Gray=[128, *balance["gray_rgb"]]), levels, target=target)
         balance.update(chart_midtones=guide, unlinked_gray_target=balance["gray_target"],
                        gray_target=target)
+    if (calibration and "inferred_transmission" in calibration
+            and balance["gray_source"] == "film midtone XYZ estimate"):
+        balance["gray_source"] = "film midtone transmission estimate"
     mapping = "direct scanner codes"
     if transmission:
         mapping = "uncalibrated transmission estimate"

@@ -264,6 +264,8 @@ def test_chart_midtones_only_changes_output_target(scene, capsys, tmp_path, monk
     assert not after["exact"] and after["output"] is None
     assert after["gray_target"] == chart["gray_target"] != before["gray_target"]
     assert after["unlinked_gray_target"] == before["gray_target"]
+    stock = invoke(capsys, *trial, "--stock-midtones")
+    assert stock["gray_source"] == "film midtone transmission estimate"
     for field in ("calibration", "gray_rgb", "shadow_rgb14", "highlight_rgb14", "scene_balance"):
         assert after[field] == before[field]
     dest = tmp_path/"linked.tif"
