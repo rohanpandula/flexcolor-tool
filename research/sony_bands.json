@@ -1,0 +1,206 @@
+{
+  "source": "https://github.com/rohanpandula/TriRGB/releases/tag/negpy-rgb-sample-1",
+  "files": [
+    {
+      "name": "DSC00448.ARW",
+      "sha256": "b6796a6977b04504a268061a2c96a9ae4d09a5588a85e9046e967b301df2ea61",
+      "dominant": "R",
+      "peak_dn": 2188,
+      "at_or_above_camera_white": 0,
+      "at_or_below_black_pedestal": 25667
+    },
+    {
+      "name": "DSC00449.ARW",
+      "sha256": "42a74335c2645aad1c2af684724e5a265b220ef3d78008a7daca403ac0ecfa0b",
+      "dominant": "G",
+      "peak_dn": 3336,
+      "at_or_above_camera_white": 0,
+      "at_or_below_black_pedestal": 30
+    },
+    {
+      "name": "DSC00450.ARW",
+      "sha256": "07cfbe42172f81e20b008e440a161a5275ae03df28e0e159d09e0b0378a74af7",
+      "dominant": "B",
+      "peak_dn": 4464,
+      "at_or_above_camera_white": 0,
+      "at_or_below_black_pedestal": 1575
+    }
+  ],
+  "scope": "One real negative, three separate exposures. The three sensor triplets are summed synthetically.",
+  "limits": "Relative channel responses only. No simultaneous or empty exposure, absolute transmission, spectral identification, white light or X5 calibration. No independent scene.",
+  "measurement": "48x48 active RGGB tile means less black, divided by nominal span. Require all diagonal entries strictly between 0.01 and 0.90. Pedestal counts include noise and are retained.",
+  "model": "Median ratio to each exposure's dominant channel. Rows are sensor RGB, columns are exposures. Fit on left only. Report absolute percent error of recovered right diagonal signals, in RGB order.",
+  "active_hw": [
+    6336,
+    9504
+  ],
+  "tile_hw": [
+    48,
+    48
+  ],
+  "black_dn": 512,
+  "nominal_white_dn": 16380,
+  "camera_white_dn": 15360,
+  "nominal_span": {
+    "left_tiles": 13068,
+    "right_tiles": 13026,
+    "excluded": 42,
+    "left_response": [
+      [
+        1.0,
+        0.11338201,
+        0.05052869
+      ],
+      [
+        0.15571268,
+        1.0,
+        0.43064606
+      ],
+      [
+        0.03911916,
+        0.24094774,
+        1.0
+      ]
+    ],
+    "right_response_diagnostic": [
+      [
+        1.0,
+        0.11312997,
+        0.05067822
+      ],
+      [
+        0.15710886,
+        1.0,
+        0.43023741
+      ],
+      [
+        0.03969951,
+        0.24554552,
+        1.0
+      ]
+    ],
+    "condition_2": 2.1075006,
+    "synthetic_sum_peak": [
+      0.1110689,
+      0.2293563,
+      0.2380636
+    ],
+    "right_errors": {
+      "median_pct": [
+        1.22807,
+        2.0821,
+        1.30347
+      ],
+      "p95_pct": [
+        3.32837,
+        6.26834,
+        2.00883
+      ],
+      "max_pct": [
+        10.53595,
+        11.45033,
+        2.97954
+      ],
+      "nonpositive_predictions": [
+        0,
+        0,
+        0
+      ]
+    },
+    "right_without_separation": {
+      "median_pct": [
+        23.65901,
+        59.63673,
+        23.81243
+      ],
+      "p95_pct": [
+        33.0651,
+        78.75543,
+        41.57216
+      ],
+      "max_pct": [
+        64.11826,
+        105.84953,
+        45.28482
+      ],
+      "nonpositive_predictions": [
+        0,
+        0,
+        0
+      ]
+    },
+    "generic_sony_scenario": {
+      "assumed_impulses_nm": [
+        665,
+        525,
+        455
+      ],
+      "assumption": "Linear interpolation at illustrative wavelengths. Actual lamp spectrum unknown.",
+      "response": [
+        [
+          1.0,
+          0.07444578,
+          0.0173487
+        ],
+        [
+          0.13196308,
+          1.0,
+          0.16615627
+        ],
+        [
+          0.04787027,
+          0.16009253,
+          1.0
+        ]
+      ],
+      "right_errors": {
+        "median_pct": [
+          6.34227,
+          30.89226,
+          3.01411
+        ],
+        "p95_pct": [
+          9.89143,
+          41.19173,
+          4.59087
+        ],
+        "max_pct": [
+          13.04309,
+          55.45792,
+          6.17078
+        ],
+        "nonpositive_predictions": [
+          0,
+          0,
+          0
+        ]
+      }
+    }
+  },
+  "camera_span_check": {
+    "left_tiles": 13068,
+    "right_tiles": 13042,
+    "right_errors": {
+      "median_pct": [
+        1.22807,
+        2.08195,
+        1.30331
+      ],
+      "p95_pct": [
+        3.32838,
+        6.26771,
+        2.00907
+      ],
+      "max_pct": [
+        10.53595,
+        11.45033,
+        2.97954
+      ],
+      "nonpositive_predictions": [
+        0,
+        0,
+        0
+      ]
+    }
+  }
+}

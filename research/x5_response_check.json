@@ -1,0 +1,153 @@
+{
+  "scope": "X5 profile chart only. No physical gate, scanner negative, camera or native export error is measured.",
+  "limits": "Model variants and guards were explored on this same profile. Reserved rows were excluded from every fit. Scores are internal diagnostics.",
+  "icc_sha256": "f6d1e40f3551843ecc141ac7b27b809b1d92fb2ba1d5bb02d25bf717a16831b7",
+  "input": "CIED XYZ divided by 100 and media white per component.",
+  "model": "31 fourth-root monomials of degrees 2 to 4. Unit white fixed. Square-root continuation below peak 0.002. Guarded blend to the old chart fit.",
+  "test_rows": "DINS",
+  "training": 419,
+  "heldout": 108,
+  "heldout_errors": {
+    "old_root6": {
+      "patches": 108,
+      "rmse_rgb8": 5.61596,
+      "median_absolute_rgb8": 3.26687,
+      "p95_absolute_rgb8": 10.69626,
+      "max_absolute_rgb8": 29.02906
+    },
+    "quartic_with_first_degree_terms": {
+      "patches": 108,
+      "rmse_rgb8": 0.61009,
+      "median_absolute_rgb8": 0.36765,
+      "p95_absolute_rgb8": 1.18763,
+      "max_absolute_rgb8": 2.76674
+    },
+    "guarded": {
+      "patches": 108,
+      "rmse_rgb8": 0.78793,
+      "median_absolute_rgb8": 0.51396,
+      "p95_absolute_rgb8": 1.71306,
+      "max_absolute_rgb8": 2.72138
+    }
+  },
+  "training_cross_validation": {
+    "row_groups": [
+      "AGMT",
+      "BHOU",
+      "CJPV",
+      "EKQ",
+      "FLR"
+    ],
+    "errors": {
+      "old_root6": {
+        "patches": 419,
+        "rmse_rgb8": 4.83707,
+        "median_absolute_rgb8": 2.41804,
+        "p95_absolute_rgb8": 8.95102,
+        "max_absolute_rgb8": 35.32774
+      },
+      "quartic_with_first_degree_terms": {
+        "patches": 419,
+        "rmse_rgb8": 0.95095,
+        "median_absolute_rgb8": 0.46374,
+        "p95_absolute_rgb8": 1.68186,
+        "max_absolute_rgb8": 8.11982
+      },
+      "guarded": {
+        "patches": 419,
+        "rmse_rgb8": 1.07154,
+        "median_absolute_rgb8": 0.632,
+        "p95_absolute_rgb8": 1.90457,
+        "max_absolute_rgb8": 7.88806
+      }
+    }
+  },
+  "neutral_minimum_rgb8_steps_on_16384_squared_intervals": {
+    "quartic_with_first_degree_terms_minimum_step": [
+      -0.0776925,
+      -0.1718556,
+      -0.2564894
+    ],
+    "guarded_minimum_step": [
+      0.0132078,
+      0.0074647,
+      0.0109418
+    ]
+  },
+  "simulated_controls": {
+    "film_base": {
+      "old_rgb14": [
+        12820,
+        8245,
+        6072
+      ],
+      "guarded_rgb14": [
+        13006,
+        8242,
+        6248
+      ],
+      "polynomial_weight": 1.0
+    },
+    "mid_scale_neutral": {
+      "old_rgb14": [
+        7130,
+        3404,
+        2472
+      ],
+      "guarded_rgb14": [
+        7247,
+        3174,
+        2234
+      ],
+      "polynomial_weight": 1.0
+    },
+    "synthetic_a": {
+      "old_rgb14": [
+        7205,
+        4771,
+        3511
+      ],
+      "guarded_rgb14": [
+        7401,
+        4577,
+        3367
+      ],
+      "polynomial_weight": 1.0
+    },
+    "synthetic_b": {
+      "old_rgb14": [
+        7744,
+        5034,
+        4076
+      ],
+      "guarded_rgb14": [
+        7977,
+        4864,
+        3985
+      ],
+      "polynomial_weight": 1.0
+    }
+  },
+  "ray_protocol": "129 steps uniform in square root of intensity. RGB8 steps are continuous. Fallback count excludes black. Intensifying chart colors up to a peak of one is a stress test outside the measured chart.",
+  "chart_rays": {
+    "rays": 528,
+    "clipped_components": 1585,
+    "any_fallback": 1,
+    "falling_steps_below_minus_0.000001": 0,
+    "most_negative_or_zero_rgb8": 0.0
+  },
+  "simulated_control_rays": {
+    "rays": 4,
+    "clipped_components": 0,
+    "any_fallback": 0,
+    "falling_steps_below_minus_0.000001": 0,
+    "most_negative_or_zero_rgb8": 0.0
+  },
+  "stress_rays": {
+    "rays": 528,
+    "clipped_components": 1599,
+    "any_fallback": 9457,
+    "falling_steps_below_minus_0.000001": 353,
+    "most_negative_or_zero_rgb8": -1.851568
+  }
+}

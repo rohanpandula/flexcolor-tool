@@ -1,0 +1,107 @@
+{
+  "scope": "Spatial checks of reduced empty-gate references from one Sony and Lento setup. No scanner data.",
+  "definition": "Per channel, the larger absolute deviation of P1 and P99 from its median, in percent. All channels must exceed half their own full-field median.",
+  "c41": {
+    "settings": {
+      "camera": "ILCE-7CR",
+      "aperture": "f/8",
+      "dock": "Lento Dock 35 (fw 1.0.264)",
+      "mode": "c41",
+      "shutter": "1/15",
+      "iso": 100,
+      "levels": [
+        220,
+        100,
+        20
+      ],
+      "black": 512,
+      "white": 16380,
+      "camera_white": 15360
+    },
+    "fraction_used": 0.994788,
+    "median_rgb": [
+      0.4765625,
+      0.5234375,
+      0.6333008
+    ],
+    "median_rg_bg": [
+      0.910448,
+      1.209888
+    ],
+    "gain_min_max": [
+      0.909074,
+      1.311952
+    ],
+    "raw_spread_pct": [
+      20.236,
+      18.657,
+      13.955
+    ],
+    "corrected_spread_pct": [
+      3.491,
+      3.062,
+      3.238
+    ],
+    "other_mode_gain_spread_pct": [
+      3.713,
+      3.381,
+      3.437
+    ],
+    "saved_clip_flag": false
+  },
+  "bw": {
+    "settings": {
+      "camera": "ILCE-7CR",
+      "aperture": "f/8",
+      "dock": "Lento Dock 35 (fw 1.0.264)",
+      "mode": "bw",
+      "shutter": "1/30",
+      "iso": 100,
+      "levels": null,
+      "black": 512,
+      "white": 16380,
+      "camera_white": 15360
+    },
+    "fraction_used": 0.995212,
+    "median_rgb": [
+      0.1408691,
+      0.3173828,
+      0.2088623
+    ],
+    "median_rg_bg": [
+      0.443846,
+      0.658077
+    ],
+    "gain_min_max": [
+      0.911992,
+      1.295888
+    ],
+    "raw_spread_pct": [
+      19.151,
+      17.231,
+      14.436
+    ],
+    "corrected_spread_pct": [
+      3.412,
+      3.021,
+      3.119
+    ],
+    "other_mode_gain_spread_pct": [
+      3.192,
+      3.182,
+      3.649
+    ],
+    "saved_clip_flag": false
+  },
+  "cross_check": "The other mode gain comes from a separate capture. Only relative spatial falloff is compared.",
+  "roll_2_check": {
+    "measurement": "Frame 070 at ISO 100, f/8, 1/30 s. Median of 3136 red photosites at active x=9405 y=3070 w=64 h=196.",
+    "raw_red_median": 4470,
+    "normalized_red": 0.2665679,
+    "white_gate_red_max": 0.1553955,
+    "film_red_over_white_gate_peak": 1.71542,
+    "decision": "Reject this unscaled BWHITE reference for that frame. Film transmits more recorded red than the empty gate. This does not identify the lamp."
+  },
+  "interpretation": "c41 keeps one matching sensor channel from each of three separate lights. Its ratios are exposure-dependent. bw is one broadband white capture. Its LED setting was not saved.",
+  "limits": "Reduced copies cannot verify individual photosite clipping, absolute spectra, exposure stability, crop alignment or the lens. Each own-gain test shares its source capture. Roll 2 has no verified link to this dock or these light settings. Do not apply by camera model alone."
+}

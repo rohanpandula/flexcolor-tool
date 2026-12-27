@@ -104,6 +104,31 @@ def _project(pixels, matrix, chart, reference=None, powers=None):
     return result, below.tolist(), above.tolist()
 
 
+def _meter(crop, rim, auto_area):
+    area = (0, 0, crop.shape[1], crop.shape[0])
+    center_meter = False
+    if auto_area:
+        measured = metering_area(crop)
+        if measured == area:
+            # A missed side may be opaque holder, transparent film or part
+            # of the photograph. Keep the outer tenth out of the statistics
+            # unless the caller selects a crop or explicitly meters it all.
+            _, _, width, height = area
+            dx, dy = width // 10, height // 10
+            area = dx, dy, width - 2*dx, height - 2*dy
+            center_meter = True
+        else:
+            area = measured
+        if rim is not None:
+            # The older meter needs three sides. Independently confirmed
+            # film strips are enough to exclude those particular edges.
+            x, y, w, h = area
+            left, top, right, bottom = rim.bounds
+            x0, y0 = max(left, x), max(top, y)
+            area = x0, y0, min(right, x+w) - x0, min(bottom, y+h) - y0
+    return area, center_meter
+
+
 def estimate_x5(source, crop, forward, chart, args):
     """Estimate one frame, never construct or publish a measured rig file."""
     metadata = source.metadata
@@ -155,27 +180,7 @@ def estimate_x5(source, crop, forward, chart, args):
     clear = chart.linear(matrix @ base)
     if not np.all((clear > 0) & (clear < 1)):
         raise ValueError("profile estimate clips clear film. Check the base and white balance")
-    area = (0, 0, crop.shape[1], crop.shape[0])
-    center_meter = False
-    if auto_area:
-        measured = metering_area(crop)
-        if measured == area:
-            # A missed side may be opaque holder, transparent film or part
-            # of the photograph. Keep the outer tenth out of the statistics
-            # unless the caller selects a crop or explicitly meters it all.
-            _, _, width, height = area
-            dx, dy = width // 10, height // 10
-            area = dx, dy, width - 2*dx, height - 2*dy
-            center_meter = True
-        else:
-            area = measured
-        if rim is not None:
-            # The older meter needs three sides. Independently confirmed
-            # film strips are enough to exclude those particular edges.
-            x, y, w, h = area
-            left, top, right, bottom = rim.bounds
-            x0, y0 = max(left, x), max(top, y)
-            area = x0, y0, min(right, x+w) - x0, min(bottom, y+h) - y0
+    area, center_meter = _meter(crop, rim, auto_area)
     codes, below, above = _project(crop, matrix, chart, target, powers)
     return codes, area, {
         "physical_calibration": False, "camera_model": metadata["camera_model"],
@@ -198,7 +203,13 @@ def estimate_x5(source, crop, forward, chart, args):
 
 
 def unpaired_profiles(args):
-    if args.unpaired_x5 is None:
+    if args.stock_midtones and (args.density_x5 is None or args.tone_profile):
+        raise ValueError("--stock-midtones requires --density-x5 without a tone donor")
+    if args.white_gate == "":
+        raise ValueError("--white-gate requires an empty holder ARW path")
+    if args.white_gate is not None and args.density_x5 is None:
+        raise ValueError("--white-gate requires --density-x5")
+    if args.unpaired_x5 is None and args.density_x5 is None:
         if any(v is not None for v in (args.film_mid_xyz, args.film_base_xyz,
                                        args.film_mid_ratio, args.light_k, args.rim_color)):
             raise ValueError("film references and --light-k require --unpaired-x5")
@@ -207,10 +218,20 @@ def unpaired_profiles(args):
         raise ValueError("--rim-color cannot be combined with a manual base")
     if any(v is not None for v in (args.rig_id, args.x5_calibration,
                                     args.linear_preprocessing_revision)):
-        raise ValueError("--unpaired-x5 cannot be combined with measured rig options")
+        raise ValueError("unpaired estimates cannot be combined with measured rig options")
     if (Path(args.image).suffix.lower() != ".arw" or args.input_space is not None
             or args.monochrome or args.use_fff_preview or args.method == "capture"):
-        raise ValueError("--unpaired-x5 requires a single color ARW with spatial or histogram levels")
+        raise ValueError("unpaired estimation requires a single color ARW with spatial or histogram levels")
+    if args.density_x5 is not None:
+        from .density import read_station
+        from .x5_response import load_response
+        if any(v is not None for v in (args.film_base_xyz, args.film_mid_xyz,
+                                       args.film_mid_ratio, args.light_k)):
+            raise ValueError("--density-x5 uses its own film references and lamp")
+        if args.white_gate and args.film_base is not None:
+            raise ValueError("--white-gate requires a film-base patch with coordinates")
+        model, icc = args.density_x5
+        return read_station(model), load_response(icc)
     if args.film_mid_xyz is not None and args.film_base_xyz is None:
         raise ValueError("--film-mid-xyz requires --film-base-xyz from the same reference")
     if args.film_mid_ratio is not None and args.film_mid_xyz is None:

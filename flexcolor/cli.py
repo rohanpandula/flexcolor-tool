@@ -72,7 +72,12 @@ def main(argv=None):
     auto_area.add_argument("--whole-frame", action="store_true",
                            help="include camera or linear input borders in measurements")
     _camera_calibration_options(p_auto)
-    p_auto.add_argument("--unpaired-x5", nargs=2, metavar=("SONY_DCP", "X5_ICC"),
+    unpaired = p_auto.add_mutually_exclusive_group()
+    unpaired.add_argument("--density-x5", nargs=2, metavar=("STATION_JSON", "X5_ICC"),
+                          help="estimate X5 codes through a film and copy-light density model")
+    p_auto.add_argument("--white-gate", metavar="EMPTY_ARW",
+                        help="separate same-exposure empty white holder for --density-x5")
+    unpaired.add_argument("--unpaired-x5", nargs=2, metavar=("SONY_DCP", "X5_ICC"),
                         help="estimate X5-like codes from ILCE-7CR ARW and two profiles")
     p_auto.add_argument("--light-k", type=int,
                         help="unpaired profile interpolation in kelvin (default 5500)")
@@ -90,6 +95,8 @@ def main(argv=None):
     balance.add_argument("--neutral-rect", nargs=4, type=int,
                          metavar=("X", "Y", "WIDTH", "HEIGHT"),
                          help="replace Gray from a neutral patch in full source coordinates")
+    balance.add_argument("--stock-midtones", action="store_true",
+                         help="use the modeled stock midpoint without three-tone scene refinement")
     balance.add_argument("--keep-midtones", action="store_true",
                         help="skip estimated midtone balance on plain camera or linear color")
     p_auto.add_argument("--rotate", type=int, default=0, choices=(0, 90, 180, 270),

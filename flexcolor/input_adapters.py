@@ -1149,7 +1149,7 @@ def load_rgb_light_stack(
     )
 
 
-def load_raw_linear(path: str | Path) -> LinearRGB:
+def load_raw_linear(path: str | Path, *, fixed_scale: bool = False) -> LinearRGB:
     """Decode one Bayer ARW/DNG to linear camera-native RGB without a look."""
     try:
         import rawpy
@@ -1168,9 +1168,12 @@ def load_raw_linear(path: str | Path) -> LinearRGB:
             raise ValueError("raw adapter requires equal Bayer black/white levels")
         black_level, white_level = used_levels.pop()
         as_shot = getattr(raw, "camera_whitebalance", None)
-        pixels = raw.postprocess(
-            **_linear_postprocess_kwargs(rawpy, white_level, black_level)
-        ).astype(np.float32) / 65535.0
+        options = _linear_postprocess_kwargs(rawpy, white_level, black_level)
+        if fixed_scale:
+            # Disable per-image white-level changes for density and flat ratios.
+            options["adjust_maximum_thr"] = 0.0
+            preprocessing_revision += "/fixed-white"
+        pixels = raw.postprocess(**options).astype(np.float32) / 65535.0
         pixels = _postprocessed_active_crop(pixels, crop)
     return LinearRGB(
         pixels,
@@ -1179,6 +1182,7 @@ def load_raw_linear(path: str | Path) -> LinearRGB:
             "adapter": "rawpy-linear",
             "camera_model": camera_model,
             "as_shot_gains_rgb": tuple(as_shot[:3]) if as_shot is not None else None,
+            **({"decoder_levels": (black_level, white_level)} if fixed_scale else {}),
             "preprocessing_revision": preprocessing_revision,
             "path": str(path),
             "icc_profile": None,

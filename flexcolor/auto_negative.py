@@ -133,12 +133,26 @@ def _balance(args, setup, levels, pixels, analysis, estimate, mid_codes=None, ca
         method = ("saved scanner tone" if Path(args.tone_profile).suffix.lower() == ".fff"
                   else "film setup")
     sample = None
+    extra = {}
     if mid_codes is not None:
         baseline = _tables(dict(setup, Gray=[128] * 4), levels)
         rgb = (baseline[np.arange(3), mid_codes] >> 6).tolist()
         if min(rgb) == 0 or max(rgb) == 255:
-            raise ValueError("film midtone reference clips at the measured levels")
+            raise ValueError("film midtone reference clips at the measured levels. "
+                             "Use --neutral-rect, --gray-rgb or --keep-midtones instead")
         method = "film midtone XYZ estimate"
+        if args.density_x5 and not args.stock_midtones:
+            from .density import refine_gray
+
+            def preview(sample, gray):
+                tables = _tables(dict(setup, Gray=[128, *gray]), levels)
+                return map_rgb14_luts(sample, tables)
+
+            chosen, info = refine_gray(analysis, rgb, preview)
+            extra["scene_balance"] = info
+            if chosen != rgb:
+                method = "stock midpoint with scene estimate"
+                rgb = chosen
         setup["Gray"] = [128, *rgb]
     elif args.neutral_rect or args.gray_rgb:
         if args.monochrome:
@@ -188,7 +202,8 @@ def _balance(args, setup, levels, pixels, analysis, estimate, mid_codes=None, ca
     rgb = setup["Gray"][1:]
     return tables, {
         "gray_source": method, "gray_rgb": rgb, "gray_target": sum(rgb) // 3,
-        "midtone_estimated": method in ("camera estimate", "film midtone XYZ estimate"),
+        "midtone_estimated": method == "camera estimate" or mid_codes is not None,
+        **extra,
         "neutral_patch": sample,
     }
 
@@ -252,7 +267,13 @@ def run_auto_negative(args):
     mid_codes = None
     camera_ok = None
     if profiles is not None:
-        linear = load_linear_source(args.image)
+        if args.density_x5 is not None:
+            from .density import estimate as projector
+            from .input_adapters import load_raw_linear
+            linear = load_raw_linear(args.image, fixed_scale=True)
+        else:
+            projector = estimate_x5
+            linear = load_linear_source(args.image)
         source, original_hw = linear.space, linear.pixels.shape[:2]
         if args.neutral_rect:
             # The color matrix can hide clipping in a single sensor channel.
@@ -260,11 +281,14 @@ def run_auto_negative(args):
             raw_patch = linear.pixels[y:y+h, x:x+w]
             camera_ok = ((raw_patch > 0) & (raw_patch < 1)).all(axis=2)
             del raw_patch
-        pixels, area, calibration = estimate_x5(
+        pixels, area, calibration = projector(
             linear, _crop(linear.pixels, args.crop), *profiles, args,
         )
         del linear
         mid_codes = calibration["predicted_mid_rgb14"]
+        if args.density_x5 and (args.keep_midtones or args.gray_rgb or args.neutral_rect
+                                or args.tone_profile):
+            mid_codes = None
         transmission = False
     else:
         pixels, source, calibration, original_hw = _load_for_preview(args)
@@ -326,6 +350,8 @@ def run_auto_negative(args):
     mapping = "direct scanner codes"
     if transmission:
         mapping = "uncalibrated transmission estimate"
+    elif args.density_x5 is not None:
+        mapping = "relative optical density and X5 chart estimate"
     elif profiles is not None:
         mapping = "unpaired DCP and X5 chart estimate"
     elif calibration:

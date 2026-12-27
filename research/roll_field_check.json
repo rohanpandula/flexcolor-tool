@@ -1,0 +1,53 @@
+{
+  "scope": "Edge measurements on a different roll. Unknown alignment and illumination. No correction applied.",
+  "metric": "Absolute percent deviation from strip center. Pool RGB across 12 other positions spanning the central 60% of each edge. Compare per-frame medians for improvement counts.",
+  "order": [
+    "original",
+    "Lento white gains",
+    "Lento sequential gains",
+    "other same-roll strips"
+  ],
+  "limits": "The last column leaves each frame out but uses the other strips of the same orientation. It cannot characterize the center or separate lens, film, holder and light.",
+  "vertical": {
+    "frames": 26,
+    "median_percent": [
+      0.889,
+      1.2702,
+      1.323,
+      0.6152
+    ],
+    "p95_percent": [
+      3.0063,
+      3.8334,
+      4.4986,
+      1.6974
+    ],
+    "frames_improved_over_raw": [
+      0,
+      6,
+      4,
+      23
+    ]
+  },
+  "horizontal": {
+    "frames": 3,
+    "median_percent": [
+      1.6987,
+      1.645,
+      1.6346,
+      0.6126
+    ],
+    "p95_percent": [
+      6.6705,
+      3.623,
+      3.8383,
+      1.7202
+    ],
+    "frames_improved_over_raw": [
+      0,
+      2,
+      2,
+      3
+    ]
+  }
+}

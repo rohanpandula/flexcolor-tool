@@ -521,6 +521,7 @@ def test_real_sony_raw_linear_regression():
     assert source.metadata == {
         "adapter": "rawpy-linear",
         "camera_model": "sony ilce-7cr",
+        "as_shot_gains_rgb": (2691.0, 1024.0, 1698.0),
         "preprocessing_revision": (
             "rawpy-linear-v1/rawpy-0.27.0/libraw-0.22.1"
         ),

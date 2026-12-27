@@ -1,0 +1,117 @@
+{
+  "scope": "Synthetic transmission, no paired frames. Target and predictions use the same guarded X5 chart model. Errors are component levels out of 255.",
+  "limits": "Shapes and model assumptions were explored during development. The neutral and band cases share the fitted film base and mid spectrum. Reflectance curves stand in for absorbers. Shift is an illustrative sensitivity test.",
+  "training": "3000 smooth perturbations and 600 soft band mixtures. Zero intercept and exact mid constraint.",
+  "neutral": {
+    "samples": 19,
+    "limited": 0,
+    "dcp": {
+      "rms": 4.63681,
+      "max_abs": 8.21741
+    },
+    "power": {
+      "rms": 0.59133,
+      "max_abs": 1.91536
+    },
+    "density": {
+      "rms": 0.14624,
+      "max_abs": 0.46713
+    }
+  },
+  "extra_od": {
+    "samples": 114,
+    "limited": 0,
+    "dcp": {
+      "rms": 5.45082,
+      "max_abs": 12.2807
+    },
+    "power": {
+      "rms": 4.13754,
+      "max_abs": 14.73505
+    },
+    "density": {
+      "rms": 0.32572,
+      "max_abs": 0.86439
+    }
+  },
+  "red_subset": {
+    "samples": 19,
+    "limited": 0,
+    "dcp": {
+      "rms": 3.05074,
+      "max_abs": 10.36895
+    },
+    "power": {
+      "rms": 5.7529,
+      "max_abs": 14.73505
+    },
+    "density": {
+      "rms": 0.24845,
+      "max_abs": 0.75202
+    }
+  },
+  "soft_bands": {
+    "samples": 500,
+    "limited": 60,
+    "dcp": {
+      "rms": 10.57396,
+      "max_abs": 37.15258
+    },
+    "power": {
+      "rms": 9.55651,
+      "max_abs": 35.10883
+    },
+    "density": {
+      "rms": 2.92189,
+      "max_abs": 32.04371
+    }
+  },
+  "smooth": {
+    "samples": 500,
+    "limited": 53,
+    "dcp": {
+      "rms": 6.28268,
+      "max_abs": 30.10386
+    },
+    "power": {
+      "rms": 6.39497,
+      "max_abs": 38.98537
+    },
+    "density": {
+      "rms": 1.69819,
+      "max_abs": 19.34787
+    }
+  },
+  "reflectance_filters": {
+    "samples": 168,
+    "limited": 62,
+    "dcp": {
+      "rms": 5.8435,
+      "max_abs": 26.7045
+    },
+    "power": {
+      "rms": 5.38619,
+      "max_abs": 26.68426
+    },
+    "density": {
+      "rms": 2.33197,
+      "max_abs": 13.33335
+    }
+  },
+  "reflectance_filters_10nm_mismatch": {
+    "samples": 168,
+    "limited": 65,
+    "dcp": {
+      "rms": 6.08315,
+      "max_abs": 28.99788
+    },
+    "power": {
+      "rms": 5.76663,
+      "max_abs": 27.91366
+    },
+    "density": {
+      "rms": 3.018,
+      "max_abs": 15.12314
+    }
+  }
+}
