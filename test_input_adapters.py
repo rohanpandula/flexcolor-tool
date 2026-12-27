@@ -1,5 +1,6 @@
 from contextlib import nullcontext
 import hashlib
+from itertools import chain
 import os
 from pathlib import Path
 from types import SimpleNamespace
@@ -61,7 +62,9 @@ def _dng_profile_tags(
         (50706, "B", 4, (1, 4, 0, 0), False),
         (50707, "B", 4, backward, False),
         (50708, "s", 0, "Synthetic LinearRaw Camera", False),
-        (50721, "2i", 9, matrix, False),
+        # Flat numerator/denominator pairs work with both older and newer
+        # tifffile writers. The TIFF count still counts rational values.
+        (50721, "2i", 9, tuple(chain.from_iterable(matrix)), False),
         *extra,
     ]
 
@@ -73,7 +76,7 @@ def _dng_raw_tags(
     tags = [(50713, "H", 2, (1, 1), False)]
     if include_black:
         tags.append(
-            (50714, "2I", 3, tuple((value, 1) for value in black), False)
+            (50714, "2I", 3, tuple(part for value in black for part in (value, 1)), False)
         )
     if include_white:
         tags.append((50717, "I", 3, white, False))
@@ -119,6 +122,8 @@ def write_linear_raw_dng(
         include_white=include_white,
         extra=raw_extra,
     )
+    # Explicitly omit tag 338. Newer writers otherwise describe LinearRaw
+    # as a single color plane plus two unspecified extras.
     if preview:
         with tifffile.TiffWriter(path) as writer:
             writer.write(
@@ -133,6 +138,7 @@ def write_linear_raw_dng(
                 stored,
                 photometric=tifffile.PHOTOMETRIC.LINEAR_RAW,
                 planarconfig=planar,
+                extrasamples=False,
                 compression=compression,
                 subfiletype=0,
                 metadata=None,
@@ -144,6 +150,7 @@ def write_linear_raw_dng(
             stored,
             photometric=tifffile.PHOTOMETRIC.LINEAR_RAW,
             planarconfig=planar,
+            extrasamples=False,
             compression=compression,
             metadata=None,
             extratags=[*profile_tags, *raw_tags],
@@ -652,6 +659,9 @@ def test_dng_linearraw_normalizes_explicit_per_channel_levels(
 ):
     path = tmp_path / f"linearraw-{planar}.dng"
     values = write_linear_raw_dng(path, planar=planar)
+    with tifffile.TiffFile(path) as tif:
+        assert tif.pages[0].tags[277].value == 3
+        assert 338 not in tif.pages[0].tags
 
     loaded = load_dng_linear_raw(
         path, upstream_preprocessing_revision="synthetic-v1",
@@ -709,6 +719,8 @@ def test_dng_with_full_cfa_and_reduced_linearraw_stays_on_cfa_route(tmp_path):
         writer.write(
             np.zeros((2, 2, 3), dtype=np.uint16),
             photometric=tifffile.PHOTOMETRIC.LINEAR_RAW,
+            planarconfig="contig",
+            extrasamples=False,
             subfiletype=1,
             metadata=None,
             extratags=_dng_raw_tags(
@@ -808,23 +820,31 @@ def test_dng_linearraw_rejects_unapplied_or_unsupported_semantics(
         load_dng_linear_raw(path)
 
 
-def test_dng_linearraw_rejects_extra_sample(tmp_path):
-    path = tmp_path / "four-planes.dng"
-    values = np.zeros((2, 2, 4), dtype=np.uint16)
+@pytest.mark.parametrize("samples,photometric,extras", [(4, "rgb", 1), (3, "minisblack", 2)])
+def test_dng_linearraw_rejects_extra_sample(tmp_path, samples, photometric, extras):
+    # Construct an explicit channel layout before setting the LinearRaw tag.
+    # tifffile versions disagree on the implicit plane count for LinearRaw.
+    path = tmp_path / "extra-samples.dng"
     tifffile.imwrite(
         path,
-        values,
-        photometric=tifffile.PHOTOMETRIC.LINEAR_RAW,
+        np.zeros((2, 2, samples), dtype=np.uint16),
+        photometric=photometric,
         planarconfig="contig",
-        extrasamples="unspecified",
+        extrasamples=("unspecified",) * extras,
         metadata=None,
         extratags=[
             *_dng_profile_tags(),
             (50713, "H", 2, (1, 1), False),
-            (50714, "2I", 4, ((0, 1),) * 4, False),
-            (50717, "I", 4, (65535,) * 4, False),
+            (50714, "2I", samples, (0, 1) * samples, False),
+            (50717, "I", samples, (65535,) * samples, False),
         ],
     )
+    with tifffile.TiffFile(path, mode="r+") as tif:
+        tif.pages[0].tags[262].overwrite(int(tifffile.PHOTOMETRIC.LINEAR_RAW))
+    with tifffile.TiffFile(path) as tif:
+        assert tif.pages[0].photometric == tifffile.PHOTOMETRIC.LINEAR_RAW
+        assert tif.pages[0].tags[277].value == samples
+        assert tif.pages[0].tags[338].count == extras
 
     with pytest.raises(ValueError, match="exactly three color samples"):
         load_dng_linear_raw(path)
@@ -862,6 +882,8 @@ def test_dng_linearraw_rejects_ambiguous_full_raw_ifds(tmp_path):
             writer.write(
                 values,
                 photometric=tifffile.PHOTOMETRIC.LINEAR_RAW,
+                planarconfig="contig",
+                extrasamples=False,
                 subfiletype=0,
                 metadata=None,
                 extratags=_dng_raw_tags(),
@@ -1070,7 +1092,7 @@ def test_linear_tiff_adapter_rejects_unapplied_orientation(tmp_path):
             532,
             "2I",
             6,
-            ((0, 1), (255, 1), (0, 1), (255, 1), (0, 1), (255, 1)),
+            (0, 1, 255, 1) * 3,
             False,
         ),
         (50721, "B", 4, b"test", False),
@@ -1078,9 +1100,9 @@ def test_linear_tiff_adapter_rejects_unapplied_orientation(tmp_path):
         (40961, "H", 1, 1, False),
         (42240, "2I", 1, (1, 1), False),
         (50713, "H", 2, (1, 1), False),
-        (50714, "2I", 3, ((0, 1), (0, 1), (0, 1)), False),
-        (50715, "2i", 2, ((0, 1), (0, 1)), False),
-        (50716, "2i", 2, ((0, 1), (0, 1)), False),
+        (50714, "2I", 3, (0, 1) * 3, False),
+        (50715, "2i", 2, (0, 1) * 2, False),
+        (50716, "2i", 2, (0, 1) * 2, False),
         (50717, "I", 3, (65535, 65535, 65535), False),
     ],
 )
