@@ -1,5 +1,43 @@
 # FlexColor reverse-engineering handoff, 2026-12-27
 
+## Calibration and midtone balance
+
+**Use the saved film setup when available. For a camera rig, measure
+corresponding patches on the same negative before trusting its colors.**
+Implementation `e43f66d78553580d07100c3a6b62e7b5331e69f1` on
+`codex/flexcolor-calibration-balance` follows `a79b041`. The accompanying
+documentation commit adds this checkpoint. The exact renderer is unchanged.
+
+- [Gray inheritance](research/BALANCE.md) reproduced the edited Kodak
+  negative's full native pixel hash with Gray withheld. The original levels
+  and curves uniquely selected a profile. All other final edits were known.
+  A Gray reset changed 38,789,415 RGB8 components. Automatic levels remain
+  unverified. Reusing this scan's tone alone with new spatial endpoints still
+  yielded a mean absolute difference of 7.41 per channel on a 0–255 scale.
+- [Camera-back selection](research/CALIBRATION_PROVENANCE.md) explains the
+  Leica request in both snapshots, the 4892 K calibrated path and the 5454 K
+  missing-profile path. Eight calibrated exports and one fallback export
+  matched. The other six XML predictions, the secondary selector's origin
+  and the pristine reader's handling of these fixtures need independent data.
+- [Paired calibration](research/PAIRED_PATCHES.md) now fits, tests and applies
+  measured camera-to-scanner mappings. The two-image synthetic example scored
+  zero error on eight new patches. No paired physical measurement was found.
+  A real 9504 × 6336 Sony preview preserved the previous default TIFF byte
+  for byte. Sampling a presumed neutral surface separately gave 152 in each
+  channel. That is a picker check only.
+- A full run before the final guards and selector tests passed 1174 with
+  52 fixture skips and two subtests. The final focused run passed 754 with
+  five missing camera fixtures. The preflight script passed and had no
+  built-in root pytest discovery. All four research reports reproduced.
+  No native session or remote publication occurred.
+- The decisive next capture is the same color negative on the camera rig
+  and target scanner, including blank film and independent color patches.
+  Reserve another frame for verification. For the separate Auto question,
+  record before and after settings, the analysis raster, crop, setup and
+  export for two different midtone hues with the same highlight/shadow tails.
+
+## Automatic preview checkpoint
+
 **Use the new automatic preview for unfamiliar negatives. Keep exact admission
 unchanged.** Implementation commit `fc1be8d72f240c2fa441266cd1d038a85ca5a50d`
 on `codex/flexcolor-auto-levels` follows `e5a1bc3`. The documentation commit
