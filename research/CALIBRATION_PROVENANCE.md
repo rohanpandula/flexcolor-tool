@@ -2,16 +2,62 @@
 
 ## XML to rendered pixels, 2026-12-27
 
-The retained Leica state can now be calculated from the profile and an
-**explicit 4892 K**. This is a single-state reconstruction. The choice of
-profile and temperature remains open. The public renderer keeps the
-missing-profile behavior.
+With the Leica profile selected, its flash matrix and white point predict
+**4892 K**. This predicts the stored sensor matrix, all three copies of the
+correction matrix and all eight retained exports. The identity control
+independently gives 5454 K. These data support a hypothesis for one
+calibrated state. They cannot establish profile selection for new negatives.
+The public renderer keeps the observed missing-profile behavior.
 
-The [verifier](verify_calibration_provenance.py) takes the external evidence
-root. Pass `--installer /path/to/FlexColor.dll` to additionally compare
-the numeric constants as file data. It executes only Python. The
-[report](calibration_matrix_evidence.json) records every input, manifest,
-TIFF and decoded output hash, including repeated results and both noise paths.
+The [verifier](verify_calibration_provenance.py) computes the temperature
+before reading the saved states or output images. It executes only Python.
+With the paths from [the handoff](../HANDOFF.md), reproduce the full
+[report](calibration_matrix_evidence.json) as follows.
+
+```sh
+python3 -m research.verify_calibration_provenance "$FC_ORACLE_ROOT" \
+  --installer "$FLEXCOLOR_RE/FlexColor.dll" --profiles "$FLEXCOLOR_RE" \
+  > /tmp/flexcolor-profile-review.json
+cmp /tmp/flexcolor-profile-review.json research/calibration_matrix_evidence.json
+```
+
+Omit the optional flags to check the retained exports without the separate
+installer files. The installer check reads numeric data in two known versions.
+The profile comparison reads the seven local LUTTable XML files.
+
+### Predicting a default temperature
+
+All eight sources have unit acquisition gains and an identity C621 matrix.
+None specifies an EV, Tint, ColorTemperature or AsShotNeutral. The candidate
+uses the selected XML alone. Decode both the flash matrix `mf` and the
+three-element white point `vf` as `1 + value / 2`. Multiply the matrix by
+the column vector before any temperature interpolation. This gives XYZ of
+`(1.11954408, 1.0307715425, 1.10245006)`.
+
+For `D = X + 15Y + 3Z`, set `u = 4X/D` and `v = 6Y/D`. The three
+Robertson rows at file offsets `0x6e0fb0..0x6e100f` bracket the measured
+temperatures. Each gives a reciprocal temperature, point and slope.
+Interpolate reciprocal temperature where the signed distance
+`((v - v0) - slope × (u - u0)) / sqrt(1 + slope²)` crosses zero. Divide
+one million by the interpolated value. The calibrated estimate lies between
+200 and 225 reciprocal megakelvin. The identity control lies between 175
+and 200. The verifier refuses to extrapolate.
+
+| Assumption | Calculated K | Recorded K |
+| --- | ---: | ---: |
+| Decoded flash matrix and white point | 4892.218500 | 4892 |
+| Identity response and neutral white | 5454.027643 | 5454 |
+| Flash matrix, ignore the white point | 5000.520914 | 4892 |
+| Decode white as `1 + value` | 4748.057109 | 4892 |
+| Substitute the tungsten matrix | 5058.434126 | 4892 |
+| Apply the interpolated matrix first | 4900.488070 | 4892 |
+
+A separate calculation using 70-digit decimal arithmetic agreed at the
+precision shown for both measured states. The fractional values are model
+predictions. Only the integers were observed. Both truncation and rounding
+to nearest give the recorded values. The experiment rejects fractions of
+one half or greater. An observation in that interval would distinguish the
+two integer rules.
 
 ### Calculation and independent checks
 
@@ -53,6 +99,15 @@ match on the first three rows. The 40×32 unaligned control differs in 886
 words, and its aligned result cannot distinguish a 1 K shift. RGB16 uses
 its original TIFF words, including the two low bits. These are retained
 outputs under explicit conditions. No fresh native runs were performed.
+
+### Which installed grids can explain the state?
+
+All seven profiles share the five recorded grid bounds. Of the 28 tables,
+only the two Leica Flash variants match every one of the 18,690 binary64
+words. The 24 tables from the other profiles differ in 18,679 to 18,687
+words each. Both Leica tungsten tables stop at 18,689 words. Comparing the
+common prefix gives 18,688 differences for each. No value was padded or
+removed. Each XML hash, length and count is in the report.
 
 The data do not distinguish `mf` from `mfd`, or FlashStd from FlashRepro.
 A second independently retained calibrated state with a different recorded

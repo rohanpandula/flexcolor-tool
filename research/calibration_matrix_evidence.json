@@ -1,5 +1,19 @@
 {
-  "scope": "Explicit Leica XML at 4892 K. One calibrated state and one identity control. No automatic profile, temperature, noise or scalar selection.",
+  "scope": "Explicit Leica XML. Predicted default and identity temperatures. One calibrated state. No general profile, white balance, noise or scalar selection.",
+  "temperature_prediction": {
+    "flash_kelvin": 4892.2185,
+    "identity_kelvin": 5454.027643,
+    "flash_integer": 4892,
+    "identity_integer": 5454,
+    "rounding": "Truncation and nearest agree on both observations.",
+    "alternate_kelvin": {
+      "neutral_flash_input": 5000.520914,
+      "unscaled_flash_input": 4748.057109,
+      "tungsten_matrix": 5058.434126,
+      "interpolated_first": 4900.48807
+    }
+  },
+  "identity_manifest_sha256": "2bd154af68a1f050ec3009761d9f782355a8f6df866c486dd1d2b430efc2672c",
   "xml_sha256": "8d74b1a3e1f638c5b9eba6ca4510eaaec2b56ce9313e417e86475f51118ef48f",
   "calibration_state_sha256": "8e0f36c93d84338bc56555a0d8d7f525353a346d6b887b23df982ab3bf665e6d",
   "fallback_state_sha256": "eb1b90b95e49a903d37bc877b397b0f3c7d48898252bc3001e0fb30de9bd6557",
@@ -425,10 +439,196 @@
       }
     }
   ],
+  "profile_comparison": {
+    "LUTTable22MPC.xml": {
+      "sha256": "9e1b2d6d9404ef5c55d5ce0097497c0b35db4ac3142ebb60d747fadc0dd38d17",
+      "same_flash_matrices": false,
+      "tables": {
+        "LUTTableFlashStd": {
+          "words": 18690,
+          "different_shared_words": 18680,
+          "matches": false
+        },
+        "LUTTableFlashRepro": {
+          "words": 18690,
+          "different_shared_words": 18684,
+          "matches": false
+        },
+        "LUTTableTSStd": {
+          "words": 18690,
+          "different_shared_words": 18685,
+          "matches": false
+        },
+        "LUTTableTSRepro": {
+          "words": 18690,
+          "different_shared_words": 18685,
+          "matches": false
+        }
+      }
+    },
+    "LUTTable31MP.xml": {
+      "sha256": "ffa7123f61841cf060c6fad6774b82626d57ed972841a444e7d7a0bdb2cf9dc3",
+      "same_flash_matrices": false,
+      "tables": {
+        "LUTTableFlashStd": {
+          "words": 18690,
+          "different_shared_words": 18685,
+          "matches": false
+        },
+        "LUTTableFlashRepro": {
+          "words": 18690,
+          "different_shared_words": 18685,
+          "matches": false
+        },
+        "LUTTableTSStd": {
+          "words": 18690,
+          "different_shared_words": 18685,
+          "matches": false
+        },
+        "LUTTableTSRepro": {
+          "words": 18690,
+          "different_shared_words": 18685,
+          "matches": false
+        }
+      }
+    },
+    "LUTTable31MPC.xml": {
+      "sha256": "492dea305b1beb85db018bfbf43ab313a6e3069c2a5bd196707a2face95e2491",
+      "same_flash_matrices": false,
+      "tables": {
+        "LUTTableFlashStd": {
+          "words": 18690,
+          "different_shared_words": 18682,
+          "matches": false
+        },
+        "LUTTableFlashRepro": {
+          "words": 18690,
+          "different_shared_words": 18679,
+          "matches": false
+        },
+        "LUTTableTSStd": {
+          "words": 18690,
+          "different_shared_words": 18681,
+          "matches": false
+        },
+        "LUTTableTSRepro": {
+          "words": 18690,
+          "different_shared_words": 18682,
+          "matches": false
+        }
+      }
+    },
+    "LUTTable39MP.xml": {
+      "sha256": "77468a28508b8eff52fd15dc2d7620b12fa1cd0fc1e8c410860476b36d544e68",
+      "same_flash_matrices": false,
+      "tables": {
+        "LUTTableFlashStd": {
+          "words": 18690,
+          "different_shared_words": 18682,
+          "matches": false
+        },
+        "LUTTableFlashRepro": {
+          "words": 18690,
+          "different_shared_words": 18684,
+          "matches": false
+        },
+        "LUTTableTSStd": {
+          "words": 18690,
+          "different_shared_words": 18682,
+          "matches": false
+        },
+        "LUTTableTSRepro": {
+          "words": 18690,
+          "different_shared_words": 18684,
+          "matches": false
+        }
+      }
+    },
+    "LUTTable39MPC.xml": {
+      "sha256": "2cc2a52e8126afb2fdccee4d7a597d46f91db5cd1cb2ac2da2795c8d83c377f8",
+      "same_flash_matrices": false,
+      "tables": {
+        "LUTTableFlashStd": {
+          "words": 18690,
+          "different_shared_words": 18687,
+          "matches": false
+        },
+        "LUTTableFlashRepro": {
+          "words": 18690,
+          "different_shared_words": 18684,
+          "matches": false
+        },
+        "LUTTableTSStd": {
+          "words": 18690,
+          "different_shared_words": 18683,
+          "matches": false
+        },
+        "LUTTableTSRepro": {
+          "words": 18690,
+          "different_shared_words": 18684,
+          "matches": false
+        }
+      }
+    },
+    "LUTTableIxpress.xml": {
+      "sha256": "e18703511e9d4e3856591aecd0587d2176355d73c5839c00e5932c2bfdf8ce26",
+      "same_flash_matrices": false,
+      "tables": {
+        "LUTTableFlashStd": {
+          "words": 18690,
+          "different_shared_words": 18680,
+          "matches": false
+        },
+        "LUTTableFlashRepro": {
+          "words": 18690,
+          "different_shared_words": 18681,
+          "matches": false
+        },
+        "LUTTableTSStd": {
+          "words": 18690,
+          "different_shared_words": 18680,
+          "matches": false
+        },
+        "LUTTableTSRepro": {
+          "words": 18690,
+          "different_shared_words": 18681,
+          "matches": false
+        }
+      }
+    },
+    "LUTTableleica.xml": {
+      "sha256": "8d74b1a3e1f638c5b9eba6ca4510eaaec2b56ce9313e417e86475f51118ef48f",
+      "same_flash_matrices": true,
+      "tables": {
+        "LUTTableFlashStd": {
+          "words": 18690,
+          "different_shared_words": 0,
+          "matches": true
+        },
+        "LUTTableFlashRepro": {
+          "words": 18690,
+          "different_shared_words": 0,
+          "matches": true
+        },
+        "LUTTableTSStd": {
+          "words": 18689,
+          "different_shared_words": 18688,
+          "matches": false
+        },
+        "LUTTableTSRepro": {
+          "words": 18689,
+          "different_shared_words": 18688,
+          "matches": false
+        }
+      }
+    }
+  },
   "numeric_constants": {
     "installer": "429d3992ec6315b1cfc1a474f22e87010fefdac6eeb48483e5eceab05c79a2e4",
     "prehook": "f6f226553c7c42c9614dc712b2641eab0a38050bbc666054830a92f4e5aa3c17",
     "coefficients_per_image": 18,
-    "matrix_bytes_sha256": "e62978b6adab0bdd13548574312feba1769619183694ec07e6931e76e2f2eb8f"
+    "matrix_bytes_sha256": "e62978b6adab0bdd13548574312feba1769619183694ec07e6931e76e2f2eb8f",
+    "isotherm_rows_per_image": 3,
+    "isotherm_bytes_sha256": "200be795a11f45127bd696ade2c4cbae19aa2ca121736a2675bc5907b8209c13"
   }
 }
