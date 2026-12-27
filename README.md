@@ -78,6 +78,14 @@ No paired negative scans are needed. Use
 `auto-negative frame.ARW --unpaired-x5 camera.dcp scanner.icc` to inspect
 the measurements before writing a preview. This cannot certify scanner color.
 
+For a known film and copy light, the [independent station workflow](research/INDEPENDENT_STATION.md)
+uses optical density, optional empty-holder correction and a separate X5
+chart fit. The included model assumes UltraMax 400, generic Sony response
+and the Skier preset. Measure a new empty white holder with
+`python3 -m flexcolor.gate empty.ARW` before locking exposure. To inspect
+an estimate without a gate, run `flexcolor auto-negative frame.ARW
+--density-x5 research/ultramax_station.json scanner.icc`.
+
 Use [calibrate-patches](research/PAIRED_PATCHES.md) to measure camera and
 scanner captures of the same negative and check a separate pair. Then use
 `auto-negative --x5-calibration rig.json --rig-id bench-A --base-rect X Y W H`

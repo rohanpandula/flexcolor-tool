@@ -1,5 +1,45 @@
 # FlexColor reverse-engineering handoff, 2026-12-27
 
+## Independent camera, copy light and X5 estimates
+
+**Keep the Sony density workflow experimental.** Engine
+`9f746083fb07dc9bc327ff661d9a57464d1c8b79` on
+`codex/flexcolor-independent-gates` follows `454b340`. The accompanying
+documentation commit adds this checkpoint. The local package is
+`flexcolor-station-9f74608`. Use `./sony-density` for the UltraMax / Skier
+assumption or `./sony-x5` for the preceding DCP approach.
+[Reproduction guide and boundaries](research/INDEPENDENT_STATION.md)
+
+- Independent Sony observations include two Lento reference arrays and
+  three verified public red, green and blue exposures. The latter fit
+  relative channel response on one half of a frame. Recovering signals
+  from their artificial sum on the other half gave median relative errors
+  of 1.23%, 2.08% and 1.30%. No measured white-to-RGB transfer was assumed.
+- Reject the old Lento reference for Roll 2. Frame 070 recorded 1.72 times
+  the empty reference's brightest red. Transferring only the broadband
+  gains worsened median variation on the 26 vertical strips from 0.89% to
+  1.27%. Leaving each frame out and using the other vertical strips gave
+  0.62%. This does not establish the shape of the interior light field.
+- The enhanced guarded chart regression scored 0.788 vs 5.616 RMS out of
+  255 on the same 108 reserved profile patches. This is internal to the ICC.
+  The link to raw X5 negative codes is unverified. Some extrapolated rays
+  still reverse. The new film fit uses simulated spectra and a generic sensor.
+- The scene refinement changed the estimate on 070 and 062, and retained
+  the stock midpoint on 047. Examples have no measured matching gate.
+  The white-gate path passed synthetic correction and crop tests. A real
+  negative presented as an empty holder was correctly refused.
+- The full run before final balance and gate changes passed 1,361 with
+  50 skips and two subtests. The final focused run passed 665 and skipped
+  the absent Fuji triplet and Sony linear DNG. The host preflight script
+  passed and had no automatic pytest discovery. Numerical reports and
+  the UltraMax station reproduced. The three recovered public Sony ARWs
+  are external fixtures. Local photos and proprietary profiles remain outside Git.
+
+For final validation, measure an empty white field with this rig, record
+spectra or certified transmission standards on each device independently,
+and establish how the scanner encodes negative data before measuring native
+export differences. No automated or exact FlexColor color match is certified.
+
 ## Sony estimates without paired negatives
 
 **Use an unedited ILCE-7CR ARW with a visible film edge. Treat the result
