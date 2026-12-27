@@ -16,6 +16,7 @@ checks the Python pipeline against their data.
 for verifier in research/evidence/*/verify.py; do python3 "$verifier" || exit 1; done
 python3 -m research.verify_selected_pipeline > /tmp/selected-pipeline.json
 cmp /tmp/selected-pipeline.json research/selected_pipeline_evidence.json
+python3 -m research.verify_c519_sources
 python3 -m pytest -q test_selected_pipeline.py
 ```
 
@@ -54,6 +55,36 @@ left by two for native RGB16 or right by six for native RGB8. The public
 RGB8 result also matches the high byte of each admitted RGB16 raster.
 The comparisons keep these output formats separate. The research packing
 check does not enable rendered RGB16 in the CLI.
+
+## Additional original C519 sources
+
+The [recovery manifest](c519_recovered_sources.json) supplies 44 further
+settings changes against the same original baseline. The source digests were
+already in [the settings ledger](C519_SETTINGS_BOUNDARY.md), and the decoded
+RGB8 references were already in `test_cli.py` at commit `9ab0d6f`. The newer
+synthetic test builder uses the same settings and mosaic in another TIFF
+layout. It cannot establish original file identity.
+
+[The second verifier](verify_c519_sources.py) checks the baseline, all bytes
+outside C519 and each complete reconstructed FFF. XML dictionary order
+matters. The installed Portra points put `DY` first. The true USM and dust
+flags use the eight-byte text `<true />`, matching the width of `<false/>`.
+Changing the spelling or reordering a point can preserve the selected
+numbers and still fail the file check. Preserve dictionary order when
+handling this manifest.
+
+All 44 produced the previously recorded decoded RGB8 hashes, covering 20
+distinct outputs. For the 19 cases explicitly recording the same baseline
+TIFF digest, the verifier also checks every RGB16 word against that retained
+TIFF. The other 25 comparisons are decoded-hash checks only. The calculation
+starts at the public corrected RGB14 boundary and composes the settings
+separately from the public RGB8 renderer, using shared arithmetic primitives.
+
+Across both verifiers there are 86 distinct 40×24 source files after including
+the separate radius-10 record. Of those, 79 match from source through the
+recorded output and seven are limited to the captured serializer input.
+These counts overlap the broader graph and CLI test suites. They do not add
+new public settings or imply that 86 independent native TIFFs exist.
 
 ## Counterexamples
 

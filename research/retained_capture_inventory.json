@@ -1011,6 +1011,7 @@
       "existing_pixel_hash_references": [
         "docs/PROJECT_EFFORT.md",
         "research/C519_SETTINGS_BOUNDARY.md",
+        "research/c519_recovered_sources.json",
         "research/evidence/c519_color_noise_zero_true_v1/session.json",
         "research/evidence/c519_color_noise_zero_true_v1/verify.py",
         "research/evidence/c519_color_temperature_zero_tint_zero_v1/session.json",
