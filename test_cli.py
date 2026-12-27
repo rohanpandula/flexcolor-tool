@@ -1887,44 +1887,61 @@ def test_exact_render_rejects_unproven_threshold_metadata_cells(
         scanner_render.validate_supported(fff)
 
 
-@pytest.mark.parametrize("field,value,expected_rgb8_sha256,expected_lut_sha256", (
+@pytest.mark.parametrize((
+    "field", "value", "source_sha256", "wrong_order_count",
+    "expected_rgb8_sha256", "expected_lut_sha256",
+), (
     (
         "Contrast", 10,
+        "8386c1c122cab78b68fe09b0c504cccb4ed3e01414a0b7edbf8301162407fc95", 43694,
         "7bf42638bd150fc62392140f5be089f23f576350ae3c774d8eec8042a260e7f9",
         "155ea74b0399d5b7c5d29d821105223765ff7a94b9be12379ec5c54202099b3b",
     ),
     (
         "Contrast", 20,
+        "e83fb8affdf35dcb6167bc56456b1d9298abdf70ddb83e1f5a42ef892095914d", 43998,
         "478e82a0c1eefed5cb7e55037098db34ba6e4c9c431559639ed721a7a3727019",
         "f0405fefca151a05e9499e52cb44deb9565c0278dd57e9cfaa6cfb2230d6f8b1",
     ),
     (
         "Brightness", 10,
+        "56ea6f180eb998826bb11ce3ed62ace822f2485a324fdd803fc40218997ec1ef", 44802,
         "22c427418e70a631598db36eb6125f8e1eeb06bde3096fc35cfd521ced0c7ad6",
         "33e15926d9d30e462d2f8c72e0d391f47210b4c23945d384ed89579cb1716ca2",
     ),
     (
         "Brightness", 20,
+        "dedcee5ffa8d566bd02134311ffde6c3e6c32b893ce04c34e2a63158037b4cc2", 44802,
         "6fa7c63b927782e1001e8dafbef08ab052a1663c117620fe58fab9f83181c709",
         "7069b34fbbe4b2757f2ff55d9ab8e8741e0bb4b0bf04c5097cc21a552c6bd13d",
     ),
-))
+), ids=("contrast-10", "contrast-20", "brightness-10", "brightness-20"))
+@pytest.mark.parametrize("layout", ["original", "synthetic"])
 def test_exact_render_matches_native_contrast_brightness_cells(
-    tmp_path, field, value, expected_rgb8_sha256, expected_lut_sha256,
+    tmp_path, layout, field, value, source_sha256, wrong_order_count,
+    expected_rgb8_sha256, expected_lut_sha256,
 ):
     source = tmp_path / f"{field.lower()}-{value}.fff"
     output = tmp_path / "actual.tif"
-    build_synthetic_fff(
-        source, width=48, height=32, margins=(4, 4, 4, 4),
-        mosaic=_oracle(_ORACLE_MOSAIC_XZ, "<u2", (32, 48)),
-        current_ix=1, curve_gamma=(2, 2.2),
-    )
-    data = source.read_bytes()
+    if layout == "original":
+        # The current synthetic TIFF has the same settings and mosaic but
+        # different strip and directory offsets from the preserved original.
+        data = gzip.decompress((Path(__file__).parent / "research/evidence/"
+                                "c519_endpoints_one_v1/reference.fff.gz").read_bytes())
+    else:
+        build_synthetic_fff(
+            source, width=48, height=32, margins=(4, 4, 4, 4),
+            mosaic=_oracle(_ORACLE_MOSAIC_XZ, "<u2", (32, 48)),
+            current_ix=1, curve_gamma=(2, 2.2),
+        )
+        data = source.read_bytes()
     settings = read_c519(data)
     correction = settings["ImageSettings"][settings["CurrentIx"]]["ImageCorrection"]
     correction[field] = value
     source.write_bytes(replace_c519(data, settings))
 
+    if layout == "original":
+        assert hashlib.sha256(source.read_bytes()).hexdigest() == source_sha256
     assert main(["fff", str(source), "-o", str(output)]) == 0
     pixels = np.asarray(Image.open(output).convert("RGB"))
     assert hashlib.sha256(pixels.tobytes()).hexdigest() == expected_rgb8_sha256
@@ -1934,6 +1951,24 @@ def test_exact_render_matches_native_contrast_brightness_cells(
     assert hashlib.sha256(lut.astype("<u2", copy=False).tobytes()).hexdigest() == (
         expected_lut_sha256
     )
+
+    slider = scanner_render._isolated_slider_lut(
+        correction.get("Contrast", 0), correction.get("Brightness", 0),
+    )
+    x = np.arange(16384, dtype=np.float64)
+    if field == "Contrast":
+        delta = ((x - 8192) * (value / 50 * 2) * np.minimum(x, 16384 - x)) / 16384
+    else:
+        delta = (value / 50) * np.minimum(x, 8192)
+    # Full input domain against the prior piecewise expression. Captures
+    # independently pin all three completed tables and the entire image.
+    np.testing.assert_array_equal(slider, np.clip(np.trunc(x + delta), 0, 16383))
+    before_inversion = c519_rgb_luts(gamma=2.2)[:, slider]
+    assert np.count_nonzero(before_inversion != lut) == wrong_order_count
+
+    # A previous integer lookup must never admit a float via the cache.
+    with pytest.raises(ValueError, match="Contrast/Brightness"):
+        c519_rgb_luts(gamma=2.2, **{field.lower(): float(value)})
 
     correction[field] = value + 1
     source.write_bytes(replace_c519(data, settings))

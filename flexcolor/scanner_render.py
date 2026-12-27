@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import base64
-from functools import cache
+from functools import cache, lru_cache
 import hashlib
 import lzma
 import math
@@ -3625,41 +3625,28 @@ def _build_c519_histogram_exposure_rgb_luts() -> np.ndarray:
     return _build_c519_histogram_rgb_luts(2.2, _PORTRA_160_NC_HISTOGRAM)
 
 
+def _isolated_slider_lut(contrast: int, brightness: int) -> np.ndarray:
+    """Exact rational form for the four observed positive, single-slider cases."""
+    if (type(contrast) is not int or type(brightness) is not int
+            or (contrast, brightness) not in CONTRAST_BRIGHTNESS_RGB_LUT_SHA256):
+        raise ValueError(f"unsupported Contrast/Brightness: {(contrast, brightness)}")
+    x = np.arange(16384, dtype=np.int64)
+    if contrast:
+        # Truncate the nonnegative total, including the signed quadratic.
+        # Flooring the signed term before adding integer x is equivalent.
+        delta = (x - 8192) * contrast * np.minimum(x, 16384 - x) // (25 * 16384)
+    else:
+        delta = brightness * np.minimum(x, 8192) // 50
+    return np.clip(x + delta, 0, 16383).astype(np.uint16)
+
+
 def _apply_c519_contrast_brightness(
     baseline: np.ndarray, contrast: int, brightness: int,
 ) -> np.ndarray:
-    """Replay native CContrastCurve composition and final slope limiter."""
-    key = (contrast, brightness)
-    expected_sha256 = CONTRAST_BRIGHTNESS_RGB_LUT_SHA256.get(key)
-    if expected_sha256 is None:
-        raise ValueError(f"unsupported Contrast/Brightness: {key}")
-
-    source = np.asarray(baseline, dtype=np.float64)
-    low = source < 8192.0
-    c = (contrast / 50.0) * 2.0
-    b = brightness / 50.0
-    s = b * 8192.0
-    q = np.empty_like(source)
-    q[low] = (
-        (source[low] - 8192.0) * c * source[low]
-    ) / 16384.0
-    q[~low] = (
-        (source[~low] - 8192.0) * c * (16384.0 - source[~low])
-    ) / 16384.0
-    bright = np.empty_like(source)
-    if b > 0.0:
-        bright[low] = s * (source[low] / 8192.0)
-        bright[~low] = s
-    else:
-        bright[low] = s
-        bright[~low] = s * ((16383.0 - source[~low]) / 8192.0)
-    result = np.clip(np.trunc(source + q + bright), 0, 16383).astype(np.uint16)
-    for table in result:
-        for index in range(1, 16384):
-            limit = int(table[index - 1]) + 64
-            if table[index] > limit:
-                table[index] = limit
-
+    """Apply the slider to inverted values, then enforce the final slope."""
+    slider = _isolated_slider_lut(contrast, brightness)
+    result = _c519_limit_rising_slope(slider[baseline])
+    expected_sha256 = CONTRAST_BRIGHTNESS_RGB_LUT_SHA256[contrast, brightness]
     digest = hashlib.sha256(result.astype("<u2", copy=False).tobytes()).hexdigest()
     if digest != expected_sha256:
         raise ValueError(f"bad Contrast/Brightness RGB LUT sha256: {digest}")
@@ -3667,7 +3654,7 @@ def _apply_c519_contrast_brightness(
     return result
 
 
-@cache
+@lru_cache(maxsize=None, typed=True)
 def c519_rgb_luts(
     gamma: float = 2.0,
     film_type: int = 1,
@@ -3680,6 +3667,8 @@ def c519_rgb_luts(
     enhanced_shadow: bool = False,
 ) -> np.ndarray:
     """Return the selected exact native three-channel serializer LUTs."""
+    if type(contrast) is not int or type(brightness) is not int:
+        raise ValueError(f"unsupported Contrast/Brightness: {(contrast, brightness)}")
     if type(enhanced_shadow) is not bool:
         raise ValueError(f"unsupported EnhancedShadow: {enhanced_shadow!r}")
     if enhanced_shadow:

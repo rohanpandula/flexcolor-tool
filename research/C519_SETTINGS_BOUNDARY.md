@@ -1595,6 +1595,36 @@ Brightness 10/20, or the exact strict-integer zero/zero pair, on the plain
 baseline. Isolated zero, any other pair, other values or types, combinations,
 and geometries fail closed.
 
+### Integer slider construction and source identity, 2026-12-27
+
+Starting with the recorded `5b1845da…` baseline and replacing only C519
+reproduces all four FFF SHA-256 values in the table. The modern synthetic
+fixture uses equivalent settings and the same mosaic in a different TIFF
+layout. Both layouts now run through the CLI. The native decoded RGB8 hashes
+and complete table hashes agree in all four cases.
+
+For input code `x` in 0 through 16,383, add the following integer delta,
+then clamp to that range. Only one of the two fields is present, with
+a positive value of 10 or 20.
+
+```text
+contrast delta   = floor((x - 8192) * Contrast * min(x, 16384 - x) / 409600)
+brightness delta = floor(Brightness * min(x, 8192) / 50)
+```
+
+The full nonnegative result truncates toward zero. For a negative contrast
+term, flooring the term before adding the integer input preserves that result.
+Every one of the 65,536 isolated slider evaluations matches the former
+piecewise expression. All 196,608 completed channel entries match their
+recorded native table hashes. Applying the slider to the source before
+inversion instead changes 43,694, 43,998, 44,802 and 44,802 entries in table
+order. These are hash checks. The four native TIFF files are unavailable.
+
+The shared final slope limit is the per-channel recurrence
+`y[i] = min(x[i], y[i-1]+64)`. Subtracting `64*i` reduces it to a running
+minimum, so NumPy can evaluate it exactly in signed arithmetic. The regression
+covers ramps, reversals, alternating extremes and a shuffled uint16 domain.
+
 ## Selected B4C3 USM
 
 The six USM keys form one coherent loader contract. The selected C519 loader

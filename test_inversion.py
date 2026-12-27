@@ -12,6 +12,7 @@ from flexcolor.inversion import (
     X5Calibration,
     X5_CALIBRATION_SCHEMA,
     _c519_four_point_lut,
+    _c519_limit_rising_slope,
     apply_c519_post_lut_color_controls,
     apply_c519_rgb14_tail,
     calibrate_film_base,
@@ -23,6 +24,23 @@ from flexcolor.inversion import (
     render_linear_rgb8,
     save_x5_calibration,
 )
+
+
+def test_final_slope_limiter_matches_scalar_recurrence_per_channel():
+    ramp = np.arange(65536, dtype=np.uint16).reshape(4, 16384)
+    alternating = np.tile(np.array([0, 65535], dtype=np.uint16), 8192)
+    curves = np.vstack((ramp, ramp[:, ::-1], alternating, alternating[::-1],
+                        np.random.default_rng(312).permutation(65536).reshape(4, 16384)))
+    curves = curves.astype(np.uint16)
+    expected = curves.copy()
+    for row in expected:
+        for i in range(1, len(row)):
+            row[i] = min(int(row[i]), int(row[i - 1]) + 64)
+    curves.flags.writeable = False
+    actual = _c519_limit_rising_slope(curves)
+    assert actual.dtype == curves.dtype and actual.shape == curves.shape
+    np.testing.assert_array_equal(actual, expected)
+    np.testing.assert_array_equal(_c519_limit_rising_slope(curves[-1]), expected[-1])
 
 
 def test_map_rgb14_luts_preserves_channel_order_and_exact_values():

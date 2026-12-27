@@ -592,13 +592,12 @@ def _c519_highshadow_input(
 
 
 def _c519_limit_rising_slope(table: np.ndarray) -> np.ndarray:
-    """Replay the final one-sided +64 limiter in C519 table assembly."""
-    result = table.copy()
-    for index in range(1, 16384):
-        limit = int(result[index - 1]) + 64
-        if result[index] > limit:
-            result[index] = limit
-    return result
+    """Apply the one-sided +64 limiter independently to each RGB14 curve."""
+    # y[i] = min(x[i], y[i-1] + 64). Subtracting the same ramp from both
+    # sides gives the running minimum of x[i] - 64*i. Keep it signed.
+    ramp = np.arange(16384, dtype=np.int32) * 64
+    limited = np.minimum.accumulate(table - ramp, axis=-1) + ramp
+    return limited.astype(table.dtype, copy=False)
 
 
 @lru_cache(maxsize=None, typed=True)
