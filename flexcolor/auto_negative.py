@@ -12,7 +12,7 @@ import plistlib
 
 import numpy as np
 
-from .auto_input import load_auto_input
+from .auto_input import load_auto_input, load_detector_preview
 from .auto_levels import auto_levels
 from .capture_levels import capture_levels, prepare_detector_rows
 from .film_detector import detect_film
@@ -89,6 +89,27 @@ def _save_new(path, pixels):
             raise ValueError(f"output already exists, choose another filename ({path})") from exc
 
 
+def _simulate_detector(analysis):
+    # Inverting a gamma of 2 is a hypothesis for pre-scan input. The
+    # recovered detector operates on an earlier stage than the saved FFF.
+    undo_gamma = (np.arange(MAX_RGB14 + 1, dtype=np.uint32)**2 // MAX_RGB14).astype(np.uint16)
+    return detect_film(prepare_detector_rows(undo_gamma[analysis]))
+
+
+def detect_preview(path):
+    """Return a diagnostic only. No file, film setup or renderer is selected."""
+    preview = load_detector_preview(path)
+    d = _simulate_detector(preview)
+    label = {0: "positive", 1: "color negative", None: "undetermined"}[d.film_type]
+    print(json.dumps({
+        "estimate": label, "exact": False,
+        "input": "reduced scanner RGB16 with estimated gamma 2 removal",
+        "limitations": "Color only. Black-and-white negatives can be labeled positive.",
+        "preview_wh": [preview.shape[1], preview.shape[0]],
+        "detector": asdict(d),
+    }, indent=2))
+
+
 def run_auto_negative(args):
     """Analyze the chosen area and optionally save one cropped positive preview."""
     output = Path(args.out) if args.out else None
@@ -148,8 +169,7 @@ def run_auto_negative(args):
     if args.method == "capture":
         # Estimated input to the pre-scan detector, never used as proof of
         # film class or to override the explicitly requested negative mode.
-        undo_gamma = (np.arange(MAX_RGB14 + 1, dtype=np.uint32)**2 // MAX_RGB14).astype(np.uint16)
-        detector = detect_film(prepare_detector_rows(undo_gamma[analysis]))
+        detector = _simulate_detector(analysis)
         levels = capture_levels(detector, negative=True, **controls)
     else:
         levels = auto_levels(analysis, method=args.method,

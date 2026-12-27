@@ -225,3 +225,35 @@ def test_non_neutral_gray_uses_rgb_mean_and_ignores_master():
         computed = selected_curve_graph(setup)
         np.testing.assert_array_equal(computed, selected_curve_graph(setup, gray_output=(127,)*3))
         assert not np.array_equal(computed, selected_curve_graph(setup, gray_output=(128,)*3))
+
+
+@pytest.mark.parametrize("source,label,votes", [
+    ("color_negative.fff", "color negative", 8),
+    ("color_positive.fff", "positive", 0),
+    ("black&white.fff", "positive", 3),  # Known failure outside the two classes.
+])
+def test_detection_estimate_independent_of_saved_class(capsys, source, label, votes):
+    path = Path(os.environ.get("FC_PUBLIC_SAMPLES", "")) / source
+    if not path.exists():
+        pytest.skip("public preview unavailable")
+    main(["detect-film", str(path)])
+    info = json.loads(capsys.readouterr().out)
+    assert info["estimate"] == label and info["exact"] is False
+    assert info["detector"]["votes"] == votes
+    assert "Black-and-white" in info["limitations"]
+
+
+def test_linear_camera_dng_preview_uses_raw_not_rgb_thumbnail(tmp_path, capsys):
+    from test_input_adapters import write_linear_raw_dng
+
+    yy, xx = np.indices((48, 64))
+    raw = (np.array([64, 128, 256]) + (xx + yy)[..., None] * [32, 47, 61]).astype(np.uint16)
+    path = tmp_path / "linear.dng"
+    write_linear_raw_dng(path, values=raw, preview=True)
+    out = tmp_path / "linear.png"
+    report = _invoke(capsys, path, "-o", out)
+    assert report["source"] == "camera-native"
+    assert report["analysis_wh"] == [64, 48]
+    with Image.open(out) as img:
+        assert img.size == (64, 48)
+        assert min(img.getpixel((0, 0))) > max(img.getpixel((63, 47)))

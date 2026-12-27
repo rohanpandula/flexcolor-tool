@@ -32,6 +32,12 @@ def main(argv=None):
     p_render.add_argument("-o", "--out", required=True)
     p_render.add_argument("--lut", help="optional LUTTable*.xml for sensor chain")
 
+    p_detect = sub.add_parser(
+        "detect-film", help="estimate positive or color negative from a scanner FFF preview",
+        description="Read-only estimate for color film. Black-and-white cannot be detected.",
+    )
+    p_detect.add_argument("image", help="direct scanner FFF with a reduced RGB16 preview")
+
     p_auto = sub.add_parser(
         "auto-negative", help="estimate levels and optionally write a positive preview",
         description="Experimental automatic preview of one transmission negative. "
@@ -166,7 +172,14 @@ def main(argv=None):
 
     args = ap.parse_args(argv)
 
-    if args.cmd == "auto-negative":
+    if args.cmd == "detect-film":
+        from .auto_negative import detect_preview
+        try:
+            detect_preview(args.image)
+        except (ValueError, OSError) as exc:
+            sys.exit(f"cannot analyze scanner preview: {exc}")
+
+    elif args.cmd == "auto-negative":
         from .auto_negative import run_auto_negative
         try:
             run_auto_negative(args)

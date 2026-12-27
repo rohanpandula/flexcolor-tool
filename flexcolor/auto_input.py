@@ -14,7 +14,7 @@ from .inversion import MAX_RGB14
 from .scanner_fff import UnsupportedFFF
 
 
-def _check_direct_negative(fff: scanner.ScannerFFF, monochrome: bool) -> None:
+def _check_direct_source(fff: scanner.ScannerFFF) -> None:
     if fff.has_b4c3_tag:
         raise UnsupportedFFF("B4C3 mosaic FFF cannot be used as direct RGB")
     scanner.validate_render_metadata(fff)
@@ -26,6 +26,8 @@ def _check_direct_negative(fff: scanner.ScannerFFF, monochrome: bool) -> None:
     ):
         raise UnsupportedFFF("expected direct scanner FFF acquisition metadata (B4C7)")
 
+
+def _check_negative(fff: scanner.ScannerFFF, monochrome: bool) -> None:
     # Check the selected record for a conflicting film or orientation declaration.
     # Cropping, endpoints, film curves and all other saved adjustments stay unused.
     if scanner.T_C519 not in fff._ifds[0]:
@@ -97,10 +99,12 @@ def _rgb_strip(fff: scanner.ScannerFFF, data: mmap.mmap, index: int):
     return offset, (height, width, 3)
 
 
-def _load_scanner(path: Path, analysis_preview: bool, monochrome: bool) -> np.ndarray:
+def _load_scanner(path: Path, analysis_preview: bool, monochrome: bool | None) -> np.ndarray:
     try:
         fff = scanner.read_scanner_fff(path, load_ifd0_pixels=False)
-        _check_direct_negative(fff, monochrome)
+        _check_direct_source(fff)
+        if monochrome is not None:
+            _check_negative(fff, monochrome)
         with path.open("rb") as source, mmap.mmap(
             source.fileno(), 0, access=mmap.ACCESS_READ,
         ) as data:
@@ -119,6 +123,11 @@ def _load_scanner(path: Path, analysis_preview: bool, monochrome: bool) -> np.nd
         raise UnsupportedFFF(f"malformed scanner FFF metadata: {error}") from error
 
 
+def load_detector_preview(path: str | Path) -> np.ndarray:
+    """Read only the reduced RGB16 scanner input without selecting a film type."""
+    return _load_scanner(Path(path), analysis_preview=True, monochrome=None)
+
+
 def load_auto_input(
     path: str | Path, *, input_space: str | None = None, analysis_preview: bool = False,
     monochrome: bool = False,
@@ -130,6 +139,8 @@ def load_auto_input(
     analysis only. Scaling linear or camera RGB to 14 bits does not calibrate
     it to a scanner.
     """
+    if type(monochrome) is not bool or type(analysis_preview) is not bool:
+        raise ValueError("expected Boolean negative mode and preview flags")
     path = Path(path)
     suffix = path.suffix.lower()
     if suffix == ".fff":
