@@ -110,11 +110,11 @@ def _load_for_preview(args):
     }, source.pixels.shape[:2]
 
 
-def _tables(setup, levels):
+def _tables(setup, levels, *, target=None):
     fields = dict(setup, Shadow=[min(levels.shadow), *levels.shadow],
                   Highlight=[max(levels.highlight), *levels.highlight])
     try:
-        return selected_curve_graph(fields)
+        return selected_curve_graph(fields, gray_output=None if target is None else (target,) * 3)
     except (AttributeError, IndexError, KeyError, TypeError, OverflowError) as exc:
         raise ValueError("invalid tone profile fields") from exc
 
@@ -254,6 +254,27 @@ def detect_preview(path):
     }, indent=2))
 
 
+def _chart_midpoint(args, linear, station, controls):
+    """Borrow just one output value, computed on the same full-resolution frame."""
+    from .density import Station, estimate, read_station
+    from .monotone_x5 import load_response
+
+    guide = read_station(args.chart_midtones)
+    if (not isinstance(guide, Station)
+            or not np.array_equal(guide.camera_base, station.camera_base)
+            or not np.array_equal(guide.camera_mid_ratio, station.camera_mid_ratio)):
+        raise ValueError("--chart-midtones requires an XYZ station with matching camera and film anchors")
+    chart = load_response(args.density_x5[1])
+    codes, area, meta = estimate(linear, _crop(linear.pixels, args.crop), guide, chart, args)
+    analysis = _crop(codes, area)
+    levels = auto_levels(analysis, method=args.method, **controls)
+    _, balance = _balance(args, _tone_setup(None, False), levels, codes, analysis, True,
+                          meta["predicted_mid_rgb14"])
+    return {"method": "monotone chart on the same frame", "station_sha256": guide.digest,
+            "gray_rgb": balance["gray_rgb"], "gray_target": balance["gray_target"],
+            "meter_xywh_in_crop": list(area), "base_xywh": meta["base_xywh"]}
+
+
 def run_auto_negative(args):
     """Analyze the chosen area and optionally save one cropped positive preview."""
     output = Path(args.out) if args.out else None
@@ -263,7 +284,13 @@ def run_auto_negative(args):
         if os.path.lexists(output):
             raise ValueError(f"output already exists, choose another filename ({output})")
     from .unpaired import estimate_x5, unpaired_profiles
+    controls = dict(
+        auto_shadow=args.auto_shadow, auto_highlight=args.auto_highlight,
+        remove_cast_shadow=not args.keep_shadow_cast,
+        remove_cast_highlight=not args.keep_highlight_cast,
+    )
     profiles = unpaired_profiles(args)
+    guide = None
     mid_codes = None
     camera_ok = None
     if profiles is not None:
@@ -271,6 +298,8 @@ def run_auto_negative(args):
             from .density import estimate as projector
             from .input_adapters import load_raw_linear
             linear = load_raw_linear(args.image, fixed_scale=True)
+            if args.chart_midtones is not None:
+                guide = _chart_midpoint(args, linear, profiles[0], controls)
         else:
             projector = estimate_x5
             linear = load_linear_source(args.image)
@@ -330,11 +359,6 @@ def run_auto_negative(args):
             if min(rect[2:]) < 3:
                 raise ValueError("crop too small in the scanner preview, use full resolution")
         analysis = _crop(reduced, rect)
-    controls = dict(
-        auto_shadow=args.auto_shadow, auto_highlight=args.auto_highlight,
-        remove_cast_shadow=not args.keep_shadow_cast,
-        remove_cast_highlight=not args.keep_highlight_cast,
-    )
     detector = None
     if args.method == "capture":
         # Estimated input to the pre-scan detector, never used as proof of
@@ -347,6 +371,14 @@ def run_auto_negative(args):
     tables, balance = _balance(
         args, setup, levels, pixels, analysis, shared or profiles is not None, mid_codes, camera_ok,
     )
+    if guide is not None:
+        if (guide["meter_xywh_in_crop"] != list(area)
+                or guide["base_xywh"] != calibration["base_xywh"]):
+            raise ValueError("chart and transmission measurements disagree on frame geometry")
+        target = guide["gray_target"]
+        tables = _tables(dict(setup, Gray=[128, *balance["gray_rgb"]]), levels, target=target)
+        balance.update(chart_midtones=guide, unlinked_gray_target=balance["gray_target"],
+                       gray_target=target)
     mapping = "direct scanner codes"
     if transmission:
         mapping = "uncalibrated transmission estimate"

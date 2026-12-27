@@ -203,6 +203,8 @@ def estimate_x5(source, crop, forward, chart, args):
 
 
 def unpaired_profiles(args):
+    if args.chart_midtones is not None and (args.density_x5 is None or args.tone_profile):
+        raise ValueError("--chart-midtones requires a transmission station and plain tone")
     if args.monotone_x5 and args.density_x5 is None:
         raise ValueError("--monotone-x5 requires --density-x5")
     if args.stock_midtones and (args.density_x5 is None or args.tone_profile):
@@ -233,6 +235,8 @@ def unpaired_profiles(args):
             raise ValueError("--white-gate requires a film-base patch with coordinates")
         model, icc = args.density_x5
         station = read_station(model)
+        if args.chart_midtones is not None and not isinstance(station, TransmissionStation):
+            raise ValueError("--chart-midtones requires a transmission station")
         if isinstance(station, TransmissionStation):
             if args.monotone_x5:
                 raise ValueError("--monotone-x5 requires an XYZ station")

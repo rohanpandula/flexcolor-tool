@@ -246,3 +246,43 @@ def test_opt_in_render_paths(scene, capsys, tmp_path, station_file, extra, flag)
     assert tifffile.imread(path).shape == source.pixels.shape
     with pytest.raises(SystemExit, match="already exists"):
         invoke(capsys, *args, "-o", path)
+
+
+def test_chart_midtones_only_changes_output_target(scene, capsys, tmp_path, monkeypatch):
+    from flexcolor import monotone_x5, x5_chart
+    from research.midtone_check import tones
+    monkeypatch.setattr(monotone_x5, "load_response", lambda p: SimpleChart())
+    monkeypatch.setattr(x5_chart, "_tags", lambda p: {})
+    _, source, _ = scene
+    guide = STATION.with_name("sony_skier.json")
+    model = STATION.with_name("sony_transmission.json")
+    trial = ["test.ARW", "--density-x5", model, "test.icc"]
+    chart = invoke(capsys, "test.ARW", "--density-x5", guide, "test.icc", "--monotone-x5")
+    before = invoke(capsys, *trial)
+    options = [*trial, "--chart-midtones", guide]
+    after = invoke(capsys, *options)
+    assert not after["exact"] and after["output"] is None
+    assert after["gray_target"] == chart["gray_target"] != before["gray_target"]
+    assert after["unlinked_gray_target"] == before["gray_target"]
+    for field in ("calibration", "gray_rgb", "shadow_rgb14", "highlight_rgb14", "scene_balance"):
+        assert after[field] == before[field]
+    dest = tmp_path/"linked.tif"
+    invoke(capsys, *options, "-o", dest)
+    station = density.read_station(model)
+    base = np.array(before["calibration"]["camera_film_base_rgb"], np.float32)
+    codes, _ = density._project(source.pixels, base, station, station.response, None, (0, 0))
+    expected = tones(codes, before, before["gray_rgb"], chart["gray_target"])
+    np.testing.assert_array_equal(tifffile.imread(dest), expected)
+    with pytest.raises(SystemExit, match="already exists"):
+        invoke(capsys, *options, "-o", dest)
+    for bad in (STATION, model):
+        with pytest.raises(SystemExit, match="matching camera and film anchors"):
+            invoke(capsys, *trial, "--chart-midtones", bad)
+    with pytest.raises(SystemExit, match="transmission station"):
+        invoke(capsys, "test.ARW", "--chart-midtones", guide)
+    with pytest.raises(SystemExit, match="transmission station"):
+        invoke(capsys, "test.ARW", "--density-x5", guide, "test.icc", "--chart-midtones", guide)
+    with pytest.raises(SystemExit, match="plain tone"):
+        invoke(capsys, *options, "--tone-profile", "unused.xml")
+    with pytest.raises(SystemExit):
+        invoke(capsys, *options, "--keep-midtones")

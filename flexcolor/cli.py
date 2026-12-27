@@ -97,6 +97,8 @@ def main(argv=None):
     balance.add_argument("--neutral-rect", nargs=4, type=int,
                          metavar=("X", "Y", "WIDTH", "HEIGHT"),
                          help="replace Gray from a neutral patch in full source coordinates")
+    balance.add_argument("--chart-midtones", metavar="XYZ_STATION_JSON",
+                         help="use a matching monotone chart midpoint for a transmission preview")
     balance.add_argument("--stock-midtones", action="store_true",
                          help="use the modeled stock midpoint without three-tone scene refinement")
     balance.add_argument("--keep-midtones", action="store_true",
