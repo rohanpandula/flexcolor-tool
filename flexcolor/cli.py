@@ -32,6 +32,38 @@ def main(argv=None):
     p_render.add_argument("-o", "--out", required=True)
     p_render.add_argument("--lut", help="optional LUTTable*.xml for sensor chain")
 
+    p_auto = sub.add_parser(
+        "auto-negative", help="estimate levels and optionally write a positive preview",
+        description="Experimental automatic preview of one transmission negative. "
+                    "Omit -o to print the measurements only. No saved levels are used.",
+    )
+    p_auto.add_argument("image", help="direct scanner FFF, linear TIFF, ARW or DNG")
+    p_auto.add_argument("-o", "--out", help="new RGB8 or gray8 PNG/TIFF (never overwritten)")
+    p_auto.add_argument("--input-space", choices=("linear-rgb", "scanner-x5-rgb14"),
+                        help="required for TIFF. Linear and camera previews are uncalibrated")
+    auto_area = p_auto.add_mutually_exclusive_group()
+    auto_area.add_argument("--whole-frame", action="store_true",
+                           help="include camera or linear input borders in measurements")
+    p_auto.add_argument("--keep-midtones", action="store_true",
+                        help="skip estimated midtone balance on plain camera or linear color")
+    p_auto.add_argument("--rotate", type=int, default=0, choices=(0, 90, 180, 270),
+                        help="clockwise output rotation after analysis")
+    auto_area.add_argument("--crop", nargs=4, type=int, metavar=("X", "Y", "WIDTH", "HEIGHT"),
+                        help="analyze and export this full-resolution rectangle only")
+    p_auto.add_argument("--monochrome", action="store_true",
+                        help="black-and-white film scanned as three channels")
+    p_auto.add_argument("--tone-profile", metavar="XML",
+                        help="import negative Gamma, Gray, Gradations and EnhancedShadow only")
+    p_auto.add_argument("--use-fff-preview", action="store_true",
+                        help="measure reduced scanner RGB16 and apply to the full scan")
+    p_auto.add_argument("--method", choices=("spatial", "histogram", "capture"), default="spatial",
+                        help="3x3 extremes (default), 256-bin histogram or simulated scanner capture")
+    for edge in ("shadow", "highlight"):
+        p_auto.add_argument(f"--auto-{edge}", type=int, default=0, metavar="PERCENT",
+                            help=f"{edge} adjustment (default 0, histogram uses 0.8%% tail at 0)")
+        p_auto.add_argument(f"--keep-{edge}-cast", action="store_true",
+                            help=f"share one {edge} across RGB channels")
+
     p_invert = sub.add_parser("invert",
         help="invert linear transmission, Sony RAW, or an RGB-light RAW triplet")
     p_invert.add_argument("inputs", nargs="+",
@@ -134,7 +166,14 @@ def main(argv=None):
 
     args = ap.parse_args(argv)
 
-    if args.cmd == "profiles":
+    if args.cmd == "auto-negative":
+        from .auto_negative import run_auto_negative
+        try:
+            run_auto_negative(args)
+        except (ValueError, OSError, ImportError, RuntimeError) as exc:
+            sys.exit(f"cannot preview negative: {exc}")
+
+    elif args.cmd == "profiles":
         from . import profiles
         root = Path(args.dir)
         files = sorted(root.glob("*.xml*"))
