@@ -1,0 +1,434 @@
+{
+  "scope": "Explicit Leica XML at 4892 K. One calibrated state and one identity control. No automatic profile, temperature, noise or scalar selection.",
+  "xml_sha256": "8d74b1a3e1f638c5b9eba6ca4510eaaec2b56ce9313e417e86475f51118ef48f",
+  "calibration_state_sha256": "8e0f36c93d84338bc56555a0d8d7f525353a346d6b887b23df982ab3bf665e6d",
+  "fallback_state_sha256": "eb1b90b95e49a903d37bc877b397b0f3c7d48898252bc3001e0fb30de9bd6557",
+  "chain_sha256": "428bd2ac8849f7e9283433ae76908ce2a0d6398cc214f1b3a4c0d41162a4ebda",
+  "calibrated_matrices": {
+    "temperature": 4892,
+    "sensor_to_xyz": {
+      "sha256": "c11ebbfe2998900754d78c143ec02ac52a2e882202db7a66ce6c104c5ff4ee75",
+      "matching_binary64_values_per_copy": 9,
+      "offsets": [
+        "0x644"
+      ]
+    },
+    "correction": {
+      "sha256": "f2f17941c15deaef3fd860e781b7f5129ee0eafbda80f6c2732b01d4b0b95f7c",
+      "matching_binary64_values_per_copy": 9,
+      "offsets": [
+        "0x90",
+        "0xd8",
+        "0x5a4"
+      ]
+    }
+  },
+  "identity_matrices": {
+    "temperature": 5454,
+    "sensor_to_xyz": {
+      "sha256": "1332df685c45a61a0ac008a6a653295b8c5655361c1d34b6304b22ec40235fb8",
+      "matching_binary64_values_per_copy": 9,
+      "offsets": [
+        "0x644"
+      ]
+    },
+    "correction": {
+      "sha256": "784b3378fe8433c6063604f796a23a24ef9ff0491d73d2dc0a2f804ff4c57718",
+      "matching_binary64_values_per_copy": 9,
+      "offsets": [
+        "0x90",
+        "0xd8",
+        "0x5a4"
+      ]
+    }
+  },
+  "bounds": [
+    -20,
+    84,
+    -32,
+    56,
+    32
+  ],
+  "xml_flash_std_grid_values_equal": 18690,
+  "xml_matrix_direct_equality": false,
+  "calibrated_words": 2880,
+  "differing_words": 0,
+  "rgb16_sha256": "28802e07f23153109ef329bb0ab35449447b4d0b3ffcb9bf04dd75ddab09b819",
+  "identity_fallback_differing_words": 2763,
+  "exports": [
+    {
+      "capture": "baseline-006",
+      "manifest_sha256": "b28a8ef71cc2e329f5129f63b4a7ee418fc753ca5e2f0147610c74df7a47330e",
+      "source_sha256": "f6293d8bcb2654b14dcd3b8a6e2c1bbb74184bbc4d0d188ebf80cbe327630d55",
+      "native_tiff_sha256": "c6641f70e42c7214b21a944d79b320ee096e2ee20fe6473f45c6f932991c2453",
+      "native_shape": [
+        24,
+        40,
+        3
+      ],
+      "native_dtype": "uint16",
+      "film_curve": 2,
+      "gamma": 2.2,
+      "branches": {
+        "aligned": {
+          "xml_4892": {
+            "components": 2880,
+            "differences": 0,
+            "maximum_delta": 0,
+            "actual_sha256": "7f2427aac60a35f368aebfaafac9dc9746713b6c23ee3d0c230688a410dc9e77",
+            "native_sha256": "7f2427aac60a35f368aebfaafac9dc9746713b6c23ee3d0c230688a410dc9e77"
+          },
+          "control_differences": {
+            "xml_4891": 92,
+            "xml_4893": 95,
+            "xml_5000": 965,
+            "fallback": 1813
+          }
+        },
+        "unaligned": {
+          "xml_4892": {
+            "components": 2880,
+            "differences": 0,
+            "maximum_delta": 0,
+            "actual_sha256": "7f2427aac60a35f368aebfaafac9dc9746713b6c23ee3d0c230688a410dc9e77",
+            "native_sha256": "7f2427aac60a35f368aebfaafac9dc9746713b6c23ee3d0c230688a410dc9e77"
+          },
+          "control_differences": {
+            "xml_4891": 92,
+            "xml_4893": 95,
+            "xml_5000": 965,
+            "fallback": 1813
+          }
+        }
+      }
+    },
+    {
+      "capture": "baseline-007-no-legacy",
+      "manifest_sha256": "8c78b5fe00a4342850fa998d78fcce555e2a563c461c96ce7fc36ac5a173adc9",
+      "source_sha256": "5d5852cf967db3bf8bd951d049b366dd4019b7ca6807104957f93329ec5c369b",
+      "native_tiff_sha256": "c6641f70e42c7214b21a944d79b320ee096e2ee20fe6473f45c6f932991c2453",
+      "native_shape": [
+        24,
+        40,
+        3
+      ],
+      "native_dtype": "uint16",
+      "film_curve": 2,
+      "gamma": 2.2,
+      "branches": {
+        "aligned": {
+          "xml_4892": {
+            "components": 2880,
+            "differences": 0,
+            "maximum_delta": 0,
+            "actual_sha256": "7f2427aac60a35f368aebfaafac9dc9746713b6c23ee3d0c230688a410dc9e77",
+            "native_sha256": "7f2427aac60a35f368aebfaafac9dc9746713b6c23ee3d0c230688a410dc9e77"
+          },
+          "control_differences": {
+            "xml_4891": 92,
+            "xml_4893": 95,
+            "xml_5000": 965,
+            "fallback": 1813
+          }
+        },
+        "unaligned": {
+          "xml_4892": {
+            "components": 2880,
+            "differences": 0,
+            "maximum_delta": 0,
+            "actual_sha256": "7f2427aac60a35f368aebfaafac9dc9746713b6c23ee3d0c230688a410dc9e77",
+            "native_sha256": "7f2427aac60a35f368aebfaafac9dc9746713b6c23ee3d0c230688a410dc9e77"
+          },
+          "control_differences": {
+            "xml_4891": 92,
+            "xml_4893": 95,
+            "xml_5000": 965,
+            "fallback": 1813
+          }
+        }
+      }
+    },
+    {
+      "capture": "baseline-008-mode0",
+      "manifest_sha256": "f3fa9f9530bab6323653d2ab2ec8e739ad5abce21f11f5e8c9cd0b8ff4c99b1f",
+      "source_sha256": "76be5e0c79e2cfca03a10888b44b4772dd9bb24a282ff0f449ce1b631c584d24",
+      "native_tiff_sha256": "7f16742a4d324c0ab44256d78cff94f7b3cee595c20c188b0c9776f7eb5915cb",
+      "native_shape": [
+        24,
+        40,
+        3
+      ],
+      "native_dtype": "uint8",
+      "film_curve": 2,
+      "gamma": 2.2,
+      "branches": {
+        "aligned": {
+          "xml_4892": {
+            "components": 2880,
+            "differences": 0,
+            "maximum_delta": 0,
+            "actual_sha256": "2fd87b2c6b7bc7875b42b66be85a54e60c3d2ef709de0ac0ecac3ca6160cf08c",
+            "native_sha256": "2fd87b2c6b7bc7875b42b66be85a54e60c3d2ef709de0ac0ecac3ca6160cf08c"
+          },
+          "control_differences": {
+            "xml_4891": 5,
+            "xml_4893": 3,
+            "xml_5000": 243,
+            "fallback": 1136
+          }
+        },
+        "unaligned": {
+          "xml_4892": {
+            "components": 2880,
+            "differences": 0,
+            "maximum_delta": 0,
+            "actual_sha256": "2fd87b2c6b7bc7875b42b66be85a54e60c3d2ef709de0ac0ecac3ca6160cf08c",
+            "native_sha256": "2fd87b2c6b7bc7875b42b66be85a54e60c3d2ef709de0ac0ecac3ca6160cf08c"
+          },
+          "control_differences": {
+            "xml_4891": 5,
+            "xml_4893": 3,
+            "xml_5000": 243,
+            "fallback": 1136
+          }
+        }
+      }
+    },
+    {
+      "capture": "baseline-009-rgb-pair",
+      "manifest_sha256": "b3de74df8782e76e6aebb142c70219b987197764a2753e62a5003401a09db835",
+      "source_sha256": "76be5e0c79e2cfca03a10888b44b4772dd9bb24a282ff0f449ce1b631c584d24",
+      "native_tiff_sha256": "7f16742a4d324c0ab44256d78cff94f7b3cee595c20c188b0c9776f7eb5915cb",
+      "native_shape": [
+        24,
+        40,
+        3
+      ],
+      "native_dtype": "uint8",
+      "film_curve": 2,
+      "gamma": 2.2,
+      "branches": {
+        "aligned": {
+          "xml_4892": {
+            "components": 2880,
+            "differences": 0,
+            "maximum_delta": 0,
+            "actual_sha256": "2fd87b2c6b7bc7875b42b66be85a54e60c3d2ef709de0ac0ecac3ca6160cf08c",
+            "native_sha256": "2fd87b2c6b7bc7875b42b66be85a54e60c3d2ef709de0ac0ecac3ca6160cf08c"
+          },
+          "control_differences": {
+            "xml_4891": 5,
+            "xml_4893": 3,
+            "xml_5000": 243,
+            "fallback": 1136
+          }
+        },
+        "unaligned": {
+          "xml_4892": {
+            "components": 2880,
+            "differences": 0,
+            "maximum_delta": 0,
+            "actual_sha256": "2fd87b2c6b7bc7875b42b66be85a54e60c3d2ef709de0ac0ecac3ca6160cf08c",
+            "native_sha256": "2fd87b2c6b7bc7875b42b66be85a54e60c3d2ef709de0ac0ecac3ca6160cf08c"
+          },
+          "control_differences": {
+            "xml_4891": 5,
+            "xml_4893": 3,
+            "xml_5000": 243,
+            "fallback": 1136
+          }
+        }
+      }
+    },
+    {
+      "capture": "c519-graph-001",
+      "manifest_sha256": "88dd72c1237c040f66f6b8bcb2bbe3ab98d338f8469fb40c7f96fb354d3c1f29",
+      "source_sha256": "76be5e0c79e2cfca03a10888b44b4772dd9bb24a282ff0f449ce1b631c584d24",
+      "native_tiff_sha256": "613d2efa5a3821aef76728d974b4bfd2a978c7cb23a455339109d7d575cfbd66",
+      "native_shape": [
+        24,
+        40,
+        3
+      ],
+      "native_dtype": "uint8",
+      "film_curve": 2,
+      "gamma": 2.2,
+      "branches": {
+        "aligned": {
+          "xml_4892": {
+            "components": 2880,
+            "differences": 0,
+            "maximum_delta": 0,
+            "actual_sha256": "2fd87b2c6b7bc7875b42b66be85a54e60c3d2ef709de0ac0ecac3ca6160cf08c",
+            "native_sha256": "2fd87b2c6b7bc7875b42b66be85a54e60c3d2ef709de0ac0ecac3ca6160cf08c"
+          },
+          "control_differences": {
+            "xml_4891": 5,
+            "xml_4893": 3,
+            "xml_5000": 243,
+            "fallback": 1136
+          }
+        },
+        "unaligned": {
+          "xml_4892": {
+            "components": 2880,
+            "differences": 0,
+            "maximum_delta": 0,
+            "actual_sha256": "2fd87b2c6b7bc7875b42b66be85a54e60c3d2ef709de0ac0ecac3ca6160cf08c",
+            "native_sha256": "2fd87b2c6b7bc7875b42b66be85a54e60c3d2ef709de0ac0ecac3ca6160cf08c"
+          },
+          "control_differences": {
+            "xml_4891": 5,
+            "xml_4893": 3,
+            "xml_5000": 243,
+            "fallback": 1136
+          }
+        }
+      }
+    },
+    {
+      "capture": "c519-graph-002",
+      "manifest_sha256": "4104777792a5f215a9f2ed146fab1617efeb4c7456bcdec60e774c9ebdd38102",
+      "source_sha256": "76be5e0c79e2cfca03a10888b44b4772dd9bb24a282ff0f449ce1b631c584d24",
+      "native_tiff_sha256": "613d2efa5a3821aef76728d974b4bfd2a978c7cb23a455339109d7d575cfbd66",
+      "native_shape": [
+        24,
+        40,
+        3
+      ],
+      "native_dtype": "uint8",
+      "film_curve": 2,
+      "gamma": 2.2,
+      "branches": {
+        "aligned": {
+          "xml_4892": {
+            "components": 2880,
+            "differences": 0,
+            "maximum_delta": 0,
+            "actual_sha256": "2fd87b2c6b7bc7875b42b66be85a54e60c3d2ef709de0ac0ecac3ca6160cf08c",
+            "native_sha256": "2fd87b2c6b7bc7875b42b66be85a54e60c3d2ef709de0ac0ecac3ca6160cf08c"
+          },
+          "control_differences": {
+            "xml_4891": 5,
+            "xml_4893": 3,
+            "xml_5000": 243,
+            "fallback": 1136
+          }
+        },
+        "unaligned": {
+          "xml_4892": {
+            "components": 2880,
+            "differences": 0,
+            "maximum_delta": 0,
+            "actual_sha256": "2fd87b2c6b7bc7875b42b66be85a54e60c3d2ef709de0ac0ecac3ca6160cf08c",
+            "native_sha256": "2fd87b2c6b7bc7875b42b66be85a54e60c3d2ef709de0ac0ecac3ca6160cf08c"
+          },
+          "control_differences": {
+            "xml_4891": 5,
+            "xml_4893": 3,
+            "xml_5000": 243,
+            "fallback": 1136
+          }
+        }
+      }
+    },
+    {
+      "capture": "c519-graph-003",
+      "manifest_sha256": "042b5534dd49b45837be10aed2ddb5dd7b5482cf800ec5720267f6cb1a02112d",
+      "source_sha256": "49c762c577f800fa5dedb673f10b575cf4f225c2ea96e426b5e8d46198be911a",
+      "native_tiff_sha256": "14b2354155e9fd2b61a3c061df1ad7f8134e642631dc7ae9aba7592a5337f47b",
+      "native_shape": [
+        24,
+        40,
+        3
+      ],
+      "native_dtype": "uint8",
+      "film_curve": 2,
+      "gamma": 2.0,
+      "branches": {
+        "aligned": {
+          "xml_4892": {
+            "components": 2880,
+            "differences": 0,
+            "maximum_delta": 0,
+            "actual_sha256": "250b45c20842234d3c7ec3407c9784488ea6a4ae039e67c2c969dc3fe7f27bd2",
+            "native_sha256": "250b45c20842234d3c7ec3407c9784488ea6a4ae039e67c2c969dc3fe7f27bd2"
+          },
+          "control_differences": {
+            "xml_4891": 1,
+            "xml_4893": 2,
+            "xml_5000": 213,
+            "fallback": 1020
+          }
+        },
+        "unaligned": {
+          "xml_4892": {
+            "components": 2880,
+            "differences": 0,
+            "maximum_delta": 0,
+            "actual_sha256": "250b45c20842234d3c7ec3407c9784488ea6a4ae039e67c2c969dc3fe7f27bd2",
+            "native_sha256": "250b45c20842234d3c7ec3407c9784488ea6a4ae039e67c2c969dc3fe7f27bd2"
+          },
+          "control_differences": {
+            "xml_4891": 1,
+            "xml_4893": 2,
+            "xml_5000": 213,
+            "fallback": 1020
+          }
+        }
+      }
+    },
+    {
+      "capture": "capture40x32",
+      "manifest_sha256": "e14a66720300a3c4c2a3257e125529ed3fee489997d0f45285a8dec990e1ade4",
+      "source_sha256": "34e4638327aa5be566e328572fe5fd8430a39fb898164d8fa7847ca83dffdb09",
+      "native_tiff_sha256": "6a75384ec35eea0ca28b8f44cd667fdb2f39a309036882bcd75eec202237ef02",
+      "native_shape": [
+        32,
+        40,
+        3
+      ],
+      "native_dtype": "uint16",
+      "film_curve": 4,
+      "gamma": 2.0,
+      "branches": {
+        "aligned": {
+          "xml_4892": {
+            "components": 3840,
+            "differences": 0,
+            "maximum_delta": 0,
+            "actual_sha256": "e1fc24f201cadf982001c85be8ce92384b47e4af9ec134ada08b457baa153c48",
+            "native_sha256": "e1fc24f201cadf982001c85be8ce92384b47e4af9ec134ada08b457baa153c48"
+          },
+          "control_differences": {
+            "xml_4891": 0,
+            "xml_4893": 0,
+            "xml_5000": 30,
+            "fallback": 3773
+          }
+        },
+        "unaligned": {
+          "xml_4892": {
+            "components": 3840,
+            "differences": 886,
+            "maximum_delta": 112,
+            "actual_sha256": "ebb282948dbf8093fec7394bd5a6832f5408766a95ef5883ef9eb0132d1aded7",
+            "native_sha256": "e1fc24f201cadf982001c85be8ce92384b47e4af9ec134ada08b457baa153c48"
+          },
+          "control_differences": {
+            "xml_4891": 886,
+            "xml_4893": 886,
+            "xml_5000": 912,
+            "fallback": 3773
+          }
+        }
+      }
+    }
+  ],
+  "numeric_constants": {
+    "installer": "429d3992ec6315b1cfc1a474f22e87010fefdac6eeb48483e5eceab05c79a2e4",
+    "prehook": "f6f226553c7c42c9614dc712b2641eab0a38050bbc666054830a92f4e5aa3c17",
+    "coefficients_per_image": 18,
+    "matrix_bytes_sha256": "e62978b6adab0bdd13548574312feba1769619183694ec07e6931e76e2f2eb8f"
+  }
+}

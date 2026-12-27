@@ -18,7 +18,7 @@ estimate. The user requested the remaining work be pursued through sub-agents.
 | Historical Gamma/Mode cells | Original-source CLI reproduces Gamma 1.8/2.4 Mode 1 and Gamma 2.2 Mode 0 at 0/2,880 RGB8 differences each | `historical_gamma_native/`, `test_historical_fallback_cells.py`; exact SHORT/284 plain cells and explicitly disabled Leica calibration only |
 | Historical geometry | 250×130 and 482×26 exports equal all 97,500 and 37,596 RGB8 components; low-variance counterexamples reject scratch dependence | `curve_geometry_native/`, `test_curve_geometry_recovery.py`; strict captured SHORT/284 source containers only |
 | Calibration | Explicit captured state replays 2,880 correction words and both retained full RGB8 exports (0/2,880 differences each); fallback differs by 1,136 and 1,020 RGB8 components | `CALIBRATION_PROVENANCE.md`, `verify_calibration_provenance.py`; no automatic state selection |
-| Leica XML grid | Retained XML bounds and all 18,690 FlashStd grid doubles equal the captured state exactly | `CALIBRATION_PROVENANCE.md`, `verify_calibration_provenance.py`; 3×3 matrix derivation remains open |
+| Leica XML grid | Retained XML bounds and all 18,690 FlashStd grid doubles equal the captured state exactly | `CALIBRATION_PROVENANCE.md`, `verify_calibration_provenance.py`; see the December single-state result below |
 | Calibrated RGB16 fixture | Preserved 40×32 export matches all 3,840 words with explicit captured calibration, aligned noise, and existing LUT/packing rules; unaligned control differs in 886 words | `curve_geometry_inventory.json`, `curve_rgb16_native/`; no automatic calibration/pointer selection or public RGB16 admission |
 | Scoped geometry corpus | Five saved source/native-TIFF pairs exhausted: two exact admitted RGB8 exports, two scratch rejections, one research-only RGB16 proof | `curve_geometry_inventory.py`; no additional RGB8 geometry admitted |
 | Retained capture corpus | 28 native-export manifests classified: five exact public RGB8, four public fallback mismatches, one rejected calibrated Gamma 2.0/Mode 0, two separate RGB16, two wrong-geometry, and 14 failed/incomplete | `RETAINED_CAPTURE_INVENTORY.md`, `retained_capture_inventory.json`; no unreviewed successful full export in this scope |
@@ -29,13 +29,24 @@ estimate. The user requested the remaining work be pursued through sub-agents.
 | Support inventory | Runtime-derived candidate geometry/curve/direct-cell JSON | `python3 -m research.support_boundary` |
 | Format documentation | Replaced the unsupported universal LogLuv claim with tag-selected codec and pinned scanner RGB16/B4C3 scope | `docs/FLEXCOLOR_FORMAT.md` §6; generic LogLuv remains validated only by synthetic fixtures |
 
+## Explicit calibration follow-up, 2026-12-27
+
+[The matrix reconstruction](CALIBRATION_PROVENANCE.md) reproduces all nine
+intermediate and final doubles from the retained Leica profile at the recorded
+4892 K. The identity fallback checks the fixed transforms separately. From
+the original FFFs, the XML-derived correction matches five saved RGB8 and
+three RGB16 exports, four distinct outputs in total. This includes both 40×24
+RGB16 containers. The 40×32 unaligned control still differs in 886 words.
+A single calibrated state cannot establish how the temperature or profile is
+chosen. No public calibration or new output format was admitted.
+
 ## Remaining work and completion conditions
 
 | Area | What is still missing | Evidence needed to close it |
 | --- | --- | --- |
 | Automatic histogram/base selection | Profile-specific initialization, auto shadow/highlight/base computation, RemoveCast interactions | Native selected-settings graph and full tables while varying one control, then interacting controls |
 | General profile graph | Automatic effective-field/graph selection beyond the 33 retained cases; arbitrary profiles and combined controls | Additional selected-state and end-to-end evidence, including nonneutral manager state |
-| Input profiles/calibration | Derive captured 3×3 matrix from Leica XML, automatic metadata-to-profile resolution, calibrated scalar path, and other scanner ICC transforms | Captured state and source/output pairs for each actual calibration branch |
+| Input profiles/calibration | Verify interpolation on a second distinct calibrated state, automatic metadata-to-profile and temperature resolution, calibrated scalar path, and other scanner ICC transforms | Captured state and source/output pairs for each actual calibration branch |
 | Raw controls | General EV and temperature/tint gains, color-noise radii, dust and other active processing | Native constructor sweeps plus adversarial input planes and whole-image controls |
 | Geometry | Arbitrary dimensions, tiling/callback boundaries, phase, halos and native address effects | Component proofs and zero-difference full native exports; retain memory-invariance guards |
 | Direct-RGB admission | Arbitrary acquisition/layout/settings beyond 39 complete fingerprints | Demonstrated controlling native rules and new complete exports; do not drop identity/history/envelope guards to claim progress |

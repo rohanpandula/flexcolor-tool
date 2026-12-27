@@ -1,4 +1,66 @@
-# Raw calibration provenance, 2026-09-21
+# Raw calibration provenance
+
+## XML to rendered pixels, 2026-12-27
+
+The retained Leica state can now be calculated from the profile and an
+**explicit 4892 K**. This is a single-state reconstruction. The choice of
+profile and temperature remains open. The public renderer keeps the
+missing-profile behavior.
+
+The [verifier](verify_calibration_provenance.py) takes the external evidence
+root. Pass `--installer /path/to/FlexColor.dll` to additionally compare
+the numeric constants as file data. It executes only Python. The
+[report](calibration_matrix_evidence.json) records every input, manifest,
+TIFF and decoded output hash, including repeated results and both noise paths.
+
+### Calculation and independent checks
+
+1. The calibrated state stores 4892 in a double at `0x1f0` and an integer at
+   `0x6ec`. The identity control stores 5454 at both offsets. Neither number
+   is a user-supplied C519 temperature on these sources.
+2. Decode each nine-value XML matrix in row order as `1 + value/2`. With
+   `F` from `mf` and `T` from `mt`, the slope is `(F - T)/(tf - tt)`. Evaluate
+   `(F - slope * tf) + slope * kelvin` in binary64. Here `tf=5000` and
+   `tt=2900`. All nine values match the sensor matrix at `0x644`. The usual
+   weighted difference `F + (T-F) * (108/2100)` changes low bits in
+   five entries. The two possible intercept anchors happen to agree.
+3. Compute `RGB_to_YCbCr × (XYZ_to_RGB × sensor_matrix)` with each dot
+   product accumulated from left to right. All nine doubles match at each
+   of `0x90`, `0xd8`, and `0x5a4`. Multiplying the other pair first changes
+   four doubles, even though the float32 result is the same. These offsets
+   are repeated copies in one capture. The coefficients in
+   [calibration_matrix.py](calibration_matrix.py) match numeric data in both
+   the installer and the historical prehook copy. The XYZ matrix is stored
+   at file offset `0x6dec40`, and the luma/chroma coefficients are individual
+   doubles listed in the verifier. No target pixels enter the calculation.
+4. Substituting identity for the sensor matrix reproduces the independent
+   FilmCurve 3 fallback state, including all three copies. This checks the
+   fixed transforms without supplying a second calibrated temperature.
+5. Generate the grid and bounds from the XML and run the existing SIMD
+   correction. The verifier compares the result with the saved corrected
+   stage and serializer input. It separately reconstructs each full image
+   from the source mosaic, using the declared curve and Gamma.
+
+| Retained output | Attempts | Differences at 4892 K | At 4891 K | At 4893 K | Fallback |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 40×24 RGB8, Gamma 2.2 | 4 | 0 / 2,880 | 5 | 3 | 1,136 |
+| 40×24 RGB8, Gamma 2.0 | 1 | 0 / 2,880 | 1 | 2 | 1,020 |
+| 40×24 RGB16, Gamma 2.2 | 2 | 0 / 2,880 | 92 | 95 | 1,813 |
+| 40×32 RGB16, Gamma 2.0, aligned | 1 | 0 / 3,840 | 0 | 0 | 3,773 |
+
+Eight recorded exports give four distinct decoded images. Both noise paths
+match on the first three rows. The 40×32 unaligned control differs in 886
+words, and its aligned result cannot distinguish a 1 K shift. RGB16 uses
+its original TIFF words, including the two low bits. These are retained
+outputs under explicit conditions. No fresh native runs were performed.
+
+The data do not distinguish `mf` from `mfd`, or FlashStd from FlashRepro.
+A second independently retained calibrated state with a different recorded
+temperature would test interpolation. A profile with distinct Flash variants
+is needed to test selection. A neutral identity control alone cannot establish
+these rules. The calibrated scalar remainder is still unverified.
+
+## Earlier captured-state replay, 2026-09-21
 
 The historical B4C3 mosaic fixture follows FlexColor's DNG/camera reader. Its
 frozen correction matrix and identity grid reproduce the native fallback when
@@ -35,9 +97,9 @@ in order. `LUTTableFlashRepro` happens to have the same values; this single
 state does not distinguish the two Flash table names. The captured 3 × 3
 matrix does not directly equal any of the XML `mf`, `mfd`, or `mt` matrices;
 the XML `vf` and `vt` white points are three-element inputs, not a direct
-matrix. Its derivation remains open. The verifier checks the full grid and
-bounds on each run; this establishes those stored values, not the rule that
-selected or transformed the profile.
+matrix. The December calculation above explains the observed matrix. The
+verifier checks the full grid and bounds on each run. The rule for selecting
+the profile is still unknown.
 
 The retained export census in [RETAINED_CAPTURE_INVENTORY.md](RETAINED_CAPTURE_INVENTORY.md)
 also replays two complete original-source pipelines with that captured

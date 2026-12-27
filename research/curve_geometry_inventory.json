@@ -23,7 +23,7 @@
         "Mode": 1,
         "RGBProfile": "sRGB Color Space Profile.icm"
       },
-      "public_rgb8_rejection": "exact renderer requires the native IFD0 container signature"
+      "public_rgb8_rejection": "exact renderer requires its proven plain historical C519 cell"
     },
     {
       "capture": "native250x130-low-rgb8/capture",

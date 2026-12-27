@@ -128,8 +128,9 @@ supplies the captured bounds and all 18,690 grid doubles exactly. The
 `research.verify_calibration_provenance` command pins both artifact hashes and
 checks every value. Its `LUTTableFlashStd` and `LUTTableFlashRepro` values are
 identical here, so the capture does not distinguish those names. The captured
-matrix does not directly equal XML `mf`, `mfd` or `mt`; its derivation and
-profile selection remain unproven.
+matrix differs from XML `mf`, `mfd` and `mt`. The
+[December follow-up](CALIBRATION_PROVENANCE.md) reconstructs the observed
+matrix at 4892 K. Profile and temperature selection remain unproven.
 
 There is no unexplained full-output residual among the complete RGB8 exports
 once these explicitly supplied calibration states are distinguished. That

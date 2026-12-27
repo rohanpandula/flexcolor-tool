@@ -591,7 +591,9 @@
       "native_dtype": "uint16",
       "native_photometric": 2,
       "native_pixels_sha256": "7f2427aac60a35f368aebfaafac9dc9746713b6c23ee3d0c230688a410dc9e77",
-      "existing_pixel_hash_references": [],
+      "existing_pixel_hash_references": [
+        "research/calibration_matrix_evidence.json"
+      ],
       "classification": "native_rgb16_export_separate_format",
       "comparison_policy": "Not converted to uint8 or counted as native RGB8 evidence."
     },
@@ -685,7 +687,9 @@
       "native_dtype": "uint16",
       "native_photometric": 2,
       "native_pixels_sha256": "7f2427aac60a35f368aebfaafac9dc9746713b6c23ee3d0c230688a410dc9e77",
-      "existing_pixel_hash_references": [],
+      "existing_pixel_hash_references": [
+        "research/calibration_matrix_evidence.json"
+      ],
       "classification": "native_rgb16_export_separate_format",
       "comparison_policy": "Not converted to uint8 or counted as native RGB8 evidence."
     },
@@ -781,7 +785,9 @@
       "native_dtype": "uint8",
       "native_photometric": 2,
       "native_pixels_sha256": "2fd87b2c6b7bc7875b42b66be85a54e60c3d2ef709de0ac0ecac3ca6160cf08c",
-      "existing_pixel_hash_references": [],
+      "existing_pixel_hash_references": [
+        "research/calibration_matrix_evidence.json"
+      ],
       "classification": "native_rgb8_public_mismatch",
       "public_comparison": {
         "components": 2880,
@@ -882,7 +888,9 @@
       "native_dtype": "uint8",
       "native_photometric": 2,
       "native_pixels_sha256": "2fd87b2c6b7bc7875b42b66be85a54e60c3d2ef709de0ac0ecac3ca6160cf08c",
-      "existing_pixel_hash_references": [],
+      "existing_pixel_hash_references": [
+        "research/calibration_matrix_evidence.json"
+      ],
       "classification": "native_rgb8_public_mismatch",
       "public_comparison": {
         "components": 2880,
@@ -1714,7 +1722,9 @@
       "native_dtype": "uint8",
       "native_photometric": 2,
       "native_pixels_sha256": "2fd87b2c6b7bc7875b42b66be85a54e60c3d2ef709de0ac0ecac3ca6160cf08c",
-      "existing_pixel_hash_references": [],
+      "existing_pixel_hash_references": [
+        "research/calibration_matrix_evidence.json"
+      ],
       "classification": "native_rgb8_public_mismatch",
       "public_comparison": {
         "components": 2880,
@@ -1815,7 +1825,9 @@
       "native_dtype": "uint8",
       "native_photometric": 2,
       "native_pixels_sha256": "2fd87b2c6b7bc7875b42b66be85a54e60c3d2ef709de0ac0ecac3ca6160cf08c",
-      "existing_pixel_hash_references": [],
+      "existing_pixel_hash_references": [
+        "research/calibration_matrix_evidence.json"
+      ],
       "classification": "native_rgb8_public_mismatch",
       "public_comparison": {
         "components": 2880,
@@ -1914,7 +1926,9 @@
       "native_dtype": "uint8",
       "native_photometric": 2,
       "native_pixels_sha256": "250b45c20842234d3c7ec3407c9784488ea6a4ae039e67c2c969dc3fe7f27bd2",
-      "existing_pixel_hash_references": [],
+      "existing_pixel_hash_references": [
+        "research/calibration_matrix_evidence.json"
+      ],
       "classification": "native_rgb8_public_admission_rejected",
       "public_rejection": "exact renderer requires its proven plain historical C519 cell"
     },
