@@ -233,3 +233,31 @@ a missing file to `--modern` still fails. The full modern photo tests accept
 On December 27 the mixed audit matched all 33 previous tables, all seven
 wrong-rule counts and all four typed graph records. Only ten source files
 were available for this recheck.
+
+## Independent legacy selection and full-image check
+
+On December 27, [the full-image regression](../test_legacy_selected_pipeline.py)
+read each original or restored IFD0 strip with tifffile and NumPy. All ten
+headers describe one big-endian, uncompressed, interleaved, three-sample
+RGB16 strip without a B4C3 tag. The monochrome payload begins at byte
+200269, an odd offset. Read the offset from the directory.
+
+The regression verifies each file against its recorded SHA-256 and uses
+the selected C519 record to build the table and select Saturation, Lightness,
+USM amount and gate, Mode 5 gray conversion and rotation. It shares the
+arithmetic primitives with the renderer. It does not read the per-cell presets,
+invoke the public adapter or use its streaming loop. It completes a separate
+color pass in 113-row strips, then computes spatial output in 89-row strips
+and applies rotation to the whole raster.
+
+All ten results matched the saved decoded native hashes over **560,594,718
+RGB8 component bytes**. Both positives also matched their separate
+source-oriented hashes before a 270-degree clockwise rotation. A separate
+run of the public CLI reopened each written TIFF and matched the same ten
+output hashes. This checks two processing paths against one set of references.
+The original native TIFF bytes for those comparisons were unavailable.
+
+```sh
+FC_PUBLIC_SAMPLES=/path/to/public-samples FC_DIRECT_FIXTURES=/path/to/public-variants \
+  python3 -m pytest -q -rs test_legacy_selected_pipeline.py
+```
