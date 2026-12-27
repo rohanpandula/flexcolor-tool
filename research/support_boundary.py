@@ -33,11 +33,13 @@ def support_boundary():
         "complete_reverse_engineering": False,
         "lists_are_not_cartesian_products": True,
         "acceptance": "zero differing decoded RGB8 components, subject to all runtime guards",
+        "current_ix": "nonnegative integer, omitted selects record zero, subject to cell guards",
         "ifd0_orientation": "absent or a single SHORT with value 1",
         "mosaic": {
             "geometry_candidates": sorted(scanner_render.PROVEN_ACTIVE_SIZES),
             "streaming_candidates": sorted(scanner_mosaic_stream.PROVEN_STREAMING_SIZES),
             "curve_gamma_candidates": sorted(scanner_render._SUPPORTED_CURVE_GAMMA),
+            "selected_image_description": "absent",
             "raw_calibration": "synthetic DNG/camera missing-Leica-calibration fallback",
             "color_matrix1": "exact 72-byte identity C621 SRATIONAL payload only",
             "color_matrix1_sha256": "ad111f2e803e40a278c26c28579830651d388dcc088beea9d2af25279ccef1f7",

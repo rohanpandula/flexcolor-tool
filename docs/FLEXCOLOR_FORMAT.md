@@ -119,8 +119,11 @@ transform. C519 also stores rotation, mirroring and crop in the selected
 `ImageDescription`, outside `ImageCorrection`. The legacy direct-RGB cells
 pin that full description and `CurrentIx`. The negative selects index 3,
 the positives select 12 or 9, and the black-and-white sources select 20, 18
-or 17 according to the captured correction and source. Inspection and raw
-source export do not apply those render transforms.
+or 17 according to the captured correction and source. The retained mosaic
+records lack a selected `ImageDescription`, so adding one rejects exact output.
+An omitted `CurrentIx` selects record zero under the existing cell guards.
+Boolean values do not count as indices. Inspection and raw source export
+do not apply those render transforms.
 
 ```sh
 python -m flexcolor fff scan.fff

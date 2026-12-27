@@ -27,7 +27,7 @@ from .inversion import (
     map_rgb14_luts,  # noqa: F401
 )
 from .scanner_curves import highshadow_curve_lut, point_curve_lut
-from .scanner_fff import UnsupportedFFF, validate_render_orientation
+from .scanner_fff import UnsupportedFFF, validate_render_metadata
 
 
 _DIRECT_USM_OFF_CORRECTION_SHA256 = (
@@ -1163,7 +1163,7 @@ def _check_legacy_selection(fff, index: int, description_sha256: str) -> None:
 
 def _validated_direct_cell(fff) -> _DirectCell:
     """Return the complete processing contract for one admitted direct cell."""
-    validate_render_orientation(fff)
+    validate_render_metadata(fff)
     if getattr(fff, "has_b4c3_tag", False):
         raise UnsupportedFFF("B4C3-tagged files belong to the mosaic adapter")
     facts = (

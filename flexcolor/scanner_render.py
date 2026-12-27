@@ -20,7 +20,7 @@ from .scanner_fff import (
     T_IMAGEWIDTH,
     T_IMAGELENGTH,
     UnsupportedFFF,
-    validate_render_orientation,
+    validate_render_metadata,
 )
 from .inversion import (
     C519_PLAIN_RGB_LUT_SHA256 as RGB_LUT_SHA256,  # noqa: F401
@@ -892,7 +892,9 @@ def _c519_profile_signature(value) -> tuple | None:
 
 def validate_supported(fff) -> tuple[int, int, int, int, int, int]:
     """Reject every scanner/render configuration not proven bit-exact."""
-    validate_render_orientation(fff)
+    validate_render_metadata(fff)
+    if "ImageDescription" in (fff.settings or {}):
+        fail("exact mosaic renderer rejects unproven C519 ImageDescription")
     try:
         tags = fff._ifds[0]
     except (AttributeError, IndexError, TypeError):

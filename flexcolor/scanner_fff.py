@@ -9,8 +9,9 @@ Key differences from the camera ``.3fr`` path (handled by :mod:`threef`):
 
 * **Uncompressed, not SGILog.** Scanner FFF files use ``Compression=1`` with
   chunky interleaved RGB16. The LogLuv codec is only used by camera raw files.
-* **14-bit left-aligned.** Each 16-bit component is ``code14 << 2``; the bottom
-  two bits are always zero. The effective range is 0–16383.
+* **14-bit lookup indices.** Direct RGB uses ``component16 >> 2``. Most
+  supported files have zero low bits. The observed legacy positives and
+  black-and-white scans may also have a residue of two.
 * **Three IFDs.** IFD 0 = full-res source raster, IFD 1 = processed RGB8
   preview, IFD 2 = reduced scanner-domain RGB16 preview.
 * **Private tags.** ``0xC519`` carries the XML plist settings/history (the
@@ -58,8 +59,16 @@ class UnsupportedFFF(ValueError):
     """Raised when a file does not match the confirmed scanner FFF subset."""
 
 
-def validate_render_orientation(fff) -> None:
-    """Exact adapters cannot combine a TIFF transform with C519 rotation."""
+def validate_render_metadata(fff) -> None:
+    """Reject ambiguous record selection or an extra TIFF transform."""
+    # Missing CurrentIx has a captured record-zero default. A plist Boolean
+    # must not become record 0 or 1 via Python's bool/int relationship.
+    index = getattr(fff, "current_ix", None)
+    if index is not None and (type(index) is not int or index < 0):
+        raise UnsupportedFFF("unsupported exact scanner C519 history index")
+    selection = getattr(fff, "settings", None)
+    if selection is not None and not isinstance(selection, dict):
+        raise UnsupportedFFF("unsupported exact scanner C519 settings record")
     directories = getattr(fff, "_ifds", None)
     entry = directories[0].get(T_ORIENTATION) if directories else None
     if entry is None:
