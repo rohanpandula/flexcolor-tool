@@ -27,11 +27,16 @@ from research.direct_graph_audit import neutral
 
 ROOT = Path(__file__).resolve().parent / "evidence"
 SHAPE = (24, 40, 3)
-# These settings have native evidence but are intentionally outside public scope.
-REJECTED = {
-    "threshold": {"threshold-0", "threshold-65535"},
-    "metadata": {"m0-colormodel-1", "m1-colormodel-1", "m1-stream-0",
-                 "m1-stream-10", "m1-stream-12"},
+# Each of these rejected inputs has a positive control in its own campaign.
+# Changing just the indicated setting must reproduce the full control FFF.
+ISOLATED = {
+    ("threshold", "threshold-0"): ("Threshold", 128, "threshold-128"),
+    ("threshold", "threshold-65535"): ("Threshold", 128, "threshold-128"),
+    ("metadata", "m0-colormodel-1"): ("ColorModel", 0, "m0-colormodel-0"),
+    ("metadata", "m1-colormodel-1"): ("ColorModel", 0, "m1-colormodel-0"),
+    ("metadata", "m1-stream-0"): ("streamableVersion", 11, "m1-stream-11"),
+    ("metadata", "m1-stream-10"): ("streamableVersion", 11, "m1-stream-11"),
+    ("metadata", "m1-stream-12"): ("streamableVersion", 11, "m1-stream-11"),
 }
 
 
@@ -71,6 +76,7 @@ class Capture:
     container: str | None
     chain: bytes | None
     tables: bytes | None
+    control_sha256: str | None = None
 
 
 def decoded(data, digest):
@@ -127,7 +133,9 @@ def graph_captures():
             if group in ("metadata", "default_fields"):
                 checked(chain, case["rgb_chain_sha256"])
                 checked(tables, case["rgb_luts_sha256"])
-            yield Capture(group, label, source, pixels, digest, chain, tables)
+            pair = ISOLATED.get((group, label))
+            control_hash = cases[pair[2]]["source_sha256"] if pair else None
+            yield Capture(group, label, source, pixels, digest, chain, tables, control_hash)
 
 
 def raw_captures():
@@ -175,10 +183,25 @@ def equal(actual, expected, stage):
         raise ValueError(f"{stage} differs in {differences}/{expected.size} components")
 
 
-def raw_stages(fff):
-    """Generate all three full-width chain stages for the admitted 40×24 examples."""
+def control_geometry(capture):
+    """Prove the geometry using an admitted FFF differing in just one setting."""
+    key, value, _ = ISOLATED[capture.group, capture.label]
+    settings = read_c519(capture.source)
+    correction = settings["ImageSettings"][settings["CurrentIx"]]["ImageCorrection"]
+    if type(correction.get(key)) is not int or correction[key] == value:
+        raise ValueError(f"{capture.label} requires a different integer {key}")
+    correction[key] = value
+    control = checked(replace_c519(capture.source, settings), capture.control_sha256)
+    with tempfile.TemporaryDirectory() as directory:
+        path = Path(directory) / "control.fff"
+        path.write_bytes(control)
+        return render.validate_supported(read_scanner_fff(path, load_ifd0_pixels=False))
+
+
+def raw_stages(fff, *, isolated=None):
+    """Predict all three stages from the untouched mosaic and selected settings."""
     ic = fff.settings["ImageCorrection"]
-    geometry = render.validate_supported(fff)
+    geometry = control_geometry(isolated) if isolated else render.validate_supported(fff)
     if geometry != (48, 32, 4, 4, 4, 4) or ic["FilmCurve"] != 2:
         raise ValueError("unexpected geometry or film curve")
     radius = ic.get("ColorNoiseRadius") or None
@@ -221,7 +244,7 @@ def compare_selection(capture, path, controls):
         raise ValueError(f"{label} native geometry mismatch")
     chain = (np.frombuffer(capture.chain, "<u2").reshape(3, *SHAPE)
              if capture.chain is not None else None)
-    rejected = label in REJECTED.get(capture.group, ())
+    rejected = (capture.group, label) in ISOLATED
     if rejected:
         for entry in (render.render_x5_rgb14, render.render_rgb8):
             try:
@@ -231,14 +254,17 @@ def compare_selection(capture, path, controls):
                     raise
             else:
                 raise ValueError(f"{label} unexpectedly accepted")
-        # The only predicted part of these seven cases starts at serialization.
-        codes = chain[-1] >> 2
-    else:
-        stages = raw_stages(fff)
-        if chain is not None:
-            equal(stages, chain, label + " three raw stages")
-        codes = render.render_x5_rgb14(fff)
-        equal(codes, stages[-1] >> 2, label + " X5 indices")
+        if chain is None:
+            raise ValueError(f"{label} lacks a native chain for the isolated setting")
+    # Test the hypothesis that this one field has no pixel effect on this
+    # input. The control supplies geometry only. No captured samples enter
+    # demosaicing, correction, table indexing or serialization.
+    stages = raw_stages(fff, isolated=capture if rejected else None)
+    if chain is not None:
+        equal(stages, chain, label + " three raw stages")
+    codes = stages[-1] >> 2
+    if not rejected:
+        equal(render.render_x5_rgb14(fff), codes, label + " X5 indices")
         rgb8 = expected if expected.dtype == np.uint8 else (expected >> 8).astype(np.uint8)
         equal(render.render_rgb8(fff), rgb8, label + " public RGB8")
     equal(serialize(tables, codes, expected.dtype), expected, label + " native output")
@@ -269,7 +295,7 @@ def compare_selection(capture, path, controls):
         baseline = member(ROOT / "c519_threshold_v1", "rgb-chain.bin.gz")
         unchanged = np.frombuffer(baseline, "<u2").reshape(3, *SHAPE)[-1] >> 2
         challenge("ignore " + label, tables, unchanged)
-    return "captured serializer input" if rejected else "source"
+    return "source (offline only)" if rejected else "source"
 
 
 def radius_ten(path):
@@ -302,7 +328,7 @@ def audit():
                 method = compare_selection(capture, path, controls)
                 counts[method] += 1
                 counts["captured tables"] += int(capture.tables is not None)
-                counts["predicted complete chains"] += int(capture.chain is not None and method == "source")
+                counts["predicted complete chains"] += int(capture.chain is not None)
                 counts["native TIFF"] += int(capture.container is not None)
                 counts[f"{method} RGB{capture.pixels.itemsize * 8}"] += 1
                 for name, value in (("sources", capture.source), ("tables", capture.tables),

@@ -30,9 +30,9 @@ fixtures. Supplied values override those defaults.
 
 | Comparison | Result |
 | --- | --- |
-| Original FFF through final raster | 37 cases matched, 33 RGB16 and 4 RGB8 |
-| Public rejection plus predicted output from the captured serializer input | 7 cases matched at this last stage only, 6 RGB16 and 1 RGB8 |
-| Complete raw chain from source | All 36 available comparisons matched at demosaic, correction and serializer input, including low bits. The remaining supported dust case has no saved chain. |
+| Original FFF through final raster, public RGB8 path also checked | 37 cases matched, 33 RGB16 and 4 RGB8 |
+| Original FFF through final raster, offline only | 7 cases matched, 6 RGB16 and 1 RGB8. Both public entry points rejected every case. |
+| Complete raw chain from source | All 43 available comparisons matched at demosaic, correction and serializer input, including low bits. The dust case has no saved chain. |
 | Generated versus captured lookup tables | All 49,152 words matched in each of 37 cases with tables, including the seven rejected cases |
 | Radius 10, counted separately | Reconstructed source, three-stage chain and decoded RGB8 matched historical hashes. No original TIFF was available. |
 
@@ -81,10 +81,35 @@ starts at the public corrected RGB14 boundary and composes the settings
 separately from the public RGB8 renderer, using shared arithmetic primitives.
 
 Across both verifiers there are 86 distinct 40×24 source files after including
-the separate radius-10 record. Of those, 79 match from source through the
-recorded output and seven are limited to the captured serializer input.
-These counts overlap the broader graph and CLI test suites. They do not add
-new public settings or imply that 86 independent native TIFFs exist.
+the separate radius-10 record. The public RGB8 renderer matches the recorded
+RGB8 pixels or hashes on 79. The other seven match from source only in the
+offline experiment below. These counts overlap the graph and CLI test suites.
+Many cases share a mosaic, processing stages and even the complete TIFF.
+
+## Seven settings tested offline
+
+Each rejected source has an admitted control in the same campaign.
+Rewriting exactly one selected integer in the original C519 record must
+reproduce the recorded SHA-256 of the entire control FFF. A second change
+such as adding EV 1.5 fails this check.
+
+| Original setting | Matching control | Mode | Sources |
+| --- | --- | --- | ---: |
+| Threshold 0 or 65535 | Threshold 128 | 1 | 2 |
+| ColorModel 1 | ColorModel 0 | 0 and 1 | 2 |
+| streamableVersion 0, 10 or 12 | streamableVersion 11 | 1 | 3 |
+
+The verifier takes the crop geometry from the verified control. It uses the
+untouched original mosaic and its selected settings to test whether the
+changed field leaves pixels unchanged in this particular case. All three
+predicted stages match every 16-bit word. The table indices come from the
+prediction. The native stage bytes serve only as comparison data. Flipping
+a low bit in the last recorded stage fails the check even though the final
+pixels would be unchanged.
+
+These isolated results leave the public boundary intact. They cannot settle
+other ColorModel branches, Mode 3 thresholding or alternate file versions.
+The CLI checks also preserve existing RGB8 and X5 destinations on rejection.
 
 ## Counterexamples
 

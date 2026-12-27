@@ -52,3 +52,42 @@ def test_equal_settings_with_different_xml_are_not_the_same_source():
     # The dictionary is semantically identical but DY now follows X and Y.
     with pytest.raises(ValueError, match="SHA-256 mismatch"):
         recover(base, case)
+
+
+def test_rejected_case_exposes_a_low_bit_that_never_reaches_the_output(tmp_path):
+    capture = next(c for c in graph_captures() if c.label == "threshold-65535")
+    chain = bytearray(capture.chain)
+    # The native table index drops this low bit of the last serializer input.
+    chain[-2] ^= 1
+    with pytest.raises(ValueError, match="three raw stages differs in 1/8640"):
+        compare_selection(replace(capture, chain=bytes(chain)), tmp_path / "case.fff", {})
+
+
+def test_isolated_metadata_control_cannot_hide_another_changed_setting(tmp_path):
+    from research.build_c519_variants import read_c519, replace_c519
+
+    capture = next(c for c in graph_captures() if c.label == "m0-colormodel-1")
+    settings = read_c519(capture.source)
+    settings["ImageSettings"][settings["CurrentIx"]]["ImageCorrection"]["EV"] = 1.5
+    changed = replace_c519(capture.source, settings)
+    with pytest.raises(ValueError, match="SHA-256 mismatch"):
+        compare_selection(replace(capture, source=changed), tmp_path / "case.fff", {})
+
+
+def test_all_seven_offline_cases_protect_existing_cli_destinations(tmp_path):
+    from flexcolor.cli import main
+
+    source = tmp_path / "input.fff"
+    output = tmp_path / "output.tif"
+    x5 = tmp_path / "corrected.tif"
+    output.write_bytes(b"original RGB")
+    x5.write_bytes(b"original X5")
+    rejected = [c for c in graph_captures() if c.control_sha256]
+    assert len(rejected) == 7
+    for capture in rejected:
+        source.write_bytes(capture.source)
+        for options in (["-o", str(output)], ["--x5-out", str(x5), "-o", str(output)]):
+            with pytest.raises(SystemExit, match="selected C519 ImageCorrection"):
+                main(["fff", str(source), *options])
+            assert output.read_bytes() == b"original RGB"
+            assert x5.read_bytes() == b"original X5"

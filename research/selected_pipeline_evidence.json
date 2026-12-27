@@ -25,7 +25,7 @@
         "missing-baseline",
         "threshold-128"
       ],
-      "captured serializer input": [
+      "source (offline only)": [
         "threshold-0",
         "threshold-65535"
       ]
@@ -39,7 +39,7 @@
         "m1-missing",
         "m1-stream-11"
       ],
-      "captured serializer input": [
+      "source (offline only)": [
         "m0-colormodel-1",
         "m1-colormodel-1",
         "m1-stream-0",
@@ -101,13 +101,13 @@
   "counts": {
     "source": 37,
     "captured tables": 37,
-    "predicted complete chains": 36,
+    "predicted complete chains": 43,
     "native TIFF": 43,
     "source RGB16": 33,
-    "captured serializer input": 7,
-    "captured serializer input RGB16": 6,
+    "source (offline only)": 7,
+    "source (offline only) RGB16": 6,
     "source RGB8": 4,
-    "captured serializer input RGB8": 1
+    "source (offline only) RGB8": 1
   },
   "distinct": {
     "sources": 41,
