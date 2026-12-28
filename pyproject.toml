@@ -11,6 +11,9 @@ requires-python = ">=3.10"
 license = "MIT"
 dependencies = ["numpy", "Pillow", "tifffile", "rawpy", "opencv-python-headless"]
 
+[project.optional-dependencies]
+test = ["pytest>=8", "pytest-xdist>=3.9", "scipy", "pefile"]
+
 [project.scripts]
 flexcolor = "flexcolor.cli:main"
 

@@ -4,6 +4,13 @@ Use `python3 -m pytest -q` during development and `python3 -m pytest -q --full -
 before merging. The [verification guide](README.md#verification-and-evidence)
 lists the focused commands and missing reference files.
 
+Install the `test` extra to run the default suite with up to eight local
+workers. Use `-n 2` to reduce CPU use or `-n 0` for a serial run. On a
+12-core Mac with local reference files and Python 3.14.11, the median of
+three default runs fell from 42.54 seconds at `a22c6a1` to 12.00 seconds.
+The same 1,244 cases exercised the same 12,662 lines and 3,521 branches
+in `flexcolor` and `research`. The full suite stays serial by default.
+
 The December 28 consolidation reduced the suite from 1,627 cases at `acd0282`
 to 1,353. The default selects 1,244. All 109 slow cases kept their IDs and
 parameters. With the available local references, the full suite passed 1,301

@@ -25,7 +25,7 @@ From the repository root, use Python 3.10 or later.
 ```sh
 python3 -m venv .venv
 source .venv/bin/activate
-python3 -m pip install -e .
+python3 -m pip install --no-user -e .
 flexcolor --help
 ```
 
@@ -484,10 +484,11 @@ uncalibrated previews.
 ## Verification and evidence
 
 From the repository root, activate the project environment and install the
-test dependencies. SciPy and `pefile` are required to collect the research tests.
+test dependencies. This includes `pytest-xdist` for parallel runs and SciPy
+and `pefile` for the research tests.
 
 ```sh
-python3 -m pip install pytest scipy pefile
+python3 -m pip install --no-user -e '.[test]'
 ```
 
 | When to run | Command | Cases selected |
@@ -496,10 +497,18 @@ python3 -m pip install pytest scipy pefile
 | To run just the slow tests | `python3 -m pytest -q -m slow` | 109 |
 | Before merging or checking a scanner change | `python3 -m pytest -q --full -rs` | 1,353 |
 
-The default run keeps small image comparisons. Pytest lists the slow group
-as **deselected**. This group includes full-size renders, camera captures,
-optical chart fits and reference replays. A **skipped** case was selected
-but could not run, usually because a file or package was missing.
+The default run spreads the same 1,244 cases across up to eight local
+workers. Use `python3 -m pytest -q -n 2` to limit CPU use or `-n 0` to
+run serially. Without `pytest-xdist`, pytest runs the same cases serially.
+Focused runs, debugging, collection and the full suite stay serial by
+default. For parallel coverage, use `pytest-cov` with an explicit worker
+count so the report includes work done in each process.
+
+The default keeps small image comparisons. The slow group includes
+full-size renders, camera captures, optical chart fits and reference
+replays. A serial run lists excluded cases as **deselected**. A **skipped**
+case was selected but could not run, usually because a file or package
+was missing.
 
 Naming a file or test, using `-k` or `-m`, or rerunning failures with `--lf`
 includes matching slow cases. For a quick run of just the CLI file, use
