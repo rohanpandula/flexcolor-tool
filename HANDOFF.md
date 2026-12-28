@@ -1,3 +1,9 @@
+# Display and exposure checkpoint
+
+**Judge the tagged copy before changing exposure.** Branch `codex/flexcolor-independent-check` follows `88f8eda`. In the private matching package use `./fresh-open --set 81 --scan-crop --srgb --rotate 180 --out check.png`. [Display check](research/DISPLAY_CHECK.md) covers the unchanged meter, the four reported stages, and the comparison with stored previews. Omit `--srgb` to retain the prior output.
+
+The 949 preview control reproduced every component. On the 848 negative the display test cut mean component error from 10.55 to 2.88 with the saved Gray. Sony 81 rose from 63.89 to 77.52, while Sony 38 stayed near black. The display test uses sRGB without sharpening. Native color-managed export, the live preview and physical X5 calibration remain open. Seek a measured X5 target first, or compare representative same-film frames and reserve independent checks.
+
 # Fresh negative checkpoint
 
 **Keep the encoded orange base intact and test automatic border metering with the original negative preset.** Branch `codex/flexcolor-fresh-open` follows `cd6b82e`. [Fresh scan and history](research/FRESH_OPEN.md) explains the two Auto gates and [automatic crop](research/scan_crop.py). The private `flexcolor-fresh-open-<short commit>` package includes a side-by-side PDF and `./fresh-open --set 81 --scan-crop --out preview.png`. The image remains intact. Omit the crop option to return to the earlier meter.

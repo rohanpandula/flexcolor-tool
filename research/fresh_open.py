@@ -201,7 +201,9 @@ def scan_area(case, reference=(0, 0, 0)):
     )
 
 
-def compare(case, setup, *, out=None, scan_crop=False, full_size=False, rotate=0):
+def compare(
+    case, setup, *, out=None, scan_crop=False, full_size=False, rotate=0, display=None
+):
     if rotate not in (0, 90, 180, 270):
         raise ValueError("expected rotation of 0, 90, 180 or 270")
     if (full_size or rotate) and out is None:
@@ -253,14 +255,37 @@ def compare(case, setup, *, out=None, scan_crop=False, full_size=False, rotate=0
                     after[k] == fresh[k] for k in ("Shadow", "Highlight")
                 )
             result["provisional_proxies"].append(diag)
+    if display is not None:
+        from research.display_rgb import transfer_stages
+
+        view = (display.standard(case.sample, chosen) >> 8).astype("u1")
+        result["tone_only"] = False
+        result["srgb"] = dict(
+            median_y=round(float(np.median(view @ LUMA)), 3),
+            median_rgb=np.median(view, axis=(0, 1)).tolist(),
+            meter="scan_auto_crop" if scan_crop else "scan_auto_on",
+            input_profile="Flextight Input",
+            output_profile="sRGB",
+            saturation=15,
+            sharpened=False,
+            engine="Little CMS",
+            engine_version=display.version,
+            stages=transfer_stages(case.sample, chosen, view),
+            native_export_verified=False,
+        )
     if out is not None:
         if out.suffix.lower() not in (".tif", ".tiff", ".png"):
             raise ValueError("choose a new .png or .tif preview")
         source = case.full if full_size else case.preview
         if source is None:
             raise ValueError("missing full-size input")
-        rendered = _render(source, selected_curve_graph(chosen), False)
-        _save_new(out, np.rot90(rendered, -rotate // 90))
+        if display is None:
+            rendered = _render(source, selected_curve_graph(chosen), False)
+            _save_new(out, np.rot90(rendered, -rotate // 90))
+        else:
+            display.save_new(
+                out, np.rot90(display.standard(source, chosen), -rotate // 90)
+            )
         result["output"] = dict(
             full_size=full_size,
             clockwise=rotate,
@@ -270,6 +295,8 @@ def compare(case, setup, *, out=None, scan_crop=False, full_size=False, rotate=0
 
 
 def main(argv=None):
+    from contextlib import nullcontext
+
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("source", type=Path)
     p.add_argument(
@@ -300,22 +327,36 @@ def main(argv=None):
         help="clockwise output rotation",
     )
     p.add_argument(
+        "--srgb",
+        action="store_true",
+        help="include factory saturation and convert to tagged sRGB without sharpening (PNG8 or TIFF16)",
+    )
+    p.add_argument(
         "--out",
         type=Path,
-        help="save a new tone-only PNG or TIFF with standard Scan 3F Auto",
+        help="save a new PNG or TIFF with standard Scan 3F Auto (tone-only unless --srgb)",
     )
     args = p.parse_args(argv)
     try:
-        r = compare(
-            read_case(args.source, args.record),
-            factory(args.profile),
-            out=args.out,
-            scan_crop=args.scan_crop,
-            full_size=args.full_size,
-            rotate=args.rotate,
-        )
+        if args.srgb:
+            from research.display_rgb import display_transform
+
+            transform = display_transform(args.profile.parent)
+        else:
+            transform = nullcontext()
+        with transform as display:
+            r = compare(
+                read_case(args.source, args.record),
+                factory(args.profile),
+                out=args.out,
+                scan_crop=args.scan_crop,
+                full_size=args.full_size,
+                rotate=args.rotate,
+                display=display,
+            )
         print(json.dumps(r, indent=2, allow_nan=False))
     except (
+        ImportError,
         OSError,
         ValueError,
         TypeError,
