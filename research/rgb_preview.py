@@ -1,6 +1,6 @@
 """Experimental preview for three single-color exposures of the same negative.
 
-Select the film assumption explicitly. Omit output paths for a dry run. Use aligned
+Select --auto-balance for a relative print or specify the film for scanner estimates. Omit output paths for a dry run. Use aligned
 half-resolution coordinates before rotation for --base-rect and --crop.
 An optional FlexColor setup supplies its tone settings, with fresh endpoints.
 """
@@ -109,7 +109,7 @@ def _thin_holder(view):
     return stop + max(2, h//110)
 
 
-def geometry(image, base_rect=None, crop=None, saturated=None, *, measured_base=None):
+def geometry(image, base_rect=None, crop=None, saturated=None, *, measured_base=None, framing_only=False):
     """Separate metering bounds from output and record any unverified base."""
     h, w = image.shape[:2]
     if min(h, w) < 64:
@@ -138,6 +138,13 @@ def geometry(image, base_rect=None, crop=None, saturated=None, *, measured_base=
     if not crop and output == (0, 0, w, h):
         top, bottom, left, right = map(_thin_holder, views)
         output = (left, top, w-left-right, h-top-bottom)
+    if framing_only:
+        if not supported and not crop:
+            # Wider holders can cover more than the outer tenth on a 4:3 sensor.
+            dx, dy = w//6, h//6
+            meter = (dx, dy, w-2*dx, h-2*dy)
+        return None, dict(meter_xywh=list(meter), output_xywh=list(output),
+                          edge_matches=len(bases) if supported else 0)
     if measured_base is not None:
         base = measured_base
         origin = "metered film strips"
@@ -194,10 +201,37 @@ def scanner_measurement(codes, meter, controls, enhanced=False, factor=None):
                           display_rgb8=[v >> 6 for v in (*measured.shadow, *measured.highlight)])
 
 
+def picture_preview(stack, *, saturated=None, crop=None, render=False, gains=None, registration=None):
+    """Use the usual framing, with no estimate of clear film or scanner codes."""
+    from research.film_meter import correct
+    from research.scene_balance import balance
+
+    if crop is not None:
+        # Explicit framing must not inspect a strip outside the chosen picture.
+        region = _crop(stack, crop)
+        area = dict(meter_xywh=list(crop), output_xywh=list(crop), edge_matches=0)
+    else:
+        _, area = geometry(stack, saturated=saturated, framing_only=True)
+        region = _crop(stack, area["output_xywh"])
+    if gains is not None:
+        if registration is None:
+            raise ValueError("relative flat fields require registration")
+        region = _crop(correct(stack, gains, registration), area["output_xywh"])
+    x, y, w, h = area["meter_xywh"]
+    ox, oy = area["output_xywh"][:2]
+    flags = None if saturated is None else _crop(saturated, area["output_xywh"])
+    pixels, report = balance(region, flags, render, meter=(x-ox, y-oy, w, h))
+    return pixels, dict(report, geometry=area, flat_field_applied=gains is not None,
+                        aligned_wh=list(stack.shape[1::-1]))
+
+
 def preview(stack, *, stock, power=2., levels="histogram", balance="scene",
             base_rect=None, crop=None, render=False, saturated=None, lift=False,
             tone_profile=None, rvp=False, preview_factor=None, kodak=False,
-            return_codes=False, film_meter=False, gains=None, registration=None):
+            return_codes=False, film_meter=False, gains=None, registration=None,
+            roll=None, fit_print=False):
+    if fit_print and (return_codes or levels != "scanner"):
+        raise ValueError("print fitting requires scanner Auto and a positive preview")
     if render and return_codes:
         raise ValueError("choose either a positive or estimated scanner codes")
     if kodak and rvp:
@@ -225,13 +259,21 @@ def preview(stack, *, stock, power=2., levels="histogram", balance="scene",
     if kodak and (data.get("offset") != 35 or not data.get("candidate_sha256")):
         raise ValueError("missing trial sensor offset")
     response = Encoding(power, data if (rvp or kodak) else None)
+    if roll is not None and (base_rect is not None or not film_meter):
+        raise ValueError("choose the roll reference alone without a base patch")
     if gains is not None and (not film_meter or registration is None):
         raise ValueError("relative flat fields require the film meter and registration")
     if film_meter:
         from research.film_meter import correct, meter
 
         corrected = stack if gains is None else correct(stack, gains, registration)
-        if base_rect:
+        if roll is not None:
+            measured_base, details = roll
+            base, area = geometry(stack, None, crop, saturated, measured_base=measured_base)
+            area["base_source"] = "other frames on this roll"
+            stack = corrected
+            active = True
+        elif base_rect:
             # Validate sensor clipping before the relative gain. The corrected
             # clear patch can legitimately exceed the original sensor range.
             base, area = geometry(stack, base_rect, crop, saturated)
@@ -322,6 +364,19 @@ def preview(stack, *, stock, power=2., levels="histogram", balance="scene",
             tables = _tables(dict(setup, Gamma=gamma, Gray=[128, *gray]), measured)
             if brightness(tables) >= 64:
                 break
+    if fit_print:
+        from research.print_curves import fit
+
+        # Same picture framing as --auto-balance. Preserve the original
+        # scanner Auto area and all six of its endpoints.
+        rect = (x-ox, y-oy, width, height)
+        if not crop and not area["edge_matches"]:
+            h, w = stack.shape[:2]
+            rect = (w//6-ox, h//6-oy, w-2*(w//6), h-2*(h//6))
+        mask = None if saturated is None else _crop(_crop(saturated, area["output_xywh"]), rect)
+        tables, report = fit(_crop(region, rect), _crop(codes, rect), mask, setup, measured)
+        gamma = report["fields"]["Gamma"]
+        extra["print_fit"] = dict(report, meter_output_xywh=list(rect), preset_median_y=before)
     result = _render(codes, tables, False) if render else None
     return result, dict(**source_info,
                         levels_method=levels, endpoints=asdict(measured), gray_source=source,
@@ -357,10 +412,10 @@ def save_codes(path, codes, info):
             raise ValueError("choose a new .tif path for estimated codes") from exc
 
 
-def main(argv=None):
+def main(argv=None, *, roll_index=None):
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("raw", type=Path, nargs=3, help="R, G and B exposures in any order")
-    p.add_argument("--film", required=True, choices=["pro-image", "ultramax"])
+    p.add_argument("--film", choices=["pro-image", "ultramax"])
     p.add_argument("--film-meter", action="store_true",
                    help="meter clear strips and apply matching sibling Sony flat fields when available")
     p.add_argument("--lift", action="store_true", help="try a bounded gamma lift on very dark frames")
@@ -371,9 +426,13 @@ def main(argv=None):
                          help="try the alternative scanner model derived from HCT 4062 and Velvia RVP slides")
     p.add_argument("--power", type=float, choices=[2., 2.2], default=2.)
     meter = p.add_mutually_exclusive_group()
+    meter.add_argument("--auto-balance", action="store_true",
+                       help="make a relative print from picture density alone, without scanner simulation or --film")
     meter.add_argument("--levels", choices=["histogram", "spatial"], default="histogram")
     meter.add_argument("--scanner-auto", dest="levels", action="store_const", const="scanner",
                        help="simulate scanner Auto with the preset Gray, its Auto controls and a reduced preview")
+    p.add_argument("--fit-print", action="store_true",
+                   help="fit custom Gamma and three point curves after --scanner-auto, preserving Gray and Auto levels")
     p.add_argument("--preview-factor", type=int, choices=[4, 8],
                    help="force an estimated reduction for --scanner-auto")
     tone = p.add_mutually_exclusive_group()
@@ -387,6 +446,19 @@ def main(argv=None):
     output.add_argument("--codes-out", type=Path, help="new estimated RGB14 TIFF. Skips Auto and all display adjustments")
     output.add_argument("-o", "--out", type=Path, help="new PNG or TIFF, 8 bits per channel")
     args = p.parse_args(argv)
+    if args.fit_print and (args.levels != "scanner" or args.codes_out):
+        p.error("--fit-print needs --scanner-auto and a positive preview")
+    if args.auto_balance:
+        if (args.tone_profile or args.film_meter or args.base_rect or args.lift or args.kodak or args.rvp
+                or args.power != 2. or args.codes_out or args.balance != "scene" or roll_index is not None
+                or args.film is not None):
+            p.error("--auto-balance takes only the three exposures, optional --crop, --rotate and --out")
+    elif args.film is None:
+        p.error("--film is required for scanner estimation")
+    if roll_index is not None:
+        if args.base_rect or args.film_meter:
+            p.error("choose only one film reference")
+        args.film_meter = True
     if args.kodak and args.power != 2.:
         p.error("--kli-8023 requires --power 2")
     if args.codes_out and args.rotate:
@@ -406,17 +478,27 @@ def main(argv=None):
             raise ValueError("choose a new .png or .tif path")
         stack, report, saturated = capture(args.raw)
         gains = None
-        if args.film_meter:
+        if args.film_meter or args.auto_balance:
             from research.film_meter import discover
 
             gains = discover(args.raw, report["camera"])
-        pixels, info = preview(stack, stock=args.film, power=args.power, levels=args.levels,
-                               balance=args.balance, base_rect=args.base_rect, crop=args.crop,
-                               render=bool(args.out), saturated=saturated, lift=args.lift,
-                               tone_profile=args.tone_profile, rvp=args.rvp,
-                               preview_factor=args.preview_factor, kodak=args.kodak,
-                               return_codes=bool(args.codes_out), film_meter=args.film_meter,
-                               gains=gains, registration=report.get("registration"))
+        if args.auto_balance:
+            pixels, info = picture_preview(stack, saturated=saturated, crop=args.crop, render=bool(args.out),
+                                           gains=gains, registration=report.get("registration"))
+        else:
+            roll = None
+            if roll_index is not None:
+                from research.roll_reference import reference
+
+                roll = reference(*roll_index, report["camera"], gains is not None)
+            pixels, info = preview(stack, stock=args.film, power=args.power, levels=args.levels,
+                                   balance=args.balance, base_rect=args.base_rect, crop=args.crop,
+                                   render=bool(args.out), saturated=saturated, lift=args.lift,
+                                   tone_profile=args.tone_profile, rvp=args.rvp,
+                                   preview_factor=args.preview_factor, kodak=args.kodak,
+                                   return_codes=bool(args.codes_out), film_meter=args.film_meter,
+                                   gains=gains, registration=report.get("registration"), roll=roll,
+                                   fit_print=args.fit_print)
         if args.film_meter:
             import sys
 

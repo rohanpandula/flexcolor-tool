@@ -1,3 +1,9 @@
+# Exposure and midtone checkpoint
+
+**For a borderless negative try `--auto-balance` first.** On branch `codex/flexcolor-no-edges` after `588a991`, see [the print and exposure tests](research/EDGE_FREE_PRINT.md). The local package `flexcolor-no-edges-<short commit>` also provides `--set N --fit-print` on three named groups. This retains scanner Auto levels and Gray while fitting a custom Gamma and RGB curves. Existing defaults and original scans remain available.
+
+A held-out roll reference agreed with 84 candidate edge readings to a median 0.0097 stop. The picture-only and fitted methods worked on 86 physically cropped test images and declined two near-blanks. Eight fitted recipes replayed pixel for pixel locally. The standard negative curves and near-clear film signal explain much of the darkness. The next independent check is an existing model 15 scan of a measured target across densities. Exact X5 transfer, scene intent and native color-managed export remain open. Avoid treating these custom print choices as factory Auto.
+
 # Film exposure checkpoint
 
 **Use the optional film meter when a negative includes clear film.** On branch `codex/flexcolor-film-meter` after `5f78e95`, see [metering and optical comparisons](research/FILM_METER.md). Film uses the 17,406 white scaling branch after the 15,000 calibration target. Camera exposure normalization and scanner Auto remain separate.
