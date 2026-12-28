@@ -109,7 +109,7 @@ def _thin_holder(view):
     return stop + max(2, h//110)
 
 
-def geometry(image, base_rect=None, crop=None, saturated=None):
+def geometry(image, base_rect=None, crop=None, saturated=None, *, measured_base=None):
     """Separate metering bounds from output and record any unverified base."""
     h, w = image.shape[:2]
     if min(h, w) < 64:
@@ -138,7 +138,10 @@ def geometry(image, base_rect=None, crop=None, saturated=None):
     if not crop and output == (0, 0, w, h):
         top, bottom, left, right = map(_thin_holder, views)
         output = (left, top, w-left-right, h-top-bottom)
-    if base_rect:
+    if measured_base is not None:
+        base = measured_base
+        origin = "metered film strips"
+    elif base_rect:
         patch = _crop(image, base_rect)
         if patch.min() <= 0 or patch.max() >= 1 or (saturated is not None and _crop(saturated, base_rect).any()):
             raise ValueError("clipped film base rectangle")
@@ -194,7 +197,7 @@ def scanner_measurement(codes, meter, controls, enhanced=False, factor=None):
 def preview(stack, *, stock, power=2., levels="histogram", balance="scene",
             base_rect=None, crop=None, render=False, saturated=None, lift=False,
             tone_profile=None, rvp=False, preview_factor=None, kodak=False,
-            return_codes=False):
+            return_codes=False, film_meter=False, gains=None, registration=None):
     if render and return_codes:
         raise ValueError("choose either a positive or estimated scanner codes")
     if kodak and rvp:
@@ -222,7 +225,37 @@ def preview(stack, *, stock, power=2., levels="histogram", balance="scene",
     if kodak and (data.get("offset") != 35 or not data.get("candidate_sha256")):
         raise ValueError("missing trial sensor offset")
     response = Encoding(power, data if (rvp or kodak) else None)
-    base, area = geometry(stack, base_rect, crop, saturated)
+    if gains is not None and (not film_meter or registration is None):
+        raise ValueError("relative flat fields require the film meter and registration")
+    if film_meter:
+        from research.film_meter import correct, meter
+
+        corrected = stack if gains is None else correct(stack, gains, registration)
+        if base_rect:
+            # Validate sensor clipping before the relative gain. The corrected
+            # clear patch can legitimately exceed the original sensor range.
+            base, area = geometry(stack, base_rect, crop, saturated)
+            if gains is not None:
+                base = np.median(_crop(corrected, base_rect), axis=(0, 1)).astype(float)
+                if not np.all(np.isfinite(base) & (base > .01)):
+                    raise ValueError("no usable film base in corrected patch")
+                area["base_rgb"] = base.tolist()
+            stack = corrected
+            details = dict(evidence="selected patch")
+            active = True
+        else:
+            measured_base, details = meter(corrected, saturated)
+            # Retain the same framing as the prior preview for comparison.
+            base, area = geometry(stack, None, crop, saturated, measured_base=measured_base)
+            active = measured_base is not None
+            if active:
+                stack = corrected
+        area["film_meter"] = dict(
+            **details, active=active, flat_field_applied=active and gains is not None,
+            flat_field_available=gains is not None,
+            status="relative film base only" if active else "unverified fallback to previous preview")
+    else:
+        base, area = geometry(stack, base_rect, crop, saturated)
     # Do not include the excluded holder and neighboring frame in clip counts.
     region = _crop(stack, area["output_xywh"])
     x, y, width, height = area["meter_xywh"]
@@ -328,6 +361,8 @@ def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("raw", type=Path, nargs=3, help="R, G and B exposures in any order")
     p.add_argument("--film", required=True, choices=["pro-image", "ultramax"])
+    p.add_argument("--film-meter", action="store_true",
+                   help="meter clear strips and apply matching sibling Sony flat fields when available")
     p.add_argument("--lift", action="store_true", help="try a bounded gamma lift on very dark frames")
     scanner = p.add_mutually_exclusive_group()
     scanner.add_argument("--kli-8023", dest="kodak", action="store_true",
@@ -370,12 +405,27 @@ def main(argv=None):
                          or os.path.lexists(args.out)):
             raise ValueError("choose a new .png or .tif path")
         stack, report, saturated = capture(args.raw)
+        gains = None
+        if args.film_meter:
+            from research.film_meter import discover
+
+            gains = discover(args.raw, report["camera"])
         pixels, info = preview(stack, stock=args.film, power=args.power, levels=args.levels,
                                balance=args.balance, base_rect=args.base_rect, crop=args.crop,
                                render=bool(args.out), saturated=saturated, lift=args.lift,
                                tone_profile=args.tone_profile, rvp=args.rvp,
                                preview_factor=args.preview_factor, kodak=args.kodak,
-                               return_codes=bool(args.codes_out))
+                               return_codes=bool(args.codes_out), film_meter=args.film_meter,
+                               gains=gains, registration=report.get("registration"))
+        if args.film_meter:
+            import sys
+
+            reading = info["geometry"]["film_meter"]
+            if not reading["active"]:
+                print("No reliable clear strip. Reused the earlier estimate. "
+                      "For a measured reference choose --base-rect on clear film.", file=sys.stderr)
+            elif len(reading.get("used", [])) == 1:
+                print("Only one candidate film edge. Check that it is clear film.", file=sys.stderr)
         if args.out:
             _save_new(args.out, np.rot90(pixels, -args.rotate//90))
         if args.codes_out:

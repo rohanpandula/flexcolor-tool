@@ -1,3 +1,9 @@
+# Film exposure checkpoint
+
+**Use the optional film meter when a negative includes clear film.** On branch `codex/flexcolor-film-meter` after `5f78e95`, see [metering and optical comparisons](research/FILM_METER.md). Film uses the 17,406 white scaling branch after the 15,000 calibration target. Camera exposure normalization and scanner Auto remain separate.
+
+The new `--film-meter` checks per-light strips and uses matching spatial gains on the two named Sony rolls. It labels single-edge estimates and fallback. An archive pass found 191 candidates among 222 eligible images. In eight renders the standard preset still left some Sony frames dark. Keep the original defaults. Kodak DAA remains the best of the three tested curves on the shared chart. The two LINEX plots do not resolve the exact lamp. A measured X5 response or a model 15 target 3F with its own reference would let us test the physical transfer directly.
+
 # Acquisition checkpoint
 
 **Keep the prior three-light default.** On branch `codex/flexcolor-acquisition` after `accbb21`, see the [X5 acquisition report](research/X5_ACQUISITION.md) and the private `flexcolor-acquisition-<short commit>` package. The original firmware calibration calculation matched 400 synthetic sequences and the tested row arithmetic matched 18 synthetic components. The scanner measures a calibration line. Its integration time cannot be read off the picture.

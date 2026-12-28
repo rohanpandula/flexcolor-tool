@@ -1,0 +1,162 @@
+{
+  "scope": "Strip detection on 6x area-reduced previews. Relative flat correction resampled on this grid when present. Camera repeatability in stops, not scanner accuracy.",
+  "inventory": 245,
+  "counts": {
+    "multiple": 86,
+    "capture_rejected": 2,
+    "single": 105,
+    "fallback": 28,
+    "reference_sets": 2,
+    "outside_camera_fit": 19,
+    "failed": 3
+  },
+  "transition": {
+    "strip": {
+      "multiple": 59,
+      "single": 9
+    },
+    "percentile": {
+      "multiple": 26,
+      "single": 81,
+      "fallback": 28
+    },
+    "failed": {
+      "single": 15,
+      "failed": 3,
+      "multiple": 1
+    }
+  },
+  "named_runs": {
+    "Fuji Pro Image 100": {
+      "counts": {
+        "multiple": 32,
+        "single": 2
+      },
+      "prior": {
+        "frames": 32,
+        "median_stops": 0.01378,
+        "p95_stops": 0.04778
+      },
+      "meter": {
+        "frames": 32,
+        "median_stops": 0.01096,
+        "p95_stops": 0.03867
+      }
+    },
+    "Sony named 2026-12-07-01": {
+      "counts": {
+        "multiple": 18,
+        "single": 16,
+        "fallback": 4
+      },
+      "prior": {
+        "frames": 34,
+        "median_stops": 0.05533,
+        "p95_stops": 0.23929
+      },
+      "meter": {
+        "frames": 34,
+        "median_stops": 0.01044,
+        "p95_stops": 0.01902
+      }
+    },
+    "Sony named 2026-12-07-02": {
+      "counts": {
+        "single": 14,
+        "multiple": 2
+      },
+      "prior": {
+        "frames": 16,
+        "median_stops": 0.02181,
+        "p95_stops": 0.22419
+      },
+      "meter": {
+        "frames": 16,
+        "median_stops": 0.00519,
+        "p95_stops": 0.05027
+      }
+    }
+  },
+  "flat_cross_checks_100_std_log": [
+    {
+      "before": [
+        7.2046,
+        6.3043,
+        5.211
+      ],
+      "after": [
+        0.9074,
+        0.5647,
+        0.4737
+      ]
+    },
+    {
+      "before": [
+        7.0393,
+        6.2144,
+        5.112
+      ],
+      "after": [
+        1.6597,
+        0.4478,
+        0.4561
+      ]
+    }
+  ],
+  "end_frames": {
+    "test": "Candidate blank film in two similar end captures from one named Sony roll. Compare the central half of the width and height in each pipeline's own space. No X5 measurements.",
+    "frames": 34,
+    "prior": {
+      "center_bases": [
+        [
+          0.2168789952993393,
+          0.39563998579978943,
+          0.3405269980430603
+        ],
+        [
+          0.21699100732803345,
+          0.39516499638557434,
+          0.34035301208496094
+        ]
+      ],
+      "reference_repeat_pct": [
+        0.05130000039935112,
+        0.12020000070333481,
+        0.05119999870657921
+      ],
+      "median_abs_channel_stops": [
+        0.09096,
+        0.05625,
+        0.07806
+      ],
+      "median_stops": 0.07019,
+      "p95_stops": 0.21062
+    },
+    "meter": {
+      "center_bases": [
+        [
+          0.2191080003976822,
+          0.3974199891090393,
+          0.34307798743247986
+        ],
+        [
+          0.21914300322532654,
+          0.3971160054206848,
+          0.34281298518180847
+        ]
+      ],
+      "reference_repeat_pct": [
+        0.01600000075995922,
+        0.07649999856948853,
+        0.07739999890327454
+      ],
+      "median_abs_channel_stops": [
+        0.04568,
+        0.0208,
+        0.01268
+      ],
+      "median_stops": 0.02651,
+      "p95_stops": 0.03851
+    }
+  }
+}
