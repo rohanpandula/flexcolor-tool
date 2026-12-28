@@ -1,0 +1,253 @@
+{
+  "limits": "Saved fields only. Exposure units and scanner gain are unknown. A shared value cannot establish the Auto method. Histories include edits on the same four images.",
+  "color_negative_xml": {
+    "sha256_of_sorted_hex_digests": "f480f0fd798776d195f25491ae0ba309af1c9e3e0f4ee3dd2a19828f40619c5a",
+    "unique_files": 89,
+    "records": 90,
+    "description": {
+      "Exposure": {
+        "12": 90
+      },
+      "AdaptiveLight": {
+        "0": 90
+      },
+      "Aperture": {
+        "9": 90
+      },
+      "ISO": {
+        "50.0": 90
+      },
+      "CaptureType": {
+        "0": 90
+      }
+    },
+    "correction": {
+      "AutoShadow": {
+        "0": 90
+      },
+      "AutoHighlight": {
+        "0": 90
+      },
+      "RemoveCastShadow": {
+        "true": 90
+      },
+      "RemoveCastHighlight": {
+        "true": 90
+      },
+      "ApplyHistogram": {
+        "true": 90
+      },
+      "EnhancedShadow": {
+        "false": 90
+      },
+      "ApplyCurves": {
+        "true": 90
+      },
+      "AutoGray": {
+        "absent": 90
+      },
+      "EV": {
+        "absent": 90
+      },
+      "Gamma": {
+        "2.0": 90
+      },
+      "Brightness": {
+        "0": 90
+      },
+      "Lightness": {
+        "0": 90
+      },
+      "Contrast": {
+        "0": 90
+      }
+    },
+    "distinct_endpoint_tuples": 86,
+    "endpoint_words": 540,
+    "words_divisible_by_64": 540,
+    "master_pair_is_rgb_min_max": 90,
+    "distinct_gray_rgb": 86,
+    "distinct_truncated_gray_means": 33
+  },
+  "scanner_histories": {
+    "records": 39,
+    "description": {
+      "Exposure": {
+        "12": 39
+      },
+      "AdaptiveLight": {
+        "0": 39
+      },
+      "Aperture": {
+        "9": 39
+      },
+      "ISO": {
+        "50.0": 39
+      },
+      "CaptureType": {
+        "0": 39
+      }
+    },
+    "correction": {
+      "AutoShadow": {
+        "-2": 1,
+        "0": 38
+      },
+      "AutoHighlight": {
+        "-2": 1,
+        "0": 38
+      },
+      "RemoveCastShadow": {
+        "true": 39
+      },
+      "RemoveCastHighlight": {
+        "true": 39
+      },
+      "ApplyHistogram": {
+        "true": 39
+      },
+      "EnhancedShadow": {
+        "false": 39
+      },
+      "ApplyCurves": {
+        "true": 39
+      },
+      "AutoGray": {
+        "absent": 39
+      },
+      "EV": {
+        "1.0": 39
+      },
+      "Gamma": {
+        "2.0": 15,
+        "2.200000047683716": 11,
+        "2.319999933242798": 12,
+        "2.440000057220459": 1
+      },
+      "Brightness": {
+        "0": 39
+      },
+      "Lightness": {
+        "0": 27,
+        "13": 8,
+        "20": 2,
+        "8": 2
+      },
+      "Contrast": {
+        "0": 39
+      }
+    },
+    "distinct_endpoint_tuples": 11,
+    "endpoint_words": 234,
+    "words_divisible_by_64": 234,
+    "master_pair_is_rgb_min_max": 39,
+    "distinct_gray_rgb": 5,
+    "distinct_truncated_gray_means": 5
+  },
+  "files": {
+    "black&white.fff": {
+      "sha256": "c1d8c860377587e538d9dc1ab73fa1bce0bf52bc5467f13dae12dbf491c1af39",
+      "records": 21,
+      "selected_index": 20,
+      "film_type": 2,
+      "selected_controls": {
+        "auto_shadow": 0,
+        "remove_cast_shadow": true,
+        "auto_highlight": 0,
+        "remove_cast_highlight": true
+      },
+      "distinct_controls": 1
+    },
+    "color_negative.fff": {
+      "sha256": "e15fbef9a35c8647860ef0fdbfb63a7cca27669cfd3377e397d32ddc99f7a976",
+      "records": 4,
+      "selected_index": 3,
+      "film_type": 1,
+      "selected_controls": {
+        "auto_shadow": 0,
+        "remove_cast_shadow": true,
+        "auto_highlight": 0,
+        "remove_cast_highlight": true
+      },
+      "distinct_controls": 1
+    },
+    "color_positive.fff": {
+      "sha256": "17ad0258bf6f3da2d8e821b60b79d2f9b0957c29ab6c7e454566d3b1fc3517bb",
+      "records": 13,
+      "selected_index": 12,
+      "film_type": 0,
+      "selected_controls": {
+        "auto_shadow": 0,
+        "remove_cast_shadow": true,
+        "auto_highlight": 0,
+        "remove_cast_highlight": true
+      },
+      "distinct_controls": 1
+    },
+    "genuine-base-mode0.fff": {
+      "sha256": "bb2fc7096ee7ac32f5f022e39031d8f913bf0a7f705b80a9f11099ac29bf7ab4",
+      "records": 1,
+      "selected_index": 0,
+      "film_type": 1,
+      "selected_controls": {
+        "auto_shadow": -2,
+        "remove_cast_shadow": true,
+        "auto_highlight": -2,
+        "remove_cast_highlight": true
+      },
+      "distinct_controls": 1
+    }
+  },
+  "gray_from_saved_endpoints": {
+    "method": "Deduplicate the six saved endpoint values, hold out one tuple at a time. Nearest uses Euclidean distance in RGB14. Affine fits an intercept and all six values, then rounds. Errors use 8-bit units. Target is the truncated mean. No image pixels enter these fits.",
+    "unique_tuples": 86,
+    "scores": {
+      "training_median": {
+        "exact_triplets": 0,
+        "channel_mae": 10.2829,
+        "channel_abs_p95": 27.15,
+        "target_mae": 9.0814
+      },
+      "nearest": {
+        "exact_triplets": 0,
+        "channel_mae": 9.3605,
+        "channel_abs_p95": 24.0,
+        "target_mae": 7.6977
+      },
+      "affine": {
+        "exact_triplets": 0,
+        "channel_mae": 7.9729,
+        "channel_abs_p95": 23.0,
+        "target_mae": 6.8721
+      }
+    },
+    "selected_negative_records_full_lookup": {
+      "color_negative.fff": {
+        "exact_endpoint_match": false,
+        "nearest_preset_gray": [
+          133,
+          143,
+          124
+        ],
+        "selected_gray": [
+          133,
+          143,
+          124
+        ]
+      },
+      "genuine-base-mode0.fff": {
+        "exact_endpoint_match": false,
+        "nearest_preset_gray": [
+          133,
+          143,
+          124
+        ],
+        "selected_gray": [
+          128,
+          128,
+          128
+        ]
+      }
+    }
+  }
+}

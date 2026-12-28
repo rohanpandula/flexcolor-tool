@@ -1,3 +1,28 @@
+# Scanner Auto checkpoint
+
+**Use the selected negative setup and meter the scanner preview when reproducing
+a fresh Auto click.** Branch `codex/flexcolor-auto-decisions` follows `54d42e2`.
+[How Auto works](research/SCANNER_AUTO_ROUTE.md) gives the calculation,
+assumptions, controls, limits and commands.
+
+- The [offline comparison](research/verify_auto.json) reproduced crop, black
+  and white points, display precision and retained Gray for 39 settings from
+  four 3Fs, using original 4.8.9.1 arithmetic on supplied pixels. Three
+  controlled scenes across 90 setups and 256 further tests agreed. The
+  selected gray adjustment survives Auto. Reset and the picker are separate.
+- Use `python3 -m research.scanner_auto` on a supported scanner 3F. A saved
+  recipe is not necessarily an Auto result. For the original edits keep using
+  the exact renderer on supported files.
+- `research.rgb_preview --scanner-auto` is optional. The private package
+  `flexcolor-decisions-<short commit>` has two launchers, four comparison
+  sheets and results from eight real three-light sets. The old default is
+  unchanged. In particular, the standard setup can make a dark scene darker.
+- For a physical X5 match we still need information about the scanner
+  signal across densities, the active setup and crop. The strongest next
+  independent check of the UI is a preserved negative before and after Auto
+  with the same crop and original scanner preview. Neither test requires
+  duplicating the user's camera photographs.
+
 # Measured transparency reference checkpoint
 
 **Keep the three-light preview default.** On branch

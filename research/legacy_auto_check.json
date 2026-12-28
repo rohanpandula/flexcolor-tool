@@ -1,0 +1,178 @@
+{
+  "scope": "Four archived scans. Histories can repeat. No record identifies Auto. No inference of rounding in the live program.",
+  "layout": "B4C5 length-delimited records parsed independently. Float32 Gamma followed by master, R, G, B byte triplets of shadow, gray, highlight. In C519 the endpoints equal 64 times these bytes and Gray is unchanged.",
+  "test": "Use C519 crop and controls, estimated frame dimensions and stored RGB16 preview shifted right two. Score RGB shadows then highlights. Byte scores shift predictions right six. Closest by sum of absolute byte errors. Include index 0, first closest and all exact matches.",
+  "checked_records": 39,
+  "spatial_exact_channels": 38,
+  "spatial_exact_byte_records": 1,
+  "spatial_exact_rgb14_records": 0,
+  "histogram_exact_channels": 34,
+  "histogram_exact_byte_records": 0,
+  "histogram_exact_rgb14_records": 0,
+  "files": {
+    "black&white.fff": {
+      "sha256": "c1d8c860377587e538d9dc1ab73fa1bce0bf52bc5467f13dae12dbf491c1af39",
+      "records": 21,
+      "selected": 20,
+      "methods": {
+        "spatial": {
+          "closest_indexes": [8],
+          "exact_byte_indexes": [8],
+          "exact_channels": 16,
+          "exact_rgb14_indexes": []
+        },
+        "histogram": {
+          "closest_indexes": [0, 4, 5, 6, 7, 9],
+          "exact_byte_indexes": [],
+          "exact_channels": 25,
+          "exact_rgb14_indexes": []
+        }
+      },
+      "examples": [
+        {
+          "index": 0,
+          "offset": 204,
+          "saved_rgb8": [4, 5, 2, 241, 241, 244],
+          "gray_rgb8": [94, 92, 90],
+          "xywh": [0, 0, 419, 629],
+          "spatial_rgb14": [177, 185, 107, 16040, 16059, 16062],
+          "spatial_minus_saved_bytes": [-2, -3, -1, 9, 9, 6],
+          "histogram_rgb14": [256, 256, 128, 15936, 15936, 15936],
+          "histogram_minus_saved_bytes": [0, -1, 0, 8, 8, 5]
+        },
+        {
+          "index": 8,
+          "offset": 4033,
+          "saved_rgb8": [4, 4, 2, 213, 214, 220],
+          "gray_rgb8": [94, 92, 90],
+          "xywh": [30, 38, 355, 523],
+          "spatial_rgb14": [264, 283, 133, 13635, 13755, 14119],
+          "spatial_minus_saved_bytes": [0, 0, 0, 0, 0, 0],
+          "histogram_rgb14": [256, 256, 128, 12928, 13056, 13440],
+          "histogram_minus_saved_bytes": [0, 0, 0, -11, -10, -10],
+          "previous_gray_rgb8": [94, 92, 90]
+        }
+      ]
+    },
+    "color_negative.fff": {
+      "sha256": "e15fbef9a35c8647860ef0fdbfb63a7cca27669cfd3377e397d32ddc99f7a976",
+      "records": 4,
+      "selected": 3,
+      "methods": {
+        "spatial": {
+          "closest_indexes": [1, 2, 3],
+          "exact_byte_indexes": [],
+          "exact_channels": 0,
+          "exact_rgb14_indexes": []
+        },
+        "histogram": {
+          "closest_indexes": [0],
+          "exact_byte_indexes": [],
+          "exact_channels": 7,
+          "exact_rgb14_indexes": []
+        }
+      },
+      "examples": [
+        {
+          "index": 0,
+          "offset": 218,
+          "saved_rgb8": [2, 41, 90, 193, 225, 232],
+          "gray_rgb8": [133, 143, 124],
+          "xywh": [0, 0, 609, 614],
+          "spatial_rgb14": [251, 2299, 4161, 14358, 15422, 15592],
+          "spatial_minus_saved_bytes": [1, -6, -25, 31, 15, 11],
+          "histogram_rgb14": [256, 2304, 4288, 11904, 14400, 15040],
+          "histogram_minus_saved_bytes": [2, -5, -23, -7, 0, 3]
+        },
+        {
+          "index": 1,
+          "offset": 714,
+          "saved_rgb8": [4, 37, 67, 225, 242, 244],
+          "gray_rgb8": [133, 143, 124],
+          "xywh": [0, 0, 609, 614],
+          "spatial_rgb14": [251, 2299, 4161, 14358, 15422, 15592],
+          "spatial_minus_saved_bytes": [-1, -2, -2, -1, -2, -1],
+          "histogram_rgb14": [256, 2304, 4288, 11904, 14400, 15040],
+          "histogram_minus_saved_bytes": [0, -1, 0, -39, -17, -9],
+          "previous_gray_rgb8": [133, 143, 124]
+        }
+      ]
+    },
+    "color_positive.fff": {
+      "sha256": "17ad0258bf6f3da2d8e821b60b79d2f9b0957c29ab6c7e454566d3b1fc3517bb",
+      "records": 13,
+      "selected": 12,
+      "methods": {
+        "spatial": {
+          "closest_indexes": [3],
+          "exact_byte_indexes": [],
+          "exact_channels": 22,
+          "exact_rgb14_indexes": []
+        },
+        "histogram": {
+          "closest_indexes": [0, 2, 3, 6, 7],
+          "exact_byte_indexes": [],
+          "exact_channels": 2,
+          "exact_rgb14_indexes": []
+        }
+      },
+      "examples": [
+        {
+          "index": 0,
+          "offset": 201,
+          "saved_rgb8": [15, 15, 15, 225, 225, 225],
+          "gray_rgb8": [128, 128, 128],
+          "xywh": [0, 0, 529, 658],
+          "spatial_rgb14": [791, 799, 816, 15117, 14446, 13877],
+          "spatial_minus_saved_bytes": [-3, -3, -3, 11, 0, -9],
+          "histogram_rgb14": [768, 768, 768, 13376, 12992, 12480],
+          "histogram_minus_saved_bytes": [-3, -3, -3, -16, -22, -30]
+        },
+        {
+          "index": 3,
+          "offset": 1655,
+          "saved_rgb8": [16, 13, 14, 236, 225, 216],
+          "gray_rgb8": [200, 205, 210],
+          "xywh": [0, 0, 529, 658],
+          "spatial_rgb14": [791, 799, 816, 15117, 14446, 13877],
+          "spatial_minus_saved_bytes": [-4, -1, -2, 0, 0, 0],
+          "histogram_rgb14": [768, 768, 768, 13376, 12992, 12480],
+          "histogram_minus_saved_bytes": [-4, -1, -2, -27, -22, -21],
+          "previous_gray_rgb8": [128, 128, 128]
+        }
+      ]
+    },
+    "genuine-base-mode0.fff": {
+      "sha256": "bb2fc7096ee7ac32f5f022e39031d8f913bf0a7f705b80a9f11099ac29bf7ab4",
+      "records": 1,
+      "selected": 0,
+      "methods": {
+        "spatial": {
+          "closest_indexes": [0],
+          "exact_byte_indexes": [],
+          "exact_channels": 0,
+          "exact_rgb14_indexes": []
+        },
+        "histogram": {
+          "closest_indexes": [0],
+          "exact_byte_indexes": [],
+          "exact_channels": 0,
+          "exact_rgb14_indexes": []
+        }
+      },
+      "examples": [
+        {
+          "index": 0,
+          "offset": 199,
+          "saved_rgb8": [0, 0, 0, 245, 245, 245],
+          "gray_rgb8": [128, 128, 128],
+          "xywh": [0, 0, 464, 350],
+          "spatial_rgb14": [561, 5004, 8892, 10030, 13970, 15154],
+          "spatial_minus_saved_bytes": [8, 78, 138, -89, -27, -9],
+          "histogram_rgb14": [249, 4285, 7855, 10631, 14467, 15441],
+          "histogram_minus_saved_bytes": [3, 66, 122, -79, -19, -4]
+        }
+      ]
+    }
+  }
+}

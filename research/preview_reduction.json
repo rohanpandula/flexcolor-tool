@@ -1,0 +1,146 @@
+{
+  "method": "Drop incomplete right and bottom blocks. For 8x only, truncate 2x2 means in RGB14 first. Finish with truncated 4x4 means. IFD2 expansion is (v << 2) | (v >> 12). Errors compare individual RGB14 samples unless specified as blocks.",
+  "limits": "Four fixtures used to choose this rule. Legacy low-bit association is descriptive. Factor and cause of low bits remain unproven. Spatial deltas use entire previews with selected controls and no crop, in RGB14 shadow then highlight order.",
+  "possible_limit_if_smallest_power_of_two_long_side_floor": [
+    658,
+    928
+  ],
+  "files": {
+    "black&white.fff": {
+      "sha256": "c1d8c860377587e538d9dc1ab73fa1bce0bf52bc5467f13dae12dbf491c1af39",
+      "full_wh": [
+        3356,
+        5035
+      ],
+      "preview_wh": [
+        419,
+        629
+      ],
+      "factor": 8,
+      "dropped_right_bottom": [
+        4,
+        3
+      ],
+      "words": 790653,
+      "expansion_mismatches": 0,
+      "direct_box_mismatches": 283469,
+      "repeated_2x_mismatches": 227493,
+      "proposed_mismatches": 8281,
+      "max_abs_error_rgb14": 2318,
+      "blocks_with_bit_1": 2964,
+      "blocks_with_mismatch": 2896,
+      "mismatched_blocks_without_bit_1": 7,
+      "mismatched_blocks_outside_one_block_margin": 0,
+      "spatial_full_preview_delta": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "color_negative.fff": {
+      "sha256": "e15fbef9a35c8647860ef0fdbfb63a7cca27669cfd3377e397d32ddc99f7a976",
+      "full_wh": [
+        4877,
+        4916
+      ],
+      "preview_wh": [
+        609,
+        614
+      ],
+      "factor": 8,
+      "dropped_right_bottom": [
+        5,
+        4
+      ],
+      "words": 1121778,
+      "expansion_mismatches": 0,
+      "direct_box_mismatches": 394933,
+      "repeated_2x_mismatches": 314797,
+      "proposed_mismatches": 0,
+      "max_abs_error_rgb14": 0,
+      "blocks_with_bit_1": 0,
+      "blocks_with_mismatch": 0,
+      "mismatched_blocks_without_bit_1": 0,
+      "mismatched_blocks_outside_one_block_margin": 0,
+      "spatial_full_preview_delta": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "color_positive.fff": {
+      "sha256": "17ad0258bf6f3da2d8e821b60b79d2f9b0957c29ab6c7e454566d3b1fc3517bb",
+      "full_wh": [
+        4233,
+        5269
+      ],
+      "preview_wh": [
+        529,
+        658
+      ],
+      "factor": 8,
+      "dropped_right_bottom": [
+        1,
+        5
+      ],
+      "words": 1044246,
+      "expansion_mismatches": 0,
+      "direct_box_mismatches": 369652,
+      "repeated_2x_mismatches": 297061,
+      "proposed_mismatches": 4808,
+      "max_abs_error_rgb14": 1860,
+      "blocks_with_bit_1": 1862,
+      "blocks_with_mismatch": 1744,
+      "mismatched_blocks_without_bit_1": 8,
+      "mismatched_blocks_outside_one_block_margin": 0,
+      "spatial_full_preview_delta": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "genuine-base-mode0.fff": {
+      "sha256": "bb2fc7096ee7ac32f5f022e39031d8f913bf0a7f705b80a9f11099ac29bf7ab4",
+      "full_wh": [
+        1859,
+        1400
+      ],
+      "preview_wh": [
+        464,
+        350
+      ],
+      "factor": 4,
+      "dropped_right_bottom": [
+        3,
+        0
+      ],
+      "words": 487200,
+      "expansion_mismatches": 0,
+      "direct_box_mismatches": 0,
+      "repeated_2x_mismatches": 136920,
+      "proposed_mismatches": 0,
+      "max_abs_error_rgb14": 0,
+      "blocks_with_bit_1": 0,
+      "blocks_with_mismatch": 0,
+      "mismatched_blocks_without_bit_1": 0,
+      "mismatched_blocks_outside_one_block_margin": 0,
+      "spatial_full_preview_delta": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  }
+}

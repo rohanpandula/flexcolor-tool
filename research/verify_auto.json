@@ -1,0 +1,272 @@
+{
+  "source": "429d3992ec6315b1cfc1a474f22e87010fefdac6eeb48483e5eceab05c79a2e4",
+  "scope": "Original Auto event arithmetic from 0x7016F2F7 to before control redraw at 0x7016EB0D, then negative Gray constructor. Stop on any mismatch or unexpected writes to the correction record.",
+  "supplied": "Decoded RGB14 IFD2, geometry getters, correction fields, exact-integer default negative lookup, line storage. For device 1 only, supply already accumulated bins. No hardware, Win32 window, ICC correction, historical action inference or final image export.",
+  "verification": "Matched all archived crop rectangles, all six unrounded endpoints, both master values, six display bytes and four Gray fields, plus three input/output control points on negatives. Checked required and permitted correction writes, Gamma, and the image description containing Exposure 12 and AdaptiveLight 0.",
+  "archive_key": "index, metered XYWH, shadows, highlights, Gray, common negative target",
+  "files": {
+    "black&white.fff": {
+      "sha256": "c1d8c860377587e538d9dc1ab73fa1bce0bf52bc5467f13dae12dbf491c1af39",
+      "model": 5,
+      "preview_wh": [
+        419,
+        629
+      ],
+      "records": 21,
+      "unique_meter_rectangles": 6,
+      "negative_gray_constructions": 21,
+      "decisions_sha256": "09fd73d652885995009e6f370a11cf80c88011059aa9ff75d3f7c4f077bc50a5",
+      "selected": [
+        20,
+        [
+          0,
+          0,
+          418,
+          628
+        ],
+        [
+          64,
+          177,
+          185,
+          107
+        ],
+        [
+          16000,
+          16040,
+          16059,
+          16062
+        ],
+        [
+          128,
+          128,
+          128,
+          128
+        ],
+        128
+      ]
+    },
+    "color_negative.fff": {
+      "sha256": "e15fbef9a35c8647860ef0fdbfb63a7cca27669cfd3377e397d32ddc99f7a976",
+      "model": 5,
+      "preview_wh": [
+        609,
+        614
+      ],
+      "records": 4,
+      "unique_meter_rectangles": 1,
+      "negative_gray_constructions": 4,
+      "decisions_sha256": "99897dc9d25afa06b446db26b832d3835aa2cca562cec6332eb0d3bad340eaee",
+      "selected": [
+        3,
+        [
+          0,
+          0,
+          609,
+          614
+        ],
+        [
+          192,
+          251,
+          2299,
+          4161
+        ],
+        [
+          15552,
+          14358,
+          15422,
+          15592
+        ],
+        [
+          128,
+          133,
+          143,
+          124
+        ],
+        133
+      ]
+    },
+    "color_positive.fff": {
+      "sha256": "17ad0258bf6f3da2d8e821b60b79d2f9b0957c29ab6c7e454566d3b1fc3517bb",
+      "model": 5,
+      "preview_wh": [
+        529,
+        658
+      ],
+      "records": 13,
+      "unique_meter_rectangles": 3,
+      "negative_gray_constructions": 0,
+      "decisions_sha256": "9f6156f259cf1debed6316e3db1b2372eaa9025c08fe9696d168ab1e411c41fc",
+      "selected": [
+        12,
+        [
+          0,
+          0,
+          528,
+          657
+        ],
+        [
+          768,
+          791,
+          800,
+          816
+        ],
+        [
+          15104,
+          15117,
+          14446,
+          13877
+        ],
+        [
+          127,
+          128,
+          128,
+          128
+        ],
+        null
+      ]
+    },
+    "genuine-base-mode0.fff": {
+      "sha256": "bb2fc7096ee7ac32f5f022e39031d8f913bf0a7f705b80a9f11099ac29bf7ab4",
+      "model": 12,
+      "preview_wh": [
+        464,
+        350
+      ],
+      "records": 1,
+      "unique_meter_rectangles": 1,
+      "negative_gray_constructions": 1,
+      "decisions_sha256": "a633b0ce8b00aacf11803ccbd68032e8d97a600d95e841d2263d9a7ef34d9d83",
+      "selected": [
+        0,
+        [
+          0,
+          0,
+          464,
+          350
+        ],
+        [
+          512,
+          561,
+          5004,
+          8892
+        ],
+        [
+          15104,
+          10030,
+          13970,
+          15154
+        ],
+        [
+          128,
+          128,
+          128,
+          128
+        ],
+        128
+      ]
+    }
+  },
+  "archive_decisions": 39,
+  "archive_negatives": 26,
+  "controlled": {
+    "setups": 90,
+    "scenes_each": 3,
+    "comparisons": 270,
+    "unique_six_endpoints": 1,
+    "unique_gray_inputs": 86,
+    "examples": [
+      {
+        "label": "baseline",
+        "shadow": [
+          384,
+          385,
+          3874,
+          7563
+        ],
+        "highlight": [
+          16000,
+          14958,
+          15417,
+          16003
+        ],
+        "gray": [
+          128,
+          94,
+          92,
+          90
+        ],
+        "target": 92.0
+      },
+      {
+        "label": "warm",
+        "shadow": [
+          384,
+          385,
+          3874,
+          7563
+        ],
+        "highlight": [
+          16000,
+          14958,
+          15417,
+          16003
+        ],
+        "gray": [
+          128,
+          94,
+          92,
+          90
+        ],
+        "target": 92.0
+      },
+      {
+        "label": "cool",
+        "shadow": [
+          384,
+          385,
+          3874,
+          7563
+        ],
+        "highlight": [
+          16000,
+          14958,
+          15417,
+          16003
+        ],
+        "gray": [
+          128,
+          94,
+          92,
+          90
+        ],
+        "target": 92.0
+      },
+      {
+        "label": "brighter_edge_removed",
+        "shadow": [
+          384,
+          385,
+          3874,
+          7563
+        ],
+        "highlight": [
+          13632,
+          10459,
+          12048,
+          13652
+        ],
+        "gray": [
+          128,
+          94,
+          92,
+          90
+        ],
+        "target": 92.0
+      }
+    ],
+    "additional_control_trials": {
+      "spatial": 128,
+      "histogram": 128
+    }
+  }
+}

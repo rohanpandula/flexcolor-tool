@@ -157,9 +157,37 @@ def geometry(image, base_rect=None, crop=None, saturated=None):
         "meter_xywh": meter, "output_xywh": output}
 
 
+def scanner_measurement(codes, meter, controls, enhanced=False, factor=None):
+    """Simulate one device-0 preview. Coordinates refer to the aligned output."""
+    from research.preview_reduction import reduce_rgb14
+    from research.scanner_auto import bounds
+
+    h, w = codes.shape[:2]
+    # A heuristic based on available fixture sizes. Full-frame color
+    # references verified only factors 4 and 8. Keep the override explicit.
+    chosen = (8 if max(w, h) > 3200 else 4) if factor is None else factor
+    small = reduce_rgb14(codes, chosen)
+    x, y, width, height = meter
+    if (x, y, width, height) == (0, 0, w, h):
+        crop = (0, 0, 0, 0)
+    else:
+        crop = (x, y, x + width, y + height)
+    rect = bounds(small.shape, (w, h), crop)
+    measured = auto_levels(_crop(small, rect), method="spatial", enhanced_shadow=enhanced,
+                           **controls)
+    return measured, dict(method="spatial", controls=controls, reduction=chosen,
+                          size_estimated=factor is None, preview_wh=list(small.shape[1::-1]),
+                          preview_meter_xywh=list(rect),
+                          display_rgb8=[v >> 6 for v in (*measured.shadow, *measured.highlight)])
+
+
 def preview(stack, *, stock, power=2., levels="histogram", balance="scene",
             base_rect=None, crop=None, render=False, saturated=None, lift=False,
-            tone_profile=None, rvp=False):
+            tone_profile=None, rvp=False, preview_factor=None):
+    if levels == "scanner" and tone_profile is None:
+        raise ValueError("scanner Auto requires a negative tone profile")
+    if preview_factor is not None and levels != "scanner":
+        raise ValueError("--preview-factor requires --scanner-auto")
     if tone_profile is not None and (lift or balance != "scene"):
         raise ValueError("use --tone-profile alone without --lift or --balance stock")
     donor = _tone_setup(tone_profile, False) if tone_profile is not None else None
@@ -179,7 +207,16 @@ def preview(stack, *, stock, power=2., levels="histogram", balance="scene",
         counts["output_near_saturation"] = int(_crop(saturated, area["output_xywh"]).sum())
     analysis = _crop(codes, (x-ox, y-oy, width, height))
     enhanced = donor.get("EnhancedShadow", False) if donor else False
-    measured = auto_levels(analysis, method=levels, enhanced_shadow=enhanced)
+    extra = {}
+    if levels == "scanner":
+        from research.auto_presets import read_controls
+
+        measured, simulation = scanner_measurement(
+            codes, (x-ox, y-oy, width, height), read_controls(tone_profile),
+            enhanced=enhanced, factor=preview_factor)
+        extra["scanner_auto"] = simulation
+    else:
+        measured = auto_levels(analysis, method=levels, enhanced_shadow=enhanced)
     setup = dict(_tone_setup(None, False), EnhancedShadow=enhanced)
     plain = _tables(setup, measured)
     mid = np.rint(response.evaluate(film.target_mid)[0]*16383).astype(int)
@@ -225,7 +262,7 @@ def preview(stack, *, stock, power=2., levels="histogram", balance="scene",
                         levels_method=levels, endpoints=asdict(measured), gray_source=source,
                         gray_input=gray, gray_output=target, display_gamma=gamma, lift_requested=lift,
                         median_y_before_lift=before, median_y_preview=brightness(tables), stock_mid_rgb14=mid.tolist(),
-                        stock_gray_input=stock_gray, **counts,
+                        stock_gray_input=stock_gray, **counts, **extra,
                         **({"tone_file": Path(tone_profile).name, "stored_levels_used": False,
                             "enhanced_shadow": enhanced}
                            if donor is not None else {}))
@@ -239,7 +276,12 @@ def main(argv=None):
     p.add_argument("--rvp", action="store_true",
                    help="try the alternative scanner model derived from HCT 4062 and Velvia RVP slides")
     p.add_argument("--power", type=float, choices=[2., 2.2], default=2.)
-    p.add_argument("--levels", choices=["histogram", "spatial"], default="histogram")
+    meter = p.add_mutually_exclusive_group()
+    meter.add_argument("--levels", choices=["histogram", "spatial"], default="histogram")
+    meter.add_argument("--scanner-auto", dest="levels", action="store_const", const="scanner",
+                       help="simulate scanner Auto with the preset Gray, its Auto controls and a reduced preview")
+    p.add_argument("--preview-factor", type=int, choices=[4, 8],
+                   help="force an estimated reduction for --scanner-auto")
     tone = p.add_mutually_exclusive_group()
     tone.add_argument("--balance", choices=["scene", "stock"], default="scene")
     tone.add_argument("--tone-profile", type=Path, metavar="FILE",
@@ -249,6 +291,10 @@ def main(argv=None):
     p.add_argument("--rotate", type=int, choices=[0, 90, 180, 270], default=0, help="degrees clockwise")
     p.add_argument("-o", "--out", type=Path, help="new PNG or TIFF, 8 bits per channel")
     args = p.parse_args(argv)
+    if args.levels == "scanner" and args.tone_profile is None:
+        p.error("--scanner-auto needs a color negative --tone-profile")
+    if args.preview_factor is not None and args.levels != "scanner":
+        p.error("--preview-factor requires --scanner-auto")
     if args.tone_profile is not None and args.lift:
         p.error("use --tone-profile without --lift")
     try:
@@ -259,7 +305,8 @@ def main(argv=None):
         pixels, info = preview(stack, stock=args.film, power=args.power, levels=args.levels,
                                balance=args.balance, base_rect=args.base_rect, crop=args.crop,
                                render=bool(args.out), saturated=saturated, lift=args.lift,
-                               tone_profile=args.tone_profile, rvp=args.rvp)
+                               tone_profile=args.tone_profile, rvp=args.rvp,
+                               preview_factor=args.preview_factor)
         if args.out:
             _save_new(args.out, np.rot90(pixels, -args.rotate//90))
         print(json.dumps(dict(info, capture=report, rotate=args.rotate, saved=bool(args.out)),
