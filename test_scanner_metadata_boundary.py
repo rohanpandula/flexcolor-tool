@@ -27,9 +27,12 @@ def test_render_orientation_allows_only_absent_or_single_top_left_short(order):
     top_left = struct.pack(order + "HH", 1, 0)
     tags[T_ORIENTATION] = (3, 1, top_left)
     validate_render_metadata(fff)
-    for entry in ((4, 1, top_left), (3, 2, top_left), (3, 1, bytes(4)),
-                  (3, 1, struct.pack(order + "HH", 6, 0))):
+    for entry in ((4, 1, top_left), (3, 2, top_left)):
         tags[T_ORIENTATION] = entry
+        with pytest.raises(UnsupportedFFF, match="TIFF Orientation"):
+            validate_render_metadata(fff)
+    for orientation in (0, *range(2, 9)):
+        tags[T_ORIENTATION] = (3, 1, struct.pack(order + "HH", orientation, 0))
         with pytest.raises(UnsupportedFFF, match="TIFF Orientation"):
             validate_render_metadata(fff)
 

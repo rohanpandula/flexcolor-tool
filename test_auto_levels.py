@@ -101,21 +101,18 @@ def test_histogram_expands_using_initial_span_then_clamps():
     assert levels == Levels((0, 384, 0), (16383, 13824, 16383))
 
 
-@pytest.mark.parametrize("options", [
-    {"method": "guess"}, {"auto_shadow": True}, {"auto_highlight": 3.5},
-    {"auto_shadow": -101}, {"auto_highlight": 100}, {"remove_cast_shadow": 0},
-    {"remove_cast_highlight": "no"}, {"enhanced_shadow": 1}, {"negative": 2},
-    {"negative": False, "enhanced_shadow": True},
+@pytest.mark.parametrize("options, message", [
+    ({"method": "guess"}, "method must be"),
+    ({"enhanced_shadow": 1}, "switches must be Boolean"),
+    ({"negative": False, "enhanced_shadow": True}, "EnhancedShadow requires a negative"),
 ])
-def test_invalid_controls(options):
-    with pytest.raises(ValueError):
+def test_invalid_auto_levels_mode(options, message):
+    with pytest.raises(ValueError, match=message):
         auto_levels(np.arange(90).reshape(3, 10, 3) * 150, **options)
 
 
-@pytest.mark.parametrize("bad", [
-    np.zeros((2, 5, 3), int), np.zeros((3, 3, 4), int), np.zeros((5, 5, 3)),
-    np.full((4, 4, 3), 16384), np.full((5, 5, 3), -1), np.zeros((4, 4, 3), int),
-])
-def test_invalid_pixels_and_unusable_spans(bad):
-    with pytest.raises(ValueError):
-        auto_levels(bad)
+def test_spatial_requires_a_full_window_and_a_usable_span():
+    with pytest.raises(ValueError, match="at least 3x3"):
+        auto_levels(np.arange(30).reshape(2, 5, 3))
+    with pytest.raises(ValueError, match="no usable R channel span"):
+        auto_levels(np.zeros((4, 4, 3), int))

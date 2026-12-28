@@ -34,7 +34,7 @@ def _metadata():
 
 
 @pytest.fixture
-def capture(monkeypatch, tmp_path):
+def pair(monkeypatch, tmp_path):
     flat = tmp_path / "gate.ARW"
     source = tmp_path / "scene.arw"
     flat.touch()
@@ -42,19 +42,29 @@ def capture(monkeypatch, tmp_path):
     pages = {flat: _metadata(), source: _metadata()}
     monkeypatch.setattr(gate.tifffile, "TiffFile",
                         lambda p: nullcontext(SimpleNamespace(pages=[pages[p]])))
-    image = np.broadcast_to(_RGB, (_H, _W, 3)).astype(np.float32)
-    decoded = []
+
+    def unexpected_decode(*args, **kwargs):
+        pytest.fail("metadata checks must precede pixel decoding")
+
+    monkeypatch.setattr(gate, "load_raw_linear", unexpected_decode)
+    return SimpleNamespace(flat=flat, source=source, pages=pages,
+                           run=lambda: gate.load_gate(flat, source, _SHAPE))
+
+
+@pytest.fixture
+def capture(pair, monkeypatch):
+    pair.image = np.broadcast_to(_RGB, (_H, _W, 3)).astype(np.float32)
+    pair.decoded = []
 
     def read(path, *, fixed_scale):
         assert fixed_scale
-        assert path == flat, "must not decode the negative again"
-        decoded.append(path)
-        return LinearRGB(image, "camera-native", {"adapter": "rawpy-linear",
-                                                 "camera_model": "sony ilce-7cr"})
+        assert path == pair.flat, "must not decode the negative again"
+        pair.decoded.append(path)
+        return LinearRGB(pair.image, "camera-native", {"adapter": "rawpy-linear",
+                                                       "camera_model": "sony ilce-7cr"})
 
     monkeypatch.setattr(gate, "load_raw_linear", read)
-    return SimpleNamespace(flat=flat, source=source, image=image, decoded=decoded, pages=pages,
-                           run=lambda: gate.load_gate(flat, source, _SHAPE))
+    return pair
 
 
 def test_camera_signal_is_preserved_and_report_is_json_safe(capture):
@@ -99,52 +109,74 @@ def test_spatial_illumination_interpolates_before_division_and_crop_alignment(ca
     assert result.correct(np.ones((1, 1, 3)), 0, 0).max() > 1
 
 
-@pytest.mark.parametrize("field,value", [
-    ("LensModel", "another macro"), ("FocalLength", (80, 1)), ("FNumber", (56, 10)),
-    ("ExposureTime", (1, 50)), ("ISOSpeedRatings", 160), ("ExposureTime", (1, 0)),
-    ("FNumber", (0, 10)), ("LensModel", "----"), ("LensModel", None),
-    ("PixelYDimension", 22), ("ISOSpeedRatings", 0),
+@pytest.mark.parametrize("field, mismatch, malformed, label", [
+    ("LensModel", "another macro", "----", "lens"),
+    ("FocalLength", (80, 1), (0, 1), "focal length"),
+    ("FNumber", (56, 10), (0, 10), "aperture"),
+    ("ExposureTime", (1, 50), (1, 0), "exposure"),
+    ("ISOSpeedRatings", 160, 0, "ISO"),
 ])
-def test_metadata_mismatch_rejected_before_gate_decode(capture, field, value):
-    exif = capture.pages[capture.source].tags[34665].value
-    if value is None:
-        del exif[field]
-    else:
-        exif[field] = value
-    with pytest.raises(ValueError):
-        capture.run()
-    assert not capture.decoded
+def test_exif_must_be_valid_and_match_before_decode(pair, field, mismatch, malformed, label):
+    exif = pair.pages[pair.source].tags[34665].value
+    exif[field] = mismatch
+    with pytest.raises(ValueError, match=f"differ in {label}"):
+        pair.run()
+    exif[field] = malformed
+    with pytest.raises(ValueError, match="missing lens model|nonpositive EXIF"):
+        pair.run()
+    del exif[field]
+    with pytest.raises(ValueError, match=field):
+        pair.run()
 
 
-@pytest.mark.parametrize("field,value", [
-    (50717, 4095), (50717, 65535), (50717, 510),
-    (29456, (512, 512, 511, 512)), (29456, (511,)*4),
-    (50719, (8, 8)), (50719, (-2, 2)), (50720, (700, 500)), (33422, bytes(4)),
+@pytest.mark.parametrize("tag, mismatch, invalid, label, error", [
+    (50717, 4095, (65535, 510), "white level", "invalid black or white"),
+    (29456, (511,) * 4, ((512, 512, 511, 512),), "black level", "invalid black or white"),
+    (50719, (8, 8), ((-2, 2),), "crop origin", "inconsistent active dimensions"),
 ])
-def test_incompatible_geometry_or_levels_rejected(capture, field, value):
-    capture.pages[capture.flat].pages[0].tags[field].value = value
-    with pytest.raises(ValueError):
-        capture.run()
-    assert not capture.decoded
+def test_raw_levels_and_crop_must_be_valid_and_match(pair, tag, mismatch, invalid, label, error):
+    field = pair.pages[pair.flat].pages[0].tags[tag]
+    field.value = mismatch
+    with pytest.raises(ValueError, match=f"differ in {label}"):
+        pair.run()
+    for value in invalid:
+        field.value = value
+        with pytest.raises(ValueError, match=error):
+            pair.run()
 
 
-def test_refuse_same_file_wrong_size_model_and_missing_exif(capture):
+def test_gate_requires_rggb_data(pair):
+    pair.pages[pair.flat].pages[0].tags[33422].value = bytes(4)
+    with pytest.raises(ValueError, match="RGGB"):
+        pair.run()
+
+
+def test_active_dimensions_must_fit_the_sensor_and_match_exif(pair):
+    pair.pages[pair.flat].pages[0].tags[50720].value = (700, 500)
+    with pytest.raises(ValueError, match="inconsistent active dimensions"):
+        pair.run()
+    pair.pages[pair.flat] = _metadata()
+    pair.pages[pair.source].tags[34665].value["PixelYDimension"] = 22
+    with pytest.raises(ValueError, match="inconsistent active dimensions"):
+        pair.run()
+
+
+def test_refuse_same_file_wrong_size_model_and_missing_exif(pair):
     with pytest.raises(ValueError, match="separate"):
-        gate.load_gate(capture.source, capture.source, _SHAPE)
+        gate.load_gate(pair.source, pair.source, _SHAPE)
     with pytest.raises(ValueError, match="dimensions"):
-        gate.load_gate(capture.flat, capture.source, (_H-1, _W))
+        gate.load_gate(pair.flat, pair.source, (_H-1, _W))
     with pytest.raises(ValueError, match="dimensions"):
-        capture.pages[capture.source].pages[0].shape = (_H+20, _W+26)
-        capture.run()
-    capture.pages[capture.source] = deepcopy(capture.pages[capture.flat])
-    capture.pages[capture.source].tags[272].value = "wrong"
+        pair.pages[pair.source].pages[0].shape = (_H+20, _W+26)
+        pair.run()
+    pair.pages[pair.source] = deepcopy(pair.pages[pair.flat])
+    pair.pages[pair.source].tags[272].value = "wrong"
     with pytest.raises(ValueError, match="ILCE-7CR"):
-        capture.run()
-    capture.pages[capture.source] = deepcopy(capture.pages[capture.flat])
-    del capture.pages[capture.flat].tags[34665]
+        pair.run()
+    pair.pages[pair.source] = deepcopy(pair.pages[pair.flat])
+    del pair.pages[pair.flat].tags[34665]
     with pytest.raises(ValueError, match="metadata"):
-        capture.run()
-    assert not capture.decoded
+        pair.run()
 
 
 @pytest.mark.parametrize("bad", [1., 0., float("nan"), float("inf")])

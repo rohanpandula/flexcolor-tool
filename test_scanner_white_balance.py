@@ -58,3 +58,27 @@ def test_white_balance_gate_is_strict_about_plist_types():
         assert not balance.supported(*pair)
         with pytest.raises(ValueError, match="unsupported"):
             balance.multipliers(*pair)
+
+
+def test_inactive_white_balance_preserves_the_input():
+    source = np.full((2, 2), 4095, dtype=np.uint16)
+    assert scanner_render._apply_c519_color_temperature(source, None) is source
+    assert scanner_render._apply_c519_color_temperature(source, None, 0.01) is source
+    assert scanner_render._apply_c519_color_temperature(source, 0, 0.0) is source
+    np.testing.assert_array_equal(source, np.full((2, 2), 4095, dtype=np.uint16))
+
+
+def test_renderer_rejects_unsupported_temperature_and_tint():
+    source = np.full((2, 2), 4095, dtype=np.uint16)
+    for unsupported_temperature, unsupported_tint in (
+        (True, None), (3200.0, None), (0, None), (0, -0.0), (3199, None),
+        (6501, None),
+        (None, 0.0), (None, -0.01), (None, 0.02), (None, True),
+        (3200, -0.0), (3200, 0.02), (3200, 0), (3200, True),
+        (3200, float("nan")), (3200, float("inf")),
+        (2000, 0.0), (4000, 0.01), (6500, -0.01), (10000, 0.0),
+    ):
+        with pytest.raises(ValueError, match="unsupported"):
+            scanner_render._apply_c519_color_temperature(
+                source, unsupported_temperature, unsupported_tint,
+            )

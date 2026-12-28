@@ -897,20 +897,12 @@ def test_dng_linearraw_rejects_ambiguous_full_raw_ifds(tmp_path):
         load_dng_linear_raw(path)
 
 
-@pytest.mark.parametrize(
-    "revision",
-    ("", "two words", "tool/v1", "a" * 129),
-)
-def test_dng_linearraw_rejects_ambiguous_upstream_revision_tokens(
-    tmp_path, revision,
-):
-    path = tmp_path / "linearraw.dng"
-    write_linear_raw_dng(path)
-
-    with pytest.raises(ValueError, match="upstream preprocessing revision"):
-        load_dng_linear_raw(
-            path, upstream_preprocessing_revision=revision,
-        )
+@pytest.mark.parametrize("load", (load_dng_linear_raw, load_linear_tiff))
+def test_upstream_revision_rejected_before_file_access(tmp_path, load):
+    path = tmp_path / "missing"
+    for revision in ("", " ", ".hidden", "trailing-", "two words", "tool/v1", "é", "a" * 129):
+        with pytest.raises(ValueError, match="upstream preprocessing revision"):
+            load(path, upstream_preprocessing_revision=revision)
 
 
 @pytest.mark.slow
@@ -965,8 +957,7 @@ def test_linear_tiff_adapter_preserves_rgb_order_and_linear_values(tmp_path):
 
 
 @pytest.mark.parametrize("width", [3, 7])
-@pytest.mark.parametrize("space", ["linear-rgb", "scanner-x5-rgb14"])
-def test_linear_tiff_adapter_rejects_separate_rgb_planes(tmp_path, width, space):
+def test_linear_tiff_adapter_rejects_separate_rgb_planes(tmp_path, width):
     # For a three-pixel-wide image, CxHxW also looks like HxWx3.
     path = tmp_path / "planes.tif"
     values = np.arange(6 * width * 3, dtype=np.uint16).reshape(6, width, 3)
@@ -975,8 +966,9 @@ def test_linear_tiff_adapter_rejects_separate_rgb_planes(tmp_path, width, space)
         planarconfig="separate", metadata=None,
     )
 
-    with pytest.raises(ValueError, match="interleaved RGB"):
-        load_linear_tiff(path, space=space)
+    for space in ("linear-rgb", "scanner-x5-rgb14"):
+        with pytest.raises(ValueError, match="interleaved RGB"):
+            load_linear_tiff(path, space=space)
 
 
 @pytest.mark.parametrize("layout", ["contig", "separate"])
@@ -1030,23 +1022,6 @@ def test_linear_tiff_adapter_binds_the_upstream_preprocessing_revision(tmp_path)
     assert loaded.metadata["preprocessing_revision"] == (
         "linear-tiff-v2/darktable-4.8.1"
     )
-
-
-@pytest.mark.parametrize(
-    "revision",
-    ("", " ", ".hidden", "trailing-", "two words", "tool/v1", "é", "a" * 129),
-)
-def test_linear_tiff_adapter_rejects_ambiguous_upstream_revision_tokens(
-    tmp_path, revision,
-):
-    path = tmp_path / "linear.tif"
-    tifffile.imwrite(
-        path, np.zeros((1, 1, 3), dtype=np.uint16),
-        photometric="rgb", metadata=None,
-    )
-
-    with pytest.raises(ValueError, match="upstream preprocessing revision"):
-        load_linear_tiff(path, upstream_preprocessing_revision=revision)
 
 
 def test_linear_tiff_adapter_preserves_float_samples(tmp_path):
@@ -1139,19 +1114,12 @@ def test_linear_tiff_adapter_rejects_unapplied_orientation(tmp_path):
         load_linear_tiff(path)
 
 
-@pytest.mark.parametrize(
-    "tag",
-    [
+def test_linear_tiff_reports_all_unhandled_color_metadata(tmp_path):
+    tags = [
         (340, "H", 3, (0, 0, 0), False),
         (341, "H", 3, (65535, 65535, 65535), False),
         (342, "H", 6, (0, 65535, 0, 65535, 0, 65535), False),
-        (
-            532,
-            "2I",
-            6,
-            (0, 1, 255, 1) * 3,
-            False,
-        ),
+        (532, "2I", 6, (0, 1, 255, 1) * 3, False),
         (50721, "B", 4, b"test", False),
         (34675, "B", 4, b"test", False),
         (40961, "H", 1, 1, False),
@@ -1161,14 +1129,27 @@ def test_linear_tiff_adapter_rejects_unapplied_orientation(tmp_path):
         (50715, "2i", 2, (0, 1) * 2, False),
         (50716, "2i", 2, (0, 1) * 2, False),
         (50717, "I", 3, (65535, 65535, 65535), False),
-    ],
-)
-def test_linear_tiff_adapter_rejects_unhandled_color_metadata(tmp_path, tag):
+    ]
     path = tmp_path / "tagged-rgb.tif"
     tifffile.imwrite(
         path, np.zeros((2, 2, 3), np.uint16), photometric="rgb",
-        metadata=None, extratags=[tag],
+        metadata=None, extratags=tags,
     )
 
-    with pytest.raises(ValueError, match="unhandled color/transfer metadata"):
+    with pytest.raises(ValueError, match="unhandled color/transfer metadata") as error:
+        load_linear_tiff(path)
+    assert set(str(error.value).split(": ")[-1].split(", ")) == {
+        "SMinSampleValue", "SMaxSampleValue", "TransferRange", "ReferenceBlackWhite",
+        "ColorMatrix1", "InterColorProfile", "ColorSpace", "Gamma", "BlackLevelRepeatDim",
+        "BlackLevel", "BlackLevelDeltaH", "BlackLevelDeltaV", "WhiteLevel",
+    }
+
+
+def test_linear_tiff_rejects_even_a_single_color_tag(tmp_path):
+    path = tmp_path / "profile.tif"
+    tifffile.imwrite(
+        path, np.zeros((2, 2, 3), np.uint16), photometric="rgb",
+        metadata=None, extratags=[(34675, "B", 4, b"test", False)],
+    )
+    with pytest.raises(ValueError, match="unhandled color/transfer metadata: InterColorProfile"):
         load_linear_tiff(path)

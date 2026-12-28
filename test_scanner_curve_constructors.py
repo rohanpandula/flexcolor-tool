@@ -1,5 +1,7 @@
 """Complete-domain checks against retained independent native captures."""
 
+import hashlib
+
 import numpy as np
 import pytest
 
@@ -56,6 +58,9 @@ def test_generated_enhanced_shadow_matches_every_native_word():
     generated = renderer.c519_rgb_luts(2.2, enhanced_shadow=True)
     np.testing.assert_array_equal(generated, captured)
     assert not generated.flags.writeable
+    assert hashlib.sha256(generated.astype("<u2", copy=False).tobytes()).hexdigest() == (
+        "0ae192e76ece3c95433b4effd15ee593a3f9f98b859b22bd452a562f974c1cdc"
+    )
 
 
 @pytest.mark.parametrize("gamma, enhanced", [(2.0, True), (2.2, 1)])

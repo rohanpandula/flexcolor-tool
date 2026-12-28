@@ -32,7 +32,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 import numpy as np
 from flexcolor import scanner_render
 from flexcolor.scanner_fff import (
-    ScannerFFF, T_B4C3, UnsupportedFFF, parse_c519, parse_b4c7, parse_c51a,
+    T_B4C3, UnsupportedFFF, parse_c519, parse_b4c7, parse_c51a,
     read_scanner_fff,
 )
 
@@ -189,7 +189,6 @@ def build_synthetic_fff(
     ifd0_size = 2 + n_ifd0 * 12 + 4
     ifd0_start = priv_end
     ifd0_extra_start = ifd0_start + ifd0_size
-    ifd0_strip_start = ifd0_extra_start  # will adjust after extra
 
     # Build IFD 0 extra data and fill entries
     ifd0_extra = bytearray()
@@ -468,15 +467,13 @@ class TestScannerFFF(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmpdir = tempfile.mkdtemp(prefix="fff_test_")
+        directory = tempfile.TemporaryDirectory(prefix="fff_test_")
+        cls.addClassCleanup(directory.cleanup)
+        cls.tmpdir = directory.name
         cls.fff_path = os.path.join(cls.tmpdir, "test.fff")
         cls.expected = build_synthetic_fff(cls.fff_path, width=20, height=12)
-
-    def test_open_and_dimensions(self):
-        """Reader should parse the TIFF and report correct dimensions."""
-        fff = read_scanner_fff(self.fff_path)
-        self.assertEqual(fff.width, self.expected["width"])
-        self.assertEqual(fff.height, self.expected["height"])
+        # The successful reads below inspect the same immutable sample.
+        cls.fff = read_scanner_fff(cls.fff_path)
 
     def test_reader_does_not_require_path_read_bytes(self):
         """Large scanner files are mapped instead of copied into Python bytes."""
@@ -491,27 +488,17 @@ class TestScannerFFF(unittest.TestCase):
         self.assertEqual((fff.width, fff.height), (20, 12))
         self.assertIsNone(fff.data)
 
-    def test_14bit_validation(self):
-        """All pixel values should have zero low bits."""
-        fff = read_scanner_fff(self.fff_path)
-        import numpy as np
-        low_bits = fff.pixels_u16_native & 0x0003
-        self.assertEqual(int(np.count_nonzero(low_bits)), 0)
-
-    def test_pixel_values_correct(self):
-        """Extracted 14-bit codes should match the synthetic input."""
-        fff = read_scanner_fff(self.fff_path)
-        expected_u14 = self.expected["pixels_u14"]
-        np.testing.assert_array_equal(fff.pixels_u14, expected_u14)
-
-    def test_b4c3_mosaic(self):
-        """B4C3 stays full 16-bit and B4C7 margins select the active plane."""
-        fff = read_scanner_fff(self.fff_path)
-        np.testing.assert_array_equal(fff.mosaic_u16, self.expected["mosaic_u16"])
-        np.testing.assert_array_equal(
-            fff.active_mosaic_u16, self.expected["mosaic_u16"][2:-4, 1:-3])
-        np.testing.assert_array_equal(
-            fff.active_pixels_u14, self.expected["pixels_u14"][2:-4, 1:-3])
+    def test_rgb14_and_mosaic_share_the_active_crop(self):
+        """Only the RGB words are left shifted. Both planes use B4C7 margins."""
+        fff = self.fff
+        self.assertEqual((fff.width, fff.height), (self.expected["width"], self.expected["height"]))
+        rgb14 = self.expected["pixels_u14"]
+        mosaic = self.expected["mosaic_u16"]
+        np.testing.assert_array_equal(fff.pixels_u16_native, rgb14 << 2)
+        np.testing.assert_array_equal(fff.pixels_u14, rgb14)
+        np.testing.assert_array_equal(fff.mosaic_u16, mosaic)
+        np.testing.assert_array_equal(fff.active_mosaic_u16, mosaic[2:-4, 1:-3])
+        np.testing.assert_array_equal(fff.active_pixels_u14, rgb14[2:-4, 1:-3])
 
     def test_b4c3_mosaic_is_a_lazy_read_only_big_endian_file_view(self):
         """The full sample plane stays on disk and its active crop stays a view."""
@@ -579,25 +566,19 @@ class TestScannerFFF(unittest.TestCase):
         self.assertIsNone(fff.mosaic_u16)
         self.assertIsNone(fff.active_mosaic_u16)
 
-    def test_three_ifds(self):
-        """File should have three IFDs."""
-        fff = read_scanner_fff(self.fff_path)
+    def test_reduced_previews_and_processed_thumbnail(self):
+        fff = self.fff
         self.assertEqual(len(fff._ifds), 3)
-
-    def test_preview_rgb8(self):
-        """IFD 1 should be a reduced RGB8 preview."""
-        fff = read_scanner_fff(self.fff_path)
+        shape = (self.expected["ph"], self.expected["pw"], 3)
         self.assertIsNotNone(fff.preview_rgb8)
-        expected_shape = (self.expected["ph"], self.expected["pw"], 3)
-        self.assertEqual(fff.preview_rgb8.shape, expected_shape)
+        self.assertEqual(fff.preview_rgb8.shape, shape)
         self.assertEqual(fff.preview_rgb8.dtype, np.uint8)
-
-    def test_preview_rgb16(self):
-        """IFD 2 should be a reduced RGB16 scanner-domain preview."""
-        fff = read_scanner_fff(self.fff_path)
         self.assertIsNotNone(fff.preview_rgb16)
-        expected_shape = (self.expected["ph"], self.expected["pw"], 3)
-        self.assertEqual(fff.preview_rgb16.shape, expected_shape)
+        self.assertEqual(fff.preview_rgb16.shape, shape)
+        self.assertEqual(fff.preview_rgb16.dtype, np.uint16)
+        self.assertIsNotNone(fff.thumbnail)
+        thumb = fff.thumbnail
+        self.assertEqual((thumb["width"], thumb["height"], thumb["channels"]), (4, 3, 3))
 
     def test_truncated_previews_raise_unsupported_fff(self):
         """Malformed optional preview strips should not leak numpy errors."""
@@ -610,67 +591,30 @@ class TestScannerFFF(unittest.TestCase):
                 with self.assertRaisesRegex(UnsupportedFFF, f"IFD {ifd} strip"):
                     read_scanner_fff(path)
 
-    def test_c519_settings_parsed(self):
-        """C519 should yield the selected ImageSettings record."""
-        fff = read_scanner_fff(self.fff_path)
-        self.assertIsNotNone(fff.settings, "no settings parsed")
+    def test_selected_c519_record_drives_film_and_profile_accessors(self):
+        fff = self.fff
+        self.assertEqual([r["Name"] for r in fff.all_settings], ["Test Setting 1", "Test Setting 2"])
         self.assertEqual(fff.current_ix, 1)
-        ic = fff.settings["ImageCorrection"]
-        self.assertEqual(ic["FilmType"], 1)
-        self.assertEqual(ic["FilmCurve"], 2)  # second record (CurrentIx=1)
-        self.assertEqual(ic["Gamma"], 2.2)
-
-    def test_c519_all_records(self):
-        """Both settings records should be available."""
-        fff = read_scanner_fff(self.fff_path)
-        self.assertEqual(len(fff.all_settings), 2)
-        self.assertEqual(fff.all_settings[0]["Name"], "Test Setting 1")
-        self.assertEqual(fff.all_settings[1]["Name"], "Test Setting 2")
-
-    def test_b4c7_acquisition(self):
-        """B4C7 should yield ppi and software version."""
-        fff = read_scanner_fff(self.fff_path)
-        self.assertIsNotNone(fff.acquisition)
-        self.assertEqual(fff.acquisition["payload_length"], 278)
-        self.assertEqual(fff.acquisition["ppi"], 6300)
-        self.assertEqual(fff.acquisition["software"], "English v. 4.8.9 (PC)")
-        self.assertEqual(fff.acquisition["raw_width"], self.expected["width"])
-        self.assertEqual(fff.acquisition["orientation"], 0)
-
-    def test_c51a_thumbnail(self):
-        """C51A should yield a processed thumbnail."""
-        fff = read_scanner_fff(self.fff_path)
-        self.assertIsNotNone(fff.thumbnail)
-        self.assertEqual(self.thumbnail_dimensions(fff), (4, 3, 3))
-
-    def thumbnail_dimensions(self, fff):
-        return (fff.thumbnail["width"], fff.thumbnail["height"],
-                fff.thumbnail["channels"])
-
-    def test_film_settings_accessor(self):
-        """get_film_settings should extract film parameters."""
-        fff = read_scanner_fff(self.fff_path)
-        fs = fff.get_film_settings()
-        self.assertEqual(fs["FilmType"], 1)
-        self.assertEqual(fs["FilmCurve"], 2)
-        self.assertEqual(fs["Gamma"], 2.2)
-
-    def test_icc_profile_names(self):
-        """get_icc_profile_names should extract profile references."""
-        fff = read_scanner_fff(self.fff_path)
+        self.assertEqual(fff.settings, fff.all_settings[1])
+        expected = {"FilmType": 1, "FilmCurve": 2, "Gamma": 2.2}
+        for record in (fff.settings["ImageCorrection"], fff.get_film_settings()):
+            self.assertEqual({key: record[key] for key in expected}, expected)
         names = fff.get_icc_profile_names()
         self.assertEqual(names["InputProfile"], "Flextight X5 & 949")
         self.assertEqual(names["RGBProfile"], "sRGB Color Space Profile.icm")
 
-    def test_acquisition_ppi(self):
-        """get_acquisition_ppi should return the B4C7 ppi."""
-        fff = read_scanner_fff(self.fff_path)
+    def test_b4c7_acquisition(self):
+        fff = self.fff
+        self.assertIsNotNone(fff.acquisition)
+        self.assertEqual(fff.acquisition["payload_length"], 278)
+        self.assertEqual(fff.acquisition["ppi"], 6300)
         self.assertEqual(fff.get_acquisition_ppi(), 6300)
+        self.assertEqual(fff.acquisition["software"], "English v. 4.8.9 (PC)")
+        self.assertEqual(fff.acquisition["raw_width"], self.expected["width"])
+        self.assertEqual(fff.acquisition["orientation"], 0)
 
     def test_summary(self):
-        """summary() should return a dict with key properties."""
-        fff = read_scanner_fff(self.fff_path)
-        s = fff.summary()
+        s = self.fff.summary()
         self.assertEqual(s["width"], 20)
         self.assertEqual(s["height"], 12)
         self.assertTrue(s["has_settings"])

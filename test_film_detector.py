@@ -96,13 +96,3 @@ def test_histogram_matches_sorted_values_on_strided_input():
             single, = struct.unpack("f", struct.pack("f", fraction))
             val = values[max(0, int(single * len(values)) - 1)]
             assert measured[c] == (val // 2 + 1) * 2
-
-
-@pytest.mark.parametrize("pixels", [
-    np.empty((0, 1, 3), int), np.empty((1, 0, 3), int), np.zeros((3, 3), int),
-    np.zeros((1, 1, 4), int), np.ones((1, 1, 3), bool), np.zeros((1, 1, 3)),
-    np.full((1, 1, 3), -1), np.full((1, 1, 3), 16384),
-])
-def test_invalid_samples(pixels):
-    with pytest.raises(ValueError, match="RGB"):
-        detect_film(pixels)

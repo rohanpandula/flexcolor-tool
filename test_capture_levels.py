@@ -6,7 +6,7 @@ from math import isqrt
 import numpy as np
 import pytest
 
-from flexcolor.auto_levels import Levels
+from flexcolor.auto_levels import Levels, auto_levels
 from flexcolor.capture_levels import capture_levels, prepare_detector_rows
 from flexcolor.film_detector import detect_film
 
@@ -37,14 +37,35 @@ def test_median_suppresses_isolated_extrema_across_strip_boundary():
     assert np.all(result[500:] == 8000)
 
 
-@pytest.mark.parametrize("bad", [
-    np.zeros((0, 5, 3), int), np.zeros((1, 4, 3), int), np.zeros((5, 3), int),
-    np.zeros((1, 5, 4), int), np.zeros((1, 5, 3)), np.full((1, 5, 3), -1),
-    np.full((1, 5, 3), 16384),
+# A nonconstant field avoids confusing an input error with an unusable span.
+_RAMP = np.arange(5 * 5 * 3).reshape(5, 5, 3) * 200
+
+
+@pytest.mark.parametrize("pixels", [
+    pytest.param(_RAMP[:0], id="no-rows"),
+    pytest.param(_RAMP[:, :0], id="no-columns"),
+    pytest.param(_RAMP[..., 0], id="no-channel-axis"),
+    pytest.param(np.concatenate([_RAMP, _RAMP[..., :1]], axis=2), id="rgba"),
+    pytest.param(_RAMP.astype(bool), id="boolean"),
+    pytest.param(_RAMP.astype(float), id="float"),
+    pytest.param(_RAMP - 1, id="below-black"),
+    pytest.param(_RAMP + (16384 - _RAMP.max()), id="above-white"),
 ])
-def test_invalid_detector_rows(bad):
-    with pytest.raises(ValueError):
-        prepare_detector_rows(bad)
+def test_rgb14_rejected_before_filtering_detection_or_levels(pixels):
+    with pytest.raises(ValueError, match="integer RGB14"):
+        prepare_detector_rows(pixels)
+    with pytest.raises(ValueError, match="nonempty integer RGB"):
+        detect_film(pixels)
+    with pytest.raises(ValueError, match="at least 3x3 integer RGB"):
+        auto_levels(pixels)
+
+
+def test_four_columns_suffice_for_levels_but_not_the_detector_median():
+    pixels = _RAMP[:, :4]
+    levels = auto_levels(pixels)
+    assert all(a < b for a, b in zip(levels.shadow, levels.highlight))
+    with pytest.raises(ValueError, match="at least five columns"):
+        prepare_detector_rows(pixels)
 
 
 def _detection():
@@ -125,11 +146,27 @@ def test_one_flat_channel_can_get_a_valid_span_from_either_shared_endpoint():
     )
 
 
-@pytest.mark.parametrize("options", [
-    {"negative": 1}, {"negative": False, "auto_shadow": -129},
-    {"negative": False, "auto_highlight": 128}, {"negative": True, "auto_shadow": True},
-    {"negative": True, "remove_cast_shadow": 1}, {"negative": True, "remove_cast_highlight": 0},
+@pytest.mark.parametrize("field, capture_value, auto_value", [
+    ("negative", 1, 2), ("remove_cast_shadow", 1, 0), ("remove_cast_highlight", 0, "no"),
 ])
-def test_invalid_controls(options):
-    with pytest.raises(ValueError):
-        capture_levels(_detection(), **options)
+def test_both_level_paths_require_boolean_switches(field, capture_value, auto_value):
+    with pytest.raises(ValueError, match="capture switches must be Boolean"):
+        capture_levels(_detection(), **{"negative": True, field: capture_value})
+    with pytest.raises(ValueError, match="Auto Levels switches must be Boolean"):
+        auto_levels(_RAMP, **{field: auto_value})
+
+
+@pytest.mark.parametrize("field, outside_byte, outside_auto, wrong_type", [
+    ("auto_shadow", -129, -101, True),
+    ("auto_highlight", 128, 100, 3.5),
+])
+def test_capture_and_auto_use_different_percentage_limits(field, outside_byte, outside_auto, wrong_type):
+    detection = _detection()
+    with pytest.raises(ValueError, match="signed bytes"):
+        capture_levels(detection, negative=False, **{field: outside_byte})
+    with pytest.raises(ValueError, match="Auto percentages"):
+        auto_levels(_RAMP, **{field: outside_auto})
+    with pytest.raises(ValueError, match="signed bytes"):
+        capture_levels(detection, negative=True, **{field: wrong_type})
+    with pytest.raises(ValueError, match="Auto percentages"):
+        auto_levels(_RAMP, **{field: wrong_type})

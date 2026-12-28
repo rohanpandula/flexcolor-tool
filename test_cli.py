@@ -1,5 +1,5 @@
 import base64
-from copy import deepcopy
+from copy import copy, deepcopy
 import gzip
 import hashlib
 import json
@@ -930,15 +930,7 @@ def test_fff_x5_export_roundtrips_through_shared_inversion_engine(tmp_path):
     x5_path = tmp_path / "scanner-x5-rgb14.tif"
     exact_path = tmp_path / "scanner-exact.tif"
     alternate_path = tmp_path / "scanner-alternate.png"
-    build_synthetic_fff(
-        source,
-        width=48,
-        height=32,
-        margins=(4, 4, 4, 4),
-        mosaic=_oracle(_ORACLE_MOSAIC_XZ, "<u2", (32, 48)),
-        current_ix=1,
-        curve_gamma=(2, 2.2),
-    )
+    _build_c519_source(source)
 
     assert main(["fff", str(source), "--x5-out", str(x5_path)]) == 0
     x5 = tifffile.imread(x5_path)
@@ -954,7 +946,10 @@ def test_fff_x5_export_roundtrips_through_shared_inversion_engine(tmp_path):
         "invert", str(x5_path), "--input-space", "scanner-x5-rgb14",
         "--gamma", "2.2", "-o", str(alternate_path),
     ]) == 0
-    assert main(["fff", str(source), "-o", str(exact_path)]) == 0
+    _assert_rgb8_render(
+        source, exact_path,
+        "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c",
+    )
     np.testing.assert_array_equal(
         np.asarray(Image.open(alternate_path).convert("RGB")),
         np.asarray(Image.open(exact_path).convert("RGB")),
@@ -984,7 +979,6 @@ def test_exact_render_rejects_unsupported_geometry(tmp_path):
 @pytest.mark.parametrize("current_ix, curve_gamma, expected_sha256", (
     (0, None, "9f57c1e95128a914af24dd24dbec5b86ef66a7a19ca73d4348a170a1720a543c"),
     (0, (0, 2.2), "9a5c49678ba8a8cfc0c91d5f981bc5a243c824ec9e940665029df6b5b30a5a88"),
-    (1, None, "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c"),
     (0, (4, 2.2), "9a5c49678ba8a8cfc0c91d5f981bc5a243c824ec9e940665029df6b5b30a5a88"),
     (0, (2, 2.0), "42ee70e83aa034f4b09293c97b9bf5684585e51d7167816af39b1a4e5f463c09"),
     (1, (2, 1.0), "f14d7b85a7631aadf6a07dd913505416ce754ac865006445d4668e0622a74716"),
@@ -1084,18 +1078,231 @@ def _assert_c519_field_roundtrip(source, field, value):
     assert read_c519(source.read_bytes()) == expected
 
 
-def _assert_invalid_correction(source, dimensions, changes):
-    # Check types in memory so plist encoding cannot coerce a malformed value.
-    width, height = dimensions
-    build_synthetic_fff(
-        source, width=width, height=height, margins=(4, 4, 4, 4),
-        current_ix=1, curve_gamma=(2, 2.2),
-    )
-    fff = read_scanner_fff(source, load_ifd0_pixels=False)
-    fff.settings["ImageCorrection"].update(changes)
+_HISTOGRAM = {
+    "Shadow": [256, 256, 3328, 6784],
+    "Gray": [128, 131, 142, 130],
+    "Highlight": [15040, 11456, 14144, 15040],
+}
+_IDENTITY_HISTOGRAM = {
+    "Shadow": [0] * 4, "Gray": [128] * 4, "Highlight": [16383] * 4,
+}
+_CAST = {"RemoveCastShadow": True, "RemoveCastHighlight": True}
+_DOTS = [25] * 7 + [230] * 7
 
+
+@pytest.fixture(scope="module")
+def plain_fff(tmp_path_factory):
+    return _build_c519_fixture(tmp_path_factory.mktemp("c519") / "plain.fff", {})
+
+
+def _admitted(fff, changes, *, rejection=None):
+    """Try one isolated correction without coercing types through plist encoding."""
+    trial = copy(fff)
+    trial.all_settings = deepcopy(fff.all_settings)
+    trial.settings = trial.all_settings[trial.current_ix]
+    trial.settings["ImageCorrection"].update(deepcopy(changes))
+    try:
+        scanner_render.validate_supported(trial)
+    except scanner_render.UnsupportedFFF as error:
+        if rejection:
+            assert rejection in str(error), changes
+        return False
+    return True
+
+
+# Exercise each independent control against a working reference. The render
+# tests below pin the remaining accepted values to their native pixel hashes.
+@pytest.mark.parametrize("field, value, invalid, conflicts", [
+    ("EnhancedShadow", True, [0, 1, []], []),
+    ("SoftProof", True, [0, 1], [{"Lightness": 15}]),
+    ("VignetteAmount", 100, [True, 100.0, -1, 50], []),
+    ("Threshold", 128, [0, 65535, True, 128.0], [{"Lightness": 15}, {"Mode": 0}]),
+    ("EndPoints", [1, 1], [[1, 2], [1, 1.0], [1], False], []),
+    ("streamableVersion", 11, [0, 10, 12, True, 11.0], []),
+    ("ColorModel", 0, [1, True, 0.0], [{"Lightness": 15}]),
+    ("AutoShadow", 25, [True, -2, 24], [{"Gamma": 2.1}, {"Contrast": 10}]),
+    ("AutoHighlight", 25, [True, -2, 24], [{"Convert": True}, _IDENTITY_HISTOGRAM]),
+    ("Tint", 0.01, [True, 0.0, -0.01, 0.02], [{"Gamma": 2.1}]),
+    ("ColorNoiseRadius", 0, [True, 0.0, "1", -1], [{"Convert": True}, {"EV": 1.0}]),
+    ("ColorTemperature", 3200, [True, 3200.0, 0, 6501], [
+        {"Gamma": 2.1}, {"Convert": True}, {"FilmType": 2},
+        {"EV": 1.0}, {"ApplySliders": True}, {"AutoShadow": 0},
+    ]),
+    ("DotColor", _DOTS, [[25] * 7 + [True] + [230] * 6, [25] * 7 + [229] * 7],
+     [{"Gamma": 2.1}, {"ApplyHistogram": False}, {"Contrast": 10}]),
+    ("EV", 2.0, [True, 0.0, 1.25, 2.5], [
+        {"Gamma": 2.1}, {"Convert": True}, {"FilmType": 2}, {"ApplySliders": True},
+        {"AutoShadow": 0}, {"DotColor": [0] * 7 + [255] * 7},
+    ]),
+])
+def test_c519_control_types_values_and_conflicts(plain_fff, field, value, invalid, conflicts):
+    assert _admitted(plain_fff, {field: value})
+    for bad in invalid:
+        assert not _admitted(plain_fff, {field: bad}), (field, bad)
+    for extra in conflicts:
+        assert not _admitted(plain_fff, {field: value, **extra}), extra
+
+
+def test_c519_sliders_require_a_gate_and_at_most_one_active_axis(plain_fff):
+    sliders = {"GradationSliders": [0, 0, 0]}
+    assert not _admitted(plain_fff, sliders)
+    assert not _admitted(plain_fff, {**sliders, "ApplySliders": False})
+    allowed = [[0, 0, 0], [10, 0, 0], [0, 10, 0], [0, 0, 10]]
+    invalid = [[9, 0, 0], [0, 0], [True, 0, 0], (0, 0, 0), [10, 10, 0]]
+    assert [
+        v for v in allowed + invalid
+        if _admitted(plain_fff, {"ApplySliders": True, "GradationSliders": v})
+    ] == allowed
+
+
+def test_c519_selected_defaults_cannot_be_mixed_arbitrarily(plain_fff):
+    defaults = {"EnhancedShadow": False, "SoftProof": False, "VignetteAmount": 100}
+    assert _admitted(plain_fff, defaults)
+    invalid = [
+        {"EnhancedShadow": True, "SoftProof": False},
+        {"SoftProof": True, "VignetteAmount": 100},
+        {"EnhancedShadow": False, "VignetteAmount": 0},
+        {**defaults, "VignetteAmount": 0},
+        {"Mode": 0, "EnhancedShadow": False},
+        {"Mode": 0, "VignetteAmount": 100},
+        {"Mode": 0, "streamableVersion": 11},
+        {"Mode": 0, "streamableVersion": 11, "ColorModel": 0},
+    ]
+    assert not [edit for edit in invalid if _admitted(plain_fff, edit)]
+
+
+def test_c519_cast_removal_requires_both_boolean_flags_and_specific_levels(plain_fff):
+    assert _admitted(plain_fff, {**_HISTOGRAM, **_CAST})
+    invalid = [
+        {"RemoveCastShadow": True}, {"RemoveCastHighlight": True},
+        {"RemoveCastShadow": 1, "RemoveCastHighlight": True},
+        {"RemoveCastShadow": False, "RemoveCastHighlight": None},
+        {**_CAST, **_IDENTITY_HISTOGRAM}, {**_CAST, "ApplyHistogram": False},
+        {**_CAST, "Saturation": 15},
+    ]
+    assert not [edit for edit in invalid if _admitted(plain_fff, {**_HISTOGRAM, **edit})]
+
+
+def test_c519_dust_and_profile_combinations(plain_fff):
+    invalid = [
+        {"ApplyDust": 1}, {"NoiseFilterBias": 0}, {"ApplyDust": False, "NoiseFilterBias": 0},
+        {"ApplyDust": True, "NoiseFilterBias": True}, {"ApplyDust": True, "NoiseFilterBias": 1},
+        {"ApplyDust": True, "DustLevel": 50, "NoiseFilterBias": 0},
+        {"DustLevel": True}, {"DustLevel": 51}, {"ApplyDust": True, "DustLevel": 0},
+        {"CMYKProfile": {**_C519_CMYK_DEFAULT, "Name": "Other CMYK"}},
+        {"GrayProfile": {**_C519_GRAY_DEFAULT, "ReadOnly": 0}},
+        {"CMYKProfile": _C519_CMYK_DEFAULT, "GrayProfile": _C519_GRAY_DEFAULT},
+    ]
+    assert not [
+        edit for edit in invalid
+        if _admitted(plain_fff, edit, rejection="C519 ImageCorrection")
+    ]
+
+
+def test_c519_usm_requires_a_complete_typed_bundle(plain_fff):
+    assert _admitted(plain_fff, _C519_USM_ACTIVE_ON)
+    # Drop each required key, then vary a single field in a complete bundle.
+    for field in _C519_USM_ACTIVE_ON:
+        partial = {k: v for k, v in _C519_USM_ACTIVE_ON.items() if k != field}
+        assert not _admitted(plain_fff, partial, rejection="USM"), field
+    assert not _admitted(plain_fff, {"ApplyUSM": True}, rejection="USM")
+    invalid = {
+        "ApplyUSM": [1], "USMAmount": [True, 251], "USMRadius": [10.0, 11],
+        "USMDarkLimit": ["10", 11], "USMNoiseLimit": [False, 1],
+        "USMColFactor": [[100, 100], [100, True, 100], [100, 99, 100], (100, 100, 100)],
+    }
+    assert not [
+        (field, value) for field, values in invalid.items() for value in values
+        if _admitted(plain_fff, {**_C519_USM_ACTIVE_ON, field: value}, rejection="USM")
+    ]
+
+
+def test_c519_color_noise_gate_depends_on_radius(plain_fff):
+    # Active-radius rendering is slow. Keep its metadata check in the default run.
+    assert _admitted(plain_fff, {"ColorNoiseRadius": 2})
+    assert _admitted(plain_fff, {"ColorNoiseRadius": 10})
+    assert not _admitted(plain_fff, {"ApplyCNFilter": False})
+    settings = [
+        (0, True), (0, False), (1, False), (10, True), (10, False), (10, 0),
+    ]
+    assert [
+        (r, gate) for r, gate in settings
+        if _admitted(plain_fff, {"ColorNoiseRadius": r, "ApplyCNFilter": gate})
+    ] == [(0, True), (10, False)]
+
+
+def test_c519_tint_is_bound_to_temperature_and_float_sign(plain_fff):
+    candidates = [
+        (0, 0.0), (0, -0.0), (0, 0), (2000, 0.01), (3200, -0.0), (3200, 0),
+        (3200, 0.0), (3200, 0.01), (4000, 0.01), (6500, 0.0), (10000, -0.01),
+    ]
+    assert [
+        (t, repr(tint)) for t, tint in candidates
+        if _admitted(plain_fff, {"ColorTemperature": t, "Tint": tint})
+    ] == [(0, "0.0"), (3200, "0.0"), (3200, "0.01")]
+
+
+def _restriction_for(control):
+    if "ApplyUSM" in control:
+        return "USM differential"
+    if control.keys() & {"ApplyDust", "DustLevel", "CMYKProfile", "GrayProfile"}:
+        return "dust/profile/noise spelling"
+    return None
+
+
+def test_c519_controls_are_bound_to_the_native_40x24_geometry(tmp_path):
+    wider = _build_c519_fixture(tmp_path / "wider.fff", {}, width=50, height=34)
+    assert _admitted(wider, {})
+    controls = [
+        {"ApplyDust": True}, {"ApplyDust": True, "NoiseFilterBias": 0},
+        _C519_USM_DEFAULT, _C519_USM_ACTIVE_ON, {"EndPoints": [1, 1]},
+        {"ApplySliders": True, "GradationSliders": [0, 0, 0]}, {"streamableVersion": 11},
+        {"SoftProof": True}, {"Threshold": 128}, {"Contrast": 0, "Brightness": 0},
+        {**_HISTOGRAM, **_CAST}, {"AutoShadow": 25}, {"DotColor": _DOTS},
+        {"EV": 2.0}, {"Tint": 0.01}, {"ColorTemperature": 3200}, {"ColorNoiseRadius": 0},
+    ]
+    for edit in controls:
+        assert not _admitted(wider, edit, rejection=_restriction_for(edit)), edit
+
+
+@pytest.mark.parametrize(("base", "conflicts"), (
+    pytest.param({"DustLevel": 50, "ApplyDust": False}, [{"Gamma": 2.0}], id="dust-level"),
+    pytest.param({"CMYKProfile": _C519_CMYK_RESOLVED}, [{"Saturation": 15}], id="cmyk"),
+    pytest.param({"GrayProfile": _C519_GRAY_RESOLVED}, [_C519_USM_DEFAULT], id="gray-profile"),
+    pytest.param(_C519_USM_ACTIVE_ON, [
+        {"Gamma": 2.1}, {"Convert": True}, {"EndPoints": [25, 25]},
+    ], id="usm-on"),
+    pytest.param(_C519_USM_ACTIVE_OFF, [{"EndPoints": [25, 25]}], id="usm-off"),
+    pytest.param({"ApplySliders": True, "GradationSliders": [0, 0, 0]},
+                 [{"Lightness": 15}], id="sliders"),
+    pytest.param({"DotColor": [0] * 7 + [255] * 7}, [{"AutoShadow": 0}], id="default-dots"),
+    pytest.param({"ColorNoiseRadius": 1}, [{"Tint": 0.01}, _C519_USM_DEFAULT], id="noise-one"),
+    pytest.param({"ColorNoiseRadius": 10, "ApplyCNFilter": False},
+                 [{"ApplyDust": True}, {"Gamma": 2.1}], id="noise-off"),
+))
+def test_c519_bundle_rejects_incompatible_edits(plain_fff, base, conflicts):
+    assert _admitted(plain_fff, base)
+    for extra in conflicts:
+        assert not _admitted(plain_fff, {**base, **extra}, rejection=_restriction_for(base)), extra
+
+
+@pytest.mark.parametrize("changes", (
+    {"EndPoints": [True, 1]}, {"Contrast": 10, "Brightness": 10},
+    {"Contrast": 0}, {"Brightness": 0}, {"Contrast": 0, "Brightness": False},
+    {"AutoShadow": 0, "AutoHighlight": 0}, {"DotColor": _DOTS[:-1]}, {"EV": 1},
+))
+def test_cli_rejects_unsupported_c519_without_writing(tmp_path, changes):
+    source = tmp_path / "invalid.fff"
+    output = tmp_path / "actual.tif"
+    _write_c519_changes(source, changes)
+    _assert_unsupported_render(source, output)
+    assert not output.exists()
+
+
+def test_rgb8_render_rejects_unproven_temperature_before_output(tmp_path):
+    fff = _build_c519_fixture(tmp_path / "temperature.fff", {"ColorTemperature": 3199})
     with pytest.raises(scanner_render.UnsupportedFFF):
-        scanner_render.validate_supported(fff)
+        scanner_render.render_rgb8(fff)
 
 
 # Controlled selected-C519 sources, all with outside-C519 SHA-256
@@ -1107,33 +1314,15 @@ def _assert_invalid_correction(source, dimensions, changes):
 # Native TIFF SHA-256 is b58cf80657d8e8dc65a3b57c4aae45eca40b8ff39d57499990c370a96bcf395e
 # for missing/defaults/off, and 6d52b112c60a54f8878a4ee0f10b64cbc39f98969c5e25e17a04773456ee287c
 # for on.
-@pytest.mark.parametrize(
-    ("bundle", "expected_rgb8_sha256"),
-    (
-        ({}, "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c"),
-        (
-            _C519_USM_DEFAULT,
-            "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c",
-        ),
-        (
-            _C519_USM_ACTIVE_OFF,
-            "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c",
-        ),
-        (
-            _C519_USM_ACTIVE_ON,
-            "40443b50354d98819076e72af917af39056308483195b05453db258140655901",
-        ),
-    ),
-    ids=("missing", "explicit-defaults", "active-off", "active-on"),
-)
-def test_exact_render_matches_native_c519_usm_cells(
-    tmp_path, bundle, expected_rgb8_sha256,
-):
+@pytest.mark.parametrize("bundle", (_C519_USM_DEFAULT, _C519_USM_ACTIVE_OFF),
+                         ids=("explicit-defaults", "active-off"))
+def test_inactive_usm_preserves_native_rgb8(tmp_path, bundle):
     source = tmp_path / "usm.fff"
-    output = tmp_path / "actual.tif"
-    _build_c519_fixture(source, bundle)
-
-    _assert_rgb8_render(source, output, expected_rgb8_sha256)
+    _write_c519_changes(source, bundle)
+    _assert_rgb8_render(
+        source, tmp_path / "actual.tif",
+        "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c",
+    )
 
 
 def test_c519_usm_replay_has_frozen_native_stage_hashes(tmp_path):
@@ -1154,6 +1343,10 @@ def test_c519_usm_replay_has_frozen_native_stage_hashes(tmp_path):
     )
     assert hashlib.sha256(sharpened.astype("<u2", copy=False).tobytes()).hexdigest() == (
         "b7632500023f284e4f213142a1dca5b49c8b0b426f1ff7c89ef35bca0d5932cb"
+    )
+    _assert_rgb8_render(
+        source, tmp_path / "actual.tif",
+        "40443b50354d98819076e72af917af39056308483195b05453db258140655901",
     )
 
 
@@ -1203,32 +1396,6 @@ def test_exact_render_matches_native_c519_dust_and_profile_cells(
     )
 
 
-@pytest.mark.parametrize(
-    "changes",
-    (
-        {"ApplyDust": 1},
-        {"NoiseFilterBias": 0},
-        {"ApplyDust": False, "NoiseFilterBias": 0},
-        {"ApplyDust": True, "NoiseFilterBias": True},
-        {"ApplyDust": True, "NoiseFilterBias": 1},
-        {"ApplyDust": True, "DustLevel": 50, "NoiseFilterBias": 0},
-        {"DustLevel": True},
-        {"DustLevel": 51},
-        {"ApplyDust": True, "DustLevel": 0},
-        {"CMYKProfile": {**_C519_CMYK_DEFAULT, "Name": "Other CMYK"}},
-        {"GrayProfile": {**_C519_GRAY_DEFAULT, "ReadOnly": 0}},
-        {"CMYKProfile": _C519_CMYK_DEFAULT, "GrayProfile": _C519_GRAY_DEFAULT},
-    ),
-)
-def test_c519_dust_and_profile_validator_rejects_unproven_spellings(
-    tmp_path, changes,
-):
-    fff = _build_c519_fixture(tmp_path / "unsupported-dust-profile.fff", changes)
-
-    with pytest.raises(scanner_render.UnsupportedFFF, match="C519 ImageCorrection"):
-        scanner_render.validate_supported(fff)
-
-
 def test_exact_render_matches_native_c519_noise_filter_bias_zero_evidence(tmp_path):
     source = tmp_path / "noise-filter-bias-zero.fff"
     evidence = (
@@ -1245,100 +1412,6 @@ def test_exact_render_matches_native_c519_noise_filter_bias_zero_evidence(tmp_pa
         source, output,
         "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c",
     )
-
-
-@pytest.mark.parametrize(
-    ("changes", "width", "height"),
-    (
-        ({"ApplyDust": True}, 50, 34),
-        ({"ApplyDust": True, "NoiseFilterBias": 0}, 50, 34),
-        ({"DustLevel": 50, "ApplyDust": False, "Gamma": 2.0}, 48, 32),
-        ({"CMYKProfile": _C519_CMYK_RESOLVED, "Saturation": 15}, 48, 32),
-        ({"GrayProfile": _C519_GRAY_RESOLVED, **_C519_USM_DEFAULT}, 48, 32),
-    ),
-)
-def test_c519_dust_and_profile_spellings_require_plain_40x24_cell(
-    tmp_path, changes, width, height,
-):
-    fff = _build_c519_fixture(
-        tmp_path / "unsupported-dust-profile-cell.fff",
-        changes,
-        width=width,
-        height=height,
-    )
-
-    with pytest.raises(scanner_render.UnsupportedFFF, match="dust/profile/noise spelling"):
-        scanner_render.validate_supported(fff)
-
-
-@pytest.mark.parametrize(
-    "bundle",
-    (
-        {"ApplyUSM": True},
-        {**_C519_USM_ACTIVE_ON, "ApplyUSM": 1},
-        {**_C519_USM_ACTIVE_ON, "USMAmount": True},
-        {**_C519_USM_ACTIVE_ON, "USMRadius": 10.0},
-        {**_C519_USM_ACTIVE_ON, "USMDarkLimit": "10"},
-        {**_C519_USM_ACTIVE_ON, "USMNoiseLimit": False},
-        {**_C519_USM_ACTIVE_ON, "USMColFactor": [100, 100]},
-        {**_C519_USM_ACTIVE_ON, "USMColFactor": [100, True, 100]},
-        {**_C519_USM_ACTIVE_ON, "USMAmount": 251},
-        {**_C519_USM_ACTIVE_ON, "USMRadius": 11},
-        {**_C519_USM_ACTIVE_ON, "USMDarkLimit": 11},
-        {**_C519_USM_ACTIVE_ON, "USMNoiseLimit": 1},
-        {**_C519_USM_ACTIVE_ON, "USMColFactor": [100, 99, 100]},
-    ),
-)
-def test_c519_usm_validator_rejects_partial_wrong_type_and_other_values(
-    tmp_path, bundle,
-):
-    fff = _build_c519_fixture(tmp_path / "unsupported-usm.fff", bundle)
-
-    with pytest.raises(scanner_render.UnsupportedFFF, match="USM"):
-        scanner_render.validate_supported(fff)
-
-
-def test_c519_usm_validator_requires_list_factor_container(tmp_path):
-    fff = _build_c519_fixture(
-        tmp_path / "unsupported-usm-factor-type.fff", _C519_USM_ACTIVE_ON,
-    )
-    fff.settings["ImageCorrection"]["USMColFactor"] = (100, 100, 100)
-
-    with pytest.raises(scanner_render.UnsupportedFFF, match="USM"):
-        scanner_render.validate_supported(fff)
-
-
-@pytest.mark.parametrize(
-    ("bundle", "width", "height", "change"),
-    (
-        (_C519_USM_ACTIVE_ON, 50, 34, {}),
-        (_C519_USM_DEFAULT, 50, 34, {}),
-        (_C519_USM_ACTIVE_ON, 48, 32, {"Gamma": 2.1}),
-        (_C519_USM_ACTIVE_ON, 48, 32, {"Convert": True}),
-        (_C519_USM_ACTIVE_ON, 48, 32, {"EndPoints": [25, 25]}),
-        (_C519_USM_ACTIVE_OFF, 48, 32, {"EndPoints": [25, 25]}),
-    ),
-    ids=(
-        "active-other-geometry",
-        "defaults-other-geometry",
-        "other-gamma",
-        "other-output",
-        "active-combined-field",
-        "inactive-combined-field",
-    ),
-)
-def test_c519_usm_validator_restricts_explicit_bundles_to_plain_40x24_baseline(
-    tmp_path, bundle, width, height, change,
-):
-    fff = _build_c519_fixture(
-        tmp_path / "unsupported-usm-cell.fff",
-        {**bundle, **change},
-        width=width,
-        height=height,
-    )
-
-    with pytest.raises(scanner_render.UnsupportedFFF, match="USM differential"):
-        scanner_render.validate_supported(fff)
 
 
 def test_exact_render_matches_native_film_type_2_tail(tmp_path):
@@ -1446,30 +1519,6 @@ def test_exact_render_matches_native_genuine_endpoints_one_cell(tmp_path):
     correction["Saturation"] = 15
     source.write_bytes(replace_c519(data, settings))
     _assert_unsupported_render(source, output)
-
-
-@pytest.mark.parametrize(("endpoints", "dimensions"), (
-    ([1, 2], (48, 32)),
-    ([True, 1], (48, 32)),
-    ([1, 1.0], (48, 32)),
-    ([1], (48, 32)),
-    (False, (48, 32)),
-    ([1, 1], (50, 34)),
-))
-def test_exact_render_rejects_unproven_endpoints_one_cells(
-    tmp_path, endpoints, dimensions,
-):
-    source = tmp_path / "endpoints-unproven.fff"
-    width, height = dimensions
-    build_synthetic_fff(
-        source, width=width, height=height, margins=(4, 4, 4, 4),
-        current_ix=1, curve_gamma=(2, 2.2),
-    )
-    data = source.read_bytes()
-    settings, correction = _selected_c519(data)
-    correction["EndPoints"] = endpoints
-    source.write_bytes(replace_c519(data, settings))
-    _assert_unsupported_render(source, tmp_path / "actual.tif")
 
 
 def test_exact_render_matches_native_saturation_15_cell(tmp_path):
@@ -1581,31 +1630,6 @@ def test_exact_render_matches_native_gradation_slider_metadata_cells(
     )
 
 
-@pytest.mark.parametrize(
-    ("changes", "dimensions"),
-    (
-        ({"GradationSliders": [0, 0, 0]}, (48, 32)),
-        ({"ApplySliders": False, "GradationSliders": [0, 0, 0]}, (48, 32)),
-        ({"ApplySliders": True, "GradationSliders": [9, 0, 0]}, (48, 32)),
-        ({"ApplySliders": True, "GradationSliders": [0, 0]}, (48, 32)),
-        ({"ApplySliders": True, "GradationSliders": [True, 0, 0]}, (48, 32)),
-        ({"ApplySliders": True, "GradationSliders": (0, 0, 0)}, (48, 32)),
-        ({
-            "ApplySliders": True,
-            "GradationSliders": [0, 0, 0],
-            "Lightness": 15,
-        }, (48, 32)),
-        ({"ApplySliders": True, "GradationSliders": [0, 0, 0]}, (50, 34)),
-    ),
-)
-def test_exact_render_rejects_unproven_gradation_slider_metadata_cells(
-    tmp_path, changes, dimensions,
-):
-    _assert_invalid_correction(
-        tmp_path / "unsupported-gradation-sliders.fff", dimensions, changes,
-    )
-
-
 def test_exact_render_matches_native_threshold_128_metadata_cell(tmp_path):
     source = tmp_path / "threshold-128.fff"
     output = tmp_path / "actual.tif"
@@ -1646,58 +1670,6 @@ def test_exact_render_matches_native_selected_metadata_cells(
 
 
 @pytest.mark.parametrize(
-    (
-        "streamable_version",
-        "color_model",
-        "mode",
-        "extra_correction",
-        "dimensions",
-    ),
-    (
-        (0, None, 1, {}, (48, 32)),
-        (10, None, 1, {}, (48, 32)),
-        (12, None, 1, {}, (48, 32)),
-        (True, None, 1, {}, (48, 32)),
-        (11.0, None, 1, {}, (48, 32)),
-        (None, 1, 1, {}, (48, 32)),
-        (None, True, 1, {}, (48, 32)),
-        (None, 0.0, 1, {}, (48, 32)),
-        (11, None, 0, {}, (48, 32)),
-        (11, 0, 0, {}, (48, 32)),
-        (None, 0, 1, {"Lightness": 15}, (48, 32)),
-        (11, None, 1, {}, (50, 34)),
-    ),
-)
-def test_exact_render_rejects_unproven_selected_metadata_cells(
-    tmp_path,
-    streamable_version,
-    color_model,
-    mode,
-    extra_correction,
-    dimensions,
-):
-    width, height = dimensions
-    source = tmp_path / "unsupported-selected-metadata.fff"
-    build_synthetic_fff(
-        source, width=width, height=height, margins=(4, 4, 4, 4),
-        current_ix=1, curve_gamma=(2, 2.2),
-    )
-    data = source.read_bytes()
-    settings, correction = _selected_c519(data)
-    correction["Mode"] = mode
-    correction.update(extra_correction)
-    if streamable_version is not None:
-        correction["streamableVersion"] = streamable_version
-    if color_model is not None:
-        correction["ColorModel"] = color_model
-    source.write_bytes(replace_c519(data, settings))
-    fff = read_scanner_fff(source, load_ifd0_pixels=False)
-
-    with pytest.raises(scanner_render.UnsupportedFFF):
-        scanner_render.validate_supported(fff)
-
-
-@pytest.mark.parametrize(
     ("changes", "expected_rgb8_sha256"),
     (
         ({"EnhancedShadow": False}, "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c"),
@@ -1735,67 +1707,6 @@ def test_exact_render_matches_native_selected_default_field_cells(
     _write_c519_changes(source, changes)
 
     _assert_rgb8_render(source, output, expected_rgb8_sha256)
-
-
-def test_enhanced_shadow_rgb_lut_matches_native_capture():
-    lut = c519_rgb_luts(2.2, 1, enhanced_shadow=True)
-    assert hashlib.sha256(lut.astype("<u2", copy=False).tobytes()).hexdigest() == (
-        "0ae192e76ece3c95433b4effd15ee593a3f9f98b859b22bd452a562f974c1cdc"
-    )
-    assert not lut.flags.writeable
-
-
-@pytest.mark.parametrize(
-    ("changes", "dimensions"),
-    (
-        ({"EnhancedShadow": 0}, (48, 32)),
-        ({"EnhancedShadow": 1}, (48, 32)),
-        ({"EnhancedShadow": []}, (48, 32)),
-        ({"SoftProof": 0}, (48, 32)),
-        ({"SoftProof": 1}, (48, 32)),
-        ({"VignetteAmount": True}, (48, 32)),
-        ({"VignetteAmount": 100.0}, (48, 32)),
-        ({"VignetteAmount": -1}, (48, 32)),
-        ({"VignetteAmount": 50}, (48, 32)),
-        ({"EnhancedShadow": True, "SoftProof": False}, (48, 32)),
-        ({"SoftProof": True, "VignetteAmount": 100}, (48, 32)),
-        ({"EnhancedShadow": False, "VignetteAmount": 0}, (48, 32)),
-        (
-            {"EnhancedShadow": False, "SoftProof": False, "VignetteAmount": 0},
-            (48, 32),
-        ),
-        ({"Mode": 0, "EnhancedShadow": False}, (48, 32)),
-        ({"Mode": 0, "VignetteAmount": 100}, (48, 32)),
-        ({"SoftProof": True, "Lightness": 15}, (48, 32)),
-        ({"SoftProof": True}, (50, 34)),
-    ),
-)
-def test_exact_render_rejects_unproven_selected_default_field_cells(
-    tmp_path, changes, dimensions,
-):
-    _assert_invalid_correction(
-        tmp_path / "unsupported-selected-default-fields.fff", dimensions, changes,
-    )
-
-
-@pytest.mark.parametrize(
-    ("changes", "dimensions"),
-    (
-        ({"Threshold": 0}, (48, 32)),
-        ({"Threshold": 65535}, (48, 32)),
-        ({"Threshold": True}, (48, 32)),
-        ({"Threshold": 128.0}, (48, 32)),
-        ({"Threshold": 128, "Lightness": 15}, (48, 32)),
-        ({"Threshold": 128, "Mode": 0}, (48, 32)),
-        ({"Threshold": 128}, (50, 34)),
-    ),
-)
-def test_exact_render_rejects_unproven_threshold_metadata_cells(
-    tmp_path, changes, dimensions,
-):
-    _assert_invalid_correction(
-        tmp_path / "unsupported-threshold.fff", dimensions, changes,
-    )
 
 
 @pytest.mark.parametrize((
@@ -1902,29 +1813,6 @@ def test_exact_render_matches_native_zero_contrast_brightness_cell(tmp_path):
         source, output,
         "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c",
     )
-
-
-@pytest.mark.parametrize(("changes", "dimensions"), (
-    ({"Contrast": 10, "Brightness": 10}, (48, 32)),
-    ({"Contrast": 0}, (48, 32)),
-    ({"Brightness": 0}, (48, 32)),
-    ({"Contrast": 0, "Brightness": False}, (48, 32)),
-    ({"Contrast": 0, "Brightness": 0}, (50, 34)),
-))
-def test_exact_render_rejects_unproven_combined_contrast_and_brightness(
-    tmp_path, changes, dimensions,
-):
-    source = tmp_path / "contrast-brightness.fff"
-    width, height = dimensions
-    build_synthetic_fff(
-        source, width=width, height=height, margins=(4, 4, 4, 4),
-        current_ix=1, curve_gamma=(2, 2.2),
-    )
-    data = source.read_bytes()
-    settings, correction = _selected_c519(data)
-    correction.update(changes)
-    source.write_bytes(replace_c519(data, settings))
-    _assert_unsupported_render(source, tmp_path / "actual.tif")
 
 
 def test_exact_render_matches_native_color_corr_red_100_cell(tmp_path):
@@ -2046,85 +1934,52 @@ def test_exact_render_matches_native_remove_cast_metadata_cells(
     )
 
 
-@pytest.mark.parametrize(
-    ("changes", "dimensions"),
-    (
-        ({"RemoveCastShadow": True}, (48, 32)),
-        ({"RemoveCastHighlight": True}, (48, 32)),
-        ({"RemoveCastShadow": 1, "RemoveCastHighlight": True}, (48, 32)),
-        ({"RemoveCastShadow": False, "RemoveCastHighlight": None}, (48, 32)),
-        ({
-            "RemoveCastShadow": True,
-            "RemoveCastHighlight": True,
-            "Shadow": [0, 0, 0, 0],
-            "Gray": [128, 128, 128, 128],
-            "Highlight": [16383, 16383, 16383, 16383],
-        }, (48, 32)),
-        ({
-            "RemoveCastShadow": True,
-            "RemoveCastHighlight": True,
-            "ApplyHistogram": False,
-        }, (48, 32)),
-        ({
-            "RemoveCastShadow": True,
-            "RemoveCastHighlight": True,
-            "Saturation": 15,
-        }, (48, 32)),
-        ({
-            "RemoveCastShadow": True,
-            "RemoveCastHighlight": True,
-        }, (50, 34)),
-    ),
-)
-def test_exact_render_rejects_unproven_remove_cast_metadata_cells(
-    tmp_path, changes, dimensions,
-):
-    width, height = dimensions
-    source = tmp_path / "unsupported-remove-cast.fff"
-    build_synthetic_fff(
-        source, width=width, height=height, margins=(4, 4, 4, 4),
-        current_ix=1, curve_gamma=(2, 2.2),
-    )
-    fff = read_scanner_fff(source, load_ifd0_pixels=False)
-    correction = fff.settings["ImageCorrection"]
-    correction.update({
-        "Shadow": [256, 256, 3328, 6784],
-        "Gray": [128, 131, 142, 130],
-        "Highlight": [15040, 11456, 14144, 15040],
-    })
-    correction.update(changes)
-
-    with pytest.raises(scanner_render.UnsupportedFFF):
-        scanner_render.validate_supported(fff)
-
-
-@pytest.mark.parametrize(("name", "gamma", "histogram", "expected_sha256"), (
+@pytest.mark.parametrize((
+    "name", "gamma", "histogram", "lut_sha256", "rgb8_sha256",
+), (
     (
         "identity", 2.2,
         ((0, 0, 0, 0), (128, 128, 128, 128), (16383, 16383, 16383, 16383)),
+        "9f590679da58edf6fcfc2c7b130c181ac6001e275ebdf370292f3a992f5da743",
         "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c",
     ),
     (
         "gray", 2.2,
         ((0, 0, 0, 0), (128, 110, 140, 200), (16383, 16383, 16383, 16383)),
+        "354e46ecdc70b9a2da1e8b9d52b8d5a9e59629951f7bfe7c0b264a11b68853a4",
         "1a79dc14be3758129daf25a0e99050421b28908a9aa74a33f6fb07e95e370c34",
     ),
     (
         "highshadow", 2.2,
         ((0, 1000, 2500, 5000), (128, 128, 128, 128),
          (16383, 12000, 14500, 15500)),
+        "d4176045aba8bbfbd590a3bcf7b1b2f13cd11465869a330475b2800db1e4d37a",
         "3212d7864deaef193932fbfd7ce650f9759d0b3464d064dbc7728b2a9e42b888",
     ),
     (
         "combo-gamma-1.8", 1.8,
         ((0, 512, 4096, 7168), (128, 96, 144, 192),
          (16383, 11000, 14000, 16000)),
+        "1db61f248f23715f152d884b564cec456e997cd9059237738ab8f0a98953aace",
         "513c9647570d4b9de3bb8ef22889b7c9ea506a4008fb23fa5c8f56bb5b7f823e",
     ),
 ))
 def test_exact_render_matches_native_controlled_histogram_cells(
-    tmp_path, name, gamma, histogram, expected_sha256,
+    tmp_path, name, gamma, histogram, lut_sha256, rgb8_sha256,
 ):
+    generated = scanner_render._build_c519_histogram_rgb_luts(gamma, histogram)
+
+    assert generated.shape == (3, 16384)
+    assert generated.dtype == np.uint16
+    assert not generated.flags.writeable
+    assert hashlib.sha256(
+        generated.astype("<u2", copy=False).tobytes()
+    ).hexdigest() == lut_sha256
+    assert scanner_render.HISTOGRAM_RGB_LUT_SHA256[(gamma, histogram)] == lut_sha256
+    assert c519_rgb_luts(
+        gamma=gamma, film_type=1, histogram_exposure=histogram,
+    ) is generated
+
     source = tmp_path / f"histogram-{name}.fff"
     output = tmp_path / "actual.tif"
     data = _build_c519_source(source, gamma=gamma)
@@ -2133,7 +1988,7 @@ def test_exact_render_matches_native_controlled_histogram_cells(
         correction[key] = list(points)
     source.write_bytes(replace_c519(data, settings))
 
-    _assert_rgb8_render(source, output, expected_sha256)
+    _assert_rgb8_render(source, output, rgb8_sha256)
 
     correction["ApplyHistogram"] = False
     source.write_bytes(replace_c519(data, settings))
@@ -2166,34 +2021,6 @@ def test_exact_render_accepts_native_auto_levels_off_inert_spelling(
         source, output,
         "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c",
     )
-
-
-@pytest.mark.parametrize(("changes", "dimensions"), (
-    ({"AutoShadow": True}, (48, 32)),
-    ({"AutoShadow": -2}, (48, 32)),
-    ({"AutoShadow": 24}, (48, 32)),
-    ({"AutoHighlight": True}, (48, 32)),
-    ({"AutoHighlight": -2}, (48, 32)),
-    ({"AutoHighlight": 24}, (48, 32)),
-    ({"AutoShadow": 0, "AutoHighlight": 0}, (48, 32)),
-    ({"AutoShadow": 25, "Gamma": 2.1}, (48, 32)),
-    ({"AutoHighlight": 25, "Convert": True}, (48, 32)),
-    ({"AutoShadow": 25, "Contrast": 10}, (48, 32)),
-    ({
-        "AutoHighlight": 25,
-        "Shadow": [0, 0, 0, 0],
-        "Gray": [128, 128, 128, 128],
-        "Highlight": [16383, 16383, 16383, 16383],
-    }, (48, 32)),
-    ({"AutoShadow": 25}, (50, 34)),
-))
-def test_exact_render_rejects_unproven_auto_levels_cells(
-    tmp_path, changes, dimensions,
-):
-    width, height = dimensions
-    source = tmp_path / "unsupported-auto-levels.fff"
-    _write_c519_changes(source, changes, width=width, height=height)
-    _assert_unsupported_render(source, tmp_path / "actual.tif")
 
 
 # Native source provenance, each made from baseline source
@@ -2230,25 +2057,6 @@ def test_exact_render_matches_native_dot_color_cells(
         tables.astype("<u2", copy=False).tobytes()
     ).hexdigest() == lut_sha256
     _assert_rgb8_render(source, output, rgb8_sha256)
-
-
-@pytest.mark.parametrize(("changes", "dimensions"), (
-    ({"DotColor": [25] * 7 + [230] * 6}, (48, 32)),
-    ({"DotColor": [25] * 7 + [True] + [230] * 6}, (48, 32)),
-    ({"DotColor": [25] * 7 + [229] * 7}, (48, 32)),
-    ({"DotColor": [25] * 7 + [230] * 7, "Gamma": 2.1}, (48, 32)),
-    ({"DotColor": [25] * 7 + [230] * 7, "ApplyHistogram": False}, (48, 32)),
-    ({"DotColor": [25] * 7 + [230] * 7, "Contrast": 10}, (48, 32)),
-    ({"DotColor": [0] * 7 + [255] * 7, "AutoShadow": 0}, (48, 32)),
-    ({"DotColor": [25] * 7 + [230] * 7}, (50, 34)),
-))
-def test_exact_render_rejects_unproven_dot_color_cells(
-    tmp_path, changes, dimensions,
-):
-    width, height = dimensions
-    source = tmp_path / "unsupported-dot-color.fff"
-    _write_c519_changes(source, changes, width=width, height=height)
-    _assert_unsupported_render(source, tmp_path / "actual.tif")
 
 
 # Native source provenance, each made from baseline source
@@ -2421,91 +2229,6 @@ def test_exact_render_matches_native_inert_color_temperature_cells(
     )
 
 
-@pytest.mark.parametrize(
-    ("color_temperature", "tint", "expected"),
-    (
-        (0, 0.0, ((4095, 4095), (4095, 4095))),
-        (2000, None, ((4095, 5217), (5217, 35947))),
-        (3200, None, ((4095, 4337), (4337, 9704))),
-        (3200, 0.0, ((4095, 4337), (4337, 9704))),
-        (3200, 0.01, ((4095, 4530), (4530, 7689))),
-        (3200, -0.01, ((4095, 4155), (4155, 13314))),
-        (4000, None, ((4095, 4134), (4134, 6416))),
-        (6500, None, ((4739, 4592), (4592, 4095))),
-        (10000, None, ((6290, 6123), (6123, 4095))),
-    ),
-)
-def test_color_temperature_preconditions_match_native_fixed_point_phases(
-    color_temperature, tint, expected,
-):
-    source = np.full((2, 2), 4095, dtype=np.uint16)
-
-    np.testing.assert_array_equal(
-        scanner_render._apply_c519_color_temperature(
-            source, color_temperature, tint,
-        ),
-        np.asarray(expected, dtype=np.uint16),
-    )
-    assert scanner_render._apply_c519_color_temperature(source, None) is source
-    assert scanner_render._apply_c519_color_temperature(
-        source, None, 0.01,
-    ) is source
-    assert scanner_render._apply_c519_color_temperature(source, 0, 0.0) is source
-    for unsupported_temperature, unsupported_tint in (
-        (True, None), (3200.0, None), (0, None), (0, -0.0), (3199, None),
-        (6501, None),
-        (None, 0.0), (None, -0.01), (None, 0.02), (None, True),
-        (3200, -0.0), (3200, 0.02), (3200, 0), (3200, True),
-        (3200, float("nan")), (3200, float("inf")),
-        (2000, 0.0), (4000, 0.01), (6500, -0.01), (10000, 0.0),
-    ):
-        with pytest.raises(ValueError, match="unsupported"):
-            scanner_render._apply_c519_color_temperature(
-                source, unsupported_temperature, unsupported_tint,
-            )
-
-
-@pytest.mark.parametrize(("changes", "dimensions"), (
-    ({"ColorTemperature": True}, (48, 32)),
-    ({"ColorTemperature": 3200.0}, (48, 32)),
-    ({"Tint": True}, (48, 32)),
-    ({"Tint": 0.01, "ColorTemperature": 2000}, (48, 32)),
-    ({"Tint": 0.0}, (48, 32)),
-    ({"ColorTemperature": 0}, (48, 32)),
-    ({"ColorTemperature": 0, "Tint": -0.0}, (48, 32)),
-    ({"ColorTemperature": 0, "Tint": 0}, (48, 32)),
-    ({"Tint": -0.01}, (48, 32)),
-    ({"Tint": 0.02}, (48, 32)),
-    ({"Tint": -0.0, "ColorTemperature": 3200}, (48, 32)),
-    ({"Tint": 0, "ColorTemperature": 3200}, (48, 32)),
-    ({"Tint": 0.01, "ColorTemperature": 4000}, (48, 32)),
-    ({"Tint": 0.0, "ColorTemperature": 6500}, (48, 32)),
-    ({"Tint": -0.01, "ColorTemperature": 10000}, (48, 32)),
-    ({"Tint": 0.01, "Gamma": 2.1}, (48, 32)),
-    ({"Tint": 0.01}, (50, 34)),
-    ({"ColorTemperature": 3199}, (48, 32)),
-    ({"ColorTemperature": 6501}, (48, 32)),
-    ({"ColorTemperature": 3200, "Gamma": 2.1}, (48, 32)),
-    ({"ColorTemperature": 3200, "Convert": True}, (48, 32)),
-    ({"ColorTemperature": 3200, "FilmType": 2}, (48, 32)),
-    ({"ColorTemperature": 3200, "EV": 1.0}, (48, 32)),
-    ({"ColorTemperature": 3200, "ApplySliders": True}, (48, 32)),
-    ({"ColorTemperature": 3200, "AutoShadow": 0}, (48, 32)),
-    ({"ColorTemperature": 3200}, (50, 34)),
-))
-def test_exact_render_rejects_unproven_color_temperature_cells(
-    tmp_path, changes, dimensions,
-):
-    width, height = dimensions
-    source = tmp_path / "unsupported-color-temperature.fff"
-    _build_c519_fixture(
-        source, changes, width=width, height=height,
-    )
-
-    with pytest.raises(scanner_render.UnsupportedFFF):
-        scanner_render.render_rgb8(read_scanner_fff(source, load_ifd0_pixels=False))
-
-
 # Controlled sources and native TIFFs from c519-color-noise-radius-v1 and
 # c519-color-noise-zero-true-v1. The four admitted sources retain outside-C519 SHA-256
 # 63cdd8746c8f687de7d2a22d374e4e83ca9257ab0b94dade2350f4b8b9b3b258,
@@ -2603,66 +2326,6 @@ def test_exact_render_matches_native_active_c519_color_noise_radius(
     _assert_rgb8_render(source, output, rgb8_sha256)
 
 
-@pytest.mark.parametrize(("changes", "dimensions"), (
-    ({"ColorNoiseRadius": True}, (48, 32)),
-    ({"ColorNoiseRadius": 0.0}, (48, 32)),
-    ({"ColorNoiseRadius": "1"}, (48, 32)),
-    ({"ColorNoiseRadius": -1}, (48, 32)),
-    ({"ApplyCNFilter": False}, (48, 32)),
-    ({"ColorNoiseRadius": 0, "ApplyCNFilter": False}, (48, 32)),
-    ({"ColorNoiseRadius": 1, "ApplyCNFilter": False}, (48, 32)),
-    ({"ColorNoiseRadius": 10, "ApplyCNFilter": True}, (48, 32)),
-    ({"ColorNoiseRadius": 10, "ApplyCNFilter": 0}, (48, 32)),
-    ({"ColorNoiseRadius": 0, "Convert": True}, (48, 32)),
-    ({"ColorNoiseRadius": 0, "EV": 1.0}, (48, 32)),
-    ({"ColorNoiseRadius": 1, "Tint": 0.01}, (48, 32)),
-    ({**_C519_USM_DEFAULT, "ColorNoiseRadius": 1}, (48, 32)),
-    (
-        {"ColorNoiseRadius": 10, "ApplyCNFilter": False, "ApplyDust": True},
-        (48, 32),
-    ),
-    (
-        {"ColorNoiseRadius": 10, "ApplyCNFilter": False, "Gamma": 2.1},
-        (48, 32),
-    ),
-    ({"ColorNoiseRadius": 0}, (50, 34)),
-))
-def test_exact_render_rejects_unproven_c519_color_noise_cells(
-    tmp_path, changes, dimensions,
-):
-    width, height = dimensions
-    fff = _build_c519_fixture(
-        tmp_path / "unsupported-color-noise.fff",
-        changes,
-        width=width,
-        height=height,
-    )
-
-    with pytest.raises(scanner_render.UnsupportedFFF):
-        scanner_render.validate_supported(fff)
-
-
-@pytest.mark.parametrize(("changes", "dimensions"), (
-    ({"EV": True}, (48, 32)),
-    ({"EV": 1}, (48, 32)),
-    ({"EV": 0.0}, (48, 32)),
-    ({"EV": 1.25}, (48, 32)),
-    ({"EV": 2.5}, (48, 32)),
-    ({"EV": 2.0, "Gamma": 2.1}, (48, 32)),
-    ({"EV": 2.0, "Convert": True}, (48, 32)),
-    ({"EV": 2.0, "FilmType": 2}, (48, 32)),
-    ({"EV": 2.0, "ApplySliders": True}, (48, 32)),
-    ({"EV": 2.0, "AutoShadow": 0}, (48, 32)),
-    ({"EV": 2.0, "DotColor": [0] * 7 + [255] * 7}, (48, 32)),
-    ({"EV": 2.0}, (50, 34)),
-))
-def test_exact_render_rejects_unproven_ev_cells(tmp_path, changes, dimensions):
-    width, height = dimensions
-    source = tmp_path / "unsupported-ev.fff"
-    _write_c519_changes(source, changes, width=width, height=height)
-    _assert_unsupported_render(source, tmp_path / "actual.tif")
-
-
 def test_histogram_lut_generator_matches_complete_native_capture():
     generated = scanner_render._build_c519_histogram_exposure_rgb_luts()
     captured = scanner_render.decode_rgb_luts(
@@ -2682,58 +2345,24 @@ def test_histogram_lut_generator_matches_complete_native_capture():
     ) is generated
 
 
-@pytest.mark.parametrize(("gamma", "histogram", "expected_sha256"), (
-    (
-        2.2,
-        ((0, 0, 0, 0), (128, 128, 128, 128), (16383, 16383, 16383, 16383)),
-        "9f590679da58edf6fcfc2c7b130c181ac6001e275ebdf370292f3a992f5da743",
-    ),
-    (
-        2.2,
-        ((0, 0, 0, 0), (128, 110, 140, 200), (16383, 16383, 16383, 16383)),
-        "354e46ecdc70b9a2da1e8b9d52b8d5a9e59629951f7bfe7c0b264a11b68853a4",
-    ),
-    (
-        2.2,
-        ((0, 1000, 2500, 5000), (128, 128, 128, 128),
-         (16383, 12000, 14500, 15500)),
-        "d4176045aba8bbfbd590a3bcf7b1b2f13cd11465869a330475b2800db1e4d37a",
-    ),
-    (
-        1.8,
-        ((0, 512, 4096, 7168), (128, 96, 144, 192),
-         (16383, 11000, 14000, 16000)),
-        "1db61f248f23715f152d884b564cec456e997cd9059237738ab8f0a98953aace",
-    ),
-))
-def test_controlled_histogram_generators_match_complete_native_hashes(
-    gamma, histogram, expected_sha256,
-):
-    generated = scanner_render._build_c519_histogram_rgb_luts(gamma, histogram)
-
-    assert generated.shape == (3, 16384)
-    assert generated.dtype == np.uint16
-    assert not generated.flags.writeable
-    assert hashlib.sha256(
-        generated.astype("<u2", copy=False).tobytes()
-    ).hexdigest() == expected_sha256
-    assert scanner_render.HISTOGRAM_RGB_LUT_SHA256[(gamma, histogram)] == expected_sha256
-    assert c519_rgb_luts(
-        gamma=gamma, film_type=1, histogram_exposure=histogram,
-    ) is generated
-
-
-@pytest.mark.parametrize(("gamma", "expected_sha256"), (
-    (1.0, "063985e9c34f85d96d98bb82a4f5f841656f621e9528ea48e1cd8c5a291aa95c"),
-    (1.8, "f797ea159c534dd7802b2ea5c6c49990373a4a783a94e689e52f5d32e9549308"),
-    (2.0, "ef4730daa2c9354b5651d94e30a58e849925d14a86d98a44996f0b83d1c67532"),
-    (2.1, "7c54f64cf2f5759fa7e9e1d19d81fd84d65c143ad69b38368fb9ed9007cfff29"),
-    (2.2, "9f590679da58edf6fcfc2c7b130c181ac6001e275ebdf370292f3a992f5da743"),
-    (2.4, "7f86ebb69e2f16d4f70674663d196aa86cff4cc70684870b3f4cd92fcf9437a1"),
-    (4.0, "3c0dbd6a41aa0d0f7ee0087244fd68b0461a63b81244ba87695141b0ee29e52c"),
+@pytest.mark.parametrize(("gamma", "expected_sha256", "encoded_name"), (
+    (1.0, "063985e9c34f85d96d98bb82a4f5f841656f621e9528ea48e1cd8c5a291aa95c",
+     None),
+    (1.8, "f797ea159c534dd7802b2ea5c6c49990373a4a783a94e689e52f5d32e9549308",
+     None),
+    (2.0, "ef4730daa2c9354b5651d94e30a58e849925d14a86d98a44996f0b83d1c67532",
+     "_GAMMA_2_0_RGB_LUTS_B85"),
+    (2.1, "7c54f64cf2f5759fa7e9e1d19d81fd84d65c143ad69b38368fb9ed9007cfff29",
+     "_GAMMA_2_1_RGB_LUTS_B85"),
+    (2.2, "9f590679da58edf6fcfc2c7b130c181ac6001e275ebdf370292f3a992f5da743",
+     "_GAMMA_2_2_RGB_LUTS_B85"),
+    (2.4, "7f86ebb69e2f16d4f70674663d196aa86cff4cc70684870b3f4cd92fcf9437a1",
+     None),
+    (4.0, "3c0dbd6a41aa0d0f7ee0087244fd68b0461a63b81244ba87695141b0ee29e52c",
+     None),
 ))
 def test_plain_gamma_generator_matches_complete_native_capture_hash(
-    gamma, expected_sha256,
+    gamma, expected_sha256, encoded_name,
 ):
     generated = scanner_render._build_c519_plain_rgb_luts(gamma)
 
@@ -2745,22 +2374,11 @@ def test_plain_gamma_generator_matches_complete_native_capture_hash(
     ).hexdigest() == expected_sha256
     assert scanner_render.RGB_LUT_SHA256[gamma] == expected_sha256
     assert c519_rgb_luts(gamma=gamma, film_type=1) is generated
-
-
-@pytest.mark.parametrize(("gamma", "encoded_name"), (
-    (2.0, "_GAMMA_2_0_RGB_LUTS_B85"),
-    (2.1, "_GAMMA_2_1_RGB_LUTS_B85"),
-    (2.2, "_GAMMA_2_2_RGB_LUTS_B85"),
-))
-def test_plain_gamma_generator_matches_retained_captured_table(
-    gamma, encoded_name,
-):
-    captured = scanner_render.decode_rgb_luts(
-        getattr(scanner_render, encoded_name), scanner_render.RGB_LUT_SHA256[gamma],
-    )
-    np.testing.assert_array_equal(
-        scanner_render._build_c519_plain_rgb_luts(gamma), captured,
-    )
+    if encoded_name is not None:
+        captured = scanner_render.decode_rgb_luts(
+            getattr(scanner_render, encoded_name), expected_sha256,
+        )
+        np.testing.assert_array_equal(generated, captured)
 
 
 def test_plain_gamma_generator_rejects_uncaptured_value():

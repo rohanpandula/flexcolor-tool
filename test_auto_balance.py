@@ -16,8 +16,9 @@ from flexcolor.inversion import (
 from test_auto_negative import _invoke
 
 
-@pytest.fixture
-def camera(tmp_path):
+@pytest.fixture(scope="module")
+def camera(tmp_path_factory):
+    tmp_path = tmp_path_factory.mktemp("calibration")
     path = tmp_path / "negative.tif"
     # A measured film rim excluded from the output, followed by a full range
     # of densities. Uneven channels and strips exercise precision and tiling.
@@ -32,22 +33,22 @@ def camera(tmp_path):
     )
     rig = tmp_path / "rig.json"
     save_x5_calibration(rig, calibration)
-    return path, calibration, data, [
+    data.flags.writeable = False
+    return path, calibration, data, (
         path, "--input-space", "linear-rgb", "--x5-calibration", rig, "--rig-id", "table-1",
         "--base-rect", 0, 0, 4, 269, "--linear-preprocessing-revision", "dev2",
-    ]
+    )
 
 
 @pytest.mark.parametrize("method", ["spatial", "histogram"])
-def test_measured_camera_matches_scanner_input_exactly(camera, capsys, method):
-    path, calibration, data, args = camera
-    directory = path.parent
+def test_measured_camera_matches_scanner_input_exactly(camera, capsys, method, tmp_path):
+    _, calibration, data, args = camera
     codes = camera_to_x5_rgb14(data, data[0, 0], calibration)
     rounded = camera_to_x5_rgb14(np.rint(data * 16383) / 16383, data[0, 0], calibration)
     assert (rounded != codes).any()
-    scanner = directory / "scanner.tif"
+    scanner = tmp_path / "scanner.tif"
     tifffile.imwrite(scanner, codes, photometric="rgb")
-    a, b = directory / "a.tif", directory / "b.tif"
+    a, b = tmp_path / "a.tif", tmp_path / "b.tif"
     common = ["--crop", 4, 0, 53, 269, "--method", method, "--rotate", 90]
     measured = _invoke(capsys, *args, *common, "-o", a)
     direct = _invoke(capsys, scanner, "--input-space", "scanner-x5-rgb14", *common, "-o", b)
@@ -60,29 +61,29 @@ def test_measured_camera_matches_scanner_input_exactly(camera, capsys, method):
     np.testing.assert_array_equal(tifffile.imread(a), tifffile.imread(b))
 
 
-@pytest.mark.parametrize("omit,append,error", [
-    ("--rig-id", [], "rig-id"),
-    ("--rig-id", ["--rig-id", "other"], "rig ID"),
-    ("--x5-calibration", [], "require --x5-calibration"),
-    ("--linear-preprocessing-revision", [], "upstream preprocessing"),
-    ("--linear-preprocessing-revision", ["--linear-preprocessing-revision", "dev3"], "revision"),
-    ("--base-rect", [], "base-rect"),
-    ("--base-rect", ["--base-rect", 0, 0, 400, 100], "outside"),
-    ("--base-rect", ["--film-base", 1, .5, .7], "unclipped"),
-    ("--base-rect", ["--film-base", .6, "nan", .7], "unclipped"),
-    ("--input-space", ["--input-space", "scanner-x5-rgb14"], "scanner input"),
-    (None, ["--whole-frame"], "uncalibrated"),
-    (None, ["--keep-midtones"], "uncalibrated"),
+@pytest.mark.parametrize("omit, replacements", [
+    ("--rig-id", [([], "rig-id"), (["--rig-id", "other"], "rig ID")]),
+    ("--x5-calibration", [([], "require --x5-calibration")]),
+    ("--linear-preprocessing-revision", [
+        ([], "upstream preprocessing"), (["--linear-preprocessing-revision", "dev3"], "revision"),
+    ]),
+    ("--base-rect", [
+        ([], "base-rect"), (["--base-rect", 0, 0, 400, 100], "outside"),
+        (["--film-base", 1, .5, .7], "unclipped"), (["--film-base", .6, "nan", .7], "unclipped"),
+    ]),
+    ("--input-space", [(["--input-space", "scanner-x5-rgb14"], "scanner input")]),
+    (None, [(["--whole-frame"], "uncalibrated"), (["--keep-midtones"], "uncalibrated")]),
 ])
-def test_invalid_calibration_never_falls_back(camera, capsys, omit, append, error):
-    path, _, _, args = camera
+def test_invalid_calibration_never_falls_back(camera, capsys, tmp_path, omit, replacements):
+    args = list(camera[-1])
     if omit:
         i = args.index(omit)
         del args[i:i + (5 if omit == "--base-rect" else 2)]
-    new = path.parent / "no.png"
-    with pytest.raises(SystemExit, match=error):
-        _invoke(capsys, *args, *append, "-o", new)
-    assert not new.exists()
+    new = tmp_path / "no.png"
+    for flags, error in replacements:
+        with pytest.raises(SystemExit, match=error):
+            _invoke(capsys, *args, *flags, "-o", new)
+        assert not new.exists(), flags
 
 
 def test_picker_truncates_14_bits_and_median_is_after_mapping():
@@ -170,12 +171,14 @@ def test_two_clipped_extremes_cannot_create_a_fake_neutral(tmp_path, capsys):
                 "--neutral-rect", 4, 0, 2, 1)
 
 
-def test_base_rect_cannot_hide_clipping_under_a_valid_median(camera, capsys):
-    path, _, data, args = camera
-    data[0, 0] = [0, 1, 0]
-    tifffile.imwrite(path, data, photometric="rgb")
+def test_base_rect_cannot_hide_clipping_under_a_valid_median(camera, capsys, tmp_path):
+    _, _, data, args = camera
+    clipped = data.copy()
+    clipped[0, 0] = [0, 1, 0]
+    path = tmp_path / "clipped.tif"
+    tifffile.imwrite(path, clipped, photometric="rgb")
     with pytest.raises(SystemExit, match="clipped"):
-        _invoke(capsys, *args)
+        _invoke(capsys, path, *args[1:])
 
 
 def test_tone_donor_cannot_reactivate_disabled_gray(monkeypatch):

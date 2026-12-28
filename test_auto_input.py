@@ -51,6 +51,8 @@ def test_full_raster_ignores_saved_levels_and_preview(tmp_path):
     path = tmp_path / "scan.FFF"
     for shadow in (0, 1370):
         expected = _scanner_file(path, shadow=shadow)
+        with pytest.raises(ValueError, match="FilmType 2"):
+            load_auto_input(path, monochrome=True)
         pixels, space = load_auto_input(path)
         assert space == "scanner-fff"
         assert pixels.dtype == np.uint16
@@ -61,8 +63,6 @@ def test_full_raster_ignores_saved_levels_and_preview(tmp_path):
 
 
 @pytest.mark.parametrize("options, message", [
-    ({"film": 0}, "color negative"),
-    ({"film": 2}, "color negative"),
     ({"film": True}, "color negative"),
     ({"description": {"Rotation": 90}}, "rotation"),
     ({"description": {"Mirror": True}}, "mirror"),
@@ -78,24 +78,31 @@ def test_reject_unsupported_scanner_inputs(tmp_path, options, message):
         load_auto_input(path)
 
 
-@pytest.mark.parametrize("low", [0, 1, 2, 3])
-def test_monochrome_permits_only_even_words(tmp_path, low):
+def test_positive_film_rejected_in_both_modes(tmp_path):
+    path = tmp_path / "positive.fff"
+    _scanner_file(path, film=0)
+    with pytest.raises(ValueError, match="color negative"):
+        load_auto_input(path)
+    with pytest.raises(ValueError, match="FilmType 2"):
+        load_auto_input(path, monochrome=True)
+
+
+@pytest.mark.parametrize("low", [0, 2])
+def test_even_monochrome_words_require_monochrome_mode(tmp_path, low):
     path = tmp_path / "bw.fff"
     expected = _scanner_file(path, film=2, low=low)
-    if low % 2:
-        with pytest.raises(ValueError, match="low bits"):
-            load_auto_input(path, monochrome=True)
-    else:
-        pixels, space = load_auto_input(path, monochrome=True)
-        assert space == "scanner-fff"
-        np.testing.assert_array_equal(pixels, expected)
+    with pytest.raises(ValueError, match="color negative"):
+        load_auto_input(path)
+    pixels, space = load_auto_input(path, monochrome=True)
+    assert space == "scanner-fff"
+    np.testing.assert_array_equal(pixels, expected)
 
 
-@pytest.mark.parametrize("film", [0, 1])
-def test_monochrome_rejects_color_negative_or_positive(tmp_path, film):
-    path = tmp_path / "color.fff"
-    _scanner_file(path, film=film)
-    with pytest.raises(ValueError, match="FilmType 2"):
+@pytest.mark.parametrize("low", [1, 3])
+def test_monochrome_rejects_odd_words(tmp_path, low):
+    path = tmp_path / "bw.fff"
+    _scanner_file(path, film=2, low=low)
+    with pytest.raises(ValueError, match="low bits"):
         load_auto_input(path, monochrome=True)
 
 

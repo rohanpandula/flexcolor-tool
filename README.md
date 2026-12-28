@@ -492,9 +492,9 @@ python3 -m pip install pytest scipy pefile
 
 | When to run | Command | Cases selected |
 | --- | --- | ---: |
-| During development | `python3 -m pytest -q` | 1,518 |
+| During development | `python3 -m pytest -q` | 1,244 |
 | To run just the slow tests | `python3 -m pytest -q -m slow` | 109 |
-| Before merging or checking a scanner change | `python3 -m pytest -q --full -rs` | 1,627 |
+| Before merging or checking a scanner change | `python3 -m pytest -q --full -rs` | 1,353 |
 
 The default run keeps small image comparisons. Pytest lists the slow group
 as **deselected**. This group includes full-size renders, camera captures,
@@ -505,11 +505,16 @@ Naming a file or test, using `-k` or `-m`, or rerunning failures with `--lf`
 includes matching slow cases. For a quick run of just the CLI file, use
 `python3 -m pytest -q test_cli.py -m "not slow"`.
 
+The scanner settings tests reuse a reference 3F file and group invalid values
+and combinations by control. To isolate the temperature check, run
+`python3 -m pytest -q test_cli.py -k "c519_control and ColorTemperature"`.
+Separate render tests compare output pixels against native references.
+
 Some tests also use `unicorn` for offline arithmetic checks or
 `colour-science` for spectral comparisons. The `-rs` option lists the
 packages and external reference files behind each skip.
 
-The December 28, 2026 full run on Python 3.14.11 reported **1,575 passed,
+The December 28, 2026 full run on Python 3.14.11 reported **1,301 passed,
 52 skipped and 2 subtests passed**. It included the local scanner, preset,
 camera and profile fixtures available for that run. The display tests cover
 the stored 3F previews, an interrupted write, a new-name retry, rotation and

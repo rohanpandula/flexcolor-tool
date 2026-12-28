@@ -1,12 +1,19 @@
 # Test workflow
 
 Use `python3 -m pytest -q` during development and `python3 -m pytest -q --full -rs`
-before merging. The full suite kept all 1,627 cases from `3e67628`. Before
-and after the refactor, the full suite passed 1,575 cases, skipped the same
-52 and exercised the same lines and branches in `flexcolor` and `research`.
-All 829 generated images matched byte for byte.
-The [verification guide](README.md#verification-and-evidence)
-lists the commands and the remaining gaps in the reference files.
+before merging. The [verification guide](README.md#verification-and-evidence)
+lists the focused commands and missing reference files.
+
+The December 28 consolidation reduced the suite from 1,627 cases at `acd0282`
+to 1,353. The default selects 1,244. All 109 slow cases kept their IDs and
+parameters. With the available local references, the full suite passed 1,301
+cases and two subtests. The same 52 cases still need external files.
+
+Both runs retained every previously exercised line and branch in `flexcolor`
+and `research`. Checking the saved table inputs against the component catalog
+added 26 lines and four branches of coverage. The scanner validation tests
+preserved all 308 distinct combinations of geometry, typed settings and
+outcome observed in the previous default CLI tests.
 
 # Display and exposure checkpoint
 

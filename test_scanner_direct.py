@@ -1,4 +1,5 @@
 import base64
+from copy import copy, deepcopy
 import hashlib
 import lzma
 import mmap
@@ -520,58 +521,92 @@ def genuine_usm_off(tmp_path):
     return path
 
 
-def test_direct_rgb_lut_capture_has_durable_native_hash():
-    payload = direct_rgb_luts().astype("<u2", copy=False).tobytes()
-    assert hashlib.sha256(payload).hexdigest() == (
-        "24bc416c50a954398bc41db178ea8f61e67e38a8e2d39d97857098eb44a71599"
-    )
-
-
-def test_legacy_direct_rgb_lut_capture_has_durable_native_hashes():
-    tables = legacy_direct_rgb_luts()
-    payload = tables.astype("<u2", copy=False).tobytes()
-
+def _assert_rgb_luts(tables, table_sha256, channel_sha256):
     assert tables.shape == (3, 16384)
     assert tables.dtype == np.dtype("uint16")
     assert not tables.flags.writeable
-    assert hashlib.sha256(payload).hexdigest() == (
-        "f0e501cfbd89cf96816070a1042152948f5d96db4202190d0df8030ac37791ca"
-    )
-    assert tuple(
-        hashlib.sha256(payload[channel * 32768:(channel + 1) * 32768]).hexdigest()
-        for channel in range(3)
-    ) == (
-        "7fd99453f249524a6ae819b3c1719c3f430158137a6a65cf98801063c0b04c0f",
-        "6c25d3616d8148c87e8323f7fcfc72ab38f5e1454e8cf570ff060ebe032641c0",
-        "4005740cd4eaa20ba48657658a80ca6c6c1b7a3ffbd0bfa594bba8cebc2ffbc1",
-    )
+    words = tables.astype("<u2", copy=False)
+    assert hashlib.sha256(words.tobytes()).hexdigest() == table_sha256
+    if channel_sha256 is not None:
+        assert tuple(
+            hashlib.sha256(channel.tobytes()).hexdigest() for channel in words
+        ) == channel_sha256
 
 
-def test_positive_direct_capture_assets_have_durable_native_hashes():
-    tables = positive_direct_rgb_luts()
-    table_payload = tables.astype("<u2", copy=False).tobytes()
+def _forbid_capture_decode(*args):
+    raise AssertionError("constructors must not decode captured tables")
+
+
+@pytest.mark.parametrize(("builder", "capture", "digest", "channels"), [
+    pytest.param(
+        direct_rgb_luts, scanner_direct._DIRECT_RGB_LUTS_B85,
+        "24bc416c50a954398bc41db178ea8f61e67e38a8e2d39d97857098eb44a71599",
+        None,
+        id="direct",
+    ),
+    pytest.param(
+        legacy_direct_rgb_luts, scanner_direct._LEGACY_DIRECT_RGB_LUTS_B85,
+        "f0e501cfbd89cf96816070a1042152948f5d96db4202190d0df8030ac37791ca",
+        (
+            "7fd99453f249524a6ae819b3c1719c3f430158137a6a65cf98801063c0b04c0f",
+            "6c25d3616d8148c87e8323f7fcfc72ab38f5e1454e8cf570ff060ebe032641c0",
+            "4005740cd4eaa20ba48657658a80ca6c6c1b7a3ffbd0bfa594bba8cebc2ffbc1",
+        ),
+        id="legacy-direct",
+    ),
+    pytest.param(
+        positive_direct_rgb_luts, POSITIVE_DIRECT_RGB_LUTS_B85,
+        "3b8eb3547107bd438261c69a6d524c75adf9ff65fdd52e508d0ebbba1ffa3b33",
+        (
+            "decabcf88806765921896d1538175685ef9b3c76a74d25d7ce89260757e7e716",
+            "b4a9ac54e7a309b591b4219aea7c723a09e660d4f9440c7282be403056cca922",
+            "5013359a549630a28da7cab5627a8e0fd4bf54dd78e3a0daf0888d190758a99b",
+        ),
+        id="positive-direct",
+    ),
+    pytest.param(
+        positive_direct_linear_master_rgb_luts, POSITIVE_DIRECT_LINEAR_MASTER_RGB_LUTS_B85,
+        "2fa0cb110776a37357fa9ccb0e676733d100dfc38aca2d82afa7d354599ca703",
+        (
+            "98145c70b1fda70a4ad5dace258c6664454dacdca03a2775741de252d6e3a5c2",
+            "fdb50bf47bd96f16ef26cbcab64db86e43a02dcc7ceaa4ccac99d18c47c68d05",
+            "0200c416d6e69b77709123404ac081b31a1235232a66808c4f77bc120a660ac3",
+        ),
+        id="positive-direct-linear-master",
+    ),
+])
+def test_direct_rgb_constructors_match_complete_frozen_captures(
+    builder, capture, digest, channels, monkeypatch,
+):
+    expected = np.frombuffer(lzma.decompress(base64.b85decode(capture)), dtype="<u2")
+    builder.cache_clear()
+    monkeypatch.setattr(base64, "b85decode", _forbid_capture_decode)
+    tables = builder()
+    _assert_rgb_luts(tables, digest, channels)
+    np.testing.assert_array_equal(tables.ravel(), expected)
+    if builder is positive_direct_linear_master_rgb_luts:
+        assert [np.unique(row).size for row in tables] == [13633, 12929, 12225]
+        np.testing.assert_array_equal(tables[:, (0, -1)], [[0, 16383]] * 3)
+
+
+def test_positive_usm_constructors_match_complete_frozen_captures(monkeypatch):
+    expected_tone = np.frombuffer(
+        lzma.decompress(base64.b85decode(POSITIVE_DIRECT_USM_TONE_B85)), dtype="<i4",
+    )
+    expected_gate = np.frombuffer(
+        lzma.decompress(base64.b85decode(POSITIVE_DIRECT_USM_GATE_B85)), dtype="u1",
+    )
+    direct_usm_tone_lut.cache_clear()
+    positive_direct_usm_gate_lut.cache_clear()
+    monkeypatch.setattr(base64, "b85decode", _forbid_capture_decode)
     tone = direct_usm_tone_lut(50)
-    tone_payload = tone.astype("<i4", copy=False).tobytes()
     gate = positive_direct_usm_gate_lut()
-
-    assert tables.shape == (3, 16384)
-    assert tables.dtype == np.dtype("uint16")
-    assert not tables.flags.writeable
-    assert hashlib.sha256(table_payload).hexdigest() == (
-        "3b8eb3547107bd438261c69a6d524c75adf9ff65fdd52e508d0ebbba1ffa3b33"
-    )
-    assert tuple(
-        hashlib.sha256(table_payload[channel * 32768:(channel + 1) * 32768]).hexdigest()
-        for channel in range(3)
-    ) == (
-        "decabcf88806765921896d1538175685ef9b3c76a74d25d7ce89260757e7e716",
-        "b4a9ac54e7a309b591b4219aea7c723a09e660d4f9440c7282be403056cca922",
-        "5013359a549630a28da7cab5627a8e0fd4bf54dd78e3a0daf0888d190758a99b",
-    )
+    np.testing.assert_array_equal(tone, expected_tone)
+    np.testing.assert_array_equal(gate, expected_gate)
     assert tone.shape == (16384,)
     assert tone.dtype == np.dtype("int32")
     assert not tone.flags.writeable
-    assert hashlib.sha256(tone_payload).hexdigest() == (
+    assert hashlib.sha256(tone.astype("<i4", copy=False).tobytes()).hexdigest() == (
         "0bfd64fc07111dc583462da3b5a32be0532a892cd6f3055af12d0e33c507d513"
     )
     assert (int(tone.min()), int(tone.max()), np.unique(tone).size) == (-100, 50, 151)
@@ -584,63 +619,6 @@ def test_positive_direct_capture_assets_have_durable_native_hashes():
     assert np.all(gate[:65] == 0)
     np.testing.assert_array_equal(gate[65:193], np.arange(1, 256, 2, dtype=np.uint8))
     assert np.all(gate[192:] == 255)
-
-
-def test_positive_linear_master_capture_asset_has_durable_native_hashes():
-    tables = positive_direct_linear_master_rgb_luts()
-    payload = tables.astype("<u2", copy=False).tobytes()
-
-    assert tables.shape == (3, 16384)
-    assert tables.dtype == np.dtype("uint16")
-    assert not tables.flags.writeable
-    assert hashlib.sha256(payload).hexdigest() == (
-        "2fa0cb110776a37357fa9ccb0e676733d100dfc38aca2d82afa7d354599ca703"
-    )
-    assert tuple(
-        hashlib.sha256(payload[channel * 32768:(channel + 1) * 32768]).hexdigest()
-        for channel in range(3)
-    ) == (
-        "98145c70b1fda70a4ad5dace258c6664454dacdca03a2775741de252d6e3a5c2",
-        "fdb50bf47bd96f16ef26cbcab64db86e43a02dcc7ceaa4ccac99d18c47c68d05",
-        "0200c416d6e69b77709123404ac081b31a1235232a66808c4f77bc120a660ac3",
-    )
-    assert [np.unique(tables[channel]).size for channel in range(3)] == [
-        13633, 12929, 12225,
-    ]
-    np.testing.assert_array_equal(tables[:, (0, -1)], [[0, 16383]] * 3)
-
-
-def test_positive_usm_constructors_match_complete_frozen_captures(monkeypatch):
-    expected_tone = np.frombuffer(
-        lzma.decompress(base64.b85decode(POSITIVE_DIRECT_USM_TONE_B85)), dtype="<i4",
-    )
-    expected_gate = np.frombuffer(
-        lzma.decompress(base64.b85decode(POSITIVE_DIRECT_USM_GATE_B85)), dtype="u1",
-    )
-    direct_usm_tone_lut.cache_clear()
-    positive_direct_usm_gate_lut.cache_clear()
-    def reject_capture_decode(*args):
-        raise AssertionError("USM constructors must not decode captured tables")
-    monkeypatch.setattr(base64, "b85decode", reject_capture_decode)
-    np.testing.assert_array_equal(direct_usm_tone_lut(50), expected_tone)
-    np.testing.assert_array_equal(positive_direct_usm_gate_lut(), expected_gate)
-
-
-@pytest.mark.parametrize(("builder", "capture"), [
-    (direct_rgb_luts, scanner_direct._DIRECT_RGB_LUTS_B85),
-    (legacy_direct_rgb_luts, scanner_direct._LEGACY_DIRECT_RGB_LUTS_B85),
-    (positive_direct_rgb_luts, POSITIVE_DIRECT_RGB_LUTS_B85),
-    (positive_direct_linear_master_rgb_luts, POSITIVE_DIRECT_LINEAR_MASTER_RGB_LUTS_B85),
-])
-def test_direct_rgb_constructors_match_complete_frozen_captures(
-    builder, capture, monkeypatch,
-):
-    expected = np.frombuffer(lzma.decompress(base64.b85decode(capture)), dtype="<u2")
-    builder.cache_clear()
-    def reject_capture_decode(*args):
-        raise AssertionError("direct constructors must not decode captured tables")
-    monkeypatch.setattr(base64, "b85decode", reject_capture_decode)
-    np.testing.assert_array_equal(builder().ravel(), expected)
 
 
 def test_positive_rgb_constructor_rejects_wrong_master(monkeypatch):
@@ -674,22 +652,11 @@ def test_positive_usm_constructors_reject_native_hash_mismatch(
         builder()
 
 
-def _assert_bw_luts(tables, table_sha256, channel_sha256):
-    assert tables.shape == (3, 16384)
-    assert tables.dtype == np.dtype("uint16")
-    assert not tables.flags.writeable
-    words = tables.astype("<u2", copy=False)
-    assert hashlib.sha256(words.tobytes()).hexdigest() == table_sha256
-    assert tuple(
-        hashlib.sha256(channel.tobytes()).hexdigest() for channel in words
-    ) == channel_sha256
-
-
 def test_bw_direct_generated_luts_match_native_capture_hashes():
     tables = bw_direct_rgb_luts()
     assert np.array_equal(tables[0], tables[1])
     assert np.array_equal(tables[1], tables[2])
-    _assert_bw_luts(
+    _assert_rgb_luts(
         tables,
         "d63d2f13f99728e13adcdb5d6ea71b32bba46338d6c4c3a2abc5aa4da471dfab",
         ("33649f9777f739754f754e9aa322906b76b577495963a55d01f4210a65a21e44",) * 3,
@@ -700,7 +667,7 @@ def test_bw_shadow0_generated_luts_match_native_capture_hashes():
     tables = bw_shadow0_direct_rgb_luts()
     assert np.array_equal(tables[0], tables[1])
     assert np.array_equal(tables[1], tables[2])
-    _assert_bw_luts(
+    _assert_rgb_luts(
         tables,
         "f563ef3f9f5ddfe4f6f4d5ed7e937f6b90baf6d6f4830eae355762a6e57dd1ed",
         ("233eb0f779dccdbd0365337268cd6ee25d9de82cacb15c448ebf417aa6efe124",) * 3,
@@ -711,7 +678,7 @@ def test_bw_shadow0_gray127_generated_luts_match_native_capture_hashes():
     tables = bw_shadow0_gray127_direct_rgb_luts()
     assert not np.array_equal(tables[0], tables[1])
     assert np.array_equal(tables[1], tables[2])
-    _assert_bw_luts(
+    _assert_rgb_luts(
         tables,
         "9af941549f6e4eaf8bbce1727e8055ad6982ad064ef4fc9dcb082944038035cb",
         (
@@ -726,7 +693,7 @@ def test_bw_shadow0_gray2_127_generated_luts_match_native_capture_hashes():
     tables = bw_shadow0_gray2_127_direct_rgb_luts()
     assert not np.array_equal(tables[0], tables[1])
     assert np.array_equal(tables[0], tables[2])
-    _assert_bw_luts(
+    _assert_rgb_luts(
         tables,
         "43982da66499a17c76bbb3580c10cf30e575973e7d27dee477d5d1d9d191cb4c",
         (
@@ -741,7 +708,7 @@ def test_bw_shadow0_highlight15104_generated_luts_match_native_capture_hashes():
     tables = bw_shadow0_highlight15104_direct_rgb_luts()
     assert not np.array_equal(tables[0], tables[1])
     assert np.array_equal(tables[1], tables[2])
-    _assert_bw_luts(
+    _assert_rgb_luts(
         tables,
         "519f37fbaf2b38232b31594572a207d86563907a9fb70b66bfa67b63dc6b739e",
         (
@@ -757,7 +724,7 @@ def test_bw_mixed_anchors_generated_luts_match_native_capture_hashes():
     assert not np.array_equal(tables[0], tables[1])
     assert not np.array_equal(tables[1], tables[2])
     assert not np.array_equal(tables[0], tables[2])
-    _assert_bw_luts(
+    _assert_rgb_luts(
         tables,
         "b4f1eb8ebad77bac57798e38a5fa60df1813757d86af8bb6c7df0138fa3ab915",
         (
@@ -802,7 +769,8 @@ def _legacy_direct_stub():
     )
 
 
-def test_legacy_direct_cell_preserves_boolean_validation_contract(monkeypatch):
+@pytest.fixture
+def legacy_cell(monkeypatch):
     fff = _legacy_direct_stub()
     monkeypatch.setattr(
         scanner_direct,
@@ -813,46 +781,45 @@ def test_legacy_direct_cell_preserves_boolean_validation_contract(monkeypatch):
             "a3a5a2206a7e6dce40ffd72a655434c5303a752aa8d28ba8c87cd7274efd1a22"
         ),
     )
-
     assert validate_supported(fff) is True
+    return fff
 
 
-@pytest.mark.parametrize(("scope", "field", "value", "message"), (
-    ("layout", "byteorder", True, "TIFF layout"),
-    ("layout", "ifd0_bits_per_sample", (8, 8, 8), "TIFF layout"),
-    ("layout", "ifd0_planar_config", 2, "TIFF layout"),
-    ("acquisition", "payload_length", 48, "acquisition cell"),
-    ("acquisition", "fx_id", "FX02111003", "acquisition cell"),
-    ("acquisition", "software", "3.9.3 PC", "acquisition cell"),
-    ("acquisition", "ppi", 2199, "geometry/holder/C519 cell"),
-    ("acquisition", "frame_holder", 100, "geometry/holder/C519 cell"),
-    ("geometry", "width", 4878, "geometry/holder/C519 cell"),
-    ("geometry", "height", 4915, "geometry/holder/C519 cell"),
-    ("fingerprint", "correction", None, "geometry/holder/C519 cell"),
-))
-def test_legacy_direct_cell_rejects_every_unproven_boundary(
-    monkeypatch, scope, field, value, message,
-):
-    fff = _legacy_direct_stub()
-    fingerprint = (
-        "a3a5a2206a7e6dce40ffd72a655434c5303a752aa8d28ba8c87cd7274efd1a22"
-    )
-    if scope == "layout":
-        setattr(fff, field, value)
-    elif scope == "acquisition":
-        fff.acquisition[field] = value
-    elif scope == "geometry":
-        setattr(fff, field, value)
-        fff.ifd0_rows_per_strip = fff.height
-        fff.ifd0_strip_byte_count = fff.width * fff.height * 6
-    else:
-        fingerprint = "0" * 64
-    monkeypatch.setattr(
-        scanner_direct, "correction_fingerprint", lambda _correction: fingerprint,
-    )
+def test_legacy_cell_requires_big_endian_contiguous_rgb16(legacy_cell):
+    for field, value in (("byteorder", True), ("ifd0_bits_per_sample", (8, 8, 8)),
+                         ("ifd0_planar_config", 2)):
+        changed = copy(legacy_cell)
+        setattr(changed, field, value)
+        with pytest.raises(UnsupportedFFF, match="TIFF layout"):
+            validate_supported(changed)
 
-    with pytest.raises(UnsupportedFFF, match=message):
-        validate_supported(fff)
+
+@pytest.mark.parametrize("edits, error", [
+    ({"payload_length": 48, "fx_id": "FX02111003", "software": "3.9.3 PC"}, "acquisition cell"),
+    ({"ppi": 2199, "frame_holder": 100}, "geometry/holder/C519 cell"),
+], ids=["scanner", "resolution-and-holder"])
+def test_legacy_cell_pins_each_acquisition_field(legacy_cell, edits, error):
+    changed = copy(legacy_cell)
+    for field, value in edits.items():
+        changed.acquisition = {**legacy_cell.acquisition, field: value}
+        with pytest.raises(UnsupportedFFF, match=error):
+            validate_supported(changed)
+
+
+def test_legacy_cell_rejects_other_dimensions_even_with_valid_strip(legacy_cell):
+    for width, height in ((4878, legacy_cell.height), (legacy_cell.width, 4915)):
+        changed = copy(legacy_cell)
+        changed.width, changed.height = width, height
+        changed.ifd0_rows_per_strip = height
+        changed.ifd0_strip_byte_count = width * height * 6
+        with pytest.raises(UnsupportedFFF, match="geometry/holder/C519 cell"):
+            validate_supported(changed)
+
+
+def test_legacy_cell_rejects_wrong_correction(legacy_cell, monkeypatch):
+    monkeypatch.setattr(scanner_direct, "correction_fingerprint", lambda record: "0" * 64)
+    with pytest.raises(UnsupportedFFF, match="geometry/holder/C519 cell"):
+        validate_supported(legacy_cell)
 
 
 def test_legacy_direct_pipeline_is_block_invariant(monkeypatch):
@@ -897,10 +864,9 @@ def test_legacy_selected_history_must_match_both_output_paths(source, index):
                 next(iterator(fff))
 
 
-@pytest.mark.parametrize("orientation", [2, 3, 4, 5, 6, 7, 8])
-def test_direct_tiff_orientation_rejected_before_mapping(orientation):
+def test_direct_tiff_orientation_rejected_before_mapping():
     fff = _legacy_direct_stub()
-    fff._ifds = [{274: (3, 1, struct.pack(">HH", orientation, 0))}]
+    fff._ifds = [{274: (3, 1, struct.pack(">HH", 6, 0))}]
     for iterator in (iter_x5_rgb14, render_blocks):
         with pytest.raises(UnsupportedFFF, match="TIFF Orientation"):
             next(iterator(fff))
@@ -1686,153 +1652,95 @@ def test_public_bw_mixed_anchors_matches_native_before_quantization(
     )
 
 
-@pytest.mark.parametrize(("source", "correction_source"), (
-    (_BW_SHADOW0_HIGHLIGHT15104_PUBLIC_SOURCE, _BW_SHADOW0_PUBLIC_SOURCE),
-    (_BW_SHADOW0_PUBLIC_SOURCE, _BW_SHADOW0_HIGHLIGHT15104_PUBLIC_SOURCE),
-    (_BW_SHADOW0_HIGHLIGHT15104_PUBLIC_SOURCE, _BW_SHADOW0_GRAY127_PUBLIC_SOURCE),
-    (_BW_SHADOW0_GRAY127_PUBLIC_SOURCE, _BW_SHADOW0_HIGHLIGHT15104_PUBLIC_SOURCE),
-    (_BW_SHADOW0_GRAY2_127_PUBLIC_SOURCE, _BW_SHADOW0_PUBLIC_SOURCE),
-    (_BW_SHADOW0_PUBLIC_SOURCE, _BW_SHADOW0_GRAY2_127_PUBLIC_SOURCE),
-    (_BW_SHADOW0_GRAY2_127_PUBLIC_SOURCE, _BW_SHADOW0_GRAY127_PUBLIC_SOURCE),
-    (_BW_SHADOW0_GRAY127_PUBLIC_SOURCE, _BW_SHADOW0_GRAY2_127_PUBLIC_SOURCE),
-    (
-        _BW_SHADOW0_GRAY2_127_PUBLIC_SOURCE,
-        _BW_SHADOW0_HIGHLIGHT15104_PUBLIC_SOURCE,
-    ),
-    (
-        _BW_SHADOW0_HIGHLIGHT15104_PUBLIC_SOURCE,
-        _BW_SHADOW0_GRAY2_127_PUBLIC_SOURCE,
-    ),
-    (_BW_MIXED_ANCHORS_PUBLIC_SOURCE, _BW_SHADOW0_PUBLIC_SOURCE),
-    (_BW_SHADOW0_PUBLIC_SOURCE, _BW_MIXED_ANCHORS_PUBLIC_SOURCE),
-    (_BW_MIXED_ANCHORS_PUBLIC_SOURCE, _BW_SHADOW0_GRAY127_PUBLIC_SOURCE),
-    (_BW_SHADOW0_GRAY127_PUBLIC_SOURCE, _BW_MIXED_ANCHORS_PUBLIC_SOURCE),
-    (_BW_MIXED_ANCHORS_PUBLIC_SOURCE, _BW_SHADOW0_GRAY2_127_PUBLIC_SOURCE),
-    (_BW_SHADOW0_GRAY2_127_PUBLIC_SOURCE, _BW_MIXED_ANCHORS_PUBLIC_SOURCE),
-    (
-        _BW_MIXED_ANCHORS_PUBLIC_SOURCE,
-        _BW_SHADOW0_HIGHLIGHT15104_PUBLIC_SOURCE,
-    ),
-    (
-        _BW_SHADOW0_HIGHLIGHT15104_PUBLIC_SOURCE,
-        _BW_MIXED_ANCHORS_PUBLIC_SOURCE,
-    ),
-))
-def test_public_bw_index17_rejects_cross_pairs(
-    source, correction_source,
-):
-    if not source.is_file() or not correction_source.is_file():
-        pytest.skip("public B&W C519 pair fixtures are not installed")
-    fff = read_scanner_fff(source, load_ifd0_pixels=False)
-    other = read_scanner_fff(correction_source, load_ifd0_pixels=False)
-    fff.settings["ImageCorrection"] = other.settings["ImageCorrection"]
-
-    with pytest.raises(UnsupportedFFF, match="exact B&W source payload"):
-        validate_supported(fff)
+_BW_INDEX17_ANCHORS = {
+    _BW_SHADOW0_PUBLIC_SOURCE: (),
+    _BW_SHADOW0_GRAY127_PUBLIC_SOURCE: (),
+    _BW_SHADOW0_GRAY2_127_PUBLIC_SOURCE: ("Gray",),
+    _BW_SHADOW0_HIGHLIGHT15104_PUBLIC_SOURCE: ("Highlight",),
+    _BW_MIXED_ANCHORS_PUBLIC_SOURCE: ("Shadow", "Gray", "Highlight"),
+}
 
 
-def _assert_rejected_bw_identity(fff, scope, message):
-    if scope == "history":
-        fff.current_ix = 18
-    elif scope == "description":
-        fff.settings["ImageDescription"]["Rotation"] = 90
-    elif scope == "shadow":
-        fff.settings["ImageCorrection"]["Shadow"][3] = 8
-    elif scope == "gray":
-        fff.settings["ImageCorrection"]["Gray"][2] = 126
-    else:
-        assert scope == "highlight"
-        fff.settings["ImageCorrection"]["Highlight"][1] = 15105
-
-    with pytest.raises(UnsupportedFFF, match=message):
-        validate_supported(fff)
+@pytest.fixture(scope="module")
+def bw_index17():
+    return {
+        path: read_scanner_fff(path, load_ifd0_pixels=False)
+        for path in _BW_INDEX17_ANCHORS if path.is_file()
+    }
 
 
-@pytest.mark.parametrize(("scope", "message"), (
-    ("history", "C519 history index"),
-    ("description", "ImageDescription/rotation cell"),
-    ("highlight", "geometry/holder/C519 cell"),
-))
-def test_public_bw_highlight15104_rejects_unproven_identity(scope, message):
-    if not _BW_SHADOW0_HIGHLIGHT15104_PUBLIC_SOURCE.is_file():
-        pytest.skip("public B&W Highlight-15104 fixture is not installed")
-    fff = read_scanner_fff(
-        _BW_SHADOW0_HIGHLIGHT15104_PUBLIC_SOURCE, load_ifd0_pixels=False,
-    )
-    _assert_rejected_bw_identity(fff, scope, message)
+def _editable_history(original):
+    # Copy just the selected record. The source mapping remains read-only.
+    candidate = copy(original)
+    candidate.settings = deepcopy(original.settings)
+    candidate.all_settings = list(original.all_settings)
+    candidate.all_settings[original.current_ix] = candidate.settings
+    return candidate
 
 
-@pytest.mark.parametrize(("scope", "message"), (
-    ("history", "C519 history index"),
-    ("description", "ImageDescription/rotation cell"),
-    ("gray", "geometry/holder/C519 cell"),
-))
-def test_public_bw_gray2_127_rejects_unproven_identity(scope, message):
-    if not _BW_SHADOW0_GRAY2_127_PUBLIC_SOURCE.is_file():
-        pytest.skip("public B&W Gray[2]-127 fixture is not installed")
-    fff = read_scanner_fff(
-        _BW_SHADOW0_GRAY2_127_PUBLIC_SOURCE, load_ifd0_pixels=False,
-    )
-    _assert_rejected_bw_identity(fff, scope, message)
+@pytest.fixture(params=list(_BW_INDEX17_ANCHORS), ids=lambda path: path.stem)
+def bw_source(request, bw_index17):
+    path = request.param
+    if path not in bw_index17:
+        pytest.skip(f"missing B&W fixture {path.name}")
+    return path, bw_index17[path]
 
 
-@pytest.mark.parametrize(("scope", "message"), (
-    ("history", "C519 history index"),
-    ("description", "ImageDescription/rotation cell"),
-    ("shadow", "geometry/holder/C519 cell"),
-    ("gray", "geometry/holder/C519 cell"),
-    ("highlight", "geometry/holder/C519 cell"),
-))
-def test_public_bw_mixed_anchors_rejects_unproven_identity(scope, message):
-    if not _BW_MIXED_ANCHORS_PUBLIC_SOURCE.is_file():
-        pytest.skip("public B&W mixed-anchor fixture is not installed")
-    fff = read_scanner_fff(
-        _BW_MIXED_ANCHORS_PUBLIC_SOURCE, load_ifd0_pixels=False,
-    )
-    _assert_rejected_bw_identity(fff, scope, message)
+def test_public_bw_index17_accepts_only_its_own_correction(bw_index17, bw_source):
+    source, original = bw_source
+    assert original.current_ix == 17
+    assert validate_supported(original) is True
+    if len(bw_index17) < 2:
+        pytest.skip("need a second B&W correction to cross-check")
+    candidate = _editable_history(original)
+    for path, other in bw_index17.items():
+        if path == source:
+            continue
+        candidate.settings["ImageCorrection"] = deepcopy(other.settings["ImageCorrection"])
+        try:
+            validate_supported(candidate)
+        except UnsupportedFFF as error:
+            assert "exact B&W source payload" in str(error), path.name
+        else:
+            pytest.fail(f"{source.name} accepted a correction from {path.name}")
 
 
-def test_public_bw_shadow0_rejects_wrong_history_and_cross_pair():
-    if not _BW_SHADOW0_PUBLIC_SOURCE.is_file():
-        pytest.skip("public B&W Shadow-0 fixture is not installed")
-    fff = read_scanner_fff(_BW_SHADOW0_PUBLIC_SOURCE, load_ifd0_pixels=False)
+def test_public_bw_index17_validates_selected_history(bw_source):
+    source, original = bw_source
+    fff = _editable_history(original)
     fff.current_ix = 18
     with pytest.raises(UnsupportedFFF, match="C519 history index"):
         validate_supported(fff)
 
-    fff = read_scanner_fff(_BW_SHADOW0_PUBLIC_SOURCE, load_ifd0_pixels=False)
+    fff.current_ix = original.current_ix
+    fff.settings["ImageDescription"]["Rotation"] = 90
+    with pytest.raises(UnsupportedFFF, match="ImageDescription/rotation cell"):
+        validate_supported(fff)
+
+    mutations = {"Shadow": (3, 8), "Gray": (2, 126), "Highlight": (1, 15105)}
+    for field in _BW_INDEX17_ANCHORS[source]:
+        index, value = mutations[field]
+        fff = _editable_history(original)
+        fff.settings["ImageCorrection"][field][index] = value
+        with pytest.raises(UnsupportedFFF, match="geometry/holder/C519 cell"):
+            validate_supported(fff)
+
+
+def test_public_bw_shadow0_rejects_record_from_next_history_slot(bw_index17):
+    if _BW_SHADOW0_PUBLIC_SOURCE not in bw_index17:
+        pytest.skip("missing shadow 0 fixture")
+    fff = copy(bw_index17[_BW_SHADOW0_PUBLIC_SOURCE])
     fff.settings = fff.all_settings[18]
     with pytest.raises(UnsupportedFFF, match="exact B&W source payload"):
         validate_supported(fff)
 
 
-def test_public_bw_shadow0_gray127_rejects_wrong_history_and_cross_pair():
-    if not _BW_SHADOW0_GRAY127_PUBLIC_SOURCE.is_file():
-        pytest.skip("public B&W Shadow-0 Gray-127 fixture is not installed")
-    fff = read_scanner_fff(
-        _BW_SHADOW0_GRAY127_PUBLIC_SOURCE, load_ifd0_pixels=False,
-    )
-    fff.current_ix = 18
-    with pytest.raises(UnsupportedFFF, match="C519 history index"):
-        validate_supported(fff)
-
-    fff = read_scanner_fff(
-        _BW_SHADOW0_GRAY127_PUBLIC_SOURCE, load_ifd0_pixels=False,
-    )
+def test_public_bw_gray127_rejects_neutral_red_anchor(bw_index17):
+    if _BW_SHADOW0_GRAY127_PUBLIC_SOURCE not in bw_index17:
+        pytest.skip("missing gray 127 fixture")
+    fff = _editable_history(bw_index17[_BW_SHADOW0_GRAY127_PUBLIC_SOURCE])
     fff.settings["ImageCorrection"]["Gray"][1] = 128
     with pytest.raises(UnsupportedFFF, match="exact B&W source payload"):
-        validate_supported(fff)
-
-
-def test_public_bw_shadow0_gray127_rejects_wrong_description_fingerprint():
-    if not _BW_SHADOW0_GRAY127_PUBLIC_SOURCE.is_file():
-        pytest.skip("public B&W Shadow-0 Gray-127 fixture is not installed")
-    fff = read_scanner_fff(
-        _BW_SHADOW0_GRAY127_PUBLIC_SOURCE, load_ifd0_pixels=False,
-    )
-    fff.settings["ImageDescription"]["Rotation"] = 90
-
-    with pytest.raises(UnsupportedFFF, match="ImageDescription/rotation cell"):
         validate_supported(fff)
 
 
@@ -1920,16 +1828,11 @@ def test_public_bw_rejects_an_unpinned_source_payload(tmp_path):
     (
         _BW_PUBLIC_SOURCE,
         _BW_USM_PUBLIC_SOURCE,
-        _BW_SHADOW0_PUBLIC_SOURCE,
-        _BW_SHADOW0_GRAY127_PUBLIC_SOURCE,
-        _BW_SHADOW0_GRAY2_127_PUBLIC_SOURCE,
-        _BW_SHADOW0_HIGHLIGHT15104_PUBLIC_SOURCE,
-        _BW_MIXED_ANCHORS_PUBLIC_SOURCE,
+        *_BW_INDEX17_ANCHORS,
     ),
+    ids=lambda p: p.stem,
 )
-def test_public_bw_accepts_a_different_pixel_strip_with_the_pinned_envelope(
-    source, tmp_path,
-):
+def test_public_bw_pins_everything_except_the_pixel_strip(source, tmp_path):
     if not source.is_file():
         pytest.skip("public B&W source fixture is not installed")
     original = read_scanner_fff(source, load_ifd0_pixels=False)
@@ -1939,38 +1842,19 @@ def test_public_bw_accepts_a_different_pixel_strip_with_the_pinned_envelope(
         outgoing.seek(original.ifd0_strip_byte_count, os.SEEK_CUR)
         incoming.seek(original.ifd0_strip_byte_count, os.SEEK_CUR)
         outgoing.write(incoming.read())
-    replacement.touch()
 
     candidate = read_scanner_fff(replacement, load_ifd0_pixels=False)
     assert validate_supported(candidate) == (source != _BW_PUBLIC_SOURCE)
 
-
-@pytest.mark.parametrize(
-    "source",
-    (
-        _BW_PUBLIC_SOURCE,
-        _BW_USM_PUBLIC_SOURCE,
-        _BW_SHADOW0_PUBLIC_SOURCE,
-        _BW_SHADOW0_GRAY127_PUBLIC_SOURCE,
-        _BW_SHADOW0_GRAY2_127_PUBLIC_SOURCE,
-        _BW_SHADOW0_HIGHLIGHT15104_PUBLIC_SOURCE,
-        _BW_MIXED_ANCHORS_PUBLIC_SOURCE,
-    ),
-)
-def test_public_bw_rejects_a_changed_non_pixel_envelope(source, tmp_path):
-    if not source.is_file():
-        pytest.skip("public B&W source fixture is not installed")
-    original = read_scanner_fff(source, load_ifd0_pixels=False)
-    replacement = tmp_path / source.name
-    with source.open("rb") as incoming, replacement.open("wb") as outgoing:
-        prefix = bytearray(incoming.read(original.ifd0_strip_offset))
-        prefix[-1] ^= 1
-        outgoing.write(prefix)
-        outgoing.seek(original.ifd0_strip_byte_count, os.SEEK_CUR)
-        incoming.seek(original.ifd0_strip_byte_count, os.SEEK_CUR)
-        outgoing.write(incoming.read())
-
-    original.path = replacement
+    # Use a fresh path for the envelope cache. Flip the byte just before the
+    # strip in the same copy so the negative control differs by a single bit.
+    changed = replacement.rename(tmp_path / "changed.fff")
+    with changed.open("r+b") as file:
+        file.seek(original.ifd0_strip_offset - 1)
+        byte = file.read(1)[0]
+        file.seek(-1, os.SEEK_CUR)
+        file.write(bytes([byte ^ 1]))
+    original.path = changed
     with pytest.raises(UnsupportedFFF, match="exact B&W source payload"):
         validate_supported(original)
 

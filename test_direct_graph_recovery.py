@@ -7,17 +7,40 @@ from pathlib import Path
 import pytest
 
 from research.direct_color_recovery import selected_curve_graph, sha256
-from research.direct_graph_audit import audit, negative_controls, neutral, saved_modern_cases
+from research.direct_graph_audit import (
+    audit, component_cases, negative_controls, neutral, saved_modern_cases,
+)
 
 
 EVIDENCE = json.loads((Path(__file__).parent / "research/direct_graph_composition_evidence.json").read_text())
 
 
-@pytest.mark.parametrize("case", EVIDENCE["cases"], ids=lambda case: case["name"])
-def test_selected_graph_matches_existing_native_table_hash(case):
-    result = selected_curve_graph(case["inputs"])
-    assert result.shape == (3, 16384)
-    assert sha256(result.astype("<u2", copy=False).tobytes()) == case["expected_native_sha256"]
+def _native_tables():
+    # Different histories can select identical graph inputs. Keep the names
+    # for failure reports and construct each distinct input only once.
+    by_digest = {}
+    for row in EVIDENCE["cases"]:
+        cases = by_digest.setdefault(row["expected_native_sha256"], {})
+        key = json.dumps(row["inputs"], sort_keys=True)
+        cases.setdefault(key, []).append(row["name"])
+    for digest, cases in by_digest.items():
+        yield pytest.param(digest, cases, id=next(iter(cases.values()))[0])
+
+
+@pytest.mark.parametrize("digest, cases", list(_native_tables()))
+def test_selected_graph_matches_existing_native_table_hash(digest, cases):
+    for inputs, names in cases.items():
+        result = selected_curve_graph(json.loads(inputs))
+        assert result.shape == (3, 16384), names
+        assert sha256(result.astype("<u2", copy=False).tobytes()) == digest, names
+
+
+def test_component_inputs_and_expected_hashes_match_retained_catalog():
+    expected = {
+        row["name"]: (row["inputs"], row["expected_native_sha256"])
+        for row in EVIDENCE["cases"] if "source_sha256" not in row
+    }
+    assert {name: (inputs, digest) for name, inputs, digest in component_cases()} == expected
 
 
 def test_graph_negative_controls_retain_native_distinctions():
