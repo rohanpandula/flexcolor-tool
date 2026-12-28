@@ -140,7 +140,7 @@ class NativeAuto:
         if cpu.reg_read(self.x.UC_X86_REG_EIP) != stop:
             raise RuntimeError("numerical replay did not reach expected end")
 
-    def measure(self, pixels, correction, device=0, *, crop=(0, 0, 0, 0), frame=None):
+    def _prepare(self, pixels, correction, device, crop, frame):
         h, w, c = pixels.shape
         if (
             pixels.dtype.kind != "u"
@@ -206,6 +206,11 @@ class NativeAuto:
         self.row_count = 0
         self.rect = None
         self.written.clear()
+        return before
+
+    def measure(self, pixels, correction, device=0, *, crop=(0, 0, 0, 0), frame=None):
+        before = self._prepare(pixels, correction, device, crop, frame)
+        h, w = pixels.shape[:2]
         self._run(
             ENDPOINT_DISPATCH, BEFORE_REDRAW, 1000000 + 400 * h * w, EAX=UI, ESI=PANEL
         )
@@ -227,5 +232,81 @@ class NativeAuto:
             writes=offsets,
             meter_xywh=self.rect,
             display=self.get(PANEL + 0x2638, "6B"),
+            line_buffers=self.row_count,
+        )
+
+    def scan3f(
+        self,
+        pixels,
+        correction,
+        enabled,
+        *,
+        crop=(0, 0, 0, 0),
+        frame=None,
+        resolution=(300, 300),
+        prior=None,
+    ):
+        """Run the final Scan 3F gate up to the record replacement call.
+
+        Supply the selected rectangle and separate working and record
+        descriptions. Optional prior has different provisional endpoints.
+        All state is local to this arithmetic fixture.
+        """
+        if type(enabled) is not bool or any(
+            type(v) is not int or not 1 <= v <= 65535 for v in resolution
+        ):
+            raise ValueError("expected boolean Auto Levels and two positive DPI words")
+        saved_dpi, working_dpi = resolution
+        scale = np.float32(saved_dpi / working_dpi)
+        scaled = tuple(float(np.float32(v) * scale) for v in crop)
+        self._prepare(pixels, correction, 0, scaled, frame)
+        record, desc, dest = UI + 0x2000, FRAME + 0x1000, UI + 0x4000
+        work = FRAME + 0x100
+        self.put(DOC + 0x18, "I", METER)
+        self.put(record + 0x64, "II", desc, dest)
+        left, top, right, bottom = crop
+        self.put(desc + 0xC, "ffff", left, right, top, bottom)
+        self.put(desc + 0x26, "H", saved_dpi)
+        self.put(work + 0xC, "ffff", 0, 0, 0, 0)
+        self.put(work + 0x26, "H", working_dpi)
+        self.put(PANEL + 0x4C3, "B", enabled)
+        if prior is not None:
+            for field, offset in (("Shadow", 0x11E6), ("Highlight", 0x53E)):
+                self.put(CORR + offset, "4H", *prior[field])
+        self.cpu.mem_write(dest, bytes(self.cpu.mem_read(CORR, 0x1500)))
+        self.written.clear()
+        size = 0x1500
+        before = self.cpu.mem_read(dest, size)
+        description = self.cpu.mem_read(work, 0x50)
+        h, w = pixels.shape[:2]
+        self._run(
+            0x70248CE9,
+            0x70248E27,
+            1000000 + 400 * h * w,
+            EBP=DOC,
+            ESI=PANEL,
+            EBX=record,
+            EDI=work,
+        )
+        after = self.cpu.mem_read(dest, size)
+        if enabled:
+            description[0xC:0x1C] = struct.pack(
+                "<4f", scaled[0], scaled[2], scaled[1], scaled[3]
+            )
+            for off in (0x11E6, 0x53E):
+                before[off : off + 8] = after[off : off + 8]
+        loc = set(range(0x11E8, 0x11EE)) | set(range(0x540, 0x546))
+        if (
+            before != after
+            or self.cpu.mem_read(work, 0x50) != description
+            or self.written != (loc if enabled else set())
+        ):
+            raise AssertionError(
+                "unexpected change outside the endpoint and crop fields"
+            )
+        return dict(
+            shadow=list(self.get(dest + 0x11E6, "4H")),
+            highlight=list(self.get(dest + 0x53E, "4H")),
+            meter_xywh=self.rect,
             line_buffers=self.row_count,
         )

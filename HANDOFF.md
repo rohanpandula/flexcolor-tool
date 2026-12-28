@@ -1,3 +1,9 @@
+# Fresh negative checkpoint
+
+**Keep the encoded orange base intact and test automatic border metering with the original negative preset.** Branch `codex/flexcolor-fresh-open` follows `cd6b82e`. [Fresh scan and history](research/FRESH_OPEN.md) explains the two Auto gates and [automatic crop](research/scan_crop.py). The private `flexcolor-fresh-open-<short commit>` package includes a side-by-side PDF and `./fresh-open --set 81 --scan-crop --out preview.png`. The image remains intact. Omit the crop option to return to the earlier meter.
+
+The last gate matched all 240 tested words. The crop replay matched 40 trims, 40 physical coordinates and all ten resulting meters on prepared inputs. Sony 81 moved from 45.165 to 63.892. Sony 38 stayed at 2.430. Settings, light response and the live X5 raster remain unverified. Next priority is an original model 15 scan with independent color and density measurements. Keep stored histories, fresh Auto and fitted prints distinct.
+
 # Raw input checkpoint
 
 **Keep standard Auto separate from the previous fitted print.** The new branch `codex/flexcolor-raw-response` follows `82bdb64`. See [raw exposure and untouched Auto](research/RAW_AUTO.md) and the private `flexcolor-raw-response-<short commit>` package. Run `./raw-auto --set 43 --bounds` there. It estimates Sony transmission from the matching light and flat ARWs or uses a held-out Fuji roll reference. Eight independent raw exports replayed all 360,734,034 RGB8 components in the local graph. The Sony reference changes the result but does not recover the earlier bright midtones. Standard Auto can also be dark on a genuine scanner negative.
