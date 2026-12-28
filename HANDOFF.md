@@ -1,3 +1,9 @@
+# Raw input checkpoint
+
+**Keep standard Auto separate from the previous fitted print.** The new branch `codex/flexcolor-raw-response` follows `82bdb64`. See [raw exposure and untouched Auto](research/RAW_AUTO.md) and the private `flexcolor-raw-response-<short commit>` package. Run `./raw-auto --set 43 --bounds` there. It estimates Sony transmission from the matching light and flat ARWs or uses a held-out Fuji roll reference. Eight independent raw exports replayed all 360,734,034 RGB8 components in the local graph. The Sony reference changes the result but does not recover the earlier bright midtones. Standard Auto can also be dark on a genuine scanner negative.
+
+Actual X5 validation, the true light response and a usable Fuji open-gate reference remain unresolved. Without a measured scanner target, avoid treating a preferred print as proof of raw equivalence. The original preset, original scans and previous print commands are unchanged.
+
 # Exposure and midtone checkpoint
 
 **For a borderless negative try `--auto-balance` first.** On branch `codex/flexcolor-no-edges` after `588a991`, see [the print and exposure tests](research/EDGE_FREE_PRINT.md). The local package `flexcolor-no-edges-<short commit>` also provides `--set N --fit-print` on three named groups. This retains scanner Auto levels and Gray while fitting a custom Gamma and RGB curves. Existing defaults and original scans remain available.
