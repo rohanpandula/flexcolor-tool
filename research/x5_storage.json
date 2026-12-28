@@ -1,0 +1,122 @@
+{
+  "scope": "Right shift transport words by two. Test only direct, terminal integer square root.",
+  "reachable": 12289,
+  "scans": [
+    {
+      "model": "949",
+      "ppi": 2000,
+      "height_width": [
+        1400,
+        1859
+      ],
+      "nonzero_low_bits": 0,
+      "outside_sqrt_table": {
+        "R": {
+          "count": 187912,
+          "fraction": 0.0722016,
+          "rows_with_misses": 639,
+          "columns_with_misses": 1859
+        },
+        "G": {
+          "count": 662131,
+          "fraction": 0.2544114,
+          "rows_with_misses": 1400,
+          "columns_with_misses": 1859
+        },
+        "B": {
+          "count": 1187567,
+          "fraction": 0.4563002,
+          "rows_with_misses": 1400,
+          "columns_with_misses": 1859
+        }
+      }
+    },
+    {
+      "model": "848",
+      "ppi": 2198,
+      "height_width": [
+        4916,
+        4877
+      ],
+      "nonzero_low_bits": 0,
+      "outside_sqrt_table": {
+        "R": {
+          "count": 3621498,
+          "fraction": 0.151051,
+          "rows_with_misses": 4835,
+          "columns_with_misses": 4608
+        },
+        "G": {
+          "count": 5837522,
+          "fraction": 0.2434803,
+          "rows_with_misses": 4873,
+          "columns_with_misses": 4854
+        },
+        "B": {
+          "count": 8029525,
+          "fraction": 0.3349078,
+          "rows_with_misses": 4916,
+          "columns_with_misses": 4877
+        }
+      }
+    },
+    {
+      "model": "848",
+      "ppi": 1097,
+      "height_width": [
+        5269,
+        4233
+      ],
+      "nonzero_low_bits": 65702,
+      "outside_sqrt_table": {
+        "R": {
+          "count": 9358351,
+          "fraction": 0.4195878,
+          "rows_with_misses": 5269,
+          "columns_with_misses": 4233
+        },
+        "G": {
+          "count": 10137773,
+          "fraction": 0.4545337,
+          "rows_with_misses": 5269,
+          "columns_with_misses": 4233
+        },
+        "B": {
+          "count": 10184889,
+          "fraction": 0.4566462,
+          "rows_with_misses": 5269,
+          "columns_with_misses": 4233
+        }
+      }
+    },
+    {
+      "model": "848",
+      "ppi": 3279,
+      "height_width": [
+        5035,
+        3356
+      ],
+      "nonzero_low_bits": 158994,
+      "outside_sqrt_table": {
+        "R": {
+          "count": 1928692,
+          "fraction": 0.1141409,
+          "rows_with_misses": 5035,
+          "columns_with_misses": 3261
+        },
+        "G": {
+          "count": 1919116,
+          "fraction": 0.1135742,
+          "rows_with_misses": 5035,
+          "columns_with_misses": 3262
+        },
+        "B": {
+          "count": 1889777,
+          "fraction": 0.1118379,
+          "rows_with_misses": 5035,
+          "columns_with_misses": 3263
+        }
+      }
+    }
+  ]
+}

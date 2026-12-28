@@ -1,0 +1,37 @@
+{
+  "windows_sha256": "429d3992ec6315b1cfc1a474f22e87010fefdac6eeb48483e5eceab05c79a2e4",
+  "models": [
+    12,
+    15
+  ],
+  "nominal_pixel_um": 9.0,
+  "nominal_width": 7992,
+  "full_resolution_row_lag": 12,
+  "ring_rows": 25,
+  "targets_by_frame_flag": [
+    17406,
+    13000
+  ],
+  "pedestal": 35,
+  "ideal_sqrt_unique_codes": 12289,
+  "ideal_sqrt_highest_unreachable": 8080,
+  "synthetic_net_signal_to_corrected_and_encoded_frame0_netwhite12000": {
+    "0": [
+      35,
+      757
+    ],
+    "3000": [
+      4386,
+      8476
+    ],
+    "6000": [
+      8738,
+      11964
+    ],
+    "12000": [
+      16383,
+      16383
+    ]
+  },
+  "synthetic_samples_matched_by_offline_x86_replay": 18
+}

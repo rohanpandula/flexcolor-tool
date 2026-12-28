@@ -25,6 +25,10 @@ def build(superia_pdf, pro_image_pdf, settings):
     scanner = np.pad(
         _normalized(np.array(model["weights_rgb_by_nm"])), ((0, 0), (4, 8))
     )
+    return _station(scanner, data["check_949"]["base_rgb14"], superia_pdf, pro_image_pdf, settings)
+
+
+def _station(scanner, measured, superia_pdf, pro_image_pdf, settings):
     superia = superia_check.reference(superia_pdf)
     camera = rgb_film.bands()
     stocks = {}
@@ -53,7 +57,7 @@ def build(superia_pdf, pro_image_pdf, settings):
         hct_sha256=HCT_SHA,
         effective_centers_nm_assumed=list(rgb_film.CENTERS),
         base_signal=(scanner @ superia[0]).round(9).tolist(),
-        base_rgb14=data["check_949"]["base_rgb14"],
+        base_rgb14=measured,
         stocks=stocks,
     )
 

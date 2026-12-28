@@ -1,6 +1,6 @@
 """Experimental preview for three single-color exposures of the same negative.
 
-Select the film assumption explicitly. Omit --out for a dry run. Use aligned
+Select the film assumption explicitly. Omit output paths for a dry run. Use aligned
 half-resolution coordinates before rotation for --base-rect and --crop.
 An optional FlexColor setup supplies its tone settings, with fresh endpoints.
 """
@@ -37,9 +37,19 @@ class Encoding:
                 raise ValueError("unexpected HCT reference or 949 base")
             base = rvp["base_signal"]
         self.params = dict(power=power, base_signal=base, base_rgb14=measured)
+        self.offset = 0
+        if rvp is not None and "candidate_sha256" in rvp:
+            if power != 2. or rvp["offset"] != 35:
+                raise ValueError("KLI-8023 trial uses a square root and a 35-count offset")
+            self.offset = rvp["offset"]
 
     def evaluate(self, signals):
         coded = predict_rgb14(signals, clip=False, **self.params)
+        if self.offset:
+            # Estimate the mean signal, without pretending the recorded file
+            # is an unfiltered LUT output. Preserve the three 949 base codes.
+            ratio = signals / np.asarray(self.params["base_signal"])
+            coded = np.sqrt(coded**2 + self.offset * 16383 * (1 - ratio))
         return coded/16383, np.ones(coded.shape[:-1])
 
 
@@ -183,7 +193,18 @@ def scanner_measurement(codes, meter, controls, enhanced=False, factor=None):
 
 def preview(stack, *, stock, power=2., levels="histogram", balance="scene",
             base_rect=None, crop=None, render=False, saturated=None, lift=False,
-            tone_profile=None, rvp=False, preview_factor=None):
+            tone_profile=None, rvp=False, preview_factor=None, kodak=False,
+            return_codes=False):
+    if render and return_codes:
+        raise ValueError("choose either a positive or estimated scanner codes")
+    if kodak and rvp:
+        raise ValueError("choose one scanner model")
+    if return_codes:
+        # A flat field may have no measurable endpoints. Ignore display
+        # options entirely when the caller requests the pre-Auto plane.
+        tone_profile = None
+        levels = None
+        preview_factor = None
     if levels == "scanner" and tone_profile is None:
         raise ValueError("scanner Auto requires a negative tone profile")
     if preview_factor is not None and levels != "scanner":
@@ -192,11 +213,15 @@ def preview(stack, *, stock, power=2., levels="histogram", balance="scene",
         raise ValueError("use --tone-profile alone without --lift or --balance stock")
     donor = _tone_setup(tone_profile, False) if tone_profile is not None else None
     filename = "hct_station.json" if rvp else "rgb_film.json"
+    if kodak:
+        filename = "kodak_station.json"
     data = json.loads(Path(__file__).with_name(filename).read_text())
     if data["scanner_profile_sha256"] != X5_SHA256 or stock not in data["stocks"]:
         raise ValueError("unknown scanner or film")
     film = station(data["stocks"][stock])
-    response = Encoding(power, data if rvp else None)
+    if kodak and (data.get("offset") != 35 or not data.get("candidate_sha256")):
+        raise ValueError("missing trial sensor offset")
+    response = Encoding(power, data if (rvp or kodak) else None)
     base, area = geometry(stack, base_rect, crop, saturated)
     # Do not include the excluded holder and neighboring frame in clip counts.
     region = _crop(stack, area["output_xywh"])
@@ -205,6 +230,17 @@ def preview(stack, *, stock, power=2., levels="histogram", balance="scene",
     codes, counts = _project(region, base, film, response, None, (0, 0))
     if saturated is not None:
         counts["output_near_saturation"] = int(_crop(saturated, area["output_xywh"]).sum())
+    source_info = dict(
+        exact=False, physical_x5_calibration=False, film_assumption=film.label,
+        scanner=("KLI-8023 trial, fitted common light, 949 base anchor" if kodak
+                 else "HCT 4062, inferred Velvia RVP spectra, 949 base anchor" if rvp
+                 else "inferred shared ICC response, 949 base anchor"),
+        assumed_effective_nm=data["effective_centers_nm_assumed"],
+        aligned_wh=list(stack.shape[1::-1]), geometry=area, power=power)
+    if kodak:
+        source_info.update(linear_offset_assumed=response.offset, sensor_confirmed=False)
+    if return_codes:
+        return codes, dict(**source_info, **counts, tone_processing="skipped before Auto")
     analysis = _crop(codes, (x-ox, y-oy, width, height))
     enhanced = donor.get("EnhancedShadow", False) if donor else False
     extra = {}
@@ -254,11 +290,7 @@ def preview(stack, *, stock, power=2., levels="histogram", balance="scene",
             if brightness(tables) >= 64:
                 break
     result = _render(codes, tables, False) if render else None
-    return result, dict(exact=False, physical_x5_calibration=False, film_assumption=film.label,
-                        scanner=("HCT 4062, inferred Velvia RVP spectra, 949 base anchor" if rvp
-                                 else "inferred shared ICC response, 949 base anchor"),
-                        assumed_effective_nm=data["effective_centers_nm_assumed"],
-                        aligned_wh=list(stack.shape[1::-1]), geometry=area, power=power,
+    return result, dict(**source_info,
                         levels_method=levels, endpoints=asdict(measured), gray_source=source,
                         gray_input=gray, gray_output=target, display_gamma=gamma, lift_requested=lift,
                         median_y_before_lift=before, median_y_preview=brightness(tables), stock_mid_rgb14=mid.tolist(),
@@ -268,13 +300,40 @@ def preview(stack, *, stock, power=2., levels="histogram", balance="scene",
                            if donor is not None else {}))
 
 
+def save_codes(path, codes, info):
+    """Publish a plain estimated RGB14 TIFF without overwriting any file."""
+    from tempfile import NamedTemporaryFile
+    import tifffile
+
+    path = Path(path)
+    if (path.suffix.lower() not in (".tif", ".tiff") or codes.ndim != 3
+            or codes.shape[-1] != 3 or codes.dtype != np.uint16
+            or not codes.size or codes.max() > 16383):
+        raise ValueError("expected a TIFF path and nonempty uint16 RGB14 codes")
+    description = json.dumps(dict(
+        source="Estimated RGB14 from sequential camera negatives. No physical X5 calibration.",
+        range=[0, 16383], orientation="aligned, before display rotation",
+        **{k: info[k] for k in ("film_assumption", "scanner", "power", "geometry", "assumed_effective_nm")},
+        offset=info.get("linear_offset_assumed", 0)), allow_nan=False)
+    with NamedTemporaryFile(dir=path.parent, suffix=".tif") as tmp:
+        tifffile.imwrite(tmp.name, codes, photometric="rgb", planarconfig="contig",
+                         description=description, metadata=None)
+        try:
+            os.link(tmp.name, path)
+        except FileExistsError as exc:
+            raise ValueError("choose a new .tif path for estimated codes") from exc
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("raw", type=Path, nargs=3, help="R, G and B exposures in any order")
     p.add_argument("--film", required=True, choices=["pro-image", "ultramax"])
     p.add_argument("--lift", action="store_true", help="try a bounded gamma lift on very dark frames")
-    p.add_argument("--rvp", action="store_true",
-                   help="try the alternative scanner model derived from HCT 4062 and Velvia RVP slides")
+    scanner = p.add_mutually_exclusive_group()
+    scanner.add_argument("--kli-8023", dest="kodak", action="store_true",
+                         help="test the candidate Kodak sensor, fitted illumination and a 35-count offset")
+    scanner.add_argument("--rvp", action="store_true",
+                         help="try the alternative scanner model derived from HCT 4062 and Velvia RVP slides")
     p.add_argument("--power", type=float, choices=[2., 2.2], default=2.)
     meter = p.add_mutually_exclusive_group()
     meter.add_argument("--levels", choices=["histogram", "spatial"], default="histogram")
@@ -289,9 +348,18 @@ def main(argv=None):
     p.add_argument("--base-rect", nargs=4, type=int, metavar=("X", "Y", "W", "H"))
     p.add_argument("--crop", nargs=4, type=int, metavar=("X", "Y", "W", "H"))
     p.add_argument("--rotate", type=int, choices=[0, 90, 180, 270], default=0, help="degrees clockwise")
-    p.add_argument("-o", "--out", type=Path, help="new PNG or TIFF, 8 bits per channel")
+    output = p.add_mutually_exclusive_group()
+    output.add_argument("--codes-out", type=Path, help="new estimated RGB14 TIFF. Skips Auto and all display adjustments")
+    output.add_argument("-o", "--out", type=Path, help="new PNG or TIFF, 8 bits per channel")
     args = p.parse_args(argv)
-    if args.levels == "scanner" and args.tone_profile is None:
+    if args.kodak and args.power != 2.:
+        p.error("--kli-8023 requires --power 2")
+    if args.codes_out and args.rotate:
+        p.error("--rotate is for positive previews. Estimated codes keep their aligned orientation")
+    if args.codes_out and (args.codes_out.suffix.lower() not in (".tif", ".tiff")
+                           or os.path.lexists(args.codes_out)):
+        p.error("choose a new .tif path for estimated codes")
+    if not args.codes_out and args.levels == "scanner" and args.tone_profile is None:
         p.error("--scanner-auto needs a color negative --tone-profile")
     if args.preview_factor is not None and args.levels != "scanner":
         p.error("--preview-factor requires --scanner-auto")
@@ -306,10 +374,14 @@ def main(argv=None):
                                balance=args.balance, base_rect=args.base_rect, crop=args.crop,
                                render=bool(args.out), saturated=saturated, lift=args.lift,
                                tone_profile=args.tone_profile, rvp=args.rvp,
-                               preview_factor=args.preview_factor)
+                               preview_factor=args.preview_factor, kodak=args.kodak,
+                               return_codes=bool(args.codes_out))
         if args.out:
             _save_new(args.out, np.rot90(pixels, -args.rotate//90))
-        print(json.dumps(dict(info, capture=report, rotate=args.rotate, saved=bool(args.out)),
+        if args.codes_out:
+            save_codes(args.codes_out, pixels, info)
+            info["saved_format"] = "estimated RGB14 TIFF, aligned, before Auto"
+        print(json.dumps(dict(info, capture=report, rotate=args.rotate, saved=bool(args.out or args.codes_out)),
                          allow_nan=False, indent=2))
     except (ValueError, OSError, ImportError, RuntimeError) as exc:
         p.error(str(exc))

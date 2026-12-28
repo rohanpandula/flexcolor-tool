@@ -1,3 +1,9 @@
+# Acquisition checkpoint
+
+**Keep the prior three-light default.** On branch `codex/flexcolor-acquisition` after `accbb21`, see the [X5 acquisition report](research/X5_ACQUISITION.md) and the private `flexcolor-acquisition-<short commit>` package. The original firmware calibration calculation matched 400 synthetic sequences and the tested row arithmetic matched 18 synthetic components. The scanner measures a calibration line. Its integration time cannot be read off the picture.
+
+The optional `--kli-8023` experiment uses a candidate sensor, fitted illumination, a modeled offset and a 949 base. The new `--codes-out` writes estimated RGB14 samples before Auto, including on flat targets. Eight camera examples round-tripped and repeated their Auto decisions. The CCD variant, actual white and dark lines, X5 spectral response and final 3F storage path remain unresolved. Do not promote this model from an ICC fit alone. The best next check is an authenticated existing model 15 scan of an independently measured target across densities.
+
 # Scanner Auto checkpoint
 
 **Use the selected negative setup and meter the scanner preview when reproducing
