@@ -1,3 +1,13 @@
+# Test workflow
+
+Use `python3 -m pytest -q` during development and `python3 -m pytest -q --full -rs`
+before merging. The full suite kept all 1,627 cases from `3e67628`. Before
+and after the refactor, the full suite passed 1,575 cases, skipped the same
+52 and exercised the same lines and branches in `flexcolor` and `research`.
+All 829 generated images matched byte for byte.
+The [verification guide](README.md#verification-and-evidence)
+lists the commands and the remaining gaps in the reference files.
+
 # Display and exposure checkpoint
 
 **Judge the tagged copy before changing exposure.** Branch `codex/flexcolor-independent-check` follows `88f8eda`. In the private matching package use `./fresh-open --set 81 --scan-crop --srgb --rotate 180 --out check.png`. [Display check](research/DISPLAY_CHECK.md) covers the unchanged meter, the four reported stages, and the comparison with stored previews. Omit `--srgb` to retain the prior output.
@@ -368,7 +378,7 @@ export FC_PUBLIC_SAMPLES="$FC_ORACLE_ROOT/public-samples"
 export FC_DIRECT_FIXTURES="$FC_ORACLE_ROOT/public-variants"
 export FLEXCOLOR_RE=/Users/rohan/Projects/scanners/hasselblad_fc4891/RE
 export FLEXCOLOR_ICC_DIR="$FLEXCOLOR_RE"
-python3 -m pytest -q -rs
+python3 -m pytest -q --full -rs
 python3 -m research.support_boundary
 for verifier in research/evidence/*/verify.py; do python3 "$verifier" || exit 1; done
 python3 -m research.verify_selected_pipeline

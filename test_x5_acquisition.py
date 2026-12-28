@@ -78,6 +78,7 @@ def test_digest_and_lamp_grid(tmp_path):
         linex.spectrum(f, [400, 405, 420])
 
 
+@pytest.mark.slow
 def test_archived_candidate_fit():
     ccd, lamp, icc, target, folder, pdf, fff = inputs(
         "FC_KODAK_CCD", "FC_LINEX", "FLEXCOLOR_ICC_DIR", "FC_HCT_DIR",

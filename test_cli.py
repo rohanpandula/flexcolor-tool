@@ -961,6 +961,19 @@ def test_fff_x5_export_roundtrips_through_shared_inversion_engine(tmp_path):
     )
 
 
+def _assert_rgb8_render(source, output, expected_sha256):
+    """Compare every decoded RGB8 component, independent of the TIFF container."""
+    assert main(["fff", str(source), "-o", str(output)]) == 0
+    with Image.open(output) as image:
+        pixels = np.asarray(image.convert("RGB"))
+    assert hashlib.sha256(pixels.tobytes()).hexdigest() == expected_sha256
+
+
+def _assert_unsupported_render(source, output):
+    with pytest.raises(SystemExit, match="unsupported exact scanner render"):
+        main(["fff", str(source), "-o", str(output)])
+
+
 def test_exact_render_rejects_unsupported_geometry(tmp_path):
     source = tmp_path / "unsupported.fff"
     build_synthetic_fff(source)
@@ -995,9 +1008,7 @@ def test_exact_render_matches_native_oracle(
         offset = fixture["ifd0_strip_offset"]
         data[offset:offset + 48 * 32 * 6] = bytes(48 * 32 * 6)
         source.write_bytes(data)
-    assert main(["fff", str(source), "-o", str(output)]) == 0
-    pixels = np.asarray(Image.open(output).convert("RGB"))
-    assert hashlib.sha256(pixels.tobytes()).hexdigest() == expected_sha256
+    _assert_rgb8_render(source, output, expected_sha256)
 
 
 _C519_USM_DEFAULT = {
@@ -1025,7 +1036,8 @@ _C519_GRAY_DEFAULT = {**_C519_CMYK_DEFAULT, "Name": ".dfG:"}
 _C519_GRAY_RESOLVED = {**_C519_CMYK_DEFAULT, "Name": "Hasselblad Gray"}
 
 
-def _build_c519_usm_fixture(path, bundle, *, width=48, height=32):
+def _build_c519_source(path, *, width=48, height=32, gamma=2.2):
+    """Start each edit from the same selected record and unmodified mosaic."""
     build_synthetic_fff(
         path,
         width=width,
@@ -1037,14 +1049,53 @@ def _build_c519_usm_fixture(path, bundle, *, width=48, height=32):
             else np.arange(width * height, dtype=np.uint16).reshape(height, width)
         ),
         current_ix=1,
-        curve_gamma=(2, 2.2),
+        curve_gamma=(2, gamma),
     )
-    data = path.read_bytes()
+    return path.read_bytes()
+
+
+def _selected_c519(data):
+    """Return the full settings and a mutable reference to the selected correction."""
     settings = read_c519(data)
-    correction = settings["ImageSettings"][settings["CurrentIx"]]["ImageCorrection"]
-    correction.update(deepcopy(bundle))
+    return settings, settings["ImageSettings"][settings["CurrentIx"]]["ImageCorrection"]
+
+
+def _write_c519_changes(path, changes, *, width=48, height=32):
+    data = _build_c519_source(path, width=width, height=height)
+    settings, correction = _selected_c519(data)
+    correction.update(deepcopy(changes))
     path.write_bytes(replace_c519(data, settings))
+
+
+def _build_c519_fixture(path, changes, *, width=48, height=32):
+    _write_c519_changes(path, changes, width=width, height=height)
     return read_scanner_fff(path, load_ifd0_pixels=False)
+
+
+def _assert_c519_field_roundtrip(source, field, value):
+    """Verify the chosen field changes and every other setting survives."""
+    data = _build_c519_source(source)
+    expected = read_c519(data)
+    settings = deepcopy(expected)
+    current = settings["CurrentIx"]
+    settings["ImageSettings"][current]["ImageCorrection"][field] = deepcopy(value)
+    source.write_bytes(replace_c519(data, settings))
+    expected["ImageSettings"][current]["ImageCorrection"][field] = value
+    assert read_c519(source.read_bytes()) == expected
+
+
+def _assert_invalid_correction(source, dimensions, changes):
+    # Check types in memory so plist encoding cannot coerce a malformed value.
+    width, height = dimensions
+    build_synthetic_fff(
+        source, width=width, height=height, margins=(4, 4, 4, 4),
+        current_ix=1, curve_gamma=(2, 2.2),
+    )
+    fff = read_scanner_fff(source, load_ifd0_pixels=False)
+    fff.settings["ImageCorrection"].update(changes)
+
+    with pytest.raises(scanner_render.UnsupportedFFF):
+        scanner_render.validate_supported(fff)
 
 
 # Controlled selected-C519 sources, all with outside-C519 SHA-256
@@ -1080,16 +1131,14 @@ def test_exact_render_matches_native_c519_usm_cells(
 ):
     source = tmp_path / "usm.fff"
     output = tmp_path / "actual.tif"
-    _build_c519_usm_fixture(source, bundle)
+    _build_c519_fixture(source, bundle)
 
-    assert main(["fff", str(source), "-o", str(output)]) == 0
-    pixels = np.asarray(Image.open(output).convert("RGB"))
-    assert hashlib.sha256(pixels.tobytes()).hexdigest() == expected_rgb8_sha256
+    _assert_rgb8_render(source, output, expected_rgb8_sha256)
 
 
 def test_c519_usm_replay_has_frozen_native_stage_hashes(tmp_path):
     source = tmp_path / "usm-on.fff"
-    fff = _build_c519_usm_fixture(source, _C519_USM_ACTIVE_ON)
+    fff = _build_c519_fixture(source, _C519_USM_ACTIVE_ON)
     x5 = scanner_render.render_x5_rgb14(fff)
     encoded = map_rgb14_luts(x5, c519_rgb_luts(2.2, 1))
     sharpened = _apply_usm_rgb14_rows(
@@ -1146,12 +1195,11 @@ def test_exact_render_matches_native_c519_dust_and_profile_cells(
 ):
     source = tmp_path / "dust-profile.fff"
     output = tmp_path / "actual.tif"
-    _build_c519_usm_fixture(source, changes)
+    _build_c519_fixture(source, changes)
 
-    assert main(["fff", str(source), "-o", str(output)]) == 0
-    pixels = np.asarray(Image.open(output).convert("RGB"))
-    assert hashlib.sha256(pixels.tobytes()).hexdigest() == (
-        "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c"
+    _assert_rgb8_render(
+        source, output,
+        "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c",
     )
 
 
@@ -1175,7 +1223,7 @@ def test_exact_render_matches_native_c519_dust_and_profile_cells(
 def test_c519_dust_and_profile_validator_rejects_unproven_spellings(
     tmp_path, changes,
 ):
-    fff = _build_c519_usm_fixture(tmp_path / "unsupported-dust-profile.fff", changes)
+    fff = _build_c519_fixture(tmp_path / "unsupported-dust-profile.fff", changes)
 
     with pytest.raises(scanner_render.UnsupportedFFF, match="C519 ImageCorrection"):
         scanner_render.validate_supported(fff)
@@ -1193,10 +1241,9 @@ def test_exact_render_matches_native_c519_noise_filter_bias_zero_evidence(tmp_pa
         "11cd4f5d8a744a942ad6a2c873a64060d5272ec5ee2b7af84630af8b80c30250"
     )
     output = tmp_path / "actual.tif"
-    assert main(["fff", str(source), "-o", str(output)]) == 0
-    pixels = np.asarray(Image.open(output).convert("RGB"))
-    assert hashlib.sha256(pixels.tobytes()).hexdigest() == (
-        "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c"
+    _assert_rgb8_render(
+        source, output,
+        "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c",
     )
 
 
@@ -1213,7 +1260,7 @@ def test_exact_render_matches_native_c519_noise_filter_bias_zero_evidence(tmp_pa
 def test_c519_dust_and_profile_spellings_require_plain_40x24_cell(
     tmp_path, changes, width, height,
 ):
-    fff = _build_c519_usm_fixture(
+    fff = _build_c519_fixture(
         tmp_path / "unsupported-dust-profile-cell.fff",
         changes,
         width=width,
@@ -1245,14 +1292,14 @@ def test_c519_dust_and_profile_spellings_require_plain_40x24_cell(
 def test_c519_usm_validator_rejects_partial_wrong_type_and_other_values(
     tmp_path, bundle,
 ):
-    fff = _build_c519_usm_fixture(tmp_path / "unsupported-usm.fff", bundle)
+    fff = _build_c519_fixture(tmp_path / "unsupported-usm.fff", bundle)
 
     with pytest.raises(scanner_render.UnsupportedFFF, match="USM"):
         scanner_render.validate_supported(fff)
 
 
 def test_c519_usm_validator_requires_list_factor_container(tmp_path):
-    fff = _build_c519_usm_fixture(
+    fff = _build_c519_fixture(
         tmp_path / "unsupported-usm-factor-type.fff", _C519_USM_ACTIVE_ON,
     )
     fff.settings["ImageCorrection"]["USMColFactor"] = (100, 100, 100)
@@ -1283,7 +1330,7 @@ def test_c519_usm_validator_requires_list_factor_container(tmp_path):
 def test_c519_usm_validator_restricts_explicit_bundles_to_plain_40x24_baseline(
     tmp_path, bundle, width, height, change,
 ):
-    fff = _build_c519_usm_fixture(
+    fff = _build_c519_fixture(
         tmp_path / "unsupported-usm-cell.fff",
         {**bundle, **change},
         width=width,
@@ -1297,34 +1344,19 @@ def test_c519_usm_validator_restricts_explicit_bundles_to_plain_40x24_baseline(
 def test_exact_render_matches_native_film_type_2_tail(tmp_path):
     source = tmp_path / "film-type-2.fff"
     output = tmp_path / "actual.tif"
-    build_synthetic_fff(
-        source, width=48, height=32, margins=(4, 4, 4, 4),
-        mosaic=_oracle(_ORACLE_MOSAIC_XZ, "<u2", (32, 48)),
-        current_ix=1, curve_gamma=(2, 2.2),
-    )
-    data = source.read_bytes()
-    settings = read_c519(data)
-    settings["ImageSettings"][settings["CurrentIx"]]["ImageCorrection"]["FilmType"] = 2
-    source.write_bytes(replace_c519(data, settings))
+    _write_c519_changes(source, {"FilmType": 2})
 
-    assert main(["fff", str(source), "-o", str(output)]) == 0
-    pixels = np.asarray(Image.open(output).convert("RGB"))
-    assert hashlib.sha256(pixels.tobytes()).hexdigest() == (
-        "a083bdc989e085e330288386ee44923b8730ccb46e024c685e726a5869fdbdcd"
+    _assert_rgb8_render(
+        source, output,
+        "a083bdc989e085e330288386ee44923b8730ccb46e024c685e726a5869fdbdcd",
     )
 
 
 def test_exact_render_matches_native_portra_gradations_tail(tmp_path):
     source = tmp_path / "portra-gradations.fff"
     output = tmp_path / "actual.tif"
-    build_synthetic_fff(
-        source, width=48, height=32, margins=(4, 4, 4, 4),
-        mosaic=_oracle(_ORACLE_MOSAIC_XZ, "<u2", (32, 48)),
-        current_ix=1, curve_gamma=(2, 2.2),
-    )
-    data = source.read_bytes()
-    settings = read_c519(data)
-    correction = settings["ImageSettings"][settings["CurrentIx"]]["ImageCorrection"]
+    data = _build_c519_source(source)
+    settings, correction = _selected_c519(data)
     correction["Gradations"] = [
         {"Points": [
             {"X": 0, "Y": 0, "DY": 1},
@@ -1339,67 +1371,53 @@ def test_exact_render_matches_native_portra_gradations_tail(tmp_path):
     ]
     source.write_bytes(replace_c519(data, settings))
 
-    assert main(["fff", str(source), "-o", str(output)]) == 0
-    pixels = np.asarray(Image.open(output).convert("RGB"))
-    assert hashlib.sha256(pixels.tobytes()).hexdigest() == (
-        "43f90b4987a1ba99d1615799f31040fd2f375bad92079834b0751c89a9718665"
+    _assert_rgb8_render(
+        source, output,
+        "43f90b4987a1ba99d1615799f31040fd2f375bad92079834b0751c89a9718665",
     )
 
     correction["ApplyCurves"] = False
     source.write_bytes(replace_c519(data, settings))
-    assert main(["fff", str(source), "-o", str(output)]) == 0
-    pixels = np.asarray(Image.open(output).convert("RGB"))
-    assert hashlib.sha256(pixels.tobytes()).hexdigest() == (
-        "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c"
+    _assert_rgb8_render(
+        source, output,
+        "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c",
     )
 
     correction["ApplyCurves"] = True
     source.write_bytes(replace_c519(data, settings))
-    with pytest.raises(SystemExit, match="unsupported exact scanner render"):
-        main(["fff", str(source), "-o", str(output)])
+    _assert_unsupported_render(source, output)
 
     correction["ApplyCurves"] = False
     correction["Gradations"][0]["Points"][1]["Y"] = 46
     source.write_bytes(replace_c519(data, settings))
-    with pytest.raises(SystemExit, match="unsupported exact scanner render"):
-        main(["fff", str(source), "-o", str(output)])
+    _assert_unsupported_render(source, output)
 
     correction["Gradations"][0]["Points"][1]["Y"] = 45
     correction["Convert"] = True
     source.write_bytes(replace_c519(data, settings))
-    with pytest.raises(SystemExit, match="unsupported exact scanner render"):
-        main(["fff", str(source), "-o", str(output)])
+    _assert_unsupported_render(source, output)
 
 
 def test_exact_render_matches_inert_native_endpoints_cell(tmp_path):
     source = tmp_path / "endpoints.fff"
     output = tmp_path / "actual.tif"
-    build_synthetic_fff(
-        source, width=48, height=32, margins=(4, 4, 4, 4),
-        mosaic=_oracle(_ORACLE_MOSAIC_XZ, "<u2", (32, 48)),
-        current_ix=1, curve_gamma=(2, 2.2),
-    )
-    data = source.read_bytes()
-    settings = read_c519(data)
-    correction = settings["ImageSettings"][settings["CurrentIx"]]["ImageCorrection"]
+    data = _build_c519_source(source)
+    settings, correction = _selected_c519(data)
     correction["EndPoints"] = [25, 25]
     source.write_bytes(replace_c519(data, settings))
 
-    assert main(["fff", str(source), "-o", str(output)]) == 0
-    pixels = np.asarray(Image.open(output).convert("RGB"))
-    assert hashlib.sha256(pixels.tobytes()).hexdigest() == (
-        "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c"
+    _assert_rgb8_render(
+        source, output,
+        "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c",
     )
 
     correction["EndPoints"] = [25, 24]
     source.write_bytes(replace_c519(data, settings))
-    with pytest.raises(SystemExit, match="unsupported exact scanner render"):
-        main(["fff", str(source), "-o", str(output)])
+    _assert_unsupported_render(source, output)
 
     correction.update({"EndPoints": [25, 25], "Convert": True})
     source.write_bytes(replace_c519(data, settings))
-    with pytest.raises(SystemExit, match="unsupported exact scanner render"):
-        main(["fff", str(source), "-o", str(output)])
+    _assert_unsupported_render(source, output)
 
 
 def test_exact_render_matches_native_genuine_endpoints_one_cell(tmp_path):
@@ -1411,28 +1429,23 @@ def test_exact_render_matches_native_genuine_endpoints_one_cell(tmp_path):
     )
     source.write_bytes(gzip.decompress(evidence.read_bytes()))
     data = source.read_bytes()
-    settings = read_c519(data)
-    correction = settings["ImageSettings"][settings["CurrentIx"]]["ImageCorrection"]
+    settings, correction = _selected_c519(data)
     correction["EndPoints"] = [1, 1]
     source.write_bytes(replace_c519(data, settings))
 
     assert hashlib.sha256(source.read_bytes()).hexdigest() == (
         "6737586ef56cfbe5d330795cefabad8fae0a0043398e2ece96a3fb28682143ad"
     )
-    assert main(["fff", str(source), "-o", str(output)]) == 0
-    assert hashlib.sha256(
-        np.asarray(Image.open(output).convert("RGB")).tobytes()
-    ).hexdigest() == (
-        "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c"
+    _assert_rgb8_render(
+        source, output,
+        "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c",
     )
 
     data = source.read_bytes()
-    settings = read_c519(data)
-    correction = settings["ImageSettings"][settings["CurrentIx"]]["ImageCorrection"]
+    settings, correction = _selected_c519(data)
     correction["Saturation"] = 15
     source.write_bytes(replace_c519(data, settings))
-    with pytest.raises(SystemExit, match="unsupported exact scanner render"):
-        main(["fff", str(source), "-o", str(output)])
+    _assert_unsupported_render(source, output)
 
 
 @pytest.mark.parametrize(("endpoints", "dimensions"), (
@@ -1453,43 +1466,32 @@ def test_exact_render_rejects_unproven_endpoints_one_cells(
         current_ix=1, curve_gamma=(2, 2.2),
     )
     data = source.read_bytes()
-    settings = read_c519(data)
-    correction = settings["ImageSettings"][settings["CurrentIx"]]["ImageCorrection"]
+    settings, correction = _selected_c519(data)
     correction["EndPoints"] = endpoints
     source.write_bytes(replace_c519(data, settings))
-    with pytest.raises(SystemExit, match="unsupported exact scanner render"):
-        main(["fff", str(source), "-o", str(tmp_path / "actual.tif")])
+    _assert_unsupported_render(source, tmp_path / "actual.tif")
 
 
 def test_exact_render_matches_native_saturation_15_cell(tmp_path):
     source = tmp_path / "saturation-15.fff"
     output = tmp_path / "actual.tif"
-    build_synthetic_fff(
-        source, width=48, height=32, margins=(4, 4, 4, 4),
-        mosaic=_oracle(_ORACLE_MOSAIC_XZ, "<u2", (32, 48)),
-        current_ix=1, curve_gamma=(2, 2.2),
-    )
-    data = source.read_bytes()
-    settings = read_c519(data)
-    correction = settings["ImageSettings"][settings["CurrentIx"]]["ImageCorrection"]
+    data = _build_c519_source(source)
+    settings, correction = _selected_c519(data)
     correction["Saturation"] = 15
     source.write_bytes(replace_c519(data, settings))
 
-    assert main(["fff", str(source), "-o", str(output)]) == 0
-    pixels = np.asarray(Image.open(output).convert("RGB"))
-    assert hashlib.sha256(pixels.tobytes()).hexdigest() == (
-        "498c340346846c3ef8049e620aae3fab468c00f5e532243a4c89dbbe35d67472"
+    _assert_rgb8_render(
+        source, output,
+        "498c340346846c3ef8049e620aae3fab468c00f5e532243a4c89dbbe35d67472",
     )
 
     correction["Saturation"] = 14
     source.write_bytes(replace_c519(data, settings))
-    with pytest.raises(SystemExit, match="unsupported exact scanner render"):
-        main(["fff", str(source), "-o", str(output)])
+    _assert_unsupported_render(source, output)
 
     correction.update({"Saturation": 15, "Convert": True})
     source.write_bytes(replace_c519(data, settings))
-    with pytest.raises(SystemExit, match="unsupported exact scanner render"):
-        main(["fff", str(source), "-o", str(output)])
+    _assert_unsupported_render(source, output)
 
 
 @pytest.mark.parametrize(("lightness", "pixel_sha256", "lut_sha256"), (
@@ -1509,20 +1511,12 @@ def test_exact_render_matches_native_lightness_cell(
 ):
     source = tmp_path / f"lightness-{lightness}.fff"
     output = tmp_path / "actual.tif"
-    build_synthetic_fff(
-        source, width=48, height=32, margins=(4, 4, 4, 4),
-        mosaic=_oracle(_ORACLE_MOSAIC_XZ, "<u2", (32, 48)),
-        current_ix=1, curve_gamma=(2, 2.2),
-    )
-    data = source.read_bytes()
-    settings = read_c519(data)
-    correction = settings["ImageSettings"][settings["CurrentIx"]]["ImageCorrection"]
+    data = _build_c519_source(source)
+    settings, correction = _selected_c519(data)
     correction["Lightness"] = lightness
     source.write_bytes(replace_c519(data, settings))
 
-    assert main(["fff", str(source), "-o", str(output)]) == 0
-    pixels = np.asarray(Image.open(output).convert("RGB"))
-    assert hashlib.sha256(pixels.tobytes()).hexdigest() == pixel_sha256
+    _assert_rgb8_render(source, output, pixel_sha256)
     assert (
         hashlib.sha256(c519_lightness_lut(lightness).astype("<u2").tobytes()).hexdigest()
         == lut_sha256
@@ -1530,52 +1524,40 @@ def test_exact_render_matches_native_lightness_cell(
 
     correction["Lightness"] = 14
     source.write_bytes(replace_c519(data, settings))
-    with pytest.raises(SystemExit, match="unsupported exact scanner render"):
-        main(["fff", str(source), "-o", str(output)])
+    _assert_unsupported_render(source, output)
 
     correction.update({"Lightness": lightness, "Saturation": 15})
     source.write_bytes(replace_c519(data, settings))
-    with pytest.raises(SystemExit, match="unsupported exact scanner render"):
-        main(["fff", str(source), "-o", str(output)])
+    _assert_unsupported_render(source, output)
 
 
 def test_exact_render_matches_native_apply_sliders_true_cells(tmp_path):
     source = tmp_path / "apply-sliders.fff"
     output = tmp_path / "actual.tif"
-    build_synthetic_fff(
-        source, width=48, height=32, margins=(4, 4, 4, 4),
-        mosaic=_oracle(_ORACLE_MOSAIC_XZ, "<u2", (32, 48)),
-        current_ix=1, curve_gamma=(2, 2.2),
-    )
-    data = source.read_bytes()
-    settings = read_c519(data)
-    correction = settings["ImageSettings"][settings["CurrentIx"]]["ImageCorrection"]
+    data = _build_c519_source(source)
+    settings, correction = _selected_c519(data)
     correction["ApplySliders"] = True
     source.write_bytes(replace_c519(data, settings))
 
-    assert main(["fff", str(source), "-o", str(output)]) == 0
-    pixels = np.asarray(Image.open(output).convert("RGB"))
-    assert hashlib.sha256(pixels.tobytes()).hexdigest() == (
-        "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c"
+    _assert_rgb8_render(
+        source, output,
+        "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c",
     )
 
     correction["Lightness"] = 15
     source.write_bytes(replace_c519(data, settings))
-    assert main(["fff", str(source), "-o", str(output)]) == 0
-    pixels = np.asarray(Image.open(output).convert("RGB"))
-    assert hashlib.sha256(pixels.tobytes()).hexdigest() == (
-        "0ea40513f5c38ff5022bd5e85eb45db24f43dc85883fa2417cb729d003fb3735"
+    _assert_rgb8_render(
+        source, output,
+        "0ea40513f5c38ff5022bd5e85eb45db24f43dc85883fa2417cb729d003fb3735",
     )
 
     correction["ApplySliders"] = False
     source.write_bytes(replace_c519(data, settings))
-    with pytest.raises(SystemExit, match="unsupported exact scanner render"):
-        main(["fff", str(source), "-o", str(output)])
+    _assert_unsupported_render(source, output)
 
     correction.update({"ApplySliders": True, "Saturation": 15})
     source.write_bytes(replace_c519(data, settings))
-    with pytest.raises(SystemExit, match="unsupported exact scanner render"):
-        main(["fff", str(source), "-o", str(output)])
+    _assert_unsupported_render(source, output)
 
 
 @pytest.mark.parametrize(
@@ -1588,24 +1570,14 @@ def test_exact_render_matches_native_gradation_slider_metadata_cells(
 ):
     source = tmp_path / "gradation-sliders.fff"
     output = tmp_path / "actual.tif"
-    build_synthetic_fff(
-        source, width=48, height=32, margins=(4, 4, 4, 4),
-        mosaic=_oracle(_ORACLE_MOSAIC_XZ, "<u2", (32, 48)),
-        current_ix=1, curve_gamma=(2, 2.2),
-    )
-    data = source.read_bytes()
-    settings = read_c519(data)
-    correction = settings["ImageSettings"][settings["CurrentIx"]]["ImageCorrection"]
-    correction.update({
+    _write_c519_changes(source, {
         "ApplySliders": True,
         "GradationSliders": gradation_sliders,
     })
-    source.write_bytes(replace_c519(data, settings))
 
-    assert main(["fff", str(source), "-o", str(output)]) == 0
-    pixels = np.asarray(Image.open(output).convert("RGB"))
-    assert hashlib.sha256(pixels.tobytes()).hexdigest() == (
-        "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c"
+    _assert_rgb8_render(
+        source, output,
+        "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c",
     )
 
 
@@ -1629,37 +1601,19 @@ def test_exact_render_matches_native_gradation_slider_metadata_cells(
 def test_exact_render_rejects_unproven_gradation_slider_metadata_cells(
     tmp_path, changes, dimensions,
 ):
-    width, height = dimensions
-    source = tmp_path / "unsupported-gradation-sliders.fff"
-    build_synthetic_fff(
-        source, width=width, height=height, margins=(4, 4, 4, 4),
-        current_ix=1, curve_gamma=(2, 2.2),
+    _assert_invalid_correction(
+        tmp_path / "unsupported-gradation-sliders.fff", dimensions, changes,
     )
-    fff = read_scanner_fff(source, load_ifd0_pixels=False)
-    fff.settings["ImageCorrection"].update(changes)
-
-    with pytest.raises(scanner_render.UnsupportedFFF):
-        scanner_render.validate_supported(fff)
 
 
 def test_exact_render_matches_native_threshold_128_metadata_cell(tmp_path):
     source = tmp_path / "threshold-128.fff"
     output = tmp_path / "actual.tif"
-    build_synthetic_fff(
-        source, width=48, height=32, margins=(4, 4, 4, 4),
-        mosaic=_oracle(_ORACLE_MOSAIC_XZ, "<u2", (32, 48)),
-        current_ix=1, curve_gamma=(2, 2.2),
-    )
-    data = source.read_bytes()
-    settings = read_c519(data)
-    correction = settings["ImageSettings"][settings["CurrentIx"]]["ImageCorrection"]
-    correction["Threshold"] = 128
-    source.write_bytes(replace_c519(data, settings))
+    _write_c519_changes(source, {"Threshold": 128})
 
-    assert main(["fff", str(source), "-o", str(output)]) == 0
-    pixels = np.asarray(Image.open(output).convert("RGB"))
-    assert hashlib.sha256(pixels.tobytes()).hexdigest() == (
-        "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c"
+    _assert_rgb8_render(
+        source, output,
+        "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c",
     )
 
 
@@ -1678,25 +1632,16 @@ def test_exact_render_matches_native_selected_metadata_cells(
 ):
     source = tmp_path / "selected-metadata.fff"
     output = tmp_path / "actual.tif"
-    build_synthetic_fff(
-        source, width=48, height=32, margins=(4, 4, 4, 4),
-        mosaic=_oracle(_ORACLE_MOSAIC_XZ, "<u2", (32, 48)),
-        current_ix=1, curve_gamma=(2, 2.2),
-    )
-    data = source.read_bytes()
-    settings = read_c519(data)
-    correction = settings["ImageSettings"][settings["CurrentIx"]]["ImageCorrection"]
-    correction["Mode"] = mode
+    changes = {"Mode": mode}
     if streamable_version is not None:
-        correction["streamableVersion"] = streamable_version
+        changes["streamableVersion"] = streamable_version
     if color_model is not None:
-        correction["ColorModel"] = color_model
-    source.write_bytes(replace_c519(data, settings))
+        changes["ColorModel"] = color_model
+    _write_c519_changes(source, changes)
 
-    assert main(["fff", str(source), "-o", str(output)]) == 0
-    pixels = np.asarray(Image.open(output).convert("RGB"))
-    assert hashlib.sha256(pixels.tobytes()).hexdigest() == (
-        "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c"
+    _assert_rgb8_render(
+        source, output,
+        "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c",
     )
 
 
@@ -1738,8 +1683,7 @@ def test_exact_render_rejects_unproven_selected_metadata_cells(
         current_ix=1, curve_gamma=(2, 2.2),
     )
     data = source.read_bytes()
-    settings = read_c519(data)
-    correction = settings["ImageSettings"][settings["CurrentIx"]]["ImageCorrection"]
+    settings, correction = _selected_c519(data)
     correction["Mode"] = mode
     correction.update(extra_correction)
     if streamable_version is not None:
@@ -1788,23 +1732,9 @@ def test_exact_render_matches_native_selected_default_field_cells(
 ):
     source = tmp_path / "selected-default-fields.fff"
     output = tmp_path / "actual.tif"
-    build_synthetic_fff(
-        source,
-        width=48,
-        height=32,
-        margins=(4, 4, 4, 4),
-        mosaic=_oracle(_ORACLE_MOSAIC_XZ, "<u2", (32, 48)),
-        current_ix=1,
-        curve_gamma=(2, 2.2),
-    )
-    data = source.read_bytes()
-    settings = read_c519(data)
-    settings["ImageSettings"][settings["CurrentIx"]]["ImageCorrection"].update(changes)
-    source.write_bytes(replace_c519(data, settings))
+    _write_c519_changes(source, changes)
 
-    assert main(["fff", str(source), "-o", str(output)]) == 0
-    pixels = np.asarray(Image.open(output).convert("RGB"))
-    assert hashlib.sha256(pixels.tobytes()).hexdigest() == expected_rgb8_sha256
+    _assert_rgb8_render(source, output, expected_rgb8_sha256)
 
 
 def test_enhanced_shadow_rgb_lut_matches_native_capture():
@@ -1843,21 +1773,9 @@ def test_enhanced_shadow_rgb_lut_matches_native_capture():
 def test_exact_render_rejects_unproven_selected_default_field_cells(
     tmp_path, changes, dimensions,
 ):
-    width, height = dimensions
-    source = tmp_path / "unsupported-selected-default-fields.fff"
-    build_synthetic_fff(
-        source,
-        width=width,
-        height=height,
-        margins=(4, 4, 4, 4),
-        current_ix=1,
-        curve_gamma=(2, 2.2),
+    _assert_invalid_correction(
+        tmp_path / "unsupported-selected-default-fields.fff", dimensions, changes,
     )
-    fff = read_scanner_fff(source, load_ifd0_pixels=False)
-    fff.settings["ImageCorrection"].update(changes)
-
-    with pytest.raises(scanner_render.UnsupportedFFF):
-        scanner_render.validate_supported(fff)
 
 
 @pytest.mark.parametrize(
@@ -1875,17 +1793,9 @@ def test_exact_render_rejects_unproven_selected_default_field_cells(
 def test_exact_render_rejects_unproven_threshold_metadata_cells(
     tmp_path, changes, dimensions,
 ):
-    width, height = dimensions
-    source = tmp_path / "unsupported-threshold.fff"
-    build_synthetic_fff(
-        source, width=width, height=height, margins=(4, 4, 4, 4),
-        current_ix=1, curve_gamma=(2, 2.2),
+    _assert_invalid_correction(
+        tmp_path / "unsupported-threshold.fff", dimensions, changes,
     )
-    fff = read_scanner_fff(source, load_ifd0_pixels=False)
-    fff.settings["ImageCorrection"].update(changes)
-
-    with pytest.raises(scanner_render.UnsupportedFFF):
-        scanner_render.validate_supported(fff)
 
 
 @pytest.mark.parametrize((
@@ -1930,22 +1840,14 @@ def test_exact_render_matches_native_contrast_brightness_cells(
         data = gzip.decompress((Path(__file__).parent / "research/evidence/"
                                 "c519_endpoints_one_v1/reference.fff.gz").read_bytes())
     else:
-        build_synthetic_fff(
-            source, width=48, height=32, margins=(4, 4, 4, 4),
-            mosaic=_oracle(_ORACLE_MOSAIC_XZ, "<u2", (32, 48)),
-            current_ix=1, curve_gamma=(2, 2.2),
-        )
-        data = source.read_bytes()
-    settings = read_c519(data)
-    correction = settings["ImageSettings"][settings["CurrentIx"]]["ImageCorrection"]
+        data = _build_c519_source(source)
+    settings, correction = _selected_c519(data)
     correction[field] = value
     source.write_bytes(replace_c519(data, settings))
 
     if layout == "original":
         assert hashlib.sha256(source.read_bytes()).hexdigest() == source_sha256
-    assert main(["fff", str(source), "-o", str(output)]) == 0
-    pixels = np.asarray(Image.open(output).convert("RGB"))
-    assert hashlib.sha256(pixels.tobytes()).hexdigest() == expected_rgb8_sha256
+    _assert_rgb8_render(source, output, expected_rgb8_sha256)
     controls = {field.lower(): value}
     lut = c519_rgb_luts(gamma=2.2, **controls)
     assert not lut.flags.writeable
@@ -1973,13 +1875,11 @@ def test_exact_render_matches_native_contrast_brightness_cells(
 
     correction[field] = value + 1
     source.write_bytes(replace_c519(data, settings))
-    with pytest.raises(SystemExit, match="unsupported exact scanner render"):
-        main(["fff", str(source), "-o", str(output)])
+    _assert_unsupported_render(source, output)
 
     correction.update({field: value, "Saturation": 15})
     source.write_bytes(replace_c519(data, settings))
-    with pytest.raises(SystemExit, match="unsupported exact scanner render"):
-        main(["fff", str(source), "-o", str(output)])
+    _assert_unsupported_render(source, output)
 
 
 def test_exact_render_matches_native_zero_contrast_brightness_cell(tmp_path):
@@ -1991,19 +1891,16 @@ def test_exact_render_matches_native_zero_contrast_brightness_cell(tmp_path):
     )
     source.write_bytes(gzip.decompress(evidence.read_bytes()))
     data = source.read_bytes()
-    settings = read_c519(data)
-    correction = settings["ImageSettings"][settings["CurrentIx"]]["ImageCorrection"]
+    settings, correction = _selected_c519(data)
     correction.update({"Contrast": 0, "Brightness": 0})
     source.write_bytes(replace_c519(data, settings))
 
     assert hashlib.sha256(source.read_bytes()).hexdigest() == (
         "27e7ce16115e8f6b66f9996baa3641df5b683529cc8a0c4e1d7b0416ea04f1fe"
     )
-    assert main(["fff", str(source), "-o", str(output)]) == 0
-    assert hashlib.sha256(
-        np.asarray(Image.open(output).convert("RGB")).tobytes()
-    ).hexdigest() == (
-        "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c"
+    _assert_rgb8_render(
+        source, output,
+        "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c",
     )
 
 
@@ -2024,71 +1921,52 @@ def test_exact_render_rejects_unproven_combined_contrast_and_brightness(
         current_ix=1, curve_gamma=(2, 2.2),
     )
     data = source.read_bytes()
-    settings = read_c519(data)
-    correction = settings["ImageSettings"][settings["CurrentIx"]]["ImageCorrection"]
+    settings, correction = _selected_c519(data)
     correction.update(changes)
     source.write_bytes(replace_c519(data, settings))
-    with pytest.raises(SystemExit, match="unsupported exact scanner render"):
-        main(["fff", str(source), "-o", str(tmp_path / "actual.tif")])
+    _assert_unsupported_render(source, tmp_path / "actual.tif")
 
 
 def test_exact_render_matches_native_color_corr_red_100_cell(tmp_path):
     source = tmp_path / "color-corr-red-100.fff"
     output = tmp_path / "actual.tif"
-    build_synthetic_fff(
-        source, width=48, height=32, margins=(4, 4, 4, 4),
-        mosaic=_oracle(_ORACLE_MOSAIC_XZ, "<u2", (32, 48)),
-        current_ix=1, curve_gamma=(2, 2.2),
-    )
-    data = source.read_bytes()
-    settings = read_c519(data)
-    correction = settings["ImageSettings"][settings["CurrentIx"]]["ImageCorrection"]
+    data = _build_c519_source(source)
+    settings, correction = _selected_c519(data)
     correction["ColorCorr"] = [100] + [0] * 35
     source.write_bytes(replace_c519(data, settings))
 
-    assert main(["fff", str(source), "-o", str(output)]) == 0
-    pixels = np.asarray(Image.open(output).convert("RGB"))
-    assert hashlib.sha256(pixels.tobytes()).hexdigest() == (
-        "5d14e23a609e64c65fda70d694be53ffa5f3403c5ad120d30cb312cc31d5e619"
+    _assert_rgb8_render(
+        source, output,
+        "5d14e23a609e64c65fda70d694be53ffa5f3403c5ad120d30cb312cc31d5e619",
     )
 
     correction["ApplyCC"] = False
     source.write_bytes(replace_c519(data, settings))
-    assert main(["fff", str(source), "-o", str(output)]) == 0
-    pixels = np.asarray(Image.open(output).convert("RGB"))
-    assert hashlib.sha256(pixels.tobytes()).hexdigest() == (
-        "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c"
+    _assert_rgb8_render(
+        source, output,
+        "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c",
     )
 
     correction["ApplyCC"] = True
     source.write_bytes(replace_c519(data, settings))
-    with pytest.raises(SystemExit, match="unsupported exact scanner render"):
-        main(["fff", str(source), "-o", str(output)])
+    _assert_unsupported_render(source, output)
 
     correction["ApplyCC"] = False
     correction["ColorCorr"][0] = 99
     source.write_bytes(replace_c519(data, settings))
-    with pytest.raises(SystemExit, match="unsupported exact scanner render"):
-        main(["fff", str(source), "-o", str(output)])
+    _assert_unsupported_render(source, output)
 
     correction["ColorCorr"][0] = 100
     correction["Saturation"] = 15
     source.write_bytes(replace_c519(data, settings))
-    with pytest.raises(SystemExit, match="unsupported exact scanner render"):
-        main(["fff", str(source), "-o", str(output)])
+    _assert_unsupported_render(source, output)
 
 
 def test_exact_render_matches_native_histogram_exposure_cell(tmp_path):
     source = tmp_path / "histogram-exposure.fff"
     output = tmp_path / "actual.tif"
-    build_synthetic_fff(
-        source, width=48, height=32, margins=(4, 4, 4, 4),
-        mosaic=_oracle(_ORACLE_MOSAIC_XZ, "<u2", (32, 48)),
-        current_ix=1, curve_gamma=(2, 2.2),
-    )
-    data = source.read_bytes()
-    settings = read_c519(data)
-    correction = settings["ImageSettings"][settings["CurrentIx"]]["ImageCorrection"]
+    data = _build_c519_source(source)
+    settings, correction = _selected_c519(data)
     correction.update({
         "Shadow": [256, 256, 3328, 6784],
         "Gray": [128, 131, 142, 130],
@@ -2096,61 +1974,53 @@ def test_exact_render_matches_native_histogram_exposure_cell(tmp_path):
     })
     source.write_bytes(replace_c519(data, settings))
 
-    assert main(["fff", str(source), "-o", str(output)]) == 0
-    pixels = np.asarray(Image.open(output).convert("RGB"))
-    assert hashlib.sha256(pixels.tobytes()).hexdigest() == (
-        "f152e9020af645483777821c1e8f812deceeaec43af5cea173cd7bac1a44f49c"
+    _assert_rgb8_render(
+        source, output,
+        "f152e9020af645483777821c1e8f812deceeaec43af5cea173cd7bac1a44f49c",
     )
 
     correction["ApplyHistogram"] = False
     source.write_bytes(replace_c519(data, settings))
-    assert main(["fff", str(source), "-o", str(output)]) == 0
-    pixels = np.asarray(Image.open(output).convert("RGB"))
-    assert hashlib.sha256(pixels.tobytes()).hexdigest() == (
-        "42ee70e83aa034f4b09293c97b9bf5684585e51d7167816af39b1a4e5f463c09"
+    _assert_rgb8_render(
+        source, output,
+        "42ee70e83aa034f4b09293c97b9bf5684585e51d7167816af39b1a4e5f463c09",
     )
 
     correction["Gamma"] = 2.1
     source.write_bytes(replace_c519(data, settings))
-    assert main(["fff", str(source), "-o", str(output)]) == 0
-    pixels = np.asarray(Image.open(output).convert("RGB"))
-    assert hashlib.sha256(pixels.tobytes()).hexdigest() == (
-        "42ee70e83aa034f4b09293c97b9bf5684585e51d7167816af39b1a4e5f463c09"
+    _assert_rgb8_render(
+        source, output,
+        "42ee70e83aa034f4b09293c97b9bf5684585e51d7167816af39b1a4e5f463c09",
     )
 
     correction["Gamma"] = 2.2
     points = tuple(correction.pop(key) for key in ("Shadow", "Gray", "Highlight"))
     source.write_bytes(replace_c519(data, settings))
-    assert main(["fff", str(source), "-o", str(output)]) == 0
-    pixels = np.asarray(Image.open(output).convert("RGB"))
-    assert hashlib.sha256(pixels.tobytes()).hexdigest() == (
-        "42ee70e83aa034f4b09293c97b9bf5684585e51d7167816af39b1a4e5f463c09"
+    _assert_rgb8_render(
+        source, output,
+        "42ee70e83aa034f4b09293c97b9bf5684585e51d7167816af39b1a4e5f463c09",
     )
 
     correction["Gamma"] = 2.1
     source.write_bytes(replace_c519(data, settings))
-    with pytest.raises(SystemExit, match="unsupported exact scanner render"):
-        main(["fff", str(source), "-o", str(output)])
+    _assert_unsupported_render(source, output)
 
     correction["Gamma"] = 2.2
     for key, value in zip(("Shadow", "Gray", "Highlight"), points):
         correction[key] = value
     correction["ApplyHistogram"] = True
     source.write_bytes(replace_c519(data, settings))
-    with pytest.raises(SystemExit, match="unsupported exact scanner render"):
-        main(["fff", str(source), "-o", str(output)])
+    _assert_unsupported_render(source, output)
 
     correction["ApplyHistogram"] = False
     correction["Gray"][0] = 127
     source.write_bytes(replace_c519(data, settings))
-    with pytest.raises(SystemExit, match="unsupported exact scanner render"):
-        main(["fff", str(source), "-o", str(output)])
+    _assert_unsupported_render(source, output)
 
     correction["Gray"][0] = 128
     correction["Saturation"] = 15
     source.write_bytes(replace_c519(data, settings))
-    with pytest.raises(SystemExit, match="unsupported exact scanner render"):
-        main(["fff", str(source), "-o", str(output)])
+    _assert_unsupported_render(source, output)
 
 
 @pytest.mark.parametrize(
@@ -2162,27 +2032,17 @@ def test_exact_render_matches_native_remove_cast_metadata_cells(
 ):
     source = tmp_path / "remove-cast.fff"
     output = tmp_path / "actual.tif"
-    build_synthetic_fff(
-        source, width=48, height=32, margins=(4, 4, 4, 4),
-        mosaic=_oracle(_ORACLE_MOSAIC_XZ, "<u2", (32, 48)),
-        current_ix=1, curve_gamma=(2, 2.2),
-    )
-    data = source.read_bytes()
-    settings = read_c519(data)
-    correction = settings["ImageSettings"][settings["CurrentIx"]]["ImageCorrection"]
-    correction.update({
+    _write_c519_changes(source, {
         "Shadow": [256, 256, 3328, 6784],
         "Gray": [128, 131, 142, 130],
         "Highlight": [15040, 11456, 14144, 15040],
         "RemoveCastShadow": remove_cast_shadow,
         "RemoveCastHighlight": remove_cast_highlight,
     })
-    source.write_bytes(replace_c519(data, settings))
 
-    assert main(["fff", str(source), "-o", str(output)]) == 0
-    pixels = np.asarray(Image.open(output).convert("RGB"))
-    assert hashlib.sha256(pixels.tobytes()).hexdigest() == (
-        "f152e9020af645483777821c1e8f812deceeaec43af5cea173cd7bac1a44f49c"
+    _assert_rgb8_render(
+        source, output,
+        "f152e9020af645483777821c1e8f812deceeaec43af5cea173cd7bac1a44f49c",
     )
 
 
@@ -2267,26 +2127,17 @@ def test_exact_render_matches_native_controlled_histogram_cells(
 ):
     source = tmp_path / f"histogram-{name}.fff"
     output = tmp_path / "actual.tif"
-    build_synthetic_fff(
-        source, width=48, height=32, margins=(4, 4, 4, 4),
-        mosaic=_oracle(_ORACLE_MOSAIC_XZ, "<u2", (32, 48)),
-        current_ix=1, curve_gamma=(2, gamma),
-    )
-    data = source.read_bytes()
-    settings = read_c519(data)
-    correction = settings["ImageSettings"][settings["CurrentIx"]]["ImageCorrection"]
+    data = _build_c519_source(source, gamma=gamma)
+    settings, correction = _selected_c519(data)
     for key, points in zip(("Shadow", "Gray", "Highlight"), histogram):
         correction[key] = list(points)
     source.write_bytes(replace_c519(data, settings))
 
-    assert main(["fff", str(source), "-o", str(output)]) == 0
-    pixels = np.asarray(Image.open(output).convert("RGB"))
-    assert hashlib.sha256(pixels.tobytes()).hexdigest() == expected_sha256
+    _assert_rgb8_render(source, output, expected_sha256)
 
     correction["ApplyHistogram"] = False
     source.write_bytes(replace_c519(data, settings))
-    with pytest.raises(SystemExit, match="unsupported exact scanner render"):
-        main(["fff", str(source), "-o", str(output)])
+    _assert_unsupported_render(source, output)
 
 
 # Native AutoLevels-off oracle source SHA-256 values, each made from source
@@ -2309,27 +2160,11 @@ def test_exact_render_accepts_native_auto_levels_off_inert_spelling(
 ):
     source = tmp_path / f"{field}-{value}.fff"
     output = tmp_path / "actual.tif"
-    build_synthetic_fff(
-        source, width=48, height=32, margins=(4, 4, 4, 4),
-        mosaic=_oracle(_ORACLE_MOSAIC_XZ, "<u2", (32, 48)),
-        current_ix=1, curve_gamma=(2, 2.2),
-    )
-    data = source.read_bytes()
-    original_settings = read_c519(data)
-    settings = deepcopy(original_settings)
-    correction = settings["ImageSettings"][settings["CurrentIx"]]["ImageCorrection"]
-    correction[field] = value
-    source.write_bytes(replace_c519(data, settings))
-    expected_settings = deepcopy(original_settings)
-    expected_settings["ImageSettings"][settings["CurrentIx"]]["ImageCorrection"][
-        field
-    ] = value
-    assert read_c519(source.read_bytes()) == expected_settings
+    _assert_c519_field_roundtrip(source, field, value)
 
-    assert main(["fff", str(source), "-o", str(output)]) == 0
-    pixels = np.asarray(Image.open(output).convert("RGB"))
-    assert hashlib.sha256(pixels.tobytes()).hexdigest() == (
-        "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c"
+    _assert_rgb8_render(
+        source, output,
+        "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c",
     )
 
 
@@ -2357,23 +2192,8 @@ def test_exact_render_rejects_unproven_auto_levels_cells(
 ):
     width, height = dimensions
     source = tmp_path / "unsupported-auto-levels.fff"
-    mosaic = (
-        _oracle(_ORACLE_MOSAIC_XZ, "<u2", (32, 48))
-        if dimensions == (48, 32)
-        else np.arange(width * height, dtype=np.uint16).reshape(height, width)
-    )
-    build_synthetic_fff(
-        source, width=width, height=height, margins=(4, 4, 4, 4),
-        mosaic=mosaic, current_ix=1, curve_gamma=(2, 2.2),
-    )
-    data = source.read_bytes()
-    settings = read_c519(data)
-    correction = settings["ImageSettings"][settings["CurrentIx"]]["ImageCorrection"]
-    correction.update(changes)
-    source.write_bytes(replace_c519(data, settings))
-
-    with pytest.raises(SystemExit, match="unsupported exact scanner render"):
-        main(["fff", str(source), "-o", str(tmp_path / "actual.tif")])
+    _write_c519_changes(source, changes, width=width, height=height)
+    _assert_unsupported_render(source, tmp_path / "actual.tif")
 
 
 # Native source provenance, each made from baseline source
@@ -2401,22 +2221,7 @@ def test_exact_render_matches_native_dot_color_cells(
 ):
     source = tmp_path / "dot-color.fff"
     output = tmp_path / "actual.tif"
-    build_synthetic_fff(
-        source, width=48, height=32, margins=(4, 4, 4, 4),
-        mosaic=_oracle(_ORACLE_MOSAIC_XZ, "<u2", (32, 48)),
-        current_ix=1, curve_gamma=(2, 2.2),
-    )
-    data = source.read_bytes()
-    original_settings = read_c519(data)
-    settings = deepcopy(original_settings)
-    correction = settings["ImageSettings"][settings["CurrentIx"]]["ImageCorrection"]
-    correction["DotColor"] = dot_color
-    source.write_bytes(replace_c519(data, settings))
-    expected_settings = deepcopy(original_settings)
-    expected_settings["ImageSettings"][settings["CurrentIx"]]["ImageCorrection"][
-        "DotColor"
-    ] = dot_color
-    assert read_c519(source.read_bytes()) == expected_settings
+    _assert_c519_field_roundtrip(source, "DotColor", dot_color)
 
     tables = c519_rgb_luts(
         gamma=2.2, film_type=1, dot_color=tuple(dot_color),
@@ -2424,9 +2229,7 @@ def test_exact_render_matches_native_dot_color_cells(
     assert hashlib.sha256(
         tables.astype("<u2", copy=False).tobytes()
     ).hexdigest() == lut_sha256
-    assert main(["fff", str(source), "-o", str(output)]) == 0
-    pixels = np.asarray(Image.open(output).convert("RGB"))
-    assert hashlib.sha256(pixels.tobytes()).hexdigest() == rgb8_sha256
+    _assert_rgb8_render(source, output, rgb8_sha256)
 
 
 @pytest.mark.parametrize(("changes", "dimensions"), (
@@ -2444,23 +2247,8 @@ def test_exact_render_rejects_unproven_dot_color_cells(
 ):
     width, height = dimensions
     source = tmp_path / "unsupported-dot-color.fff"
-    mosaic = (
-        _oracle(_ORACLE_MOSAIC_XZ, "<u2", (32, 48))
-        if dimensions == (48, 32)
-        else np.arange(width * height, dtype=np.uint16).reshape(height, width)
-    )
-    build_synthetic_fff(
-        source, width=width, height=height, margins=(4, 4, 4, 4),
-        mosaic=mosaic, current_ix=1, curve_gamma=(2, 2.2),
-    )
-    data = source.read_bytes()
-    settings = read_c519(data)
-    correction = settings["ImageSettings"][settings["CurrentIx"]]["ImageCorrection"]
-    correction.update(changes)
-    source.write_bytes(replace_c519(data, settings))
-
-    with pytest.raises(SystemExit, match="unsupported exact scanner render"):
-        main(["fff", str(source), "-o", str(tmp_path / "actual.tif")])
+    _write_c519_changes(source, changes, width=width, height=height)
+    _assert_unsupported_render(source, tmp_path / "actual.tif")
 
 
 # Native source provenance, each made from baseline source
@@ -2498,30 +2286,13 @@ def test_exact_render_matches_native_ev_cells(
 ):
     source = tmp_path / f"ev-{exposure}.fff"
     output = tmp_path / "actual.tif"
-    build_synthetic_fff(
-        source, width=48, height=32, margins=(4, 4, 4, 4),
-        mosaic=_oracle(_ORACLE_MOSAIC_XZ, "<u2", (32, 48)),
-        current_ix=1, curve_gamma=(2, 2.2),
-    )
-    data = source.read_bytes()
-    original_settings = read_c519(data)
-    settings = deepcopy(original_settings)
-    correction = settings["ImageSettings"][settings["CurrentIx"]]["ImageCorrection"]
-    correction["EV"] = exposure
-    source.write_bytes(replace_c519(data, settings))
-    expected_settings = deepcopy(original_settings)
-    expected_settings["ImageSettings"][settings["CurrentIx"]]["ImageCorrection"][
-        "EV"
-    ] = exposure
-    assert read_c519(source.read_bytes()) == expected_settings
+    _assert_c519_field_roundtrip(source, "EV", exposure)
 
     x5 = scanner_render.render_x5_rgb14(
         read_scanner_fff(source, load_ifd0_pixels=False),
     )
     assert hashlib.sha256(x5.astype("<u2", copy=False).tobytes()).hexdigest() == x5_sha256
-    assert main(["fff", str(source), "-o", str(output)]) == 0
-    pixels = np.asarray(Image.open(output).convert("RGB"))
-    assert hashlib.sha256(pixels.tobytes()).hexdigest() == rgb8_sha256
+    _assert_rgb8_render(source, output, rgb8_sha256)
 
 
 def test_ev_precondition_matches_native_fixed_point_edges():
@@ -2604,7 +2375,7 @@ def test_exact_render_matches_native_color_temperature_cells(
     changes = {"ColorTemperature": color_temperature}
     if tint is not None:
         changes["Tint"] = tint
-    fff = _build_c519_usm_fixture(source, changes)
+    fff = _build_c519_fixture(source, changes)
 
     geometry = scanner_render.validate_supported(fff)
     if post_demosaic_sha256 is not None:
@@ -2623,9 +2394,7 @@ def test_exact_render_matches_native_color_temperature_cells(
     assert hashlib.sha256(
         x5.astype("<u2", copy=False).tobytes()
     ).hexdigest() == x5_sha256
-    assert main(["fff", str(source), "-o", str(output)]) == 0
-    pixels = np.asarray(Image.open(output).convert("RGB"))
-    assert hashlib.sha256(pixels.tobytes()).hexdigest() == rgb8_sha256
+    _assert_rgb8_render(source, output, rgb8_sha256)
 
 
 # The controlled zero-temperature/zero-tint source is
@@ -2640,17 +2409,15 @@ def test_exact_render_matches_native_inert_color_temperature_cells(
 ):
     source = tmp_path / "inert-color-temperature.fff"
     output = tmp_path / "actual.tif"
-    fff = _build_c519_usm_fixture(source, changes)
+    fff = _build_c519_fixture(source, changes)
 
     x5 = scanner_render.render_x5_rgb14(fff)
     assert hashlib.sha256(x5.astype("<u2", copy=False).tobytes()).hexdigest() == (
         "7520d94480b0d1c5efdb6554bb91a6a9ed3647c0a8d37314a286adda0e2f1037"
     )
-    assert main(["fff", str(source), "-o", str(output)]) == 0
-    assert hashlib.sha256(
-        np.asarray(Image.open(output).convert("RGB")).tobytes()
-    ).hexdigest() == (
-        "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c"
+    _assert_rgb8_render(
+        source, output,
+        "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c",
     )
 
 
@@ -2731,7 +2498,7 @@ def test_exact_render_rejects_unproven_color_temperature_cells(
 ):
     width, height = dimensions
     source = tmp_path / "unsupported-color-temperature.fff"
-    _build_c519_usm_fixture(
+    _build_c519_fixture(
         source, changes, width=width, height=height,
     )
 
@@ -2769,17 +2536,15 @@ def test_exact_render_matches_native_c519_color_noise_noop_cells(
 ):
     source = tmp_path / "color-noise.fff"
     output = tmp_path / "actual.tif"
-    fff = _build_c519_usm_fixture(source, changes)
+    fff = _build_c519_fixture(source, changes)
 
     x5 = scanner_render.render_x5_rgb14(fff)
     assert hashlib.sha256(x5.astype("<u2", copy=False).tobytes()).hexdigest() == (
         "7520d94480b0d1c5efdb6554bb91a6a9ed3647c0a8d37314a286adda0e2f1037"
     )
-    assert main(["fff", str(source), "-o", str(output)]) == 0
-    assert hashlib.sha256(
-        np.asarray(Image.open(output).convert("RGB")).tobytes()
-    ).hexdigest() == (
-        "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c"
+    _assert_rgb8_render(
+        source, output,
+        "200850a804c379f58d896268e64f18f52f5cd9bc52338883b7f84f60bbd5ac6c",
     )
 
 
@@ -2793,6 +2558,7 @@ def test_exact_render_matches_native_c519_color_noise_noop_cells(
 # cee90750824c4e49c43c38df1d4e92fe022d7d92d632bc974c4a4e3074543c3a,
 # 424590fffced221511d5ec4ee7399f6ecaadcb01d38e097e101c03d09091439c,
 # 523d393916dd9dc1f842637bf033c79bdb2b468d2188c769b097407495bfef63.
+@pytest.mark.slow
 @pytest.mark.parametrize((
     "radius", "post_demosaic_sha256", "post_correction_sha256",
     "x5_sha256", "rgb8_sha256",
@@ -2818,7 +2584,7 @@ def test_exact_render_matches_native_active_c519_color_noise_radius(
 ):
     source = tmp_path / "active-color-noise.fff"
     output = tmp_path / "actual.tif"
-    fff = _build_c519_usm_fixture(source, {"ColorNoiseRadius": radius})
+    fff = _build_c519_fixture(source, {"ColorNoiseRadius": radius})
 
     post_demosaic = scanner_render._render_color_noise_rgb16(
         fff, (48, 32, 4, 4, 4, 4), radius,
@@ -2834,10 +2600,7 @@ def test_exact_render_matches_native_active_c519_color_noise_radius(
     assert hashlib.sha256(
         x5.astype("<u2", copy=False).tobytes()
     ).hexdigest() == x5_sha256
-    assert main(["fff", str(source), "-o", str(output)]) == 0
-    assert hashlib.sha256(
-        np.asarray(Image.open(output).convert("RGB")).tobytes()
-    ).hexdigest() == rgb8_sha256
+    _assert_rgb8_render(source, output, rgb8_sha256)
 
 
 @pytest.mark.parametrize(("changes", "dimensions"), (
@@ -2868,7 +2631,7 @@ def test_exact_render_rejects_unproven_c519_color_noise_cells(
     tmp_path, changes, dimensions,
 ):
     width, height = dimensions
-    fff = _build_c519_usm_fixture(
+    fff = _build_c519_fixture(
         tmp_path / "unsupported-color-noise.fff",
         changes,
         width=width,
@@ -2896,23 +2659,8 @@ def test_exact_render_rejects_unproven_c519_color_noise_cells(
 def test_exact_render_rejects_unproven_ev_cells(tmp_path, changes, dimensions):
     width, height = dimensions
     source = tmp_path / "unsupported-ev.fff"
-    mosaic = (
-        _oracle(_ORACLE_MOSAIC_XZ, "<u2", (32, 48))
-        if dimensions == (48, 32)
-        else np.arange(width * height, dtype=np.uint16).reshape(height, width)
-    )
-    build_synthetic_fff(
-        source, width=width, height=height, margins=(4, 4, 4, 4),
-        mosaic=mosaic, current_ix=1, curve_gamma=(2, 2.2),
-    )
-    data = source.read_bytes()
-    settings = read_c519(data)
-    correction = settings["ImageSettings"][settings["CurrentIx"]]["ImageCorrection"]
-    correction.update(changes)
-    source.write_bytes(replace_c519(data, settings))
-
-    with pytest.raises(SystemExit, match="unsupported exact scanner render"):
-        main(["fff", str(source), "-o", str(tmp_path / "actual.tif")])
+    _write_c519_changes(source, changes, width=width, height=height)
+    _assert_unsupported_render(source, tmp_path / "actual.tif")
 
 
 def test_histogram_lut_generator_matches_complete_native_capture():
@@ -3080,10 +2828,9 @@ def test_exact_render_missing_film_curve_uses_native_zero_table(tmp_path):
     del settings["ImageSettings"][settings["CurrentIx"]]["ImageCorrection"]["FilmCurve"]
     source.write_bytes(replace_c519(data, settings))
 
-    assert main(["fff", str(source), "-o", str(output)]) == 0
-    pixels = np.asarray(Image.open(output).convert("RGB"))
-    assert hashlib.sha256(pixels.tobytes()).hexdigest() == (
-        "9a5c49678ba8a8cfc0c91d5f981bc5a243c824ec9e940665029df6b5b30a5a88"
+    _assert_rgb8_render(
+        source, output,
+        "9a5c49678ba8a8cfc0c91d5f981bc5a243c824ec9e940665029df6b5b30a5a88",
     )
 
 
@@ -3100,10 +2847,9 @@ def test_exact_render_missing_current_ix_uses_native_record_zero(tmp_path):
     del settings["CurrentIx"]
     source.write_bytes(replace_c519(data, settings))
 
-    assert main(["fff", str(source), "-o", str(output)]) == 0
-    pixels = np.asarray(Image.open(output).convert("RGB"))
-    assert hashlib.sha256(pixels.tobytes()).hexdigest() == (
-        "9f57c1e95128a914af24dd24dbec5b86ef66a7a19ca73d4348a170a1720a543c"
+    _assert_rgb8_render(
+        source, output,
+        "9f57c1e95128a914af24dd24dbec5b86ef66a7a19ca73d4348a170a1720a543c",
     )
 
 
@@ -3146,10 +2892,9 @@ def test_exact_render_matches_high_entropy_native_oracle(tmp_path):
         mosaic=values.astype(np.uint16).reshape(32, 48),
     )
 
-    assert main(["fff", str(source), "-o", str(output)]) == 0
-    pixels = np.asarray(Image.open(output).convert("RGB"))
-    assert hashlib.sha256(pixels.tobytes()).hexdigest() == (
-        "8a4b0749e1d1c714df44afa024dd022cab8f3269a5b18d17c795e3b0c29cdfa6"
+    _assert_rgb8_render(
+        source, output,
+        "8a4b0749e1d1c714df44afa024dd022cab8f3269a5b18d17c795e3b0c29cdfa6",
     )
 
 
@@ -3172,10 +2917,9 @@ def test_exact_render_matches_hot_pixel_threshold_oracle(tmp_path):
         current_ix=0,
     )
 
-    assert main(["fff", str(source), "-o", str(output)]) == 0
-    pixels = np.asarray(Image.open(output).convert("RGB"))
-    assert hashlib.sha256(pixels.tobytes()).hexdigest() == (
-        "187d45db773ede1b4b38c5e7dc79f95873e2e5e2983998afe2688750e068b50b"
+    _assert_rgb8_render(
+        source, output,
+        "187d45db773ede1b4b38c5e7dc79f95873e2e5e2983998afe2688750e068b50b",
     )
 
 
@@ -3189,10 +2933,9 @@ def test_exact_render_matches_full_range_w136_native_oracle(tmp_path):
         source, width=112, height=88, margins=(4, 4, 4, 4), mosaic=mosaic,
     )
 
-    assert main(["fff", str(source), "-o", str(output)]) == 0
-    pixels = np.asarray(Image.open(output).convert("RGB"))
-    assert hashlib.sha256(pixels.tobytes()).hexdigest() == (
-        "6c5c9a1e690bc78a07fbc260ab77e61455c753a96743c5c43964a7e011ba4af6"
+    _assert_rgb8_render(
+        source, output,
+        "6c5c9a1e690bc78a07fbc260ab77e61455c753a96743c5c43964a7e011ba4af6",
     )
 
 
@@ -3208,10 +2951,9 @@ def test_exact_render_matches_unaligned_native_oracle(tmp_path):
         source, width=width, height=height, margins=(4, 4, 4, 4), mosaic=mosaic,
     )
 
-    assert main(["fff", str(source), "-o", str(output)]) == 0
-    pixels = np.asarray(Image.open(output).convert("RGB"))
-    assert hashlib.sha256(pixels.tobytes()).hexdigest() == (
-        "b66fdd54939c14cfd49f7bee98f5e462866a174ca68cc270dc85baef69a4c7f0"
+    _assert_rgb8_render(
+        source, output,
+        "b66fdd54939c14cfd49f7bee98f5e462866a174ca68cc270dc85baef69a4c7f0",
     )
 
 

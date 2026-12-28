@@ -84,6 +84,7 @@ def test_saved_numbers_and_common_white_sensitivity():
                                second["right_errors"]["p95_pct"], atol=.001)
 
 
+@pytest.mark.slow
 def test_real_sony_triplet_reproduces_saved_measurements():
     directory = os.getenv("FLEXCOLOR_SONY_RGB_LIGHT_FIXTURES")
     if not directory or not all((Path(directory) / p).is_file() for p in bands._HASHES):

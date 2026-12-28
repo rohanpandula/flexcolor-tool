@@ -271,6 +271,7 @@ def _replay_selector_per_block(
     return out, packed
 
 
+@pytest.mark.slow
 def test_row_batched_selector_matches_per_block_high_entropy():
     height, width = 82, 496
     y, x = np.indices((height, 512), dtype=np.uint32)
@@ -594,6 +595,7 @@ def test_w120_partial_unaligned_padding_matches_native_filter_capture(tmp_path):
     )
 
 
+@pytest.mark.slow
 def test_full320_reconstructed_mosaic_matches_native_oracle(tmp_path):
     # B4C3 reconstructed from flexcolor-valid-320x240.fff:
     # 03789794a52c6c18601ff498893f7fbe3b5eab5fa99b760228ee74427921ac2a.
@@ -628,6 +630,7 @@ def test_full320_reconstructed_mosaic_matches_native_oracle(tmp_path):
     )
 
 
+@pytest.mark.slow
 def test_full640_reconstructed_mosaic_matches_native_oracle(tmp_path, monkeypatch):
     # Native source 33139932c2521f54e704e227e3fd7e3d89379114aa1162fea905049555e8de59;
     # native TIFF f2599517cb52bb5cd8c01af30014ff28dc8f9acac88ce0c5c00c52b0e1e7a157.
@@ -682,6 +685,25 @@ def test_full640_reconstructed_mosaic_matches_native_oracle(tmp_path, monkeypatc
     )
 
 
+def _color_chart_mosaic(active_w, active_h):
+    border = 4
+    y, x = np.indices((active_h + 2 * border, active_w + 2 * border), dtype=np.int64)
+    sx = np.clip(x - border, 0, active_w - 1)
+    sy = np.clip(y - border, 0, active_h - 1)
+    levels = np.array((0, 16384, 32768, 49148, 65532), dtype=np.uint16)
+    patches_across = (active_w + 7) // 8
+    patch = (sy // 8) * patches_across + sx // 8
+    red = levels[patch % 5]
+    green = levels[(patch // 5) % 5]
+    blue = levels[(patch // 25) % 5]
+    return np.where(
+        (y & 1) == 0,
+        np.where((x & 1) == 0, red, green),
+        np.where((x & 1) == 0, green, blue),
+    ).astype(np.uint16)
+
+
+@pytest.mark.slow
 def test_full1024_color_chart_matches_native_oracle(tmp_path):
     # Native source 343873d404bda0bb1c0706975198fa1758eeb4106bc08b05d326cfbbc3ec92ed;
     # C519-aware RGB16 TIFF 115c70559699735336c595a9658b558d0286303ddc76bbcf38b507a41b17cb1e.
@@ -689,20 +711,7 @@ def test_full1024_color_chart_matches_native_oracle(tmp_path):
     output = tmp_path / "actual.tif"
     x5_output = tmp_path / "actual-x5.tif"
     active_h = active_w = 1024
-    border = 4
-    y, x = np.indices((active_h + 2 * border, active_w + 2 * border), dtype=np.int64)
-    sx = np.clip(x - border, 0, active_w - 1)
-    sy = np.clip(y - border, 0, active_h - 1)
-    levels = np.array((0, 16384, 32768, 49148, 65532), dtype=np.uint16)
-    patch = (sy // 8) * (active_w // 8) + sx // 8
-    red = levels[patch % 5]
-    green = levels[(patch // 5) % 5]
-    blue = levels[(patch // 25) % 5]
-    mosaic = np.where(
-        (y & 1) == 0,
-        np.where((x & 1) == 0, red, green),
-        np.where((x & 1) == 0, green, blue),
-    ).astype(np.uint16)
+    mosaic = _color_chart_mosaic(active_w, active_h)
     assert hashlib.sha256(mosaic.astype(">u2", copy=False).tobytes()).hexdigest() == (
         "512dcf5e3dc4a902f7e50debd8fbc56d342f51ebed17de980b7d896be9a4afb1"
     )
@@ -737,6 +746,7 @@ def test_full1024_color_chart_matches_native_oracle(tmp_path):
     )
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize(
     (
         "active_w", "active_h", "oracle_source_sha256",
@@ -817,21 +827,7 @@ def test_large_color_chart_matches_native_oracle(
     source = tmp_path / f"full{active_w}x{active_h}.fff"
     output = tmp_path / "actual.tif"
     x5_output = tmp_path / "actual-x5.tif"
-    border = 4
-    y, x = np.indices((active_h + 2 * border, active_w + 2 * border), dtype=np.int64)
-    sx = np.clip(x - border, 0, active_w - 1)
-    sy = np.clip(y - border, 0, active_h - 1)
-    levels = np.array((0, 16384, 32768, 49148, 65532), dtype=np.uint16)
-    patches_across = (active_w + 7) // 8
-    patch = (sy // 8) * patches_across + sx // 8
-    red = levels[patch % 5]
-    green = levels[(patch // 5) % 5]
-    blue = levels[(patch // 25) % 5]
-    mosaic = np.where(
-        (y & 1) == 0,
-        np.where((x & 1) == 0, red, green),
-        np.where((x & 1) == 0, green, blue),
-    ).astype(np.uint16)
+    mosaic = _color_chart_mosaic(active_w, active_h)
     assert hashlib.sha256(
         mosaic.astype(">u2", copy=False).tobytes()
     ).hexdigest() == mosaic_sha256
@@ -867,6 +863,7 @@ def test_large_color_chart_matches_native_oracle(
     assert hashlib.sha256(pixels.tobytes()).hexdigest() == rgb8_sha256
 
 
+@pytest.mark.slow
 def test_full2048x2510_high_entropy_matches_native_oracle(tmp_path):
     provenance = {
         "source": "b13917ac68597db6737ae1afb67937d66234f92433fe3e6938d1bb57c241801f",
@@ -974,20 +971,8 @@ def test_96x80_color_chart_matches_native_container_oracle(tmp_path):
     source = tmp_path / "chart-96x80.fff"
     output = tmp_path / "actual.tif"
     x5_output = tmp_path / "actual-x5.tif"
-    active_w, active_h, border = 96, 80, 4
-    y, x = np.indices((active_h + 2 * border, active_w + 2 * border), dtype=np.int64)
-    sx = np.clip(x - border, 0, active_w - 1)
-    sy = np.clip(y - border, 0, active_h - 1)
-    levels = np.array((0, 16384, 32768, 49148, 65532), dtype=np.uint16)
-    patch = (sy // 8) * ((active_w + 7) // 8) + sx // 8
-    red = levels[patch % 5]
-    green = levels[(patch // 5) % 5]
-    blue = levels[(patch // 25) % 5]
-    mosaic = np.where(
-        (y & 1) == 0,
-        np.where((x & 1) == 0, red, green),
-        np.where((x & 1) == 0, green, blue),
-    ).astype(np.uint16)
+    active_w, active_h = 96, 80
+    mosaic = _color_chart_mosaic(active_w, active_h)
     assert hashlib.sha256(mosaic.astype(">u2").tobytes()).hexdigest() == provenance["mosaic"]
     build_synthetic_fff(
         source, width=104, height=88, margins=(4, 4, 4, 4), mosaic=mosaic,
@@ -1188,9 +1173,10 @@ def _assert_diagonal_bits_equal(scalar, vector):
         83, 114, 103,
         "5208b0b324c29d63987f02143ed41978cbed7922a92a000924646fd5c9794131",
     ),
-    (
+    pytest.param(
         120, 512, 104,
         "2637d9056234e874e898570f51aced8323b540f4e078ae827e9136b86de7fcc0",
+        marks=pytest.mark.slow,
     ),
 ))
 def test_vector_diagonal_chroma_matches_scalar_random_masks(
@@ -1304,7 +1290,7 @@ def test_vector_diagonal_chroma_matches_scalar_malformed_masks(y, x, malformed):
     (56, 72, 1),
     (82, 96, 2),
     (83, 114, 3),
-    (120, 512, 4),
+    pytest.param(120, 512, 4, marks=pytest.mark.slow),
 ))
 def test_vector_directional_fill_matches_scalar_reference(height, width, seed):
     rng = np.random.default_rng(seed)

@@ -15,14 +15,19 @@ def _descriptor(shape, case):
     ).astype(np.uint16)
 
 
+_LARGE_PLANES = (
+    pytest.param((112, 128), "near-threshold", marks=pytest.mark.slow),
+    pytest.param((112, 136), "high-entropy", marks=pytest.mark.slow),
+    pytest.param((272, 352), "high-entropy", marks=pytest.mark.slow),
+)
+
+
 @pytest.mark.parametrize(
     ("shape", "case"),
     (
         ((56, 72), "near-threshold"),
         ((80, 112), "high-entropy"),
-        ((112, 128), "near-threshold"),
-        ((112, 136), "high-entropy"),
-        ((272, 352), "high-entropy"),
+        *_LARGE_PLANES,
     ),
 )
 def test_vector_aligned_matches_scalar_reference(shape, case):
@@ -47,9 +52,7 @@ def test_vector_aligned_matches_scalar_reference(shape, case):
         ((84, 116), "high-entropy"),
         ((82, 118), "near-threshold"),
         ((82, 120), "high-entropy"),
-        ((112, 128), "near-threshold"),
-        ((112, 136), "high-entropy"),
-        ((272, 352), "high-entropy"),
+        *_LARGE_PLANES,
     ),
 )
 def test_vector_unaligned_matches_scalar_reference(shape, case):

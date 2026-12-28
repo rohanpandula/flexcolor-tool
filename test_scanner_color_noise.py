@@ -148,6 +148,7 @@ def test_h2_matches_native_full_captured_state(native_capture):
     _assert_captured_state(planes, snapshots["h2_post"])
 
 
+@pytest.mark.slow
 def test_chained_replay_matches_native_full_captured_state(native_capture):
     snapshots = native_capture["snapshots"]
     planes = _expand_snapshot(snapshots["h1_pre"])
@@ -168,6 +169,7 @@ def test_chained_replay_matches_native_full_captured_state(native_capture):
     _assert_captured_state(planes, snapshots["h2_post"])
 
 
+@pytest.mark.slow
 def test_radius2_chained_replay_matches_native_full_captured_state(
     native_radius2_capture,
 ):
@@ -216,6 +218,7 @@ def test_h1_opposite_diagonal_special_case_and_count_semantics():
     assert planes[0x11C][36, 50].view("<u4") == 0
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("radius", (2, 10))
 def test_deterministic_synthetic_chain_hashes(radius):
     planes = _empty_planes()

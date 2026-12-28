@@ -45,6 +45,7 @@ def test_saved_neutral_improvement_and_color_regression():
     assert red["improved"] == 0 and red["rmse_before"] < red["rmse_after"]
 
 
+@pytest.mark.slow
 def test_local_neutral_ramp_reproduction():
     settings, dcp, directory = map(os.getenv, ("FC_UNPAIRED_SETTINGS", "FC_SONY_DCP", "FLEXCOLOR_RE"))
     if not all((settings, dcp, directory)):

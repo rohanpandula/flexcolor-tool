@@ -88,6 +88,7 @@ def test_binned_masters_and_unrounded_channels():
     assert scanner.decide(a[:, :-5], other)["highlight"] != q["highlight"]
 
 
+@pytest.mark.slow
 def test_controlled_native():
     if not os.environ.get("FLEXCOLOR_RE"):
         pytest.skip("needs the local Windows image and setup files")

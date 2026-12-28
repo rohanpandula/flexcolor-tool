@@ -42,6 +42,7 @@ def test_reject_nonnegative_or_inactive_histogram():
             pivots.anchors(dict(_synthetic(), **change))
 
 
+@pytest.mark.slow
 @pytest.mark.skipif(not os.getenv("FLEXCOLOR_RE"), reason="set FLEXCOLOR_RE to extracted profiles")
 def test_negative_profile_report_reproduction():
     report = pivots.analyze(Path(os.environ["FLEXCOLOR_RE"]))

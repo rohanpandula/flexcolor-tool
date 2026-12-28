@@ -73,6 +73,7 @@ def local_inputs(*names):
     return [Path(os.environ[k]) for k in names]
 
 
+@pytest.mark.slow
 def test_real_archive_match():
     directory, iccdir = local_inputs("FC_HCT_DIR", "FLEXCOLOR_ICC_DIR")
     icc = iccdir / "Flextight_X5_949.icc"
@@ -85,6 +86,7 @@ def test_real_archive_match():
     assert meta["archive_sha256"] == response.HCT_SHA
 
 
+@pytest.mark.slow
 def test_live_rebuild():
     iccdir, hctdir, batches, pdf, fff = local_inputs(
         "FLEXCOLOR_ICC_DIR",

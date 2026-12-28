@@ -72,6 +72,7 @@ def test_duplicate_profiles_master_gray_and_separate_curve_edits(tmp_path):
     assert e["rgb_only"] == 1 and e["gray"] == 0
 
 
+@pytest.mark.slow
 def test_local_history_against_direct_tiff_and_plist_reads():
     if not os.getenv("FLEXCOLOR_RE") or not os.getenv("FC_ORACLE_ROOT"):
         pytest.skip("local scanner histories and installed profiles unavailable")

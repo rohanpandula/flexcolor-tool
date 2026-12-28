@@ -509,6 +509,7 @@ def _pinned_linear_raw_dng_path():
     return path
 
 
+@pytest.mark.slow
 def test_real_sony_raw_linear_regression():
     pytest.importorskip("rawpy")
     path = _pinned_sony_paths()[0]
@@ -540,6 +541,7 @@ def test_real_sony_raw_linear_regression():
     )
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize(
     ("method", "expected_center"),
     (
@@ -604,6 +606,7 @@ def test_real_sony_rgb_light_triplet_regression(method, expected_center):
     assert responses["b"] > 0.75
 
 
+@pytest.mark.slow
 def test_real_fuji_rgb_light_triplet_regression():
     pytest.importorskip("rawpy")
     pytest.importorskip("cv2")
@@ -910,6 +913,7 @@ def test_dng_linearraw_rejects_ambiguous_upstream_revision_tokens(
         )
 
 
+@pytest.mark.slow
 def test_real_sony_linearraw_dng_regression():
     path = _pinned_linear_raw_dng_path()
 

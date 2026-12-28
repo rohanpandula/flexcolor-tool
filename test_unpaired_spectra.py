@@ -51,6 +51,7 @@ def test_saved_predictions_show_chart_ambiguity():
     assert max(pair["abs_predicted_chart_difference_255"]) > 8
 
 
+@pytest.mark.slow
 def test_regenerate_with_explicit_local_inputs():
     settings, directory = os.getenv("FC_UNPAIRED_SETTINGS"), os.getenv("FLEXCOLOR_RE")
     if not settings or not directory:

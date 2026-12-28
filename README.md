@@ -483,19 +483,33 @@ uncalibrated previews.
 
 ## Verification and evidence
 
-Run the test suite from the repository root with the virtual environment
-active. SciPy and `pefile` are required to collect the research tests.
+From the repository root, activate the project environment and install the
+test dependencies. SciPy and `pefile` are required to collect the research tests.
 
 ```sh
 python3 -m pip install pytest scipy pefile
-python3 -m pytest -q -rs
 ```
+
+| When to run | Command | Cases selected |
+| --- | --- | ---: |
+| During development | `python3 -m pytest -q` | 1,518 |
+| To run just the slow tests | `python3 -m pytest -q -m slow` | 109 |
+| Before merging or checking a scanner change | `python3 -m pytest -q --full -rs` | 1,627 |
+
+The default run keeps small image comparisons. Pytest lists the slow group
+as **deselected**. This group includes full-size renders, camera captures,
+optical chart fits and reference replays. A **skipped** case was selected
+but could not run, usually because a file or package was missing.
+
+Naming a file or test, using `-k` or `-m`, or rerunning failures with `--lf`
+includes matching slow cases. For a quick run of just the CLI file, use
+`python3 -m pytest -q test_cli.py -m "not slow"`.
 
 Some tests also use `unicorn` for offline arithmetic checks or
 `colour-science` for spectral comparisons. The `-rs` option lists the
 packages and external reference files behind each skip.
 
-The December 28, 2026 run on Python 3.14.11 reported **1,575 passed,
+The December 28, 2026 full run on Python 3.14.11 reported **1,575 passed,
 52 skipped and 2 subtests passed**. It included the local scanner, preset,
 camera and profile fixtures available for that run. The display tests cover
 the stored 3F previews, an interrupted write, a new-name retry, rotation and
@@ -520,7 +534,7 @@ The exact historical TIFF hashes and camera filenames are in the
 [verification record](research/REVERSE_ENGINEERING_STATUS.md#verification-record).
 
 To include the restored public-source cases, set `FC_PUBLIC_SAMPLES` to their
-external directory before running pytest. The photographs are not committed.
+external directory and run the full suite. The photographs are not committed.
 Use this command to rebuild the seven controlled-source variants.
 
 ```bash

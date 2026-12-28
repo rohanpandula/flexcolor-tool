@@ -159,6 +159,7 @@ def test_sensor_variants():
                                 previous, previous)
 
 
+@pytest.mark.slow
 def test_full_chart_coverage_and_fit():
     files = optical_files("FC_KODAK_CCD", "FC_ONSEMI", "FC_LINEX", "OSRAM_LINEX_FAMILY",
                           "FLEXCOLOR_ICC_DIR", "FC_HCT_DIR", "FC_RVP_DIR", "FC_SUPERIA_PDF",

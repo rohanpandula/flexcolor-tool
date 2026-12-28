@@ -28,6 +28,7 @@ def test_select_only_unambiguous_non_gray_fields():
             select_profile(first, rows)
 
 
+@pytest.mark.slow
 def test_reproduce_installed_preset_inheritance_when_data_available():
     directory = Path(os.environ.get("FLEXCOLOR_RE", ""))
     source = Path(os.environ.get("FC_PUBLIC_SAMPLES", "")) / "color_negative.fff"

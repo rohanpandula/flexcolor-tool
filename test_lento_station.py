@@ -111,6 +111,7 @@ def test_other_light_shape_is_a_separate_check(make_station):
     assert max(stats["corrected_spread_pct"]) < 1
 
 
+@pytest.mark.slow
 def test_reference_roll_native_red_measurement():
     path = os.getenv("FC_LENTO_REBATE")
     if not path:

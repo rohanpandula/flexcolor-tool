@@ -43,6 +43,7 @@ def test_reduction_rejects_unsupported_inputs():
             pr.reduce_rgb14(pixels, factor)
 
 
+@pytest.mark.slow
 def test_four_3f_reductions():
     samples = os.getenv("FC_PUBLIC_SAMPLES")
     genuine = os.getenv("FC_SUPERIA_SAMPLE")

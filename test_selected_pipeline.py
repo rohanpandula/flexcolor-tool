@@ -9,6 +9,7 @@ import pytest
 from research.verify_selected_pipeline import audit, compare_selection, graph_captures
 
 
+@pytest.mark.slow
 def test_saved_selections_match_raw_stages_tables_and_native_rasters():
     expected = Path(__file__).parent / "research/selected_pipeline_evidence.json"
     assert audit() == json.loads(expected.read_text())
@@ -22,6 +23,7 @@ def test_one_changed_table_word_fails_even_before_pixel_comparison(tmp_path):
         compare_selection(replace(capture, tables=bytes(table)), tmp_path / "fixture.fff", {})
 
 
+@pytest.mark.slow
 def test_recovered_c519_sources_are_distinct_from_retained_deltas():
     from research.verify_c519_sources import audit as recovered_audit
     from research.verify_selected_pipeline import raw_captures, sha256

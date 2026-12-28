@@ -73,6 +73,7 @@ def _finish(encoded, correction):
     return result
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("source,native", CASES, ids=[path.name for path, _ in CASES])
 def test_stored_settings_reproduce_full_legacy_pixels(source, native):
     if not source.is_file():

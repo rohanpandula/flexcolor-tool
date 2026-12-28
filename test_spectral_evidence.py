@@ -134,11 +134,12 @@ def test_profile_regeneration():
         assert new[k] == old[k]
 
 
+@pytest.mark.slow
 def test_actual_spectral_sources():
-    pytest.importorskip("colour")
     keys = ("FC_SONY_TABLE", "FC_SKIER_CHART", "FC_UNPAIRED_SETTINGS")
     if not all(os.getenv(k) for k in keys):
         pytest.skip("local spectral inputs required")
+    pytest.importorskip("colour")
     model_data, report = spectral_station.station(*(Path(os.environ[k]) for k in keys))
     assert model_data == saved("sony_skier")
     prior = saved("spectral_station")
@@ -146,10 +147,11 @@ def test_actual_spectral_sources():
     assert report == prior
 
 
+@pytest.mark.slow
 def test_external_slides():
-    pytest.importorskip("colour")
     if not os.getenv("FC_FAUST_SET9") or not os.getenv("FLEXCOLOR_RE"):
         pytest.skip("local Set 9 archives and ICCs required")
+    pytest.importorskip("colour")
     icc = Path(os.environ["FLEXCOLOR_RE"]) / "Flextight_X5_949.icc"
     measured = scanner_spectra.report(icc, Path(os.environ["FC_FAUST_SET9"]))
     original = saved("scanner_spectra")
@@ -195,12 +197,13 @@ def test_cli_rejects_mixing_modes_and_fake_profile(capsys, tmp_path):
         invoke(capsys, *args)
 
 
+@pytest.mark.slow
 def test_regenerate_superia_comparison_and_trial():
     from research import inferred_station, superia_check
-    pytest.importorskip("colour")
     keys = ("FC_SONY_TABLE", "FC_SKIER_CHART", "FC_UNPAIRED_SETTINGS", "FC_FUJI_PDF", "FC_SUPERIA_SAMPLE")
     if not os.getenv("FLEXCOLOR_RE") or not all(os.getenv(k) for k in keys):
         pytest.skip("local Sony, Skier, film and scanner data required")
+    pytest.importorskip("colour")
     paths = [Path(os.environ[k]) for k in keys]
     icc = Path(os.environ["FLEXCOLOR_RE"]) / "Flextight_X5_949.icc"
     assert superia_check.check(*paths[3:], icc) == saved("superia_check")

@@ -234,6 +234,7 @@ def test_leica_interpolation_and_multiplication_order():
     np.testing.assert_array_equal(left.astype("f4"), final.astype("f4"))
 
 
+@pytest.mark.slow
 def test_complete_retained_exports_with_xml_and_temperature_controls():
     if "FC_ORACLE_ROOT" not in os.environ:
         pytest.skip("set FC_ORACLE_ROOT to the retained evidence directory")

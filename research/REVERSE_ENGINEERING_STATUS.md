@@ -215,7 +215,7 @@ FC_PUBLIC_SAMPLES=/Users/rohan/Projects/scanners/flexcolor-oracle/public-samples
 FC_DIRECT_FIXTURES=/Users/rohan/Projects/scanners/flexcolor-oracle/public-variants \
 FLEXCOLOR_ICC_DIR=/Users/rohan/Projects/scanners/hasselblad_fc4891/RE \
 FLEXCOLOR_RE=/Users/rohan/Projects/scanners/hasselblad_fc4891/RE \
-  python3 -m pytest -q -rs
+  python3 -m pytest -q --full -rs
 ```
 
 ### September 21 historical baseline

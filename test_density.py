@@ -129,6 +129,7 @@ def test_bad_station_option_combination(scene, capsys, extra, error):
         invoke(capsys, *scene[0], *extra)
 
 
+@pytest.mark.slow
 def test_station_reproduction_and_shift_sensitivity():
     report = json.loads((STATION.parent/"density_check.json").read_text())
     assert report["extra_od"]["density"]["rms"] < 1 < report["extra_od"]["dcp"]["rms"]
@@ -209,6 +210,7 @@ def test_gate_must_not_be_ignored_or_recommend_invalid_retry(scene, monkeypatch,
         invoke(capsys, *args, "--white-gate", "gate.ARW")
 
 
+@pytest.mark.slow
 def test_csv_support_rejects_bad_grid_or_rank(tmp_path):
     f = tmp_path / "curve.csv"
     x = fit_density._NM

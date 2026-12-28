@@ -501,14 +501,19 @@ _FINAL_EXACT_CORPUS_CELLS = (
 )
 
 
-@pytest.fixture
-def genuine_usm_off(tmp_path):
+def _superia_settings():
     if not _GENUINE_SOURCE.is_file():
         pytest.skip("genuine Superia direct-RGB corpus is not installed")
     data = _GENUINE_SOURCE.read_bytes()
     assert hashlib.sha256(data).hexdigest() == _GENUINE_SOURCE_SHA256
     settings = read_c519(data)
     correction = settings["ImageSettings"][settings["CurrentIx"]]["ImageCorrection"]
+    return data, settings, correction
+
+
+@pytest.fixture
+def genuine_usm_off(tmp_path):
+    data, settings, correction = _superia_settings()
     correction["ApplyUSM"] = False
     path = tmp_path / "superia-usm-off.fff"
     path.write_bytes(replace_c519(data, settings))
@@ -669,136 +674,97 @@ def test_positive_usm_constructors_reject_native_hash_mismatch(
         builder()
 
 
-def test_bw_direct_generated_luts_match_native_capture_hashes():
-    tables = bw_direct_rgb_luts()
-    payload = tables.astype("<u2", copy=False).tobytes()
-
+def _assert_bw_luts(tables, table_sha256, channel_sha256):
     assert tables.shape == (3, 16384)
     assert tables.dtype == np.dtype("uint16")
     assert not tables.flags.writeable
+    words = tables.astype("<u2", copy=False)
+    assert hashlib.sha256(words.tobytes()).hexdigest() == table_sha256
+    assert tuple(
+        hashlib.sha256(channel.tobytes()).hexdigest() for channel in words
+    ) == channel_sha256
+
+
+def test_bw_direct_generated_luts_match_native_capture_hashes():
+    tables = bw_direct_rgb_luts()
     assert np.array_equal(tables[0], tables[1])
     assert np.array_equal(tables[1], tables[2])
-    assert hashlib.sha256(payload).hexdigest() == (
-        "d63d2f13f99728e13adcdb5d6ea71b32bba46338d6c4c3a2abc5aa4da471dfab"
-    )
-    assert tuple(
-        hashlib.sha256(payload[channel * 32768:(channel + 1) * 32768]).hexdigest()
-        for channel in range(3)
-    ) == (
-        "33649f9777f739754f754e9aa322906b76b577495963a55d01f4210a65a21e44",
-        "33649f9777f739754f754e9aa322906b76b577495963a55d01f4210a65a21e44",
-        "33649f9777f739754f754e9aa322906b76b577495963a55d01f4210a65a21e44",
+    _assert_bw_luts(
+        tables,
+        "d63d2f13f99728e13adcdb5d6ea71b32bba46338d6c4c3a2abc5aa4da471dfab",
+        ("33649f9777f739754f754e9aa322906b76b577495963a55d01f4210a65a21e44",) * 3,
     )
 
 
 def test_bw_shadow0_generated_luts_match_native_capture_hashes():
     tables = bw_shadow0_direct_rgb_luts()
-    payload = tables.astype("<u2", copy=False).tobytes()
-
-    assert tables.shape == (3, 16384)
-    assert tables.dtype == np.dtype("uint16")
-    assert not tables.flags.writeable
     assert np.array_equal(tables[0], tables[1])
     assert np.array_equal(tables[1], tables[2])
-    assert hashlib.sha256(payload).hexdigest() == (
-        "f563ef3f9f5ddfe4f6f4d5ed7e937f6b90baf6d6f4830eae355762a6e57dd1ed"
-    )
-    assert tuple(
-        hashlib.sha256(payload[channel * 32768:(channel + 1) * 32768]).hexdigest()
-        for channel in range(3)
-    ) == (
-        "233eb0f779dccdbd0365337268cd6ee25d9de82cacb15c448ebf417aa6efe124",
-        "233eb0f779dccdbd0365337268cd6ee25d9de82cacb15c448ebf417aa6efe124",
-        "233eb0f779dccdbd0365337268cd6ee25d9de82cacb15c448ebf417aa6efe124",
+    _assert_bw_luts(
+        tables,
+        "f563ef3f9f5ddfe4f6f4d5ed7e937f6b90baf6d6f4830eae355762a6e57dd1ed",
+        ("233eb0f779dccdbd0365337268cd6ee25d9de82cacb15c448ebf417aa6efe124",) * 3,
     )
 
 
 def test_bw_shadow0_gray127_generated_luts_match_native_capture_hashes():
     tables = bw_shadow0_gray127_direct_rgb_luts()
-    payload = tables.astype("<u2", copy=False).tobytes()
-
-    assert tables.shape == (3, 16384)
-    assert tables.dtype == np.dtype("uint16")
-    assert not tables.flags.writeable
     assert not np.array_equal(tables[0], tables[1])
     assert np.array_equal(tables[1], tables[2])
-    assert hashlib.sha256(payload).hexdigest() == (
-        "9af941549f6e4eaf8bbce1727e8055ad6982ad064ef4fc9dcb082944038035cb"
-    )
-    assert tuple(
-        hashlib.sha256(payload[channel * 32768:(channel + 1) * 32768]).hexdigest()
-        for channel in range(3)
-    ) == (
-        "233eb0f779dccdbd0365337268cd6ee25d9de82cacb15c448ebf417aa6efe124",
-        "63177d9e98cb8b01dee634899c3af1b85614a2986c727ad31f75d3cca2f1bb86",
-        "63177d9e98cb8b01dee634899c3af1b85614a2986c727ad31f75d3cca2f1bb86",
+    _assert_bw_luts(
+        tables,
+        "9af941549f6e4eaf8bbce1727e8055ad6982ad064ef4fc9dcb082944038035cb",
+        (
+            "233eb0f779dccdbd0365337268cd6ee25d9de82cacb15c448ebf417aa6efe124",
+            "63177d9e98cb8b01dee634899c3af1b85614a2986c727ad31f75d3cca2f1bb86",
+            "63177d9e98cb8b01dee634899c3af1b85614a2986c727ad31f75d3cca2f1bb86",
+        ),
     )
 
 
 def test_bw_shadow0_gray2_127_generated_luts_match_native_capture_hashes():
     tables = bw_shadow0_gray2_127_direct_rgb_luts()
-    payload = tables.astype("<u2", copy=False).tobytes()
-
-    assert tables.shape == (3, 16384)
-    assert tables.dtype == np.dtype("uint16")
-    assert not tables.flags.writeable
     assert not np.array_equal(tables[0], tables[1])
     assert np.array_equal(tables[0], tables[2])
-    assert hashlib.sha256(payload).hexdigest() == (
-        "43982da66499a17c76bbb3580c10cf30e575973e7d27dee477d5d1d9d191cb4c"
-    )
-    assert tuple(
-        hashlib.sha256(payload[channel * 32768:(channel + 1) * 32768]).hexdigest()
-        for channel in range(3)
-    ) == (
-        "63177d9e98cb8b01dee634899c3af1b85614a2986c727ad31f75d3cca2f1bb86",
-        "233eb0f779dccdbd0365337268cd6ee25d9de82cacb15c448ebf417aa6efe124",
-        "63177d9e98cb8b01dee634899c3af1b85614a2986c727ad31f75d3cca2f1bb86",
+    _assert_bw_luts(
+        tables,
+        "43982da66499a17c76bbb3580c10cf30e575973e7d27dee477d5d1d9d191cb4c",
+        (
+            "63177d9e98cb8b01dee634899c3af1b85614a2986c727ad31f75d3cca2f1bb86",
+            "233eb0f779dccdbd0365337268cd6ee25d9de82cacb15c448ebf417aa6efe124",
+            "63177d9e98cb8b01dee634899c3af1b85614a2986c727ad31f75d3cca2f1bb86",
+        ),
     )
 
 
 def test_bw_shadow0_highlight15104_generated_luts_match_native_capture_hashes():
     tables = bw_shadow0_highlight15104_direct_rgb_luts()
-    payload = tables.astype("<u2", copy=False).tobytes()
-
-    assert tables.shape == (3, 16384)
-    assert tables.dtype == np.dtype("uint16")
-    assert not tables.flags.writeable
     assert not np.array_equal(tables[0], tables[1])
     assert np.array_equal(tables[1], tables[2])
-    assert hashlib.sha256(payload).hexdigest() == (
-        "519f37fbaf2b38232b31594572a207d86563907a9fb70b66bfa67b63dc6b739e"
-    )
-    assert tuple(
-        hashlib.sha256(payload[channel * 32768:(channel + 1) * 32768]).hexdigest()
-        for channel in range(3)
-    ) == (
-        "de378467cdeae1f91e12148fe0433c6ca59636148e556272fb455daffabb8af1",
-        "233eb0f779dccdbd0365337268cd6ee25d9de82cacb15c448ebf417aa6efe124",
-        "233eb0f779dccdbd0365337268cd6ee25d9de82cacb15c448ebf417aa6efe124",
+    _assert_bw_luts(
+        tables,
+        "519f37fbaf2b38232b31594572a207d86563907a9fb70b66bfa67b63dc6b739e",
+        (
+            "de378467cdeae1f91e12148fe0433c6ca59636148e556272fb455daffabb8af1",
+            "233eb0f779dccdbd0365337268cd6ee25d9de82cacb15c448ebf417aa6efe124",
+            "233eb0f779dccdbd0365337268cd6ee25d9de82cacb15c448ebf417aa6efe124",
+        ),
     )
 
 
 def test_bw_mixed_anchors_generated_luts_match_native_capture_hashes():
     tables = bw_mixed_anchors_direct_rgb_luts()
-    payload = tables.astype("<u2", copy=False).tobytes()
-
-    assert tables.shape == (3, 16384)
-    assert tables.dtype == np.dtype("uint16")
-    assert not tables.flags.writeable
     assert not np.array_equal(tables[0], tables[1])
     assert not np.array_equal(tables[1], tables[2])
     assert not np.array_equal(tables[0], tables[2])
-    assert hashlib.sha256(payload).hexdigest() == (
-        "b4f1eb8ebad77bac57798e38a5fa60df1813757d86af8bb6c7df0138fa3ab915"
-    )
-    assert tuple(
-        hashlib.sha256(payload[channel * 32768:(channel + 1) * 32768]).hexdigest()
-        for channel in range(3)
-    ) == (
-        "89ece370622555bf433b5505527c395fb057d9d36b68ac97cc721349f2125593",
-        "233eb0f779dccdbd0365337268cd6ee25d9de82cacb15c448ebf417aa6efe124",
-        "3ee0c5ddc3dfd03940dc21a5c16e678af5cf44f3a677a1420cb3160359f62847",
+    _assert_bw_luts(
+        tables,
+        "b4f1eb8ebad77bac57798e38a5fa60df1813757d86af8bb6c7df0138fa3ab915",
+        (
+            "89ece370622555bf433b5505527c395fb057d9d36b68ac97cc721349f2125593",
+            "233eb0f779dccdbd0365337268cd6ee25d9de82cacb15c448ebf417aa6efe124",
+            "3ee0c5ddc3dfd03940dc21a5c16e678af5cf44f3a677a1420cb3160359f62847",
+        ),
     )
 
 
@@ -972,35 +938,41 @@ def test_negative_serialized_rotation_rejected_before_output(tmp_path):
     assert not list(tmp_path.glob("*.tmp.tif"))
 
 
+def _file_sha256(path):
+    # A full-resolution scan can be hundreds of megabytes.
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _assert_rgb8_stream(fff, height, expected_sha256, *, rows_per_block):
+    digest = hashlib.sha256()
+    rows = 0
+    for block in render_blocks(fff, rows_per_block=rows_per_block):
+        digest.update(block.tobytes())
+        rows += len(block)
+    assert rows == height
+    assert digest.hexdigest() == expected_sha256
+
+
+@pytest.mark.slow
 def test_public_legacy_direct_rgb_matches_native_zero_tolerance():
     if not _LEGACY_PUBLIC_SOURCE.is_file():
         pytest.skip("public FlexColor 3.9.3 direct-RGB fixture is not installed")
-    source_digest = hashlib.sha256()
-    with _LEGACY_PUBLIC_SOURCE.open("rb") as source:
-        for chunk in iter(lambda: source.read(1024 * 1024), b""):
-            source_digest.update(chunk)
-    assert source_digest.hexdigest() == _LEGACY_PUBLIC_SOURCE_SHA256
+    assert _file_sha256(_LEGACY_PUBLIC_SOURCE) == _LEGACY_PUBLIC_SOURCE_SHA256
     fff = read_scanner_fff(_LEGACY_PUBLIC_SOURCE, load_ifd0_pixels=False)
 
     assert validate_supported(fff) is True
-    decoded_digest = hashlib.sha256()
-    rows = 0
-    for block in render_blocks(fff, rows_per_block=64):
-        decoded_digest.update(block.tobytes())
-        rows += len(block)
-
-    assert rows == 4916
-    assert decoded_digest.hexdigest() == _LEGACY_PUBLIC_NATIVE_RGB8_SHA256
+    _assert_rgb8_stream(fff, 4916, _LEGACY_PUBLIC_NATIVE_RGB8_SHA256, rows_per_block=64)
 
 
+@pytest.mark.slow
 def test_public_positive_x5_boundary_preserves_only_proven_low_bit_residue():
     if not _POSITIVE_PUBLIC_SOURCE.is_file():
         pytest.skip("public FlexColor 3.9.3 positive fixture is not installed")
-    source_digest = hashlib.sha256()
-    with _POSITIVE_PUBLIC_SOURCE.open("rb") as source:
-        for chunk in iter(lambda: source.read(1024 * 1024), b""):
-            source_digest.update(chunk)
-    assert source_digest.hexdigest() == _POSITIVE_PUBLIC_SOURCE_SHA256
+    assert _file_sha256(_POSITIVE_PUBLIC_SOURCE) == _POSITIVE_PUBLIC_SOURCE_SHA256
     fff = read_scanner_fff(_POSITIVE_PUBLIC_SOURCE, load_ifd0_pixels=False)
 
     assert validate_supported(fff) is True
@@ -1014,23 +986,20 @@ def test_public_positive_x5_boundary_preserves_only_proven_low_bit_residue():
     assert decoded_digest.hexdigest() == _POSITIVE_PUBLIC_X5_SHA256
 
 
+@pytest.mark.slow
 def test_public_positive_source_oriented_stream_is_block_invariant():
     if not _POSITIVE_PUBLIC_SOURCE.is_file():
         pytest.skip("public FlexColor 3.9.3 positive fixture is not installed")
     fff = read_scanner_fff(_POSITIVE_PUBLIC_SOURCE, load_ifd0_pixels=False)
 
     for rows_per_block in (17, 64, 257):
-        decoded_digest = hashlib.sha256()
-        rows = 0
-        for block in render_blocks(fff, rows_per_block=rows_per_block):
-            decoded_digest.update(block.tobytes())
-            rows += len(block)
-        assert rows == 5269
-        assert decoded_digest.hexdigest() == (
-            _POSITIVE_PUBLIC_SOURCE_ORIENTED_RGB8_SHA256
+        _assert_rgb8_stream(
+            fff, 5269, _POSITIVE_PUBLIC_SOURCE_ORIENTED_RGB8_SHA256,
+            rows_per_block=rows_per_block,
         )
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize(("linear_master", "expected_sha256"), [
     (False, _POSITIVE_PUBLIC_NATIVE_PIXEL_SHA256),
     (True, _POSITIVE_LINEAR_MASTER_NATIVE_PIXEL_SHA256),
@@ -1056,6 +1025,7 @@ def test_public_positive_generated_tables_match_saved_native_pixel_hash(
     assert hashlib.sha256(pixels.tobytes()).hexdigest() == expected_sha256
 
 
+@pytest.mark.slow
 def test_public_positive_rotated_tiff_matches_native_zero_tolerance(tmp_path):
     if not _POSITIVE_PUBLIC_SOURCE.is_file() or not _POSITIVE_PUBLIC_NATIVE.is_file():
         pytest.skip("public positive source/native evidence is not installed")
@@ -1087,13 +1057,9 @@ def test_public_positive_rotated_tiff_matches_native_zero_tolerance(tmp_path):
 def test_public_positive_linear_master_history_cell_is_strictly_admitted():
     if not _POSITIVE_LINEAR_MASTER_PUBLIC_SOURCE.is_file():
         pytest.skip("public positive linear-master fixture is not installed")
-    source_digest = hashlib.sha256()
-    with _POSITIVE_LINEAR_MASTER_PUBLIC_SOURCE.open("rb") as source:
-        for chunk in iter(lambda: source.read(1024 * 1024), b""):
-            source_digest.update(chunk)
-    assert source_digest.hexdigest() == (
-        _POSITIVE_LINEAR_MASTER_PUBLIC_SOURCE_SHA256
-    )
+    assert _file_sha256(
+        _POSITIVE_LINEAR_MASTER_PUBLIC_SOURCE
+    ) == _POSITIVE_LINEAR_MASTER_PUBLIC_SOURCE_SHA256
     fff = read_scanner_fff(
         _POSITIVE_LINEAR_MASTER_PUBLIC_SOURCE, load_ifd0_pixels=False,
     )
@@ -1130,6 +1096,7 @@ def test_public_positive_linear_master_history_cell_is_strictly_admitted():
             validate_supported(fff)
 
 
+@pytest.mark.slow
 def test_public_positive_linear_master_matches_native_zero_tolerance(tmp_path):
     if (
         not _POSITIVE_LINEAR_MASTER_PUBLIC_SOURCE.is_file()
@@ -1238,14 +1205,11 @@ def test_rotated_direct_write_preserves_destination_on_stream_failure(
     assert list(tmp_path.glob(f".{destination.name}.*.tmp.tif")) == []
 
 
+@pytest.mark.slow
 def test_public_bw_x5_boundary_matches_captured_source_rgb14():
     if not _BW_PUBLIC_SOURCE.is_file():
         pytest.skip("public FlexColor 3.5.1 B&W fixture is not installed")
-    source_digest = hashlib.sha256()
-    with _BW_PUBLIC_SOURCE.open("rb") as source:
-        for chunk in iter(lambda: source.read(1024 * 1024), b""):
-            source_digest.update(chunk)
-    assert source_digest.hexdigest() == _BW_PUBLIC_SOURCE_SHA256
+    assert _file_sha256(_BW_PUBLIC_SOURCE) == _BW_PUBLIC_SOURCE_SHA256
     fff = read_scanner_fff(_BW_PUBLIC_SOURCE, load_ifd0_pixels=False)
 
     assert validate_supported(fff) is False
@@ -1259,21 +1223,17 @@ def test_public_bw_x5_boundary_matches_captured_source_rgb14():
     assert decoded_digest.hexdigest() == _BW_PUBLIC_X5_SHA256
 
 
+@pytest.mark.slow
 def test_public_bw_rgb8_stream_is_block_invariant():
     if not _BW_PUBLIC_SOURCE.is_file():
         pytest.skip("public FlexColor 3.5.1 B&W fixture is not installed")
     fff = read_scanner_fff(_BW_PUBLIC_SOURCE, load_ifd0_pixels=False)
 
     for rows_per_block in (17, 64, 257):
-        decoded_digest = hashlib.sha256()
-        rows = 0
-        for block in render_blocks(fff, rows_per_block=rows_per_block):
-            decoded_digest.update(block.tobytes())
-            rows += len(block)
-        assert rows == 5035
-        assert decoded_digest.hexdigest() == _BW_PUBLIC_RGB8_SHA256
+        _assert_rgb8_stream(fff, 5035, _BW_PUBLIC_RGB8_SHA256, rows_per_block=rows_per_block)
 
 
+@pytest.mark.slow
 def test_public_bw_tiff_matches_native_decoded_rgb8_zero_tolerance(tmp_path):
     if not _BW_PUBLIC_SOURCE.is_file() or not _BW_PUBLIC_NATIVE.is_file():
         pytest.skip("public B&W source/native evidence is not installed")
@@ -1305,14 +1265,11 @@ def test_public_bw_tiff_matches_native_decoded_rgb8_zero_tolerance(tmp_path):
     assert different == 0
 
 
+@pytest.mark.slow
 def test_public_bw_usm_pipeline_has_durable_native_hashes():
     if not _BW_USM_PUBLIC_SOURCE.is_file():
         pytest.skip("public B&W history-index-18 fixture is not installed")
-    source_digest = hashlib.sha256()
-    with _BW_USM_PUBLIC_SOURCE.open("rb") as source_file:
-        for chunk in iter(lambda: source_file.read(1024 * 1024), b""):
-            source_digest.update(chunk)
-    assert source_digest.hexdigest() == _BW_USM_PUBLIC_SOURCE_SHA256
+    assert _file_sha256(_BW_USM_PUBLIC_SOURCE) == _BW_USM_PUBLIC_SOURCE_SHA256
 
     fff = read_scanner_fff(_BW_USM_PUBLIC_SOURCE, load_ifd0_pixels=False)
     assert fff.current_ix == 18
@@ -1390,21 +1347,17 @@ def test_public_bw_usm_pipeline_has_durable_native_hashes():
     np.testing.assert_array_equal(np.flatnonzero(~gray_codes), np.arange(16))
 
 
+@pytest.mark.slow
 def test_public_bw_usm_rgb8_stream_is_block_invariant():
     if not _BW_USM_PUBLIC_SOURCE.is_file():
         pytest.skip("public B&W history-index-18 fixture is not installed")
     fff = read_scanner_fff(_BW_USM_PUBLIC_SOURCE, load_ifd0_pixels=False)
 
     for rows_per_block in (17, 64, 257):
-        decoded_digest = hashlib.sha256()
-        rows = 0
-        for block in render_blocks(fff, rows_per_block=rows_per_block):
-            decoded_digest.update(block.tobytes())
-            rows += len(block)
-        assert rows == 5035
-        assert decoded_digest.hexdigest() == _BW_USM_RGB8_SHA256
+        _assert_rgb8_stream(fff, 5035, _BW_USM_RGB8_SHA256, rows_per_block=rows_per_block)
 
 
+@pytest.mark.slow
 def test_public_bw_usm_tiff_matches_native_zero_tolerance(tmp_path):
     if (
         not _BW_USM_PUBLIC_SOURCE.is_file()
@@ -1453,6 +1406,7 @@ def test_public_bw_usm_tiff_matches_native_zero_tolerance(tmp_path):
     assert (different, actual.size, maximum) == (0, 50_692_380, 0)
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize(("source", "source_sha256", "rgb8_sha256"), (
     (_BW_SHADOW0_PUBLIC_SOURCE, _BW_SHADOW0_PUBLIC_SOURCE_SHA256, _BW_SHADOW0_RGB8_SHA256),
     (_BW_SHADOW0_GRAY127_PUBLIC_SOURCE, _BW_SHADOW0_GRAY127_PUBLIC_SOURCE_SHA256,
@@ -1469,11 +1423,7 @@ def test_public_bw_controlled_variant_matches_saved_native_rgb8_hash(
 ):
     if not source.is_file():
         pytest.skip("public B&W controlled source fixture is not installed")
-    digest = hashlib.sha256()
-    with source.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(chunk)
-    assert digest.hexdigest() == source_sha256
+    assert _file_sha256(source) == source_sha256
     fff = read_scanner_fff(source, load_ifd0_pixels=False)
     pixels = hashlib.sha256()
     rows = 0
@@ -1485,6 +1435,7 @@ def test_public_bw_controlled_variant_matches_saved_native_rgb8_hash(
     assert pixels.hexdigest() == rgb8_sha256
 
 
+@pytest.mark.slow
 def test_public_bw_shadow0_full_output_matches_native_zero_tolerance():
     if (
         not _BW_SHADOW0_PUBLIC_SOURCE.is_file()
@@ -1543,30 +1494,75 @@ def test_public_bw_shadow0_full_output_matches_native_zero_tolerance():
     assert (different, rows * 3356 * 3, maximum) == (0, 50_692_380, 0)
 
 
+def _read_bw_evidence(source, source_sha256, native, hooked, native_sha256, missing):
+    if not all(path.is_file() for path in (source, native, hooked)):
+        pytest.skip(missing)
+    assert _file_sha256(source) == source_sha256
+    assert {_file_sha256(native), _file_sha256(hooked)} == {native_sha256}
+    return read_scanner_fff(source, load_ifd0_pixels=False)
+
+
+def _assert_bw_before_quantization(
+    monkeypatch, fff, native_path, *, words_sha256, gray14_sha256, gray8_sha256, rgb8_sha256,
+):
+    """Compare every 14-bit sample before it loses low bits in RGB8 output."""
+    import tifffile
+
+    native = tifffile.memmap(native_path)
+    assert native.shape == (5035, 3356)
+    native_words = hashlib.sha256()
+    native_gray14 = hashlib.sha256()
+    native_gray8 = hashlib.sha256()
+    actual_gray14 = hashlib.sha256()
+    actual_rgb8 = hashlib.sha256()
+    native_low_bits = np.zeros(4, dtype=np.int64)
+    checked_rows = 0
+    different = 0
+    maximum = 0
+    original_to_gray = scanner_direct._rgb14_to_gray14
+
+    def checked_to_gray(rgb14):
+        nonlocal checked_rows, different, maximum
+        actual = original_to_gray(rgb14)
+        stop = checked_rows + len(actual)
+        words = np.asarray(native[checked_rows:stop], dtype=np.uint16)
+        reference = words >> 2
+        delta = np.abs(actual.astype(np.int32) - reference.astype(np.int32))
+        actual_gray14.update(actual.astype("<u2", copy=False).tobytes())
+        native_words.update(words.astype("<u2", copy=False).tobytes())
+        native_gray14.update(reference.astype("<u2", copy=False).tobytes())
+        native_gray8.update((words >> 8).astype(np.uint8).tobytes())
+        native_low_bits[:] += np.bincount((words & 3).ravel(), minlength=4)
+        different += int(np.count_nonzero(delta))
+        maximum = max(maximum, int(delta.max(initial=0)))
+        checked_rows = stop
+        return actual
+
+    monkeypatch.setattr(scanner_direct, "_rgb14_to_gray14", checked_to_gray)
+    output_rows = 0
+    for block in render_blocks(fff, rows_per_block=257):
+        actual_rgb8.update(block.tobytes())
+        output_rows += len(block)
+
+    assert checked_rows == output_rows == 5035
+    assert actual_gray14.hexdigest() == gray14_sha256
+    assert native_words.hexdigest() == words_sha256
+    assert native_gray14.hexdigest() == gray14_sha256
+    assert native_gray8.hexdigest() == gray8_sha256
+    assert actual_rgb8.hexdigest() == rgb8_sha256
+    assert native_low_bits.tolist() == [16_897_460, 0, 0, 0]
+    assert (different, checked_rows * 3356, maximum) == (0, 16_897_460, 0)
+
+
+@pytest.mark.slow
 def test_public_bw_shadow0_gray127_full_output_matches_native_zero_tolerance(
     monkeypatch,
 ):
-    if not all(path.is_file() for path in (
-        _BW_SHADOW0_GRAY127_PUBLIC_SOURCE,
-        _BW_SHADOW0_GRAY127_PUBLIC_NATIVE,
-        _BW_SHADOW0_GRAY127_HOOKED_NATIVE,
-    )):
-        pytest.skip("public B&W Shadow-0 Gray-127 native evidence is not installed")
-    import tifffile
-
-    assert hashlib.sha256(
-        _BW_SHADOW0_GRAY127_PUBLIC_SOURCE.read_bytes()
-    ).hexdigest() == _BW_SHADOW0_GRAY127_PUBLIC_SOURCE_SHA256
-    assert {
-        hashlib.sha256(path.read_bytes()).hexdigest()
-        for path in (
-            _BW_SHADOW0_GRAY127_PUBLIC_NATIVE,
-            _BW_SHADOW0_GRAY127_HOOKED_NATIVE,
-        )
-    } == {_BW_SHADOW0_GRAY127_PUBLIC_NATIVE_SHA256}
-
-    fff = read_scanner_fff(
-        _BW_SHADOW0_GRAY127_PUBLIC_SOURCE, load_ifd0_pixels=False,
+    fff = _read_bw_evidence(
+        _BW_SHADOW0_GRAY127_PUBLIC_SOURCE, _BW_SHADOW0_GRAY127_PUBLIC_SOURCE_SHA256,
+        _BW_SHADOW0_GRAY127_PUBLIC_NATIVE, _BW_SHADOW0_GRAY127_HOOKED_NATIVE,
+        _BW_SHADOW0_GRAY127_PUBLIC_NATIVE_SHA256,
+        "public B&W Shadow-0 Gray-127 native evidence is not installed",
     )
     assert fff.current_ix == 17
     assert fff.settings["ImageCorrection"]["Gray"] == [128, 127, 128, 128]
@@ -1580,77 +1576,24 @@ def test_public_bw_shadow0_gray127_full_output_matches_native_zero_tolerance(
         scanner_direct._LEGACY_BW_SHADOW0_GRAY127_USM_CELL
     )
 
-    native = tifffile.memmap(_BW_SHADOW0_GRAY127_PUBLIC_NATIVE)
-    assert native.shape == (5035, 3356)
-    native_words = hashlib.sha256()
-    native_gray14 = hashlib.sha256()
-    native_gray8 = hashlib.sha256()
-    actual_gray14 = hashlib.sha256()
-    actual_rgb8 = hashlib.sha256()
-    native_low_bits = np.zeros(4, dtype=np.int64)
-    checked_rows = 0
-    different = 0
-    maximum = 0
-    original_to_gray = scanner_direct._rgb14_to_gray14
-
-    def checked_to_gray(rgb14):
-        nonlocal checked_rows, different, maximum
-        actual = original_to_gray(rgb14)
-        stop = checked_rows + len(actual)
-        words = np.asarray(native[checked_rows:stop], dtype=np.uint16)
-        reference = words >> 2
-        delta = np.abs(actual.astype(np.int32) - reference.astype(np.int32))
-        actual_gray14.update(actual.astype("<u2", copy=False).tobytes())
-        native_words.update(words.astype("<u2", copy=False).tobytes())
-        native_gray14.update(reference.astype("<u2", copy=False).tobytes())
-        native_gray8.update((words >> 8).astype(np.uint8).tobytes())
-        native_low_bits[:] += np.bincount((words & 3).ravel(), minlength=4)
-        different += int(np.count_nonzero(delta))
-        maximum = max(maximum, int(delta.max(initial=0)))
-        checked_rows = stop
-        return actual
-
-    monkeypatch.setattr(scanner_direct, "_rgb14_to_gray14", checked_to_gray)
-    output_rows = 0
-    for block in render_blocks(fff, rows_per_block=257):
-        actual_rgb8.update(block.tobytes())
-        output_rows += len(block)
-
-    assert checked_rows == output_rows == 5035
-    assert actual_gray14.hexdigest() == _BW_SHADOW0_GRAY127_GRAY14_SHA256
-    assert native_words.hexdigest() == _BW_SHADOW0_GRAY127_NATIVE_WORDS_SHA256
-    assert native_gray14.hexdigest() == _BW_SHADOW0_GRAY127_GRAY14_SHA256
-    assert native_gray8.hexdigest() == _BW_SHADOW0_GRAY127_GRAY8_SHA256
-    assert actual_rgb8.hexdigest() == _BW_SHADOW0_GRAY127_RGB8_SHA256
-    assert native_low_bits.tolist() == [16_897_460, 0, 0, 0]
-    assert (different, checked_rows * 3356, maximum) == (0, 16_897_460, 0)
+    _assert_bw_before_quantization(
+        monkeypatch, fff, _BW_SHADOW0_GRAY127_PUBLIC_NATIVE,
+        words_sha256=_BW_SHADOW0_GRAY127_NATIVE_WORDS_SHA256,
+        gray14_sha256=_BW_SHADOW0_GRAY127_GRAY14_SHA256,
+        gray8_sha256=_BW_SHADOW0_GRAY127_GRAY8_SHA256,
+        rgb8_sha256=_BW_SHADOW0_GRAY127_RGB8_SHA256,
+    )
 
 
+@pytest.mark.slow
 def test_public_bw_shadow0_gray2_127_matches_native_before_quantization(
     monkeypatch,
 ):
-    evidence = (
-        _BW_SHADOW0_GRAY2_127_PUBLIC_SOURCE,
-        _BW_SHADOW0_GRAY2_127_PUBLIC_NATIVE,
-        _BW_SHADOW0_GRAY2_127_HOOKED_NATIVE,
-    )
-    if not all(path.is_file() for path in evidence):
-        pytest.skip("public B&W Gray[2]-127 native evidence is not installed")
-    import tifffile
-
-    assert hashlib.sha256(
-        _BW_SHADOW0_GRAY2_127_PUBLIC_SOURCE.read_bytes()
-    ).hexdigest() == _BW_SHADOW0_GRAY2_127_PUBLIC_SOURCE_SHA256
-    assert {
-        hashlib.sha256(path.read_bytes()).hexdigest()
-        for path in (
-            _BW_SHADOW0_GRAY2_127_PUBLIC_NATIVE,
-            _BW_SHADOW0_GRAY2_127_HOOKED_NATIVE,
-        )
-    } == {_BW_SHADOW0_GRAY2_127_PUBLIC_NATIVE_SHA256}
-
-    fff = read_scanner_fff(
-        _BW_SHADOW0_GRAY2_127_PUBLIC_SOURCE, load_ifd0_pixels=False,
+    fff = _read_bw_evidence(
+        _BW_SHADOW0_GRAY2_127_PUBLIC_SOURCE, _BW_SHADOW0_GRAY2_127_PUBLIC_SOURCE_SHA256,
+        _BW_SHADOW0_GRAY2_127_PUBLIC_NATIVE, _BW_SHADOW0_GRAY2_127_HOOKED_NATIVE,
+        _BW_SHADOW0_GRAY2_127_PUBLIC_NATIVE_SHA256,
+        "public B&W Gray[2]-127 native evidence is not installed",
     )
     assert fff.current_ix == 17
     assert fff.settings["ImageCorrection"]["Gray"] == [128, 128, 127, 128]
@@ -1664,77 +1607,24 @@ def test_public_bw_shadow0_gray2_127_matches_native_before_quantization(
         scanner_direct._LEGACY_BW_SHADOW0_GRAY2_127_USM_CELL
     )
 
-    native = tifffile.memmap(_BW_SHADOW0_GRAY2_127_PUBLIC_NATIVE)
-    assert native.shape == (5035, 3356)
-    native_words = hashlib.sha256()
-    native_gray14 = hashlib.sha256()
-    native_gray8 = hashlib.sha256()
-    actual_gray14 = hashlib.sha256()
-    actual_rgb8 = hashlib.sha256()
-    native_low_bits = np.zeros(4, dtype=np.int64)
-    checked_rows = 0
-    different = 0
-    maximum = 0
-    original_to_gray = scanner_direct._rgb14_to_gray14
-
-    def checked_to_gray(rgb14):
-        nonlocal checked_rows, different, maximum
-        actual = original_to_gray(rgb14)
-        stop = checked_rows + len(actual)
-        words = np.asarray(native[checked_rows:stop], dtype=np.uint16)
-        reference = words >> 2
-        delta = np.abs(actual.astype(np.int32) - reference.astype(np.int32))
-        actual_gray14.update(actual.astype("<u2", copy=False).tobytes())
-        native_words.update(words.astype("<u2", copy=False).tobytes())
-        native_gray14.update(reference.astype("<u2", copy=False).tobytes())
-        native_gray8.update((words >> 8).astype(np.uint8).tobytes())
-        native_low_bits[:] += np.bincount((words & 3).ravel(), minlength=4)
-        different += int(np.count_nonzero(delta))
-        maximum = max(maximum, int(delta.max(initial=0)))
-        checked_rows = stop
-        return actual
-
-    monkeypatch.setattr(scanner_direct, "_rgb14_to_gray14", checked_to_gray)
-    output_rows = 0
-    for block in render_blocks(fff, rows_per_block=257):
-        actual_rgb8.update(block.tobytes())
-        output_rows += len(block)
-
-    assert checked_rows == output_rows == 5035
-    assert actual_gray14.hexdigest() == _BW_SHADOW0_GRAY2_127_GRAY14_SHA256
-    assert native_words.hexdigest() == _BW_SHADOW0_GRAY2_127_NATIVE_WORDS_SHA256
-    assert native_gray14.hexdigest() == _BW_SHADOW0_GRAY2_127_GRAY14_SHA256
-    assert native_gray8.hexdigest() == _BW_SHADOW0_GRAY2_127_GRAY8_SHA256
-    assert actual_rgb8.hexdigest() == _BW_SHADOW0_GRAY2_127_RGB8_SHA256
-    assert native_low_bits.tolist() == [16_897_460, 0, 0, 0]
-    assert (different, checked_rows * 3356, maximum) == (0, 16_897_460, 0)
+    _assert_bw_before_quantization(
+        monkeypatch, fff, _BW_SHADOW0_GRAY2_127_PUBLIC_NATIVE,
+        words_sha256=_BW_SHADOW0_GRAY2_127_NATIVE_WORDS_SHA256,
+        gray14_sha256=_BW_SHADOW0_GRAY2_127_GRAY14_SHA256,
+        gray8_sha256=_BW_SHADOW0_GRAY2_127_GRAY8_SHA256,
+        rgb8_sha256=_BW_SHADOW0_GRAY2_127_RGB8_SHA256,
+    )
 
 
+@pytest.mark.slow
 def test_public_bw_shadow0_highlight15104_matches_native_before_quantization(
     monkeypatch,
 ):
-    evidence = (
-        _BW_SHADOW0_HIGHLIGHT15104_PUBLIC_SOURCE,
-        _BW_SHADOW0_HIGHLIGHT15104_PUBLIC_NATIVE,
-        _BW_SHADOW0_HIGHLIGHT15104_HOOKED_NATIVE,
-    )
-    if not all(path.is_file() for path in evidence):
-        pytest.skip("public B&W Highlight-15104 native evidence is not installed")
-    import tifffile
-
-    assert hashlib.sha256(
-        _BW_SHADOW0_HIGHLIGHT15104_PUBLIC_SOURCE.read_bytes()
-    ).hexdigest() == _BW_SHADOW0_HIGHLIGHT15104_PUBLIC_SOURCE_SHA256
-    assert {
-        hashlib.sha256(path.read_bytes()).hexdigest()
-        for path in (
-            _BW_SHADOW0_HIGHLIGHT15104_PUBLIC_NATIVE,
-            _BW_SHADOW0_HIGHLIGHT15104_HOOKED_NATIVE,
-        )
-    } == {_BW_SHADOW0_HIGHLIGHT15104_PUBLIC_NATIVE_SHA256}
-
-    fff = read_scanner_fff(
-        _BW_SHADOW0_HIGHLIGHT15104_PUBLIC_SOURCE, load_ifd0_pixels=False,
+    fff = _read_bw_evidence(
+        _BW_SHADOW0_HIGHLIGHT15104_PUBLIC_SOURCE, _BW_SHADOW0_HIGHLIGHT15104_PUBLIC_SOURCE_SHA256,
+        _BW_SHADOW0_HIGHLIGHT15104_PUBLIC_NATIVE, _BW_SHADOW0_HIGHLIGHT15104_HOOKED_NATIVE,
+        _BW_SHADOW0_HIGHLIGHT15104_PUBLIC_NATIVE_SHA256,
+        "public B&W Highlight-15104 native evidence is not installed",
     )
     assert fff.current_ix == 17
     assert fff.settings["ImageCorrection"]["Highlight"] == [
@@ -1750,77 +1640,24 @@ def test_public_bw_shadow0_highlight15104_matches_native_before_quantization(
         scanner_direct._LEGACY_BW_SHADOW0_HIGHLIGHT15104_USM_CELL
     )
 
-    native = tifffile.memmap(_BW_SHADOW0_HIGHLIGHT15104_PUBLIC_NATIVE)
-    assert native.shape == (5035, 3356)
-    native_words = hashlib.sha256()
-    native_gray14 = hashlib.sha256()
-    native_gray8 = hashlib.sha256()
-    actual_gray14 = hashlib.sha256()
-    actual_rgb8 = hashlib.sha256()
-    native_low_bits = np.zeros(4, dtype=np.int64)
-    checked_rows = 0
-    different = 0
-    maximum = 0
-    original_to_gray = scanner_direct._rgb14_to_gray14
-
-    def checked_to_gray(rgb14):
-        nonlocal checked_rows, different, maximum
-        actual = original_to_gray(rgb14)
-        stop = checked_rows + len(actual)
-        words = np.asarray(native[checked_rows:stop], dtype=np.uint16)
-        reference = words >> 2
-        delta = np.abs(actual.astype(np.int32) - reference.astype(np.int32))
-        actual_gray14.update(actual.astype("<u2", copy=False).tobytes())
-        native_words.update(words.astype("<u2", copy=False).tobytes())
-        native_gray14.update(reference.astype("<u2", copy=False).tobytes())
-        native_gray8.update((words >> 8).astype(np.uint8).tobytes())
-        native_low_bits[:] += np.bincount((words & 3).ravel(), minlength=4)
-        different += int(np.count_nonzero(delta))
-        maximum = max(maximum, int(delta.max(initial=0)))
-        checked_rows = stop
-        return actual
-
-    monkeypatch.setattr(scanner_direct, "_rgb14_to_gray14", checked_to_gray)
-    output_rows = 0
-    for block in render_blocks(fff, rows_per_block=257):
-        actual_rgb8.update(block.tobytes())
-        output_rows += len(block)
-
-    assert checked_rows == output_rows == 5035
-    assert actual_gray14.hexdigest() == _BW_SHADOW0_HIGHLIGHT15104_GRAY14_SHA256
-    assert native_words.hexdigest() == _BW_SHADOW0_HIGHLIGHT15104_NATIVE_WORDS_SHA256
-    assert native_gray14.hexdigest() == _BW_SHADOW0_HIGHLIGHT15104_GRAY14_SHA256
-    assert native_gray8.hexdigest() == _BW_SHADOW0_HIGHLIGHT15104_GRAY8_SHA256
-    assert actual_rgb8.hexdigest() == _BW_SHADOW0_HIGHLIGHT15104_RGB8_SHA256
-    assert native_low_bits.tolist() == [16_897_460, 0, 0, 0]
-    assert (different, checked_rows * 3356, maximum) == (0, 16_897_460, 0)
+    _assert_bw_before_quantization(
+        monkeypatch, fff, _BW_SHADOW0_HIGHLIGHT15104_PUBLIC_NATIVE,
+        words_sha256=_BW_SHADOW0_HIGHLIGHT15104_NATIVE_WORDS_SHA256,
+        gray14_sha256=_BW_SHADOW0_HIGHLIGHT15104_GRAY14_SHA256,
+        gray8_sha256=_BW_SHADOW0_HIGHLIGHT15104_GRAY8_SHA256,
+        rgb8_sha256=_BW_SHADOW0_HIGHLIGHT15104_RGB8_SHA256,
+    )
 
 
+@pytest.mark.slow
 def test_public_bw_mixed_anchors_matches_native_before_quantization(
     monkeypatch,
 ):
-    evidence = (
-        _BW_MIXED_ANCHORS_PUBLIC_SOURCE,
-        _BW_MIXED_ANCHORS_PUBLIC_NATIVE,
-        _BW_MIXED_ANCHORS_HOOKED_NATIVE,
-    )
-    if not all(path.is_file() for path in evidence):
-        pytest.skip("public B&W mixed-anchor native evidence is not installed")
-    import tifffile
-
-    assert hashlib.sha256(
-        _BW_MIXED_ANCHORS_PUBLIC_SOURCE.read_bytes()
-    ).hexdigest() == _BW_MIXED_ANCHORS_PUBLIC_SOURCE_SHA256
-    assert {
-        hashlib.sha256(path.read_bytes()).hexdigest()
-        for path in (
-            _BW_MIXED_ANCHORS_PUBLIC_NATIVE,
-            _BW_MIXED_ANCHORS_HOOKED_NATIVE,
-        )
-    } == {_BW_MIXED_ANCHORS_PUBLIC_NATIVE_SHA256}
-
-    fff = read_scanner_fff(
-        _BW_MIXED_ANCHORS_PUBLIC_SOURCE, load_ifd0_pixels=False,
+    fff = _read_bw_evidence(
+        _BW_MIXED_ANCHORS_PUBLIC_SOURCE, _BW_MIXED_ANCHORS_PUBLIC_SOURCE_SHA256,
+        _BW_MIXED_ANCHORS_PUBLIC_NATIVE, _BW_MIXED_ANCHORS_HOOKED_NATIVE,
+        _BW_MIXED_ANCHORS_PUBLIC_NATIVE_SHA256,
+        "public B&W mixed-anchor native evidence is not installed",
     )
     correction = fff.settings["ImageCorrection"]
     assert fff.current_ix == 17
@@ -1840,50 +1677,13 @@ def test_public_bw_mixed_anchors_matches_native_before_quantization(
         scanner_direct._LEGACY_BW_MIXED_ANCHORS_USM_CELL
     )
 
-    native = tifffile.memmap(_BW_MIXED_ANCHORS_PUBLIC_NATIVE)
-    assert native.shape == (5035, 3356)
-    native_words = hashlib.sha256()
-    native_gray14 = hashlib.sha256()
-    native_gray8 = hashlib.sha256()
-    actual_gray14 = hashlib.sha256()
-    actual_rgb8 = hashlib.sha256()
-    native_low_bits = np.zeros(4, dtype=np.int64)
-    checked_rows = 0
-    different = 0
-    maximum = 0
-    original_to_gray = scanner_direct._rgb14_to_gray14
-
-    def checked_to_gray(rgb14):
-        nonlocal checked_rows, different, maximum
-        actual = original_to_gray(rgb14)
-        stop = checked_rows + len(actual)
-        words = np.asarray(native[checked_rows:stop], dtype=np.uint16)
-        reference = words >> 2
-        delta = np.abs(actual.astype(np.int32) - reference.astype(np.int32))
-        actual_gray14.update(actual.astype("<u2", copy=False).tobytes())
-        native_words.update(words.astype("<u2", copy=False).tobytes())
-        native_gray14.update(reference.astype("<u2", copy=False).tobytes())
-        native_gray8.update((words >> 8).astype(np.uint8).tobytes())
-        native_low_bits[:] += np.bincount((words & 3).ravel(), minlength=4)
-        different += int(np.count_nonzero(delta))
-        maximum = max(maximum, int(delta.max(initial=0)))
-        checked_rows = stop
-        return actual
-
-    monkeypatch.setattr(scanner_direct, "_rgb14_to_gray14", checked_to_gray)
-    output_rows = 0
-    for block in render_blocks(fff, rows_per_block=257):
-        actual_rgb8.update(block.tobytes())
-        output_rows += len(block)
-
-    assert checked_rows == output_rows == 5035
-    assert actual_gray14.hexdigest() == _BW_MIXED_ANCHORS_GRAY14_SHA256
-    assert native_words.hexdigest() == _BW_MIXED_ANCHORS_NATIVE_WORDS_SHA256
-    assert native_gray14.hexdigest() == _BW_MIXED_ANCHORS_GRAY14_SHA256
-    assert native_gray8.hexdigest() == _BW_MIXED_ANCHORS_GRAY8_SHA256
-    assert actual_rgb8.hexdigest() == _BW_MIXED_ANCHORS_RGB8_SHA256
-    assert native_low_bits.tolist() == [16_897_460, 0, 0, 0]
-    assert (different, checked_rows * 3356, maximum) == (0, 16_897_460, 0)
+    _assert_bw_before_quantization(
+        monkeypatch, fff, _BW_MIXED_ANCHORS_PUBLIC_NATIVE,
+        words_sha256=_BW_MIXED_ANCHORS_NATIVE_WORDS_SHA256,
+        gray14_sha256=_BW_MIXED_ANCHORS_GRAY14_SHA256,
+        gray8_sha256=_BW_MIXED_ANCHORS_GRAY8_SHA256,
+        rgb8_sha256=_BW_MIXED_ANCHORS_RGB8_SHA256,
+    )
 
 
 @pytest.mark.parametrize(("source", "correction_source"), (
@@ -1931,6 +1731,23 @@ def test_public_bw_index17_rejects_cross_pairs(
         validate_supported(fff)
 
 
+def _assert_rejected_bw_identity(fff, scope, message):
+    if scope == "history":
+        fff.current_ix = 18
+    elif scope == "description":
+        fff.settings["ImageDescription"]["Rotation"] = 90
+    elif scope == "shadow":
+        fff.settings["ImageCorrection"]["Shadow"][3] = 8
+    elif scope == "gray":
+        fff.settings["ImageCorrection"]["Gray"][2] = 126
+    else:
+        assert scope == "highlight"
+        fff.settings["ImageCorrection"]["Highlight"][1] = 15105
+
+    with pytest.raises(UnsupportedFFF, match=message):
+        validate_supported(fff)
+
+
 @pytest.mark.parametrize(("scope", "message"), (
     ("history", "C519 history index"),
     ("description", "ImageDescription/rotation cell"),
@@ -1942,15 +1759,7 @@ def test_public_bw_highlight15104_rejects_unproven_identity(scope, message):
     fff = read_scanner_fff(
         _BW_SHADOW0_HIGHLIGHT15104_PUBLIC_SOURCE, load_ifd0_pixels=False,
     )
-    if scope == "history":
-        fff.current_ix = 18
-    elif scope == "description":
-        fff.settings["ImageDescription"]["Rotation"] = 90
-    else:
-        fff.settings["ImageCorrection"]["Highlight"][1] = 15105
-
-    with pytest.raises(UnsupportedFFF, match=message):
-        validate_supported(fff)
+    _assert_rejected_bw_identity(fff, scope, message)
 
 
 @pytest.mark.parametrize(("scope", "message"), (
@@ -1964,15 +1773,7 @@ def test_public_bw_gray2_127_rejects_unproven_identity(scope, message):
     fff = read_scanner_fff(
         _BW_SHADOW0_GRAY2_127_PUBLIC_SOURCE, load_ifd0_pixels=False,
     )
-    if scope == "history":
-        fff.current_ix = 18
-    elif scope == "description":
-        fff.settings["ImageDescription"]["Rotation"] = 90
-    else:
-        fff.settings["ImageCorrection"]["Gray"][2] = 126
-
-    with pytest.raises(UnsupportedFFF, match=message):
-        validate_supported(fff)
+    _assert_rejected_bw_identity(fff, scope, message)
 
 
 @pytest.mark.parametrize(("scope", "message"), (
@@ -1988,19 +1789,7 @@ def test_public_bw_mixed_anchors_rejects_unproven_identity(scope, message):
     fff = read_scanner_fff(
         _BW_MIXED_ANCHORS_PUBLIC_SOURCE, load_ifd0_pixels=False,
     )
-    if scope == "history":
-        fff.current_ix = 18
-    elif scope == "description":
-        fff.settings["ImageDescription"]["Rotation"] = 90
-    elif scope == "shadow":
-        fff.settings["ImageCorrection"]["Shadow"][3] = 8
-    elif scope == "gray":
-        fff.settings["ImageCorrection"]["Gray"][2] = 126
-    else:
-        fff.settings["ImageCorrection"]["Highlight"][1] = 15105
-
-    with pytest.raises(UnsupportedFFF, match=message):
-        validate_supported(fff)
+    _assert_rejected_bw_identity(fff, scope, message)
 
 
 def test_public_bw_shadow0_rejects_wrong_history_and_cross_pair():
@@ -2223,47 +2012,48 @@ def test_direct_usm_tone_lut_rejects_unproven_types_and_positive_amounts(amount)
         direct_usm_tone_lut(amount)
 
 
+def _assert_rgb8_tiff(fff, output, shape, expected_sha256):
+    write_rgb8(fff, output)
+    with Image.open(output) as image:
+        pixels = np.asarray(image.convert("RGB"))
+    assert pixels.shape == shape
+    assert hashlib.sha256(pixels.tobytes()).hexdigest() == expected_sha256
+
+
+@pytest.mark.slow
 def test_genuine_direct_rgb_usm_off_matches_native_zero_tolerance(
     genuine_usm_off, tmp_path,
 ):
     fff = read_scanner_fff(genuine_usm_off, load_ifd0_pixels=False)
-    output = tmp_path / "actual.tif"
-
     assert validate_supported(fff) is False
-    write_rgb8(fff, output)
-
-    pixels = np.asarray(Image.open(output).convert("RGB"))
-    assert pixels.shape == (1400, 1859, 3)
-    assert hashlib.sha256(pixels.tobytes()).hexdigest() == (
-        _USM_OFF_NATIVE_RGB8_SHA256
-    )
+    _assert_rgb8_tiff(fff, tmp_path / "actual.tif", (1400, 1859, 3), _USM_OFF_NATIVE_RGB8_SHA256)
 
 
+@pytest.mark.slow
 def test_genuine_direct_rgb_usm_on_matches_native_zero_tolerance(tmp_path):
     if not _GENUINE_SOURCE.is_file():
         pytest.skip("genuine Superia direct-RGB corpus is not installed")
     fff = read_scanner_fff(_GENUINE_SOURCE, load_ifd0_pixels=False)
-    output = tmp_path / "actual.tif"
-
     assert validate_supported(fff) is True
-    write_rgb8(fff, output)
-
-    pixels = np.asarray(Image.open(output).convert("RGB"))
-    assert pixels.shape == (1400, 1859, 3)
-    assert hashlib.sha256(pixels.tobytes()).hexdigest() == (
-        _USM_ON_NATIVE_RGB8_SHA256
-    )
+    _assert_rgb8_tiff(fff, tmp_path / "actual.tif", (1400, 1859, 3), _USM_ON_NATIVE_RGB8_SHA256)
 
 
+def _assert_superia_frame(fff, expected_sha256):
+    output_hash = hashlib.sha256()
+    components = 0
+    for block in render_blocks(fff):
+        output_hash.update(block.tobytes())
+        components += block.size
+
+    assert components == 7_807_800
+    assert output_hash.hexdigest() == expected_sha256
+
+
+@pytest.mark.slow
 def test_genuine_direct_lens_correction_zero_matches_native_zero_tolerance(
     tmp_path,
 ):
-    if not _GENUINE_SOURCE.is_file():
-        pytest.skip("genuine Superia direct-RGB corpus is not installed")
-    data = _GENUINE_SOURCE.read_bytes()
-    assert hashlib.sha256(data).hexdigest() == _GENUINE_SOURCE_SHA256
-    settings = read_c519(data)
-    correction = settings["ImageSettings"][settings["CurrentIx"]]["ImageCorrection"]
+    data, settings, correction = _superia_settings()
     correction["LensCorrection"] = 0
     variant = tmp_path / "superia-lens-correction-zero.fff"
     variant.write_bytes(replace_c519(data, settings))
@@ -2273,16 +2063,10 @@ def test_genuine_direct_lens_correction_zero_matches_native_zero_tolerance(
 
     fff = read_scanner_fff(variant, load_ifd0_pixels=False)
     assert validate_supported(fff) is True
-    output_hash = hashlib.sha256()
-    components = 0
-    for block in render_blocks(fff):
-        output_hash.update(block.tobytes())
-        components += block.size
-
-    assert components == 7_807_800
-    assert output_hash.hexdigest() == _USM_ON_NATIVE_RGB8_SHA256
+    _assert_superia_frame(fff, _USM_ON_NATIVE_RGB8_SHA256)
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize(
     ("key", "source_sha256", "fingerprint"),
     _SUPERIA_NOOP_GATE_CELLS,
@@ -2291,12 +2075,7 @@ def test_genuine_direct_lens_correction_zero_matches_native_zero_tolerance(
 def test_genuine_direct_noop_policy_gate_matches_native_zero_tolerance(
     tmp_path, key, source_sha256, fingerprint,
 ):
-    if not _GENUINE_SOURCE.is_file():
-        pytest.skip("genuine Superia direct-RGB corpus is not installed")
-    data = _GENUINE_SOURCE.read_bytes()
-    assert hashlib.sha256(data).hexdigest() == _GENUINE_SOURCE_SHA256
-    settings = read_c519(data)
-    correction = settings["ImageSettings"][settings["CurrentIx"]]["ImageCorrection"]
+    data, settings, correction = _superia_settings()
     assert correction[key] is True
     correction[key] = False
     variant = tmp_path / f"superia-{key}-false.fff"
@@ -2308,16 +2087,10 @@ def test_genuine_direct_noop_policy_gate_matches_native_zero_tolerance(
         fff.settings["ImageCorrection"]
     ) == fingerprint
     assert validate_supported(fff) is True
-    output_hash = hashlib.sha256()
-    components = 0
-    for block in render_blocks(fff):
-        output_hash.update(block.tobytes())
-        components += block.size
-
-    assert components == 7_807_800
-    assert output_hash.hexdigest() == _USM_ON_NATIVE_RGB8_SHA256
+    _assert_superia_frame(fff, _USM_ON_NATIVE_RGB8_SHA256)
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize(
     ("apply_usm", "source_sha256", "fingerprint", "native_rgb8_sha256"),
     _SUPERIA_HISTOGRAM_OFF_CELLS,
@@ -2330,12 +2103,7 @@ def test_genuine_direct_histogram_off_matches_native_zero_tolerance(
     fingerprint,
     native_rgb8_sha256,
 ):
-    if not _GENUINE_SOURCE.is_file():
-        pytest.skip("genuine Superia direct-RGB corpus is not installed")
-    data = _GENUINE_SOURCE.read_bytes()
-    assert hashlib.sha256(data).hexdigest() == _GENUINE_SOURCE_SHA256
-    settings = read_c519(data)
-    correction = settings["ImageSettings"][settings["CurrentIx"]]["ImageCorrection"]
+    data, settings, correction = _superia_settings()
     correction["ApplyHistogram"] = False
     correction["ApplyUSM"] = apply_usm
     variant = tmp_path / f"superia-histogram-off-usm-{apply_usm}.fff"
@@ -2347,16 +2115,10 @@ def test_genuine_direct_histogram_off_matches_native_zero_tolerance(
         fff.settings["ImageCorrection"]
     ) == fingerprint
     assert validate_supported(fff) is apply_usm
-    output_hash = hashlib.sha256()
-    components = 0
-    for block in render_blocks(fff):
-        output_hash.update(block.tobytes())
-        components += block.size
-
-    assert components == 7_807_800
-    assert output_hash.hexdigest() == native_rgb8_sha256
+    _assert_superia_frame(fff, native_rgb8_sha256)
 
 
+@pytest.mark.slow
 def test_genuine_direct_x5_boundary_is_block_invariant():
     if not _GENUINE_SOURCE.is_file():
         pytest.skip("genuine Superia direct-RGB corpus is not installed")
@@ -2376,6 +2138,7 @@ def test_genuine_direct_x5_boundary_is_block_invariant():
         )
 
 
+@pytest.mark.slow
 def test_genuine_direct_x5_boundary_writes_uint16_codes(tmp_path):
     if not _GENUINE_SOURCE.is_file():
         pytest.skip("genuine Superia direct-RGB corpus is not installed")
@@ -2414,21 +2177,14 @@ def test_direct_x5_boundary_rejects_nonzero_low_bits(monkeypatch):
         list(iter_x5_rgb14(StubFFF(), rows_per_block=1))
 
 
+@pytest.mark.slow
 def test_full_size_f06_direct_rgb_matches_native_zero_tolerance(tmp_path):
     if not _F06_SOURCE.is_file():
         pytest.skip("genuine Superia direct-RGB corpus is not installed")
-    assert hashlib.sha256(_F06_SOURCE.read_bytes()).hexdigest() == _F06_SOURCE_SHA256
+    assert _file_sha256(_F06_SOURCE) == _F06_SOURCE_SHA256
     fff = read_scanner_fff(_F06_SOURCE, load_ifd0_pixels=False)
-    output = tmp_path / "actual.tif"
-
     assert validate_supported(fff) is True
-    write_rgb8(fff, output)
-
-    pixels = np.asarray(Image.open(output).convert("RGB"))
-    assert pixels.shape == (2963, 1961, 3)
-    assert hashlib.sha256(pixels.tobytes()).hexdigest() == (
-        _F06_NATIVE_RGB8_SHA256
-    )
+    _assert_rgb8_tiff(fff, tmp_path / "actual.tif", (2963, 1961, 3), _F06_NATIVE_RGB8_SHA256)
 
 
 def test_full_size_f06_rejects_unproven_usm_off_cross_pair():
@@ -2441,88 +2197,52 @@ def test_full_size_f06_rejects_unproven_usm_off_cross_pair():
         validate_supported(fff)
 
 
-def test_full_height_strip_stream_matches_native_zero_tolerance():
-    if not _F04_F05_F06_STRIP_SOURCE.is_file():
+def _assert_superia_stream(path, source_sha256, height, native_rgb8_sha256):
+    if not path.is_file():
         pytest.skip("genuine Superia direct-RGB corpus is not installed")
-    source_hash = hashlib.sha256()
-    with _F04_F05_F06_STRIP_SOURCE.open("rb") as source:
-        for chunk in iter(lambda: source.read(1024 * 1024), b""):
-            source_hash.update(chunk)
-    assert source_hash.hexdigest() == _F04_F05_F06_STRIP_SOURCE_SHA256
-    fff = read_scanner_fff(
-        _F04_F05_F06_STRIP_SOURCE, load_ifd0_pixels=False,
+    assert _file_sha256(path) == source_sha256
+    fff = read_scanner_fff(path, load_ifd0_pixels=False)
+    assert validate_supported(fff) is True
+    _assert_rgb8_stream(fff, height, native_rgb8_sha256, rows_per_block=64)
+
+
+@pytest.mark.slow
+def test_full_height_strip_stream_matches_native_zero_tolerance():
+    _assert_superia_stream(
+        _F04_F05_F06_STRIP_SOURCE, _F04_F05_F06_STRIP_SOURCE_SHA256,
+        8919, _F04_F05_F06_STRIP_NATIVE_RGB8_SHA256,
     )
 
-    assert validate_supported(fff) is True
-    decoded_hash = hashlib.sha256()
-    rows = 0
-    for block in render_blocks(fff, rows_per_block=64):
-        decoded_hash.update(block.tobytes())
-        rows += len(block)
 
-    assert rows == 8919
-    assert decoded_hash.hexdigest() == _F04_F05_F06_STRIP_NATIVE_RGB8_SHA256
-
-
+@pytest.mark.slow
 def test_holder60_f04_direct_rgb_matches_native_zero_tolerance(tmp_path):
     if not _F04_SOURCE.is_file():
         pytest.skip("genuine Superia direct-RGB corpus is not installed")
-    assert hashlib.sha256(_F04_SOURCE.read_bytes()).hexdigest() == _F04_SOURCE_SHA256
+    assert _file_sha256(_F04_SOURCE) == _F04_SOURCE_SHA256
     fff = read_scanner_fff(_F04_SOURCE, load_ifd0_pixels=False)
-    output = tmp_path / "actual.tif"
-
     assert validate_supported(fff) is True
-    write_rgb8(fff, output)
-
-    pixels = np.asarray(Image.open(output).convert("RGB"))
-    assert pixels.shape == (2930, 1905, 3)
-    assert hashlib.sha256(pixels.tobytes()).hexdigest() == (
-        _F04_NATIVE_RGB8_SHA256
-    )
+    _assert_rgb8_tiff(fff, tmp_path / "actual.tif", (2930, 1905, 3), _F04_NATIVE_RGB8_SHA256)
 
 
+@pytest.mark.slow
 def test_f06_4000ppi_direct_rgb_matches_native_zero_tolerance(tmp_path):
     if not _F06_4000_SOURCE.is_file():
         pytest.skip("genuine Superia direct-RGB corpus is not installed")
-    source_hash = hashlib.sha256()
-    with _F06_4000_SOURCE.open("rb") as source:
-        for chunk in iter(lambda: source.read(1024 * 1024), b""):
-            source_hash.update(chunk)
-    assert source_hash.hexdigest() == _F06_4000_SOURCE_SHA256
+    assert _file_sha256(_F06_4000_SOURCE) == _F06_4000_SOURCE_SHA256
     fff = read_scanner_fff(_F06_4000_SOURCE, load_ifd0_pixels=False)
-    output = tmp_path / "actual.tif"
-
     assert validate_supported(fff) is True
-    write_rgb8(fff, output)
+    _assert_rgb8_tiff(fff, tmp_path / "actual.tif", (5892, 3889, 3), _F06_4000_NATIVE_RGB8_SHA256)
 
-    pixels = np.asarray(Image.open(output).convert("RGB"))
-    assert pixels.shape == (5892, 3889, 3)
-    assert hashlib.sha256(pixels.tobytes()).hexdigest() == (
-        _F06_4000_NATIVE_RGB8_SHA256
+
+@pytest.mark.slow
+def test_f04_4000ppi_stream_matches_native_zero_tolerance():
+    _assert_superia_stream(
+        _F04_4000_SOURCE, _F04_4000_SOURCE_SHA256,
+        5940, _F04_4000_NATIVE_RGB8_SHA256,
     )
 
 
-def test_f04_4000ppi_stream_matches_native_zero_tolerance():
-    if not _F04_4000_SOURCE.is_file():
-        pytest.skip("genuine Superia direct-RGB corpus is not installed")
-    source_hash = hashlib.sha256()
-    with _F04_4000_SOURCE.open("rb") as source:
-        for chunk in iter(lambda: source.read(1024 * 1024), b""):
-            source_hash.update(chunk)
-    assert source_hash.hexdigest() == _F04_4000_SOURCE_SHA256
-    fff = read_scanner_fff(_F04_4000_SOURCE, load_ifd0_pixels=False)
-
-    assert validate_supported(fff) is True
-    decoded_hash = hashlib.sha256()
-    rows = 0
-    for block in render_blocks(fff, rows_per_block=64):
-        decoded_hash.update(block.tobytes())
-        rows += len(block)
-
-    assert rows == 5940
-    assert decoded_hash.hexdigest() == _F04_4000_NATIVE_RGB8_SHA256
-
-
+@pytest.mark.slow
 @pytest.mark.parametrize(
     ("_frame", "path", "source_sha256", "height", "native_rgb8_sha256"),
     _EXACT_4000PPI_CELLS,
@@ -2531,68 +2251,26 @@ def test_f04_4000ppi_stream_matches_native_zero_tolerance():
 def test_additional_4000ppi_stream_matches_native_zero_tolerance(
     _frame, path, source_sha256, height, native_rgb8_sha256,
 ):
-    if not path.is_file():
-        pytest.skip("genuine Superia direct-RGB corpus is not installed")
-    source_hash = hashlib.sha256()
-    with path.open("rb") as source:
-        for chunk in iter(lambda: source.read(1024 * 1024), b""):
-            source_hash.update(chunk)
-    assert source_hash.hexdigest() == source_sha256
-    fff = read_scanner_fff(path, load_ifd0_pixels=False)
-
-    assert validate_supported(fff) is True
-    decoded_hash = hashlib.sha256()
-    rows = 0
-    for block in render_blocks(fff, rows_per_block=64):
-        decoded_hash.update(block.tobytes())
-        rows += len(block)
-
-    assert rows == height
-    assert decoded_hash.hexdigest() == native_rgb8_sha256
+    _assert_superia_stream(path, source_sha256, height, native_rgb8_sha256)
 
 
+@pytest.mark.slow
 def test_f06_8000ppi_stream_matches_native_zero_tolerance():
-    if not _F06_8000_SOURCE.is_file():
-        pytest.skip("genuine Superia direct-RGB corpus is not installed")
-    source_hash = hashlib.sha256()
-    with _F06_8000_SOURCE.open("rb") as source:
-        for chunk in iter(lambda: source.read(1024 * 1024), b""):
-            source_hash.update(chunk)
-    assert source_hash.hexdigest() == _F06_8000_SOURCE_SHA256
-    fff = read_scanner_fff(_F06_8000_SOURCE, load_ifd0_pixels=False)
-
-    assert validate_supported(fff) is True
-    decoded_hash = hashlib.sha256()
-    rows = 0
-    for block in render_blocks(fff, rows_per_block=64):
-        decoded_hash.update(block.tobytes())
-        rows += len(block)
-
-    assert rows == 11918
-    assert decoded_hash.hexdigest() == _F06_8000_NATIVE_RGB8_SHA256
+    _assert_superia_stream(
+        _F06_8000_SOURCE, _F06_8000_SOURCE_SHA256,
+        11918, _F06_8000_NATIVE_RGB8_SHA256,
+    )
 
 
+@pytest.mark.slow
 def test_f04_8000ppi_stream_matches_native_zero_tolerance():
-    if not _F04_8000_SOURCE.is_file():
-        pytest.skip("genuine Superia direct-RGB corpus is not installed")
-    source_hash = hashlib.sha256()
-    with _F04_8000_SOURCE.open("rb") as source:
-        for chunk in iter(lambda: source.read(1024 * 1024), b""):
-            source_hash.update(chunk)
-    assert source_hash.hexdigest() == _F04_8000_SOURCE_SHA256
-    fff = read_scanner_fff(_F04_8000_SOURCE, load_ifd0_pixels=False)
-
-    assert validate_supported(fff) is True
-    decoded_hash = hashlib.sha256()
-    rows = 0
-    for block in render_blocks(fff, rows_per_block=64):
-        decoded_hash.update(block.tobytes())
-        rows += len(block)
-
-    assert rows == 11867
-    assert decoded_hash.hexdigest() == _F04_8000_NATIVE_RGB8_SHA256
+    _assert_superia_stream(
+        _F04_8000_SOURCE, _F04_8000_SOURCE_SHA256,
+        11867, _F04_8000_NATIVE_RGB8_SHA256,
+    )
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize(
     ("_frame", "path", "source_sha256", "height", "native_rgb8_sha256"),
     _EXACT_8000PPI_CELLS,
@@ -2601,24 +2279,7 @@ def test_f04_8000ppi_stream_matches_native_zero_tolerance():
 def test_additional_8000ppi_stream_matches_native_zero_tolerance(
     _frame, path, source_sha256, height, native_rgb8_sha256,
 ):
-    if not path.is_file():
-        pytest.skip("genuine Superia direct-RGB corpus is not installed")
-    source_hash = hashlib.sha256()
-    with path.open("rb") as source:
-        for chunk in iter(lambda: source.read(1024 * 1024), b""):
-            source_hash.update(chunk)
-    assert source_hash.hexdigest() == source_sha256
-    fff = read_scanner_fff(path, load_ifd0_pixels=False)
-
-    assert validate_supported(fff) is True
-    decoded_hash = hashlib.sha256()
-    rows = 0
-    for block in render_blocks(fff, rows_per_block=64):
-        decoded_hash.update(block.tobytes())
-        rows += len(block)
-
-    assert rows == height
-    assert decoded_hash.hexdigest() == native_rgb8_sha256
+    _assert_superia_stream(path, source_sha256, height, native_rgb8_sha256)
 
 
 @pytest.mark.parametrize(
@@ -2629,39 +2290,17 @@ def test_additional_8000ppi_stream_matches_native_zero_tolerance(
 def test_final_corpus_cells_match_native_zero_tolerance(
     _cell, path, source_sha256, height, native_rgb8_sha256,
 ):
-    if not path.is_file():
-        pytest.skip("genuine Superia direct-RGB corpus is not installed")
-    source_hash = hashlib.sha256()
-    with path.open("rb") as source:
-        for chunk in iter(lambda: source.read(1024 * 1024), b""):
-            source_hash.update(chunk)
-    assert source_hash.hexdigest() == source_sha256
-    fff = read_scanner_fff(path, load_ifd0_pixels=False)
-
-    assert validate_supported(fff) is True
-    decoded_hash = hashlib.sha256()
-    rows = 0
-    for block in render_blocks(fff, rows_per_block=64):
-        decoded_hash.update(block.tobytes())
-        rows += len(block)
-
-    assert rows == height
-    assert decoded_hash.hexdigest() == native_rgb8_sha256
+    _assert_superia_stream(path, source_sha256, height, native_rgb8_sha256)
 
 
+@pytest.mark.slow
 def test_direct_usm_stream_is_invariant_to_row_block_boundaries():
     if not _GENUINE_SOURCE.is_file():
         pytest.skip("genuine Superia direct-RGB corpus is not installed")
     fff = read_scanner_fff(_GENUINE_SOURCE, load_ifd0_pixels=False)
 
     for rows_per_block in (1, 17, 64, 257, 1400):
-        digest = hashlib.sha256()
-        row_count = 0
-        for block in render_blocks(fff, rows_per_block=rows_per_block):
-            digest.update(block.tobytes())
-            row_count += len(block)
-        assert row_count == 1400
-        assert digest.hexdigest() == _USM_ON_NATIVE_RGB8_SHA256
+        _assert_rgb8_stream(fff, 1400, _USM_ON_NATIVE_RGB8_SHA256, rows_per_block=rows_per_block)
 
 
 def test_direct_usm_replicates_all_image_edges_exactly():
