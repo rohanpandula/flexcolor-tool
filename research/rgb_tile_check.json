@@ -1,0 +1,413 @@
+{
+  "scope": "Per light R,G,B, predict the dominant channel of a real exposure from its other two channels by least squares. No scanner or synthetic sum.",
+  "split": "Sony capture days and Fuji nine-frame blocks. Refit using screened training groups only. Keep all candidate test groups. Score flats and named tests separately.",
+  "mask": "Dominant channels determine eligible tiles and check cache agreement. Constant and trial predictions see only off-channel signals. The trial uses accepted off-channel medians.",
+  "projection_vs_dominant": "Separate consistency check. Project all four sites, including the dominant, onto the fitted response. Compare tile averages against direct dominant samples before spatial alignment. This is not a prediction error.",
+  "error": "Absolute relative error in percent, in red, green, blue light order. Equal weight per frame after tile percentiles. Max tile covers all accepted tiles.",
+  "warning_check": "Exploratory threshold chosen on this archive. Flag a nonpositive weak estimate or >20% disagreement between the two independent weak estimates of any light. Large error means any constant-model frame median >10%. No frames removed.",
+  "exposure_hashes_checked": 735,
+  "cameras": {
+    "fujifilm gfx100 ii": {
+      "candidate": {
+        "n": 36,
+        "tiles": 324560,
+        "fold_n": [
+          9,
+          9,
+          9,
+          9
+        ],
+        "constant": {
+          "median_frame_median_pct": [
+            1.67557,
+            3.22812,
+            3.11517
+          ],
+          "p95_frame_median_pct": [
+            2.80622,
+            6.65916,
+            5.90487
+          ],
+          "max_frame_median_pct": [
+            3.6535,
+            11.97189,
+            7.45412
+          ],
+          "median_frame_p95_pct": [
+            4.08964,
+            8.31694,
+            7.35824
+          ],
+          "max_tile_pct": [
+            9.27111,
+            37.59198,
+            21.10468
+          ]
+        },
+        "inverse_signal_trial": {
+          "median_frame_median_pct": [
+            1.59803,
+            3.38284,
+            2.64041
+          ],
+          "p95_frame_median_pct": [
+            2.75484,
+            7.02974,
+            4.25073
+          ],
+          "max_frame_median_pct": [
+            3.12033,
+            13.68846,
+            4.53583
+          ],
+          "median_frame_p95_pct": [
+            4.08042,
+            8.82682,
+            7.24725
+          ],
+          "max_tile_pct": [
+            8.56484,
+            39.85139,
+            22.59585
+          ]
+        },
+        "projection_vs_dominant": {
+          "median_frame_median_pct": [
+            0.06095,
+            0.12452,
+            0.85906
+          ],
+          "p95_frame_median_pct": [
+            0.10266,
+            0.25968,
+            1.58549
+          ],
+          "max_frame_median_pct": [
+            0.13373,
+            0.46178,
+            1.99974
+          ],
+          "median_frame_p95_pct": [
+            0.14857,
+            0.3208,
+            2.03458
+          ],
+          "max_tile_pct": [
+            0.33666,
+            1.45001,
+            5.65178
+          ]
+        },
+        "warning_check": {
+          "flagged": 6,
+          "large_error": 1,
+          "missed": 0,
+          "false_alarm": 5,
+          "unflagged_max_frame_median_pct": [
+            3.6535,
+            7.66254,
+            6.23251
+          ]
+        }
+      },
+      "test": {
+        "n": 1,
+        "tiles": 9020,
+        "fold_n": [
+          1
+        ],
+        "constant": {
+          "median_frame_median_pct": [
+            1.87263,
+            4.18654,
+            5.43657
+          ],
+          "p95_frame_median_pct": [
+            1.87263,
+            4.18654,
+            5.43657
+          ],
+          "max_frame_median_pct": [
+            1.87263,
+            4.18654,
+            5.43657
+          ],
+          "median_frame_p95_pct": [
+            4.24852,
+            8.60132,
+            14.97336
+          ],
+          "max_tile_pct": [
+            6.74528,
+            18.39025,
+            17.55068
+          ]
+        },
+        "inverse_signal_trial": {
+          "median_frame_median_pct": [
+            1.80684,
+            3.51749,
+            4.40875
+          ],
+          "p95_frame_median_pct": [
+            1.80684,
+            3.51749,
+            4.40875
+          ],
+          "max_frame_median_pct": [
+            1.80684,
+            3.51749,
+            4.40875
+          ],
+          "median_frame_p95_pct": [
+            3.18244,
+            10.51122,
+            8.93547
+          ],
+          "max_tile_pct": [
+            4.88399,
+            14.56387,
+            11.36634
+          ]
+        },
+        "projection_vs_dominant": {
+          "median_frame_median_pct": [
+            0.06982,
+            0.16062,
+            1.46794
+          ],
+          "p95_frame_median_pct": [
+            0.06982,
+            0.16062,
+            1.46794
+          ],
+          "max_frame_median_pct": [
+            0.06982,
+            0.16062,
+            1.46794
+          ],
+          "median_frame_p95_pct": [
+            0.15679,
+            0.32999,
+            4.03382
+          ],
+          "max_tile_pct": [
+            0.24672,
+            0.70555,
+            4.73517
+          ]
+        },
+        "warning_check": {
+          "flagged": 0,
+          "large_error": 0,
+          "missed": 0,
+          "false_alarm": 0,
+          "unflagged_max_frame_median_pct": [
+            1.87263,
+            4.18654,
+            5.43657
+          ]
+        }
+      }
+    },
+    "sony ilce-7cr": {
+      "candidate": {
+        "n": 206,
+        "tiles": 990041,
+        "fold_n": [
+          39,
+          2,
+          152,
+          13
+        ],
+        "constant": {
+          "median_frame_median_pct": [
+            1.33713,
+            1.89157,
+            2.10032
+          ],
+          "p95_frame_median_pct": [
+            12.5351,
+            21.89132,
+            6.61443
+          ],
+          "max_frame_median_pct": [
+            272.32951,
+            24.20454,
+            21.83611
+          ],
+          "median_frame_p95_pct": [
+            3.86354,
+            5.50884,
+            5.78693
+          ],
+          "max_tile_pct": [
+            327.80674,
+            50.48827,
+            38.82546
+          ]
+        },
+        "inverse_signal_trial": {
+          "median_frame_median_pct": [
+            1.33259,
+            1.84734,
+            2.12079
+          ],
+          "p95_frame_median_pct": [
+            10.78261,
+            21.10156,
+            5.05574
+          ],
+          "max_frame_median_pct": [
+            265.49381,
+            24.15963,
+            20.06634
+          ],
+          "median_frame_p95_pct": [
+            3.28718,
+            5.30322,
+            5.50034
+          ],
+          "max_tile_pct": [
+            319.88669,
+            48.61336,
+            36.81723
+          ]
+        },
+        "projection_vs_dominant": {
+          "median_frame_median_pct": [
+            0.07019,
+            0.06646,
+            0.63021
+          ],
+          "p95_frame_median_pct": [
+            0.64703,
+            0.7691,
+            1.97057
+          ],
+          "max_frame_median_pct": [
+            13.51408,
+            0.85037,
+            6.4989
+          ],
+          "median_frame_p95_pct": [
+            0.20249,
+            0.19418,
+            1.72239
+          ],
+          "max_tile_pct": [
+            16.24515,
+            1.77378,
+            11.53194
+          ]
+        },
+        "warning_check": {
+          "flagged": 21,
+          "large_error": 19,
+          "missed": 0,
+          "false_alarm": 2,
+          "unflagged_max_frame_median_pct": [
+            5.52301,
+            5.0556,
+            5.34607
+          ]
+        }
+      },
+      "flat": {
+        "n": 2,
+        "tiles": 10980,
+        "fold_n": [
+          2
+        ],
+        "constant": {
+          "median_frame_median_pct": [
+            99.45211,
+            7.01949,
+            7.71946
+          ],
+          "p95_frame_median_pct": [
+            111.31447,
+            7.74241,
+            8.02472
+          ],
+          "max_frame_median_pct": [
+            112.63251,
+            7.82273,
+            8.05864
+          ],
+          "median_frame_p95_pct": [
+            126.0083,
+            9.00104,
+            8.58138
+          ],
+          "max_tile_pct": [
+            150.41483,
+            10.58307,
+            9.24151
+          ]
+        },
+        "inverse_signal_trial": {
+          "median_frame_median_pct": [
+            97.74941,
+            7.12006,
+            7.48854
+          ],
+          "p95_frame_median_pct": [
+            109.75886,
+            7.84887,
+            7.79657
+          ],
+          "max_frame_median_pct": [
+            111.09324,
+            7.92985,
+            7.8308
+          ],
+          "median_frame_p95_pct": [
+            124.12872,
+            9.10345,
+            8.35256
+          ],
+          "max_tile_pct": [
+            148.6443,
+            10.69289,
+            9.01649
+          ]
+        },
+        "projection_vs_dominant": {
+          "median_frame_median_pct": [
+            4.96412,
+            0.24873,
+            2.31119
+          ],
+          "p95_frame_median_pct": [
+            5.55918,
+            0.27434,
+            2.40129
+          ],
+          "max_frame_median_pct": [
+            5.6253,
+            0.27719,
+            2.41131
+          ],
+          "median_frame_p95_pct": [
+            6.28611,
+            0.31894,
+            2.56704
+          ],
+          "max_tile_pct": [
+            7.50922,
+            0.375,
+            2.76212
+          ]
+        },
+        "warning_check": {
+          "flagged": 2,
+          "large_error": 2,
+          "missed": 0,
+          "false_alarm": 0,
+          "unflagged_max_frame_median_pct": null
+        }
+      }
+    }
+  }
+}

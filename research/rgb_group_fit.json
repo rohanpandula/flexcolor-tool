@@ -1,0 +1,527 @@
+{
+  "scope": "Relative camera RGB rows by separate RGB light columns, normalized to diagonal 1. Includes film, optics and light. No scanner or broadband calibration.",
+  "fit": "Component medians excluding labeled flats/tests and groups with any ratio farther than 5 pp from the candidate median. Exploratory cutoff chosen on this archive.",
+  "validation": "Refit inside each fold. Score every unlabeled group once, including outliers. A frame MAE is the mean absolute error of six off-diagonal ratios in percentage points. Repeated scenes possible.",
+  "dispersion": "fit_p05 and fit_p95 are group percentiles. Fold range is max minus min across training fits. Neither measures uncertainty on new film stocks.",
+  "inverse_signal_trial": "Exploratory base + slope * clip(1 / center_diagonal, inverse_min, inverse_max) by column. Center levels are from the entire center, including tiles excluded for ratio fitting.",
+  "cameras": {
+    "fujifilm gfx100 ii": {
+      "n": 37,
+      "fit_n": 36,
+      "matrix": [
+        [
+          1.0,
+          0.1258293,
+          0.04181253
+        ],
+        [
+          0.13571993,
+          1.0,
+          0.4304459
+        ],
+        [
+          0.01786768,
+          0.2529021,
+          1.0
+        ]
+      ],
+      "condition_2": 2.13359,
+      "fit_p05": [
+        [
+          1.0,
+          0.11015753,
+          0.04029632
+        ],
+        [
+          0.13341675,
+          1.0,
+          0.41787963
+        ],
+        [
+          0.01753672,
+          0.24101605,
+          1.0
+        ]
+      ],
+      "fit_p95": [
+        [
+          1.0,
+          0.14121313,
+          0.04437775
+        ],
+        [
+          0.13808902,
+          1.0,
+          0.45283004
+        ],
+        [
+          0.01866701,
+          0.26904834,
+          1.0
+        ]
+      ],
+      "all_matrix_median": [
+        [
+          1.0,
+          0.12632559,
+          0.04191794
+        ],
+        [
+          0.13574729,
+          1.0,
+          0.43046715
+        ],
+        [
+          0.0178634,
+          0.25241467,
+          1.0
+        ]
+      ],
+      "all_frame_mae_pp": {
+        "mean": 0.53325,
+        "median": 0.49961,
+        "p95": 1.08174,
+        "max": 1.45584
+      },
+      "excluded": {
+        "test": {
+          "n": 1,
+          "matrix_median": [
+            [
+              1.0,
+              0.14670281,
+              0.04656105
+            ],
+            [
+              0.13846084,
+              1.0,
+              0.45362694
+            ],
+            [
+              0.01643631,
+              0.23652049,
+              1.0
+            ]
+          ],
+          "frame_mae_pp": {
+            "mean": 1.15595,
+            "median": 1.15595,
+            "p95": 1.15595,
+            "max": 1.15595
+          },
+          "trial_frame_mae_pp": {
+            "mean": 0.33791,
+            "median": 0.33791,
+            "p95": 0.33791,
+            "max": 0.33791
+          }
+        }
+      },
+      "validation": {
+        "split": "consecutive nine-frame blocks of one roll",
+        "fold_n": [
+          9,
+          9,
+          9,
+          9
+        ],
+        "frame_mae_pp": {
+          "mean": {
+            "mean": 0.55916,
+            "median": 0.47937,
+            "p95": 1.0332,
+            "max": 1.38399
+          },
+          "median": {
+            "mean": 0.60652,
+            "median": 0.54501,
+            "p95": 1.15867,
+            "max": 1.30321
+          },
+          "screened_median": {
+            "mean": 0.60652,
+            "median": 0.54501,
+            "p95": 1.15867,
+            "max": 1.30321
+          },
+          "inverse_signal_trial": {
+            "mean": 0.39467,
+            "median": 0.30756,
+            "p95": 0.73363,
+            "max": 1.10305
+          }
+        },
+        "fold_mean_mae_pp": {
+          "mean": [
+            0.83633,
+            0.46644,
+            0.42493,
+            0.50893
+          ],
+          "median": [
+            0.90034,
+            0.50003,
+            0.42822,
+            0.59751
+          ],
+          "screened_median": [
+            0.90034,
+            0.50003,
+            0.42822,
+            0.59751
+          ],
+          "inverse_signal_trial": [
+            0.65936,
+            0.25209,
+            0.32331,
+            0.34393
+          ]
+        },
+        "screened_matrix_fold_range": [
+          [
+            0.0,
+            0.00705936,
+            0.0011634
+          ],
+          [
+            0.0003971,
+            0.0,
+            0.00952465
+          ],
+          [
+            0.00017818,
+            0.00746751,
+            0.0
+          ]
+        ],
+        "other_camera_mae_pp": {
+          "mean": 1.45102,
+          "median": 1.35869,
+          "p95": 1.79482,
+          "max": 2.46192
+        }
+      },
+      "inverse_signal_trial": {
+        "base": [
+          [
+            1.0,
+            0.09691889,
+            0.0391445
+          ],
+          [
+            0.13121917,
+            1.0,
+            0.41092582
+          ],
+          [
+            0.01848457,
+            0.25310213,
+            1.0
+          ]
+        ],
+        "slope": [
+          [
+            0.0,
+            0.00491491,
+            0.00050925
+          ],
+          [
+            0.00084404,
+            0.0,
+            0.00420204
+          ],
+          [
+            -0.000118,
+            -6.476e-05,
+            0.0
+          ]
+        ],
+        "inverse_min": [
+          3.35180359,
+          2.6362219,
+          1.97553442
+        ],
+        "inverse_max": [
+          8.30460812,
+          10.16860829,
+          10.32871253
+        ]
+      }
+    },
+    "sony ilce-7cr": {
+      "n": 208,
+      "fit_n": 187,
+      "matrix": [
+        [
+          1.0,
+          0.10738361,
+          0.04296285
+        ],
+        [
+          0.16539439,
+          1.0,
+          0.46043478
+        ],
+        [
+          0.0196107,
+          0.24887705,
+          1.0
+        ]
+      ],
+      "condition_2": 2.1985,
+      "fit_p05": [
+        [
+          1.0,
+          0.10011661,
+          0.04177385
+        ],
+        [
+          0.16294708,
+          1.0,
+          0.45135305
+        ],
+        [
+          0.01841103,
+          0.24245636,
+          1.0
+        ]
+      ],
+      "fit_p95": [
+        [
+          1.0,
+          0.11690947,
+          0.04643177
+        ],
+        [
+          0.16939334,
+          1.0,
+          0.47515133
+        ],
+        [
+          0.02115557,
+          0.25818256,
+          1.0
+        ]
+      ],
+      "all_matrix_median": [
+        [
+          1.0,
+          0.10771355,
+          0.04304618
+        ],
+        [
+          0.16562926,
+          1.0,
+          0.46121426
+        ],
+        [
+          0.01965237,
+          0.24924528,
+          1.0
+        ]
+      ],
+      "all_frame_mae_pp": {
+        "mean": 0.74839,
+        "median": 0.30086,
+        "p95": 3.23618,
+        "max": 14.6617
+      },
+      "excluded": {
+        "flat": {
+          "n": 2,
+          "matrix_median": [
+            [
+              1.0,
+              0.08842036,
+              0.04160844
+            ],
+            [
+              0.31526122,
+              1.0,
+              0.42471136
+            ],
+            [
+              0.16277438,
+              0.27779807,
+              1.0
+            ]
+          ],
+          "frame_mae_pp": {
+            "mean": 6.29988,
+            "median": 6.29988,
+            "p95": 6.85848,
+            "max": 6.92055
+          },
+          "trial_frame_mae_pp": {
+            "mean": 6.21335,
+            "median": 6.21335,
+            "p95": 6.77177,
+            "max": 6.83382
+          }
+        },
+        "response_outlier": {
+          "n": 19,
+          "matrix_median": [
+            [
+              1.0,
+              0.17164051,
+              0.04899412
+            ],
+            [
+              0.1860307,
+              1.0,
+              0.49046131
+            ],
+            [
+              0.02387906,
+              0.28499978,
+              1.0
+            ]
+          ],
+          "frame_mae_pp": {
+            "mean": 4.60248,
+            "median": 3.15876,
+            "p95": 11.05475,
+            "max": 14.6617
+          },
+          "trial_frame_mae_pp": {
+            "mean": 4.44766,
+            "median": 2.93063,
+            "p95": 11.09587,
+            "max": 14.65796
+          }
+        }
+      },
+      "validation": {
+        "split": "capture day",
+        "fold_n": [
+          39,
+          2,
+          152,
+          13
+        ],
+        "frame_mae_pp": {
+          "mean": {
+            "mean": 0.81136,
+            "median": 0.47045,
+            "p95": 2.51676,
+            "max": 14.85431
+          },
+          "median": {
+            "mean": 0.70858,
+            "median": 0.31967,
+            "p95": 2.74804,
+            "max": 14.75104
+          },
+          "screened_median": {
+            "mean": 0.71187,
+            "median": 0.32039,
+            "p95": 2.7855,
+            "max": 14.74441
+          },
+          "inverse_signal_trial": {
+            "mean": 0.71436,
+            "median": 0.3118,
+            "p95": 2.71967,
+            "max": 14.93199
+          }
+        },
+        "fold_mean_mae_pp": {
+          "mean": [
+            0.78118,
+            0.4116,
+            0.83603,
+            0.67488
+          ],
+          "median": [
+            0.55035,
+            0.19575,
+            0.78037,
+            0.42276
+          ],
+          "screened_median": [
+            0.55189,
+            0.21413,
+            0.78478,
+            0.41599
+          ],
+          "inverse_signal_trial": [
+            0.52059,
+            0.23019,
+            0.79964,
+            0.37301
+          ]
+        },
+        "screened_matrix_fold_range": [
+          [
+            0.0,
+            0.00065764,
+            0.00079394
+          ],
+          [
+            0.0008519,
+            0.0,
+            0.00190208
+          ],
+          [
+            0.00057515,
+            0.00171682,
+            0.0
+          ]
+        ],
+        "other_camera_mae_pp": {
+          "mean": 1.80416,
+          "median": 1.46025,
+          "p95": 3.42997,
+          "max": 15.44397
+        }
+      },
+      "inverse_signal_trial": {
+        "base": [
+          [
+            1.0,
+            0.10565977,
+            0.04194167
+          ],
+          [
+            0.16372236,
+            1.0,
+            0.45755075
+          ],
+          [
+            0.01896339,
+            0.24817042,
+            1.0
+          ]
+        ],
+        "slope": [
+          [
+            0.0,
+            0.00057136,
+            0.0002884
+          ],
+          [
+            0.00035354,
+            0.0,
+            0.00080554
+          ],
+          [
+            0.00016121,
+            0.00014986,
+            0.0
+          ]
+        ],
+        "inverse_min": [
+          1.40843409,
+          1.28539748,
+          1.29839478
+        ],
+        "inverse_max": [
+          11.88412403,
+          8.21039195,
+          11.73850435
+        ]
+      }
+    }
+  }
+}

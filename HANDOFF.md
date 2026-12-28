@@ -1,3 +1,26 @@
+# FlexColor response checkpoint
+
+**Use the new three-light preview only for separate R, G and B RAWs.**
+Branch `codex/flexcolor-rgb-response` follows `8fc31ed`. See
+[the calibration, evidence and commands](research/RGB_RESPONSE.md).
+The single-shot Sony workflow, paired-calibration requirements and exact
+FFF renderer have unchanged defaults.
+
+- Re-read 245 groups and checked 735 distinct exposure measurements.
+  The fit retains 187 Sony and 36 Fuji groups. Median off-channel errors on
+  withheld days or roll blocks were 0.320 and 0.545 percentage points.
+  See [profiles](research/rgb_group_fit.json) and
+  [masked-channel tests](research/rgb_tile_check.json).
+- The [shared ICC and 949 check](research/shared_response.json) establishes
+  a plausible square-root estimate. Its gains transfer one Superia film base
+  to other stocks by assumption. The X5 hardware and FlexColor's automatic
+  choices remain unverified. An archived X5 target with measured spectra
+  across densities would test this without a paired camera scan.
+- The private launcher, capture index and preview examples are outside Git.
+  Use the local package named `flexcolor-response-<short commit>`.
+  No scanner calibration is needed at runtime. The preview requires a film
+  assumption and protects existing files.
+
 # FlexColor reverse-engineering handoff, 2026-12-27
 ## RGB archive and midtones without paired scans
 

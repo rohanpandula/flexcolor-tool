@@ -23,33 +23,38 @@ def read_tiles(path, tile=64):
         raise ValueError("expected even Bayer tile")
     model = _raw_camera_model(path)
     with rawpy.imread(str(path)) as raw:
-        c = _crop_geometry(raw)
-        layout = _raw_layout(raw, c)
-        black, white = map(np.asarray, _raw_levels(raw))
-        if np.any(white <= black):
-            raise ValueError("invalid raw levels")
-        y, x = c["top"], c["left"]
-        h, w = c["height"] // tile, c["width"] // tile
-        if min(h, w) == 0:
-            raise ValueError("crop smaller than a tile")
-        block = raw.raw_image[y:y+h*tile, x:x+w*tile].reshape(h, tile//2, 2, w, tile//2, 2)
-        sites = block.mean(axis=(1, 4))
-        maxima = block.max(axis=(1, 4))
-        planes = []
-        clipped = np.zeros((h, w), bool)
-        for axis in "rgb":
-            values = []
-            for row, col in layout["positions"][axis]:
-                code = layout["pattern"][row][col]
-                amplitude = sites[:, row, :, col] - black[code]
-                values.append(amplitude / (white[code] - black[code]))
-                clipped |= maxima[:, row, :, col] >= white[code]
-            planes.append(np.mean(values, axis=0))
-        signals = np.stack(planes, axis=-1)
-        median = np.median(signals, axis=(0, 1))
-        info = dict(camera=model, tile=tile, black=black.tolist(), white=white.tolist(),
-                    crop=c, median_rgb=median.tolist(), dominant="RGB"[median.argmax()],
-                    clipped_tiles=int(clipped.sum()), tiles=int(clipped.size))
+        return measure_raw(raw, model, tile)
+
+
+def measure_raw(raw, model, tile=64):
+    """Read the same tile statistics from an already open rawpy object."""
+    c = _crop_geometry(raw)
+    layout = _raw_layout(raw, c)
+    black, white = map(np.asarray, _raw_levels(raw))
+    if np.any(white <= black):
+        raise ValueError("invalid raw levels")
+    y, x = c["top"], c["left"]
+    h, w = c["height"] // tile, c["width"] // tile
+    if min(h, w) == 0:
+        raise ValueError("crop smaller than a tile")
+    block = raw.raw_image[y:y+h*tile, x:x+w*tile].reshape(h, tile//2, 2, w, tile//2, 2)
+    sites = block.mean(axis=(1, 4))
+    maxima = block.max(axis=(1, 4))
+    planes = []
+    clipped = np.zeros((h, w), bool)
+    for axis in "rgb":
+        values = []
+        for row, col in layout["positions"][axis]:
+            code = layout["pattern"][row][col]
+            amplitude = sites[:, row, :, col] - black[code]
+            values.append(amplitude / (white[code] - black[code]))
+            clipped |= maxima[:, row, :, col] >= white[code]
+        planes.append(np.mean(values, axis=0))
+    signals = np.stack(planes, axis=-1)
+    median = np.median(signals, axis=(0, 1))
+    info = dict(camera=model, tile=tile, black=black.tolist(), white=white.tolist(),
+                crop=c, median_rgb=median.tolist(), dominant="RGB"[median.argmax()],
+                clipped_tiles=int(clipped.sum()), tiles=int(clipped.size))
     return signals, clipped, info
 
 

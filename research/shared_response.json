@@ -1,0 +1,380 @@
+{
+  "scanner_949": {
+    "plane_sha256": "5869552c0e793e1654657c4f4692fb2eab749094b25b82d4eb5f5b47fbdb842c",
+    "model_id": 12,
+    "settings_variant_input_name": "Flextight X5 & 949",
+    "contains_exact_icc_bytes": false,
+    "base_rgb14": [
+      10640.0,
+      7131.0,
+      5184.0
+    ],
+    "base_block_span_rgb14": [
+      126.0,
+      87.5,
+      79.0
+    ],
+    "green_parity_left_right": [
+      {
+        "2.0": {
+          "n": 106435,
+          "odd": 61018,
+          "imbalance": 0.146578
+        },
+        "2.2": {
+          "n": 23742,
+          "odd": 11903,
+          "imbalance": 0.002696
+        }
+      },
+      {
+        "2.0": {
+          "n": 52768,
+          "odd": 28701,
+          "imbalance": 0.087818
+        },
+        "2.2": {
+          "n": 32412,
+          "odd": 16226,
+          "imbalance": 0.001234
+        }
+      }
+    ],
+    "green_fraction_outside_integer_sqrt_support": {
+      "floor": 0.254411,
+      "nearest": 0.258717
+    },
+    "limits": "Two halves of one frame. Local odd/even preference near 4096 is consistent with a square-root stage. A final square root of integer 14-bit inputs alone cannot account for all green codes."
+  },
+  "chart": {
+    "sha256": "f6d1e40f3551843ecc141ac7b27b809b1d92fb2ba1d5bb02d25bf717a16831b7",
+    "training": 419,
+    "heldout_rows": "DINS",
+    "heldout_monotone": {
+      "patches": 108,
+      "rmse_rgb8": 0.47446,
+      "median_absolute_rgb8": 0.28897,
+      "p95_absolute_rgb8": 0.95643,
+      "max_absolute_rgb8": 2.23987
+    },
+    "near_neutral_training": 50,
+    "near_neutral_test": 12,
+    "near_neutral_fitted_power": [
+      1.925,
+      1.771,
+      1.966
+    ],
+    "near_neutral_test_rmse_rgb8": {
+      "sqrt_y": 6.28803,
+      "root_2.2_y": 12.16993,
+      "fitted_power_y": 3.30987,
+      "monotone_xyz": 0.54785
+    },
+    "all_patches_a2b1_de76_p50_p95": [
+      1.6064,
+      4.5666
+    ],
+    "limits": "ICC DevD versus media-relative CIED. Near-neutrals are slightly colored. A2B1 trilinear lookup uses the manufacturer's full profile, so its Lab check is internal and has no holdout."
+  },
+  "spectral": {
+    "base_signal": [
+      0.35592399,
+      0.14249612,
+      0.07242451
+    ],
+    "chart_linear_gain": [
+      1.224594152,
+      1.310156252,
+      1.308166676
+    ],
+    "chart_power": [
+      1.969298,
+      1.828872,
+      1.795035
+    ],
+    "anchored_gain_2": [
+      1.088603098,
+      1.153069502,
+      1.175787338
+    ],
+    "a2b1_superia_reference_lab": [
+      55.8649,
+      31.487,
+      36.6292
+    ],
+    "a2b1_inverse_superia_device8": [
+      182.259,
+      100.168,
+      73.872
+    ],
+    "a2b1_inverse_residual_de76": 0.0,
+    "a2b1_superia_de76": {
+      "949_as_device": 13.7994,
+      "949_squared_then_chart_power": 10.0941,
+      "monotone_from_reference_xyz": 1.4178,
+      "effective_from_reference_spectrum": 8.6868
+    },
+    "models": {
+      "icc_effective": {
+        "superia_base_error_pct": [
+          0.999,
+          -8.229,
+          -14.97
+        ],
+        "superia_base_mid_rgb14": [
+          [
+            10746,
+            6544,
+            4408
+          ],
+          [
+            3572,
+            1731,
+            961
+          ]
+        ],
+        "ultramax_base_mid_rgb14": [
+          [
+            13867,
+            9604,
+            6656
+          ],
+          [
+            6810,
+            3986,
+            2522
+          ]
+        ],
+        "trial_mid_rgb8_superia_ultramax": [
+          [
+            198,
+            225,
+            240
+          ],
+          [
+            93,
+            134,
+            166
+          ]
+        ]
+      },
+      "icc_gain_sqrt": {
+        "superia_base_error_pct": [
+          1.654,
+          -0.733,
+          -2.725
+        ],
+        "superia_base_mid_rgb14": [
+          [
+            10816,
+            7079,
+            5043
+          ],
+          [
+            3657,
+            2098,
+            1285
+          ]
+        ],
+        "ultramax_base_mid_rgb14": [
+          [
+            13902,
+            10053,
+            7299
+          ],
+          [
+            6903,
+            4499,
+            3055
+          ]
+        ],
+        "trial_mid_rgb8_superia_ultramax": [
+          [
+            195,
+            212,
+            228
+          ],
+          [
+            90,
+            115,
+            137
+          ]
+        ]
+      },
+      "icc_gain_2.2": {
+        "superia_base_error_pct": [
+          5.565,
+          7.136,
+          8.274
+        ],
+        "superia_base_mid_rgb14": [
+          [
+            11232,
+            7640,
+            5613
+          ],
+          [
+            4191,
+            2529,
+            1619
+          ]
+        ],
+        "ultramax_base_mid_rgb14": [
+          [
+            14111,
+            10509,
+            7856
+          ],
+          [
+            7467,
+            5060,
+            3559
+          ]
+        ],
+        "trial_mid_rgb8_superia_ultramax": [
+          [
+            177,
+            195,
+            213
+          ],
+          [
+            73,
+            96,
+            112
+          ]
+        ]
+      },
+      "previous_red_anchor_2.2": {
+        "superia_base_error_pct": [
+          0.0,
+          -1.58,
+          -0.466
+        ],
+        "superia_base_mid_rgb14": [
+          [
+            10640,
+            7018,
+            5160
+          ],
+          [
+            3970,
+            2323,
+            1488
+          ]
+        ],
+        "ultramax_base_mid_rgb14": [
+          [
+            13368,
+            9654,
+            7222
+          ],
+          [
+            7073,
+            4648,
+            3272
+          ]
+        ],
+        "trial_mid_rgb8_superia_ultramax": [
+          [
+            185,
+            203,
+            219
+          ],
+          [
+            85,
+            110,
+            126
+          ]
+        ]
+      },
+      "base_anchor_2.0": {
+        "superia_base_error_pct": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "superia_base_mid_rgb14": [
+          [
+            10640,
+            7131,
+            5184
+          ],
+          [
+            3597,
+            2113,
+            1321
+          ]
+        ],
+        "ultramax_base_mid_rgb14": [
+          [
+            13676,
+            10127,
+            7504
+          ],
+          [
+            6790,
+            4532,
+            3140
+          ]
+        ],
+        "trial_mid_rgb8_superia_ultramax": [
+          [
+            197,
+            211,
+            226
+          ],
+          [
+            93,
+            114,
+            133
+          ]
+        ]
+      },
+      "base_anchor_2.2": {
+        "superia_base_error_pct": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "superia_base_mid_rgb14": [
+          [
+            10640,
+            7131,
+            5184
+          ],
+          [
+            3970,
+            2360,
+            1495
+          ]
+        ],
+        "ultramax_base_mid_rgb14": [
+          [
+            13368,
+            9809,
+            7256
+          ],
+          [
+            7073,
+            4723,
+            3287
+          ]
+        ],
+        "trial_mid_rgb8_superia_ultramax": [
+          [
+            185,
+            202,
+            219
+          ],
+          [
+            85,
+            107,
+            125
+          ]
+        ]
+      }
+    },
+    "method": "Use unit-integral effective transmissions and multiply by the sums of the chart weights before testing powers. Base-anchor trials instead match all three 949 channels by construction. Trial RGB8 assumes corrected codes and the plain C519 negative tail at Gamma 2.2 with no Auto.",
+    "limits": "Exploratory choices after viewing the same 949 base. The sheet and roll can differ. Only the 949 base was measured. Midtones and UltraMax are predictions with no target. No X5 negative, raw-to-ICC transform or camera pairing was verified."
+  }
+}

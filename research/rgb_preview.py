@@ -1,0 +1,240 @@
+"""Experimental preview for three single-color exposures of the same negative.
+
+Select the film assumption explicitly. Omit --out for a dry run. Use aligned
+half-resolution coordinates before rotation for --base-rect and --crop.
+"""
+from __future__ import annotations
+
+import argparse
+from dataclasses import asdict
+import json
+import os
+from pathlib import Path
+
+import numpy as np
+
+from flexcolor.auto_levels import auto_levels
+from flexcolor.auto_negative import _crop, _render, _save_new, _tables, _tone_setup
+from flexcolor.density import _project
+from flexcolor.transmission_preview import estimate_gray
+from flexcolor.x5_chart import X5_SHA256
+from research.rgb_capture import capture
+from research.rgb_film import station
+from research.shared_response import predict_rgb14
+
+
+class Encoding:
+    def __init__(self, power):
+        data = json.loads(Path(__file__).with_name("shared_response.json").read_text())
+        if data["chart"]["sha256"] != X5_SHA256:
+            raise ValueError("unexpected scanner profile")
+        self.params = dict(power=power, base_signal=data["spectral"]["base_signal"],
+                           base_rgb14=data["scanner_949"]["base_rgb14"])
+
+    def evaluate(self, signals):
+        coded = predict_rgb14(signals, clip=False, **self.params)
+        return coded/16383, np.ones(coded.shape[:-1])
+
+
+def _strip(image, middle, saturated):
+    """Find a sustained bright strip along one side, followed by darker film."""
+    h, w = image.shape[:2]
+    sample = image[:h//5, w//4:3*w//4:max(1, w//300)]
+    line = np.median(sample, axis=1)
+    brightness = np.min(line/middle, axis=1)
+    peak = int(brightness.argmax())
+    if brightness[peak] < 1.28 or peak >= h*.16:
+        return None
+    high = brightness >= .90*brightness[peak]
+    start = int(np.flatnonzero(~high[:peak])[-1]+1) if not high[:peak].all() else 0
+    if high[peak:].all():
+        return None
+    stop = int(peak+np.flatnonzero(~high[peak:])[0])
+    width = stop-start
+    if not max(5, h//500) <= width <= h*.075:
+        return None
+    inside = brightness[stop+h//120:stop+h//45]
+    if not inside.size or np.median(inside) > .75*brightness[peak]:
+        return None
+    patch = sample[start+width//4:stop-width//4]
+    if saturated is not None:
+        mask = saturated[start+width//4:stop-width//4, w//4:3*w//4:max(1, w//300)]
+        if np.mean(mask) > .05:
+            return None
+        patch = patch[~mask]
+    base = np.median(patch.reshape(-1, 3), axis=0)
+    if (not np.all((.01 < base) & (base < .97))
+            or np.mean(np.all(abs(patch/base-1) < .14, axis=-1)) < .70):
+        return None
+    return base, stop + max(4, h//180)
+
+
+def _holder(view):
+    """Only complete a fourth side when a dark holder ends close to the image."""
+    h, w = view.shape[:2]
+    green = np.median(view[:h//5, w//4:3*w//4:max(1, w//150), 1], axis=1)
+    visible = np.flatnonzero(green > .01)
+    if not visible.size or not h//25 < visible[0] < h*.16:
+        return None
+    return int(visible[0]) + h//75
+
+
+def _thin_holder(view):
+    """Trim only a narrow opaque band with a sharp, sustained inner transition."""
+    h, w = view.shape[:2]
+    sample = view[:h//15, w//5:4*w//5:max(1, w//200)]
+    dark = np.mean(np.all(sample < .009, axis=-1), axis=1) > .90
+    stop = int(np.argmax(~dark))
+    if not max(3, h//400) <= stop <= h//30:
+        return 0
+    if np.median(sample[stop+h//250:stop+h//100, :, 1]) < .03:
+        return 0
+    return stop + max(2, h//110)
+
+
+def geometry(image, base_rect=None, crop=None, saturated=None):
+    """Separate metering bounds from output and record any unverified base."""
+    h, w = image.shape[:2]
+    if min(h, w) < 64:
+        raise ValueError("need at least 64 pixels on both sides")
+    sample = image[::max(1, h//800), ::max(1, w//800)]
+    middle = np.maximum(.001, np.median(sample, axis=(0, 1)))
+    across = image.transpose(1, 0, 2)
+    views = (image, image[::-1], across, across[::-1])
+    flags = [None]*4 if saturated is None else (
+        saturated, saturated[::-1], saturated.T, saturated.T[::-1])
+    sides = [_strip(view, middle, flag) for view, flag in zip(views, flags)]
+    bases = [s[0] for s in sides if s]
+    supported = len(bases) >= 2 and np.max(np.max(bases, axis=0)/np.min(bases, axis=0)) < 1.16
+    if crop:
+        _crop(image, crop)
+        meter = output = tuple(crop)
+    elif supported:
+        edges = [s[1] if s else _holder(view) if len(bases) == 3 else None
+                 for s, view in zip(sides, views)]
+        top, bottom, left, right = [x or int(n*.15) for x, n in zip(edges, [h, h, w, w])]
+        meter = (left, top, w-left-right, h-top-bottom)
+        output = meter if all(edges) else (0, 0, w, h)
+    else:
+        meter = (w//10, h//10, w-2*(w//10), h-2*(h//10))
+        output = (0, 0, w, h)
+    if not crop and output == (0, 0, w, h):
+        top, bottom, left, right = map(_thin_holder, views)
+        output = (left, top, w-left-right, h-top-bottom)
+    if base_rect:
+        patch = _crop(image, base_rect)
+        if patch.min() <= 0 or patch.max() >= 1 or (saturated is not None and _crop(saturated, base_rect).any()):
+            raise ValueError("clipped film base rectangle")
+        base = np.median(patch, axis=(0, 1))
+        origin = "selected patch"
+    elif supported:
+        base = np.median(bases, axis=0)
+        origin = "candidate film edges"
+    else:
+        if crop:
+            region = _crop(image, crop)
+            sample = region[::max(1, crop[3]//800), ::max(1, crop[2]//800)]
+        if saturated is not None:
+            region_flags = _crop(saturated, crop)
+            rh, rw = region_flags.shape
+            eligible = ~region_flags[::max(1, rh//800), ::max(1, rw//800)]
+            if eligible.mean() < .5:
+                raise ValueError("too few unclipped samples to estimate the film base")
+            sample = sample[eligible]
+        base = np.percentile(sample.reshape(-1, 3), 99.8, axis=0)
+        origin = "image percentile, clear film unverified"
+    if not np.all((base > .01) & (base < .98)):
+        raise ValueError("no usable film base. Choose --base-rect on unclipped blank film")
+    return np.asarray(base, float), {"base_source": origin, "base_rgb": base.tolist(),
+        "base_rect": base_rect, "edge_matches": len(bases) if supported else 0,
+        "meter_xywh": meter, "output_xywh": output}
+
+
+def preview(stack, *, stock, power=2., levels="histogram", balance="scene",
+            base_rect=None, crop=None, render=False, saturated=None, lift=False):
+    data = json.loads(Path(__file__).with_name("rgb_film.json").read_text())
+    if data["scanner_profile_sha256"] != X5_SHA256 or stock not in data["stocks"]:
+        raise ValueError("unknown scanner or film")
+    film = station(data["stocks"][stock])
+    response = Encoding(power)
+    base, area = geometry(stack, base_rect, crop, saturated)
+    # Do not include the excluded holder and neighboring frame in clip counts.
+    region = _crop(stack, area["output_xywh"])
+    x, y, width, height = area["meter_xywh"]
+    ox, oy = area["output_xywh"][:2]
+    codes, counts = _project(region, base, film, response, None, (0, 0))
+    if saturated is not None:
+        counts["output_near_saturation"] = int(_crop(saturated, area["output_xywh"]).sum())
+    analysis = _crop(codes, (x-ox, y-oy, width, height))
+    measured = auto_levels(analysis, method=levels)
+    setup = _tone_setup(None, False)
+    plain = _tables(setup, measured)
+    mid = np.rint(response.evaluate(film.target_mid)[0]*16383).astype(int)
+    stock_gray = (plain[np.arange(3), mid] >> 6).tolist()
+    if balance == "stock":
+        if min(stock_gray) < 1 or max(stock_gray) >= 255:
+            raise ValueError("stock midpoint outside metered range. Use --balance scene")
+        gray, source = stock_gray, "stock neutral"
+    elif balance == "scene":
+        auto = estimate_gray(analysis, plain)
+        gray, source = (auto[1:], "scene estimate") if auto else ([128]*3, "no reliable scene gray")
+    else:
+        raise ValueError("unknown balance")
+    target = sum(gray)//3
+    tables = _tables(dict(setup, Gray=[128, *gray]), measured)
+    sample = analysis[::max(1, height//400), ::max(1, width//400)]
+    def brightness(lut):
+        rgb = _render(sample, lut, False)
+        return round(float(np.median(rgb @ np.array([.2126, .7152, .0722]))), 3)
+    before = brightness(tables)
+    # Optional display intervention. Keep endpoints and Gray inputs fixed.
+    # Find the first moderate lift to a dark gray, preserving low-key scenes.
+    gamma = 2.
+    if lift and before < 64:
+        for step in range(21, 36):
+            gamma = step/10
+            tables = _tables(dict(setup, Gamma=gamma, Gray=[128, *gray]), measured)
+            if brightness(tables) >= 64:
+                break
+    result = _render(codes, tables, False) if render else None
+    return result, dict(exact=False, physical_x5_calibration=False, film_assumption=film.label,
+                        scanner="inferred shared ICC response, 949 base anchor",
+                        assumed_effective_nm=data["effective_centers_nm_assumed"],
+                        aligned_wh=list(stack.shape[1::-1]), geometry=area, power=power,
+                        levels_method=levels, endpoints=asdict(measured), gray_source=source,
+                        gray_input=gray, gray_output=target, display_gamma=gamma, lift_requested=lift,
+                        median_y_before_lift=before, median_y_preview=brightness(tables), stock_mid_rgb14=mid.tolist(),
+                        stock_gray_input=stock_gray, **counts)
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("raw", type=Path, nargs=3, help="R, G and B exposures in any order")
+    p.add_argument("--film", required=True, choices=["pro-image", "ultramax"])
+    p.add_argument("--lift", action="store_true", help="try a bounded gamma lift on very dark frames")
+    p.add_argument("--power", type=float, choices=[2., 2.2], default=2.)
+    p.add_argument("--levels", choices=["histogram", "spatial"], default="histogram")
+    p.add_argument("--balance", choices=["scene", "stock"], default="scene")
+    p.add_argument("--base-rect", nargs=4, type=int, metavar=("X", "Y", "W", "H"))
+    p.add_argument("--crop", nargs=4, type=int, metavar=("X", "Y", "W", "H"))
+    p.add_argument("--rotate", type=int, choices=[0, 90, 180, 270], default=0, help="degrees clockwise")
+    p.add_argument("-o", "--out", type=Path, help="new PNG or TIFF, 8 bits per channel")
+    args = p.parse_args(argv)
+    try:
+        if args.out and (args.out.suffix.lower() not in (".png", ".tif", ".tiff")
+                         or os.path.lexists(args.out)):
+            raise ValueError("choose a new .png or .tif path")
+        stack, report, saturated = capture(args.raw)
+        pixels, info = preview(stack, stock=args.film, power=args.power, levels=args.levels,
+                               balance=args.balance, base_rect=args.base_rect, crop=args.crop,
+                               render=bool(args.out), saturated=saturated, lift=args.lift)
+        if args.out:
+            _save_new(args.out, np.rot90(pixels, -args.rotate//90))
+        print(json.dumps(dict(info, capture=report, rotate=args.rotate, saved=bool(args.out)),
+                         allow_nan=False, indent=2))
+    except (ValueError, OSError, ImportError, RuntimeError) as exc:
+        p.error(str(exc))
+
+
+if __name__ == "__main__":
+    main()

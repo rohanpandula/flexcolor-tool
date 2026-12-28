@@ -1,0 +1,578 @@
+{
+  "scanner_profile_sha256": "f6d1e40f3551843ecc141ac7b27b809b1d92fb2ba1d5bb02d25bf717a16831b7",
+  "pro_image_sheet": "https://vklaboratori.com/wp-content/uploads/2018/07/kodak-pro-image-100.pdf#page=3",
+  "pro_image_sha256": "f2d1a1faa32bbbc96ab4f69ffa5ee7d99f8bc554392dcec42f715fb934d92700",
+  "effective_centers_nm_assumed": [
+    655,
+    525,
+    455
+  ],
+  "effective_fwhm_nm_assumed": [
+    20,
+    22,
+    23
+  ],
+  "sony_proxy_limits": "A7R IV proxy in open gate versus measured A7CR through material. Neither the lamp nor the body is identified by these differences.",
+  "sony_proxy": {
+    "parts_table": {
+      "nm": [
+        655,
+        525,
+        455
+      ],
+      "open_gate_proxy": [
+        [
+          1.0,
+          0.08252,
+          0.040362
+        ],
+        [
+          0.141196,
+          1.0,
+          0.320467
+        ],
+        [
+          0.034988,
+          0.193069,
+          1.0
+        ]
+      ],
+      "mean_abs_difference_pp": 4.38026
+    },
+    "parts_plots": {
+      "nm": [
+        655,
+        520,
+        465
+      ],
+      "open_gate_proxy": [
+        [
+          1.0,
+          0.080465,
+          0.040832
+        ],
+        [
+          0.141196,
+          1.0,
+          0.426595
+        ],
+        [
+          0.034988,
+          0.246478,
+          1.0
+        ]
+      ],
+      "mean_abs_difference_pp": 1.74774
+    },
+    "scanlight_description": {
+      "nm": [
+        665,
+        525,
+        455
+      ],
+      "open_gate_proxy": [
+        [
+          1.0,
+          0.08252,
+          0.040362
+        ],
+        [
+          0.159722,
+          1.0,
+          0.320467
+        ],
+        [
+          0.047286,
+          0.193069,
+          1.0
+        ]
+      ],
+      "mean_abs_difference_pp": 4.27647
+    },
+    "sampled_curves": {
+      "nm": [
+        655,
+        520,
+        465
+      ],
+      "open_gate_proxy": [
+        [
+          1.0,
+          0.081919,
+          0.04324
+        ],
+        [
+          0.149352,
+          1.0,
+          0.466565
+        ],
+        [
+          0.029761,
+          0.217684,
+          1.0
+        ]
+      ],
+      "mean_abs_difference_pp": 1.48762
+    }
+  },
+  "stocks": {
+    "pro-image": {
+      "label": "Kodak Pro Image 100, E-4L plot",
+      "camera_base": [
+        0.51840811168,
+        0.19441670727,
+        0.11958826557
+      ],
+      "camera_mid_ratio": [
+        0.15344967357,
+        0.13764723071,
+        0.09640067329
+      ],
+      "coefficients": [
+        [
+          0.73571909561,
+          0.14656042697,
+          -0.02495004441
+        ],
+        [
+          0.11990333438,
+          0.79916750772,
+          0.27183390412
+        ],
+        [
+          -0.08906444534,
+          -0.07637378293,
+          0.66152129154
+        ],
+        [
+          0.11787506975,
+          0.21512985736,
+          -0.03287882933
+        ],
+        [
+          -0.09408453211,
+          -0.10840211041,
+          0.22582229513
+        ],
+        [
+          -0.10712698375,
+          -0.04805362502,
+          -0.01552431393
+        ],
+        [
+          0.02372248402,
+          -0.02428960212,
+          0.02576334208
+        ],
+        [
+          0.05181327854,
+          -0.03029258876,
+          -0.09665140267
+        ],
+        [
+          0.07221362594,
+          0.03528465459,
+          -0.09360122719
+        ]
+      ],
+      "scanner_base": [
+        0.52409354747,
+        0.2347847769,
+        0.13668012864
+      ],
+      "scanner_mid": [
+        0.11676619452,
+        0.04232496335,
+        0.01735319528
+      ],
+      "synthetic_1000_each": {
+        "smooth": {
+          "nominal": {
+            "direct_median_abs_od": [
+              0.10448,
+              0.14005,
+              0.09061
+            ],
+            "fit_median_abs_od": [
+              0.07939,
+              0.07317,
+              0.02864
+            ],
+            "fit_p95_abs_od": [
+              0.23102,
+              0.23499,
+              0.23037
+            ],
+            "bounded": 382
+          },
+          "sampled_curves": {
+            "direct_median_abs_od": [
+              0.08587,
+              0.12931,
+              0.05753
+            ],
+            "fit_median_abs_od": [
+              0.07575,
+              0.07128,
+              0.05885
+            ],
+            "fit_p95_abs_od": [
+              0.21819,
+              0.23648,
+              0.26258
+            ],
+            "bounded": 324
+          },
+          "parts_plots": {
+            "direct_median_abs_od": [
+              0.10448,
+              0.1425,
+              0.07238
+            ],
+            "fit_median_abs_od": [
+              0.08258,
+              0.08489,
+              0.04757
+            ],
+            "fit_p95_abs_od": [
+              0.24226,
+              0.26184,
+              0.2292
+            ],
+            "bounded": 351
+          },
+          "scanlight_description": {
+            "direct_median_abs_od": [
+              0.13977,
+              0.14005,
+              0.09061
+            ],
+            "fit_median_abs_od": [
+              0.09667,
+              0.07683,
+              0.02889
+            ],
+            "fit_p95_abs_od": [
+              0.27167,
+              0.24698,
+              0.22523
+            ],
+            "bounded": 380
+          }
+        },
+        "three_bands": {
+          "nominal": {
+            "direct_median_abs_od": [
+              0.16905,
+              0.11922,
+              0.11521
+            ],
+            "fit_median_abs_od": [
+              0.06252,
+              0.04551,
+              0.03383
+            ],
+            "fit_p95_abs_od": [
+              0.26505,
+              0.20132,
+              0.23357
+            ],
+            "bounded": 622
+          },
+          "sampled_curves": {
+            "direct_median_abs_od": [
+              0.1357,
+              0.09851,
+              0.04788
+            ],
+            "fit_median_abs_od": [
+              0.04445,
+              0.0241,
+              0.07926
+            ],
+            "fit_p95_abs_od": [
+              0.20703,
+              0.11736,
+              0.28717
+            ],
+            "bounded": 520
+          },
+          "parts_plots": {
+            "direct_median_abs_od": [
+              0.16905,
+              0.10295,
+              0.06915
+            ],
+            "fit_median_abs_od": [
+              0.04964,
+              0.02556,
+              0.05701
+            ],
+            "fit_p95_abs_od": [
+              0.2324,
+              0.1825,
+              0.24126
+            ],
+            "bounded": 571
+          },
+          "scanlight_description": {
+            "direct_median_abs_od": [
+              0.24054,
+              0.11922,
+              0.11521
+            ],
+            "fit_median_abs_od": [
+              0.10477,
+              0.06513,
+              0.03587
+            ],
+            "fit_p95_abs_od": [
+              0.28677,
+              0.24604,
+              0.25322
+            ],
+            "bounded": 640
+          }
+        }
+      },
+      "ambiguity": {
+        "test": "Synthetic smooth spectra bounded by clear film. No assertion these dyes occur on this stock.",
+        "max_relative_camera_difference": 1.7445462414582973e-16,
+        "scanner_signal_change_pct_of_mid": [
+          37.1785,
+          73.6835,
+          3.1949
+        ]
+      }
+    },
+    "ultramax": {
+      "label": "Kodak UltraMax 400, local preset",
+      "camera_base": [
+        0.58071823468,
+        0.24312282197,
+        0.12010694994
+      ],
+      "camera_mid_ratio": [
+        0.17389142528,
+        0.13803107992,
+        0.15365044982
+      ],
+      "coefficients": [
+        [
+          0.73127539938,
+          0.1254241072,
+          -0.03087507712
+        ],
+        [
+          0.03994495544,
+          0.71807362183,
+          0.24659359565
+        ],
+        [
+          -0.03688212775,
+          -0.0560651724,
+          0.6836021712
+        ],
+        [
+          0.1142310731,
+          0.19615592049,
+          -0.0209762701
+        ],
+        [
+          -0.10388900773,
+          -0.12697130604,
+          0.19562593788
+        ],
+        [
+          -0.14442390651,
+          -0.09576773172,
+          -0.02828773823
+        ],
+        [
+          0.03821260804,
+          0.0091904119,
+          0.0301911743
+        ],
+        [
+          0.07238587854,
+          0.00662873436,
+          -0.08048356002
+        ],
+        [
+          0.0905985204,
+          0.06163649606,
+          -0.07815086667
+        ]
+      ],
+      "scanner_base": [
+        0.58803311694,
+        0.28739470513,
+        0.15174467543
+      ],
+      "scanner_mid": [
+        0.14495659873,
+        0.05755656986,
+        0.02657981047
+      ],
+      "synthetic_1000_each": {
+        "smooth": {
+          "nominal": {
+            "direct_median_abs_od": [
+              0.0998,
+              0.16037,
+              0.05256
+            ],
+            "fit_median_abs_od": [
+              0.07932,
+              0.07659,
+              0.02539
+            ],
+            "fit_p95_abs_od": [
+              0.23792,
+              0.26534,
+              0.14428
+            ],
+            "bounded": 331
+          },
+          "sampled_curves": {
+            "direct_median_abs_od": [
+              0.08036,
+              0.14408,
+              0.04279
+            ],
+            "fit_median_abs_od": [
+              0.0808,
+              0.0844,
+              0.0379
+            ],
+            "fit_p95_abs_od": [
+              0.23209,
+              0.27198,
+              0.15655
+            ],
+            "bounded": 282
+          },
+          "parts_plots": {
+            "direct_median_abs_od": [
+              0.0998,
+              0.1586,
+              0.04547
+            ],
+            "fit_median_abs_od": [
+              0.08168,
+              0.08975,
+              0.03168
+            ],
+            "fit_p95_abs_od": [
+              0.24854,
+              0.29604,
+              0.13778
+            ],
+            "bounded": 306
+          },
+          "scanlight_description": {
+            "direct_median_abs_od": [
+              0.12708,
+              0.16037,
+              0.05256
+            ],
+            "fit_median_abs_od": [
+              0.0936,
+              0.0809,
+              0.02464
+            ],
+            "fit_p95_abs_od": [
+              0.28212,
+              0.276,
+              0.14363
+            ],
+            "bounded": 328
+          }
+        },
+        "three_bands": {
+          "nominal": {
+            "direct_median_abs_od": [
+              0.15793,
+              0.16342,
+              0.08557
+            ],
+            "fit_median_abs_od": [
+              0.03954,
+              0.02637,
+              0.02467
+            ],
+            "fit_p95_abs_od": [
+              0.18574,
+              0.12974,
+              0.20397
+            ],
+            "bounded": 559
+          },
+          "sampled_curves": {
+            "direct_median_abs_od": [
+              0.12742,
+              0.12903,
+              0.03805
+            ],
+            "fit_median_abs_od": [
+              0.029,
+              0.02259,
+              0.05512
+            ],
+            "fit_p95_abs_od": [
+              0.15338,
+              0.09127,
+              0.20825
+            ],
+            "bounded": 462
+          },
+          "parts_plots": {
+            "direct_median_abs_od": [
+              0.15793,
+              0.13277,
+              0.05768
+            ],
+            "fit_median_abs_od": [
+              0.03289,
+              0.02151,
+              0.03773
+            ],
+            "fit_p95_abs_od": [
+              0.16525,
+              0.11428,
+              0.19672
+            ],
+            "bounded": 508
+          },
+          "scanlight_description": {
+            "direct_median_abs_od": [
+              0.21855,
+              0.16342,
+              0.08557
+            ],
+            "fit_median_abs_od": [
+              0.0736,
+              0.03852,
+              0.02528
+            ],
+            "fit_p95_abs_od": [
+              0.2199,
+              0.157,
+              0.22669
+            ],
+            "bounded": 576
+          }
+        }
+      },
+      "ambiguity": {
+        "test": "Synthetic smooth spectra bounded by clear film. No assertion these dyes occur on this stock.",
+        "max_relative_camera_difference": 4.135401005305102e-16,
+        "scanner_signal_change_pct_of_mid": [
+          44.043,
+          79.6853,
+          3.0676
+        ]
+      }
+    }
+  }
+}
