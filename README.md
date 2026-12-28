@@ -1,65 +1,87 @@
 # flexcolor-tool
 
-`flexcolor-tool` is a reverse-engineering, preservation, and compatibility
-project for Hasselblad/Imacon FlexColor film-scanning software. It parses
-FlexColor profiles and FFF/3F data, documents the recovered formats and engine,
-and reimplements the scanner pipeline in Python.
+Inspect Hasselblad/Imacon FlexColor 3F files, reproduce supported scanner
+renders, and preview negatives in Python. The project also documents how
+FlexColor reads film, chooses black and white points, and applies color profiles.
 
-The exact-rendering objective is deliberately strict: for every advertised
-scanner cell, decoded RGB8 output must match FlexColor 4.8.9 component for
-component. Unsupported geometries, settings, and native branches fail closed;
-the renderer never substitutes an approximate demosaic and calls it exact.
+**Which input do you have?**
 
-This repository is only the FlexColor reverse-engineering project.
-Diavert/Inversa and universal camera-negative inversion are separate work. A
-few generic-input and calibration prototypes currently remain in the CLI, but
-they are not part of this repository's advertised scope or exactness claims.
+| Input | Start here | What you get |
+| --- | --- | --- |
+| A scanner 3F (`.fff`) with saved settings | [Inspect or render a scan](#quick-start) | File and history information. For supported configurations, every decoded RGB8 component matches the FlexColor reference. |
+| A negative you want to invert | [Preview a new negative](#preview-a-new-negative) | Fresh levels and an optional positive preview. |
+| Three exposures under red, green and blue light | [Sony and Fuji captures](#three-light-camera-captures) | An estimated scanner input from A7CR ARW or GFX100 II RAF files. |
+| A color-negative 3F or an estimated scanner input | [Replay Scan 3F Auto](#replay-scan-3f-auto) | Compare metering choices, trace brightness and optionally save a tagged sRGB copy. |
 
-FlexColor and Wine are reference oracles for maintainers, never runtime
-dependencies. The reconstructed FlexColor logic is Python; its declared image
-and numerical libraries may themselves contain native extensions.
+**Camera previews are experimental.** We can check how FlexColor processes
+a given set of pixels. Whether a physical Flextight X5 would have recorded
+those same pixels remains open. The [spectral tests](research/RAW_SPECTRAL_CHECK.md)
+explain what the camera measurements and shared slide profile can tell us.
 
-[Experimental Sony A7CR and Skier estimates](research/SPECTRAL_EVIDENCE.md)
-include the spectral evidence, two opt-in previews and a check against
-archived Superia film. The exact scanner renderer remains separate.
+## Installation
 
-## Status at a glance
+From the repository root, use Python 3.10 or later.
 
-| Area | Current state |
-| --- | --- |
-| FlexColor formats | Film-profile plists, sensor LUT tables, ICC profiles, and relevant FFF/3F structures are parsed and documented. |
-| B4C3 mosaic rendering | Exact for admitted synthetic cells drawn from 25 geometry candidates, using the recovered missing-Leica-calibration fallback and strict metadata/noise guards. |
-| Direct-RGB FFF rendering | Exact for 39 fingerprinted configurations from the available modern and legacy corpora. |
-| RGB14 boundary | Both adapters export their pre-C519 RGB14 codes; historical “X5” naming does not establish a shared calibrated color space. |
-| C519 processing | Recovered tail and selected raw-stage controls are exact for the enumerated setting cells described below. |
-| Failure behavior | Parseable does not mean exactly renderable; unproven render combinations are rejected. |
-| Runtime | Python 3.10+, NumPy, Pillow, tifffile, RawPy, and OpenCV; no proprietary runtime files. |
-| Exactness checkpoint | December 27, 2026. 980 passed, 52 skipped, 2 subtests passed. All 13 offline evidence verifiers passed. |
-| Automatic preview | Experimental. Three new static and offline reports reproduced. See [Auto Levels](research/AUTO_LEVELS.md). |
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+python3 -m pip install -e .
+flexcolor --help
+```
 
-**How far does the inversion work?** The [selected pipeline checks](research/SELECTED_PIPELINE.md)
-cover 86 settings files built on one synthetic mosaic, with 25 distinct
-decoded RGB8 results. The public renderer matches 79 files. A separate
-offline calculation matches the seven files the CLI rejects.
-Ten full-resolution legacy scans also match their saved decoded RGB8 hashes.
-The [Auto Levels research](research/AUTO_LEVELS.md) separates color film
-detection, the operator’s chosen film setup and image-dependent endpoints.
-The [balance checks](research/BALANCE.md) reproduce the edited Kodak image
-from its preset Gray and the remaining saved edits. Exact automatic choices
-on new material remain open.
+Use [pyproject.toml](pyproject.toml) for dependencies. The older
+`requirements.txt` is incomplete. You can also run the CLI as
+`python3 -m flexcolor`. Run the `research` modules from this checkout.
+The installed package includes only `flexcolor`.
+
+The supported scanner renderer runs without FlexColor, Wine or a connected
+scanner. The optional Scan 3F and display experiments use your own preset
+and profiles as described below.
+
+## Quick start
+
+Start with the read-only inspection. If the file is supported, render it
+and compare the result with a reference TIFF saved by FlexColor.
+
+```sh
+flexcolor fff scan.fff
+flexcolor fff scan.fff -o python.tif
+flexcolor compare python.tif flexcolor-reference.tif
+```
+
+The default render uses 8 bits per channel. If the geometry or saved settings
+fall outside the [verified configurations](#exact-scanner-support-contract),
+the renderer reports the unsupported combination and stops. The comparison
+checks the decoded RGB values and exits nonzero on any difference.
+
+To inspect intermediate data, choose the export that fits your file.
+
+```sh
+flexcolor fff scan.fff --mosaic-out active-b4c3.tif
+flexcolor fff scan.fff --x5-out corrected-x5-rgb14.tif
+flexcolor fff scan.fff --bits 16 -o active-ifd0-source.tif
+```
+
+- `--mosaic-out` writes the active B4C3 mono sample plane as uint16.
+- `--x5-out` writes the adapter's RGB14 values before the saved C519
+  corrections. The X5 name is historical. The mosaic path uses the
+  documented fallback calibration.
+- `fff --bits 16` exports the raw active IFD0 source. For a 16-bit
+  positive preview, see [the sRGB output option](#replay-scan-3f-auto).
 
 ## Preview a new negative
 
 Run `auto-negative` without `-o` to see the measurements. Add a new output
-filename for a positive preview. Saved levels are ignored. This experimental
-command never changes the source and never overwrites an existing output.
+filename for a positive preview. The command measures fresh levels, leaves
+the source intact and refuses to overwrite an existing output.
 
 ```sh
+flexcolor auto-negative scan.fff
 flexcolor auto-negative scan.fff -o positive.png
 flexcolor auto-negative negative.ARW -o camera.tif
 flexcolor auto-negative frame.fff --tone-profile earlier.fff -o transfer.tif
 flexcolor auto-negative frame.ARW --neutral-rect 1200 900 20 20 -o neutral.tif
-flexcolor auto-negative linear.tif --input-space linear-rgb -o preview.png
+flexcolor auto-negative linear.tif --input-space linear-rgb -o linear-preview.png
 flexcolor auto-negative scan.fff --monochrome -o gray.tif
 flexcolor detect-film scan.fff
 ```
@@ -67,19 +89,20 @@ flexcolor detect-film scan.fff
 The default measures 3×3 areas. Try `--method histogram` for an alternative
 that clips small tails. `--use-fff-preview --method capture` simulates an
 earlier scanner decision. The read-only `detect-film` diagnostic estimates
-color negative versus positive. Always specify black and white yourself.
-Use `--tone-profile stock.xml` for a known stock. The tool does not identify
-a stock by sight.
+color negative versus positive. Use `--monochrome` for black-and-white film.
+If you know the film stock, select its setup with `--tone-profile stock.xml`.
 
 For a single supported camera RAW or linear TIFF, the tool estimates clear
 film, checks for a bright rim and balances midtones. This is an uncalibrated
 approximation. Check its metering area and use `--crop X Y WIDTH HEIGHT` if
 needed. Read the [input rules and limits](research/AUTO_LEVELS.md).
 
+### Camera calibration options
+
 For Sony ILCE-7CR color negatives, the [independent profile estimate](research/UNPAIRED_SONY.md)
 uses a camera DCP, the Flextight X5 & 949 ICC and a clear film edge.
-No paired negative scans are needed. Use
-`auto-negative frame.ARW --unpaired-x5 camera.dcp scanner.icc` to inspect
+This estimate works without paired negatives. Use
+`flexcolor auto-negative frame.ARW --unpaired-x5 camera.dcp scanner.icc` to inspect
 the measurements before writing a preview. This cannot certify scanner color.
 
 For a known film and copy light, the [independent station workflow](research/INDEPENDENT_STATION.md)
@@ -91,10 +114,120 @@ an estimate without a gate, run `flexcolor auto-negative frame.ARW
 --density-x5 research/ultramax_station.json scanner.icc`.
 
 Use [calibrate-patches](research/PAIRED_PATCHES.md) to measure camera and
-scanner captures of the same negative and check a separate pair. Then use
-`auto-negative --x5-calibration rig.json --rig-id bench-A --base-rect X Y W H`
-with a new input from that rig. A measured camera mapping still produces
-an experimental preview. Exact `fff` replay remains separate.
+scanner captures of the same negative and check a separate pair. For a new
+frame from that rig, supply the calibration and a clear film rectangle.
+
+```sh
+flexcolor auto-negative frame.ARW --x5-calibration rig.json --rig-id bench-A --base-rect X Y W H
+```
+
+Replace `X Y W H` with the rectangle's pixel coordinates and dimensions.
+The camera preview remains experimental even with a measured mapping.
+
+## Three-light camera captures
+
+Use three RAW exposures of **the same negative in the same position**, one
+under each color of light. The tool infers their order. Choose the stock
+that matches your film. These examples assume Kodak UltraMax 400 on the Sony
+and Kodak Pro Image 100 on the Fuji.
+
+```sh
+python3 -m research.rgb_preview red.ARW green.ARW blue.ARW \
+  --film ultramax --film-meter --kli-8023 --codes-out sony-raw.tif
+python3 -m research.rgb_preview red.RAF green.RAF blue.RAF \
+  --film pro-image --film-meter --kli-8023 --codes-out fuji-raw.tif
+```
+
+`--film-meter` looks for clear film and reports when it falls back to an
+estimate. `--kli-8023` selects a candidate scanner response. The resulting
+TIFF contains values from 0 to 16,383 before inversion. Viewing it as a
+normal 16-bit photograph will make it look very dark. Pass it to the next
+step for a positive.
+
+For a quick preview without scanner profiles, replace `--codes-out sony-raw.tif`
+with `-o preview.png`. See [the three-light workflow](research/RGB_RESPONSE.md)
+for capture requirements and [camera exposure](research/RAW_AUTO.md) for
+the separate workflow using recorded light timings or other frames from
+the same roll.
+
+## Replay Scan 3F Auto
+
+Start with a scanner color negative or one of the estimated TIFFs above.
+Set `FLEXCOLOR_RE` to the folder containing your original
+`Negative_RGB_standard.xml`. The first two Python commands print
+measurements without saving an image.
+
+```sh
+export FLEXCOLOR_RE="/path/to/your/FlexColor/profiles"
+python3 -m research.fresh_open scan.fff --scan-crop
+python3 -m research.fresh_open sony-raw.tif --scan-crop
+python3 -m research.fresh_open sony-raw.tif --scan-crop --srgb --out preview.png
+python3 -m research.fresh_open fuji-raw.tif --scan-crop --srgb --full-size --out positive.tif
+```
+
+- `scan_auto_on` reports fresh black and white points for the original
+  metering area. With `--scan-crop`, the output uses the automatically
+  detected area reported in `scan_auto_crop`. Both keep the whole image.
+- For a 3F, `open_saved` shows the saved tone settings for comparison. Use
+  `--record N` to select a zero-based history row. The output always uses
+  fresh levels and the standard preset.
+- `--srgb` adds the preset's saturation and converts from Flextight Input
+  to sRGB without sharpening. It requires `Flextight_Input.icc` beside the
+  XML, Little CMS 2, and the [specific macOS sRGB profile](research/display_rgb.py).
+  PNG stores 8 bits per channel and TIFF stores 16. Both embed sRGB. Omit
+  this option for an untagged 8-bit tone preview.
+- `--full-size` uses the full input raster. The default uses the reduced
+  preview. Choose a new filename for each output. An existing file is left
+  untouched.
+
+### Where the midtones change
+
+FlexColor uses the [orange mask](research/ORANGE_MASK.md) as a clue to
+film type and borders. The final Auto step sets separate black and white
+points for each channel. The standard preset supplies the midtone controls.
+The `srgb.stages` report follows the same pixels through four steps.
+
+| Example | Inversion and Auto | Standard negative tone | Saturation | sRGB |
+| --- | ---: | ---: | ---: | ---: |
+| Sony 81, daylight | 126.6 | 63.9 | 62.5 | 77.5 |
+| Sony 43, backlit interior | 50.8 | 15.7 | 15.2 | 15.4 |
+| Fuji 18, outdoors | 153.7 | 89.4 | 87.7 | 105.8 |
+
+These are median brightness values on a 0–255 scale from the
+[display study](research/DISPLAY_CHECK.md). The examples use
+the original capture records or a same-roll reference, so the simpler
+film-edge commands above can give different values.
+
+On 86 prepared camera inputs, the [Scan 3F replay](research/FRESH_OPEN.md)
+matched the original Windows 4.8.9.1 calculations for all 86 metering
+rectangles and 688 black and white point values. Adding saturation and
+sRGB raised the median on 70 inputs. On 79 inputs, more pixels fell below
+8 out of 255. A brighter middle can come with darker shadows.
+
+These checks cover the software decisions and one choice of display space.
+An independent X5 scan of a [measured target](research/HCT_4062.md) could
+test the scanner response. Matched negatives held out of calibration would
+test the complete workflow for a particular camera, light and film stock.
+
+## Status at a glance
+
+| Area | Current state |
+| --- | --- |
+| FlexColor formats | Film-profile plists, sensor LUT tables, ICC profiles, and relevant FFF/3F structures are parsed and documented. |
+| B4C3 mosaic rendering | Exact for admitted synthetic cells drawn from 25 geometry candidates, using the recovered missing-Leica-calibration fallback and strict metadata/noise guards. |
+| Direct-RGB FFF rendering | Exact for 39 fingerprinted configurations from the available modern and legacy corpora. |
+| RGB14 data | Both adapters export their values before C519 processing. Each source has its own calibration limits. |
+| C519 processing | Selected settings and combinations have exact reference comparisons in the [settings ledger](research/C519_SETTINGS_BOUNDARY.md). |
+| Fresh Auto | The [metering checks](research/FRESH_OPEN.md) cover prepared scanner previews and estimated camera data. |
+| Camera and display previews | Experimental. See the [Sony and Fuji results](research/DISPLAY_CHECK.md) and [camera response estimates](research/SPECTRAL_EVIDENCE.md). |
+| Test run | [Verification and evidence](#verification-and-evidence) lists the test environment, optional files and results. |
+
+The [selected pipeline checks](research/SELECTED_PIPELINE.md) cover a
+separate set of 86 settings files built on one synthetic mosaic, with 25
+distinct decoded RGB8 results. The public renderer matches 79 files. An
+offline calculation matches the seven files the CLI rejects. Ten full-size
+legacy scans also match their saved RGB8 hashes. The [balance checks](research/BALANCE.md)
+trace an edited Kodak image back to its preset Gray and saved edits.
 
 ## Why this exists
 
@@ -198,60 +331,6 @@ For mosaic FFFs, B4C3 is the raw sample plane, B4C7 supplies crop/acquisition
 geometry, and the selected C519 record supplies processing settings. IFD0 RGB
 and preview images are not render inputs. Direct-RGB FFFs have no B4C3 plane;
 their IFD0 RGB16 data is the source.
-
-## Installation
-
-From a checkout:
-
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-python3 -m pip install -e .
-flexcolor --help
-```
-
-The dependency declaration in `pyproject.toml` is authoritative. The older
-`requirements.txt` is incomplete and should not be used for installation.
-Every command can also be run as `python3 -m flexcolor ...`.
-
-No FlexColor DLL, Wine prefix, scanner driver, or physical scanner is required
-for the supported runtime paths.
-
-## Quick start
-
-Inspect an FFF without rendering it:
-
-```bash
-flexcolor fff scan.fff
-```
-
-Render an admitted cell and compare it with a decoded native reference:
-
-```bash
-flexcolor fff scan.fff -o python.tif
-flexcolor compare python.tif flexcolor-reference.tif
-```
-
-The default `--bits 8` path is the exact renderer. If the file is not an
-advertised cell, the command reports the unsupported boundary instead of
-guessing.
-
-Export intermediate scanner boundaries:
-
-```bash
-flexcolor fff scan.fff --mosaic-out active-b4c3.tif
-flexcolor fff scan.fff --x5-out corrected-x5-rgb14.tif
-flexcolor fff scan.fff --bits 16 -o active-ifd0-source.tif
-```
-
-- `--mosaic-out` writes the active B4C3 mono sample plane as uint16.
-- `--x5-out` writes uint16 storage containing the adapter's pre-C519 RGB14 codes.
-  It is not generic linear RGB or sRGB; the mosaic path uses the documented
-  fallback calibration.
-- `--bits 16` writes the raw active IFD0 source, not a 16-bit rendered positive.
-
-The corrected-X5 export is a diagnostic boundary for stage-by-stage comparison
-and independent color-tail research.
 
 ## Exact scanner support contract
 
@@ -383,7 +462,11 @@ admission are separate capabilities.
 | `icc ICC [--trc TAG]` | Inspect an ICC profile or one TRC. | Parser/inspection tool. |
 | `apply PROFILE IMAGE -o OUT` | Apply an RGB8 profile gradation curve. | Curve-only; not a full FlexColor render. |
 | `render PROFILE IMAGE -o OUT [--lut LUT]` | Run the early high-level reconstruction. | Experimental/representative; not exact. |
-| `calibrate-patches PAIRS.json [-o RIG.json]` | Fit paired measurements. Use a second manifest with `--check RIG.json` to check unseen data. |
+| `detect-film FFF` | Estimate color negative or positive from a scanner preview. | Diagnostic. Film stock is unknown. |
+| `auto-negative IMAGE [-o OUT]` | Measure fresh levels and optionally save a preview. | Experimental. |
+| `invert IMAGE ...` | Invert linear transmission or supported camera captures. | Experimental. |
+| `calibrate-patches PAIRS.json [-o RIG.json]` | Fit paired measurements. | Use a second manifest with `--check RIG.json` to check unseen data. |
+| `calibrate-x5 ...` | Fit a camera density calibration. | Specific to the measured setup. |
 | `decode IMAGE -o OUT ...` | Decode supported SGILog/SGILog24/uncompressed data and normalize it. | Conversion/research utility; not the exact scanner renderer. |
 | `fff FFF ...` | Inspect, export, or render scanner FFF data. | Exact only when strict admission succeeds. |
 | `compare ACTUAL REFERENCE` | Compare decoded RGB8 pixels. | Zero-tolerance acceptance gate. |
@@ -400,17 +483,35 @@ uncalibrated previews.
 
 ## Verification and evidence
 
-On December 27 the suite reported **980 passed, 52 skipped, 2 subtests passed** on each of
-Python 3.14.11 and 3.15.3 with the three public legacy scans, seven restored
-variants, retained oracle data and installed ICC profiles. The focused
-checks also passed on Python 3.10 through 3.13. All 52 skips require
-missing originals.
+Run the test suite from the repository root with the virtual environment
+active. SciPy and `pefile` are required to collect the research tests.
+
+```sh
+python3 -m pip install pytest scipy pefile
+python3 -m pytest -q -rs
+```
+
+Some tests also use `unicorn` for offline arithmetic checks or
+`colour-science` for spectral comparisons. The `-rs` option lists the
+packages and external reference files behind each skip.
+
+The December 28, 2026 run on Python 3.14.11 reported **1,575 passed,
+52 skipped and 2 subtests passed**. It included the local scanner, preset,
+camera and profile fixtures available for that run. The display tests cover
+the stored 3F previews, an interrupted write, a new-name retry, rotation and
+embedded profiles. A checkout without the external fixtures will skip more
+tests.
+
+The earlier December 27 checkpoint ran on Python 3.14.11 and 3.15.3, with
+focused checks on 3.10 through 3.13. The table lists the external inputs
+missing from the December 28 run.
 
 | Missing fixture | Skipped tests |
 | --- | ---: |
-| 21 modern Superia FFFs, including the base frame for controlled variants | 38 |
+| Original modern Superia 3Fs | 38 |
 | Native TIFF references for legacy comparisons | 9 |
-| Optional camera inputs | 5 |
+| Camera RAW and DNG fixtures | 2 |
+| External spectral data and reference charts | 3 |
 
 The original Superia scans were available for the September 23 verification.
 The December graph audit explicitly used four saved Superia settings records.
@@ -418,14 +519,9 @@ That checks the selected tables only. Full-image tests still require the photos.
 The exact historical TIFF hashes and camera filenames are in the
 [verification record](research/REVERSE_ENGINEERING_STATUS.md#verification-record).
 
-```bash
-python3 -m pip install pytest
-python3 -m pytest -q -rs
-```
-
 To include the restored public-source cases, set `FC_PUBLIC_SAMPLES` to their
 external directory before running pytest. The photographs are not committed.
-Rebuild the seven controlled-source variants with:
+Use this command to rebuild the seven controlled-source variants.
 
 ```bash
 python3 -m research.restore_public_variants /path/to/public-samples /path/to/public-variants
@@ -438,8 +534,9 @@ FFFs, `FC_ORACLE_ROOT` to the retained capture root, and `FLEXCOLOR_RE` and
 The [restoration report](research/public_variant_restoration.json) records
 the complete source hashes.
 
-Thirteen committed evidence bundles can be verified offline with the installed
-project dependencies and no FlexColor installation:
+Verify the 13 included evidence bundles and two pipeline checks offline.
+These commands use the installed project dependencies and require no
+FlexColor installation.
 
 ```bash
 for verifier in research/evidence/*/verify.py; do
@@ -486,7 +583,7 @@ source mapping rather than Python heap.
 
 ## Current limitations and next work
 
-The [current recovery ledger](research/REVERSE_ENGINEERING_STATUS.md) records
+The [scanner recovery ledger](research/REVERSE_ENGINEERING_STATUS.md) records
 the verified results and unresolved work. A machine-readable
 snapshot of candidate geometries, curves, and all direct-RGB configurations is
 available with `python3 -m research.support_boundary`; these lists are not a
@@ -498,8 +595,13 @@ also recovered; proving a component does not admit arbitrary profile graphs
 or settings combinations. Details: [direct color](research/DIRECT_COLOR_RECOVERY.md)
 and [point/film curves](research/COLOR_PROFILE_RECOVERY.md).
 
-The current priority is selecting effective settings and calibration on
-new negatives. A [single-state Leica calculation](research/CALIBRATION_PROVENANCE.md)
+For camera negatives the main uncertainty is the physical X5 input.
+The [fresh Auto study](research/FRESH_OPEN.md) separates the final levels
+from saved history. The [display study](research/DISPLAY_CHECK.md) checks
+how the output profile affects those same pixels. Live prescans, the X5
+lamp and sensor response, and native color-managed exports remain open.
+
+For mosaic files, a [single-state Leica calculation](research/CALIBRATION_PROVENANCE.md)
 predicts 4892 K from the selected XML profile and reproduces eight retained
 exports. A second independent state at a different temperature is needed to
 test that rule. The public renderer continues to use the verified
@@ -556,11 +658,12 @@ document; its geometry counts and milestone status are not authoritative.
 
 ## Data and licensing
 
-The implementation is MIT licensed. Research used the public FlexColor 4.8.9.1
-Windows installer and independently sourced FFF files. Proprietary FlexColor
-DLLs, profiles, and ICC files are not runtime dependencies and are not
-redistributed as a required installation payload. Point the inspection commands
-at assets from your own FlexColor installation where needed.
+The implementation is [MIT licensed](LICENSE). Research used the public
+FlexColor 4.8.9.1 Windows installer and independently sourced FFF files.
+The core scanner renderer runs without proprietary files. Supply your own
+FlexColor XML and ICC profiles for the optional experiments that use them.
+The original scanner photographs and camera RAW sets remain outside the
+repository.
 
 This is independent research and is not affiliated with or endorsed by
 Hasselblad or Imacon.
