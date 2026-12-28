@@ -153,3 +153,42 @@ def test_mixed_and_repeated_input(tmp_path, monkeypatch):
         rgb_capture.capture(paths)
     with pytest.raises(ValueError, match="different RAW"):
         rgb_capture.capture([paths[0]]*3)
+
+
+def test_negative_tone_uses_measured_levels(tmp_path):
+    import plistlib
+
+    stack = synthetic()
+    before, old = preview.preview(stack, stock="pro-image", render=True)
+    path = tmp_path/"negative.xml"
+
+    def save(**kw):
+        settings = dict(preview._tone_setup(None, False), **kw)
+        path.write_bytes(plistlib.dumps({"ImageSetting": {"ImageCorrection": settings}}))
+
+    # Bogus fixed endpoints would break this render if they were imported.
+    save(Gray=[128, *old["gray_input"]], Shadow=[9000]*4, Highlight=[1]*4)
+    plain, _ = preview.preview(stack, stock="pro-image", tone_profile=path, render=True)
+    np.testing.assert_array_equal(before, plain)
+    save(Gray=[128, 94, 92, 90], Gamma=2.2)
+    pixels, info = preview.preview(stack, stock="pro-image", tone_profile=path, render=True)
+    assert info["endpoints"] == old["endpoints"]
+    assert info["gray_input"] == [94, 92, 90] and info["gray_output"] == 92
+    assert info["display_gamma"] == 2.2 and info["tone_file"] == path.name
+    assert not info["stored_levels_used"] and not np.array_equal(before, pixels)
+    for option in (dict(lift=True), dict(balance="stock")):
+        with pytest.raises(ValueError, match="tone-profile"):
+            preview.preview(stack, stock="pro-image", tone_profile=path, **option)
+    save(Gray=[128, *old["gray_input"]], EnhancedShadow=True)
+    _, enhanced = preview.preview(stack, stock="pro-image", tone_profile=path)
+    assert enhanced["enhanced_shadow"] and enhanced["endpoints"] != old["endpoints"]
+    save(FilmType=0)
+    with pytest.raises(ValueError, match="FilmType"):
+        preview.preview(stack, stock="pro-image", tone_profile=path)
+
+
+def test_setup_conflicts_before_opening_files(capsys):
+    for extra in (["--lift"], ["--balance", "scene"], ["--balance", "stock"]):
+        with pytest.raises(SystemExit):
+            preview.main(["a", "b", "c", "--film", "ultramax", "--tone-profile", "x", *extra])
+        assert "--tone-profile" in capsys.readouterr().err

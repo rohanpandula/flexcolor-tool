@@ -1,3 +1,25 @@
+# Measured transparency reference checkpoint
+
+**Keep the three-light preview default.** On branch
+`codex/flexcolor-target-response` following `8187478`, the
+[4062 report](research/HCT_4062.md) identifies the measured 4×5 Velvia
+reference behind the shared X5/949 ICC. The 528 Lab/XYZ rows reproduce
+exactly after conversion. Holding out the entire 63-patch near-neutral strip
+gave 0.65 levels RMS in profile RGB. The original X5 raw plane remains missing.
+
+- `--rvp` tries an alternative scanner model inferred from 2,301 spectra.
+  It improved the spectral fit to the slide profile but increased the error
+  on the only checked 949 negative base. `--tone-profile FILE` borrows a
+  color negative recipe with fresh levels. The exact FFF renderer is unchanged.
+- The private `flexcolor-target-<short commit>` package contains the launcher,
+  source, verification record, references and matched comparisons on eight
+  Sony and Fuji captures. Changing the model moved signed mean midtone
+  brightness within −0.19 to +1.17 levels. Two low-key frames stayed dark.
+- The next useful evidence is a preserved X5 3F scan of a chart with matching
+  measurements, followed separately by a known-crop negative Auto example.
+  The profile characterizes slide colors. It cannot identify the raw exposure
+  or select a negative's gray adjustment by itself.
+
 # FlexColor response checkpoint
 
 **Use the new three-light preview only for separate R, G and B RAWs.**

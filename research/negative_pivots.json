@@ -1,0 +1,271 @@
+{
+  "scope": "Assume stored Gray and endpoints are effective. Invert the graph with identity Gray at 64*g+32, then restore Gray and check floor(mean(g)). Circular recipe check only. No evidence of a measured neutral, film base, Auto decision, scanner response or final export.",
+  "units": "Nearest RGB14 inputs, lowest code on ties. Shadow and highlight invert the outer negative curve. Spread is max minus min across RGB after dropping six bits. Neutral means equal bins. Exact means matching all three expected bins.",
+  "n": 90,
+  "target_min_median_max": [
+    92,
+    126.0,
+    159
+  ],
+  "distinct_targets": 33,
+  "inverse_codes_per_channel_min_max": [
+    4,
+    24
+  ],
+  "tested_channel_codes": 3698,
+  "missed_target_codes": 0,
+  "post_gray_composition_mismatches_rgb14": 0,
+  "before_gray": {
+    "neutral_n": 0,
+    "median": 28.0,
+    "p95": 44.1,
+    "max": 55
+  },
+  "after_gray": {
+    "neutral_n": 90,
+    "median": 0.0,
+    "p95": 0.0,
+    "max": 0
+  },
+  "after_gray_equal_rgb14_n": 1,
+  "mid_over_shadow_p05_p50_p95": [
+    [
+      0.47551,
+      0.4754,
+      0.45485
+    ],
+    [
+      0.54038,
+      0.54391,
+      0.53161
+    ],
+    [
+      0.60585,
+      0.58947,
+      0.58243
+    ]
+  ],
+  "distinct_selected_tables": 86,
+  "gradations_disabled_at_own_mid": {
+    "tables_changed": 9,
+    "before_gray_vs_stored_inputs": {
+      "neutral_n": 0,
+      "median": 28.0,
+      "p95": 44.1,
+      "max": 55,
+      "exact_n": 81,
+      "mean_abs_target_error": 0.8185
+    },
+    "after_gray_vs_neutral_target": {
+      "neutral_n": 82,
+      "median": 0.0,
+      "p95": 4.55,
+      "max": 10,
+      "exact_n": 81,
+      "mean_abs_target_error": 0.8222
+    }
+  },
+  "transfer": {
+    "n": 89,
+    "same_table_as_standard_n": 3,
+    "scope": "Exclude standard itself. Replace Gray only at each preset's own pivot, or keep its complete graph and transfer the standard pivot directly or normalized per channel. Endpoints stay fixed.",
+    "standard_gray": {
+      "neutral_n": 3,
+      "median": 24.0,
+      "p95": 40.2,
+      "max": 51,
+      "exact_n": 3,
+      "mean_abs_target_error": 9.2584,
+      "exact_with_different_table_n": 0
+    },
+    "standard_mid": {
+      "neutral_n": 3,
+      "median": 68.0,
+      "p95": 94.2,
+      "max": 111,
+      "exact_n": 3,
+      "mean_abs_target_error": 39.7903,
+      "exact_with_different_table_n": 0
+    },
+    "standard_mid_over_shadow": {
+      "neutral_n": 3,
+      "median": 35.0,
+      "p95": 60.2,
+      "max": 79,
+      "exact_n": 3,
+      "mean_abs_target_error": 31.1124,
+      "exact_with_different_table_n": 0
+    },
+    "standard_fraction_between_endpoints": {
+      "neutral_n": 3,
+      "median": 13.0,
+      "p95": 24.0,
+      "max": 34,
+      "exact_n": 3,
+      "mean_abs_target_error": 33.6667,
+      "exact_with_different_table_n": 0
+    }
+  },
+  "examples": {
+    "Negative_RGB_standard.xml": {
+      "shadow_rgb14": [
+        11734,
+        7906,
+        5585
+      ],
+      "highlight_rgb14": [
+        4497,
+        2658,
+        1970
+      ],
+      "mid_rgb14": [
+        7351,
+        4640,
+        3046
+      ],
+      "inverse_counts": [
+        21,
+        19,
+        10
+      ],
+      "gray_rgb8": [
+        94,
+        92,
+        90
+      ],
+      "target": 92,
+      "output_rgb8": [
+        92,
+        92,
+        92
+      ],
+      "output_rgb14": [
+        5919,
+        5920,
+        5922
+      ],
+      "missed_target_codes": 0,
+      "composition_mismatches": 0
+    },
+    "Fuji_Superia_X_TRA_800.xml_2": {
+      "shadow_rgb14": [
+        12090,
+        7792,
+        6174
+      ],
+      "highlight_rgb14": [
+        4304,
+        2993,
+        2570
+      ],
+      "mid_rgb14": [
+        6585,
+        4277,
+        3518
+      ],
+      "inverse_counts": [
+        21,
+        13,
+        10
+      ],
+      "gray_rgb8": [
+        127,
+        125,
+        94
+      ],
+      "target": 115,
+      "output_rgb8": [
+        115,
+        115,
+        115
+      ],
+      "output_rgb14": [
+        7391,
+        7394,
+        7393
+      ],
+      "missed_target_codes": 0,
+      "composition_mismatches": 0
+    },
+    "Kodak_Pro_100.xml_2": {
+      "shadow_rgb14": [
+        12090,
+        7357,
+        6300
+      ],
+      "highlight_rgb14": [
+        3451,
+        2133,
+        2080
+      ],
+      "mid_rgb14": [
+        5963,
+        3500,
+        3047
+      ],
+      "inverse_counts": [
+        24,
+        13,
+        10
+      ],
+      "gray_rgb8": [
+        134,
+        139,
+        115
+      ],
+      "target": 129,
+      "output_rgb8": [
+        129,
+        129,
+        129
+      ],
+      "output_rgb14": [
+        8290,
+        8287,
+        8289
+      ],
+      "missed_target_codes": 0,
+      "composition_mismatches": 0
+    },
+    "Kodak_Gold_Max_400.xml_2": {
+      "shadow_rgb14": [
+        10977,
+        7218,
+        5708
+      ],
+      "highlight_rgb14": [
+        4008,
+        2702,
+        2478
+      ],
+      "mid_rgb14": [
+        6209,
+        4062,
+        3288
+      ],
+      "inverse_counts": [
+        21,
+        14,
+        9
+      ],
+      "gray_rgb8": [
+        132,
+        118,
+        100
+      ],
+      "target": 116,
+      "output_rgb8": [
+        116,
+        116,
+        116
+      ],
+      "output_rgb14": [
+        7455,
+        7457,
+        7454
+      ],
+      "missed_target_codes": 0,
+      "composition_mismatches": 0
+    }
+  }
+}

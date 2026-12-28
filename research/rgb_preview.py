@@ -2,6 +2,7 @@
 
 Select the film assumption explicitly. Omit --out for a dry run. Use aligned
 half-resolution coordinates before rotation for --base-rect and --crop.
+An optional FlexColor setup supplies its tone settings, with fresh endpoints.
 """
 from __future__ import annotations
 
@@ -24,12 +25,18 @@ from research.shared_response import predict_rgb14
 
 
 class Encoding:
-    def __init__(self, power):
+    def __init__(self, power, rvp=None):
         data = json.loads(Path(__file__).with_name("shared_response.json").read_text())
         if data["chart"]["sha256"] != X5_SHA256:
             raise ValueError("unexpected scanner profile")
-        self.params = dict(power=power, base_signal=data["spectral"]["base_signal"],
-                           base_rgb14=data["scanner_949"]["base_rgb14"])
+        base = data["spectral"]["base_signal"]
+        measured = data["scanner_949"]["base_rgb14"]
+        if rvp is not None:
+            from research.hct_response import HCT_SHA
+            if rvp["hct_sha256"] != HCT_SHA or measured != rvp["base_rgb14"]:
+                raise ValueError("unexpected HCT reference or 949 base")
+            base = rvp["base_signal"]
+        self.params = dict(power=power, base_signal=base, base_rgb14=measured)
 
     def evaluate(self, signals):
         coded = predict_rgb14(signals, clip=False, **self.params)
@@ -151,12 +158,17 @@ def geometry(image, base_rect=None, crop=None, saturated=None):
 
 
 def preview(stack, *, stock, power=2., levels="histogram", balance="scene",
-            base_rect=None, crop=None, render=False, saturated=None, lift=False):
-    data = json.loads(Path(__file__).with_name("rgb_film.json").read_text())
+            base_rect=None, crop=None, render=False, saturated=None, lift=False,
+            tone_profile=None, rvp=False):
+    if tone_profile is not None and (lift or balance != "scene"):
+        raise ValueError("use --tone-profile alone without --lift or --balance stock")
+    donor = _tone_setup(tone_profile, False) if tone_profile is not None else None
+    filename = "hct_station.json" if rvp else "rgb_film.json"
+    data = json.loads(Path(__file__).with_name(filename).read_text())
     if data["scanner_profile_sha256"] != X5_SHA256 or stock not in data["stocks"]:
         raise ValueError("unknown scanner or film")
     film = station(data["stocks"][stock])
-    response = Encoding(power)
+    response = Encoding(power, data if rvp else None)
     base, area = geometry(stack, base_rect, crop, saturated)
     # Do not include the excluded holder and neighboring frame in clip counts.
     region = _crop(stack, area["output_xywh"])
@@ -166,12 +178,19 @@ def preview(stack, *, stock, power=2., levels="histogram", balance="scene",
     if saturated is not None:
         counts["output_near_saturation"] = int(_crop(saturated, area["output_xywh"]).sum())
     analysis = _crop(codes, (x-ox, y-oy, width, height))
-    measured = auto_levels(analysis, method=levels)
-    setup = _tone_setup(None, False)
+    enhanced = donor.get("EnhancedShadow", False) if donor else False
+    measured = auto_levels(analysis, method=levels, enhanced_shadow=enhanced)
+    setup = dict(_tone_setup(None, False), EnhancedShadow=enhanced)
     plain = _tables(setup, measured)
     mid = np.rint(response.evaluate(film.target_mid)[0]*16383).astype(int)
     stock_gray = (plain[np.arange(3), mid] >> 6).tolist()
-    if balance == "stock":
+    if donor is not None:
+        # Keep the same measured endpoints and camera calibration. Only borrow
+        # tone fields, and validate the full setup before indexing its Gray.
+        setup = donor
+        tables = _tables(setup, measured)
+        gray, source = setup["Gray"][1:], "negative setup"
+    elif balance == "stock":
         if min(stock_gray) < 1 or max(stock_gray) >= 255:
             raise ValueError("stock midpoint outside metered range. Use --balance scene")
         gray, source = stock_gray, "stock neutral"
@@ -181,7 +200,8 @@ def preview(stack, *, stock, power=2., levels="histogram", balance="scene",
     else:
         raise ValueError("unknown balance")
     target = sum(gray)//3
-    tables = _tables(dict(setup, Gray=[128, *gray]), measured)
+    if donor is None:
+        tables = _tables(dict(setup, Gray=[128, *gray]), measured)
     sample = analysis[::max(1, height//400), ::max(1, width//400)]
     def brightness(lut):
         rgb = _render(sample, lut, False)
@@ -189,7 +209,7 @@ def preview(stack, *, stock, power=2., levels="histogram", balance="scene",
     before = brightness(tables)
     # Optional display intervention. Keep endpoints and Gray inputs fixed.
     # Find the first moderate lift to a dark gray, preserving low-key scenes.
-    gamma = 2.
+    gamma = setup["Gamma"]
     if lift and before < 64:
         for step in range(21, 36):
             gamma = step/10
@@ -198,13 +218,17 @@ def preview(stack, *, stock, power=2., levels="histogram", balance="scene",
                 break
     result = _render(codes, tables, False) if render else None
     return result, dict(exact=False, physical_x5_calibration=False, film_assumption=film.label,
-                        scanner="inferred shared ICC response, 949 base anchor",
+                        scanner=("HCT 4062, inferred Velvia RVP spectra, 949 base anchor" if rvp
+                                 else "inferred shared ICC response, 949 base anchor"),
                         assumed_effective_nm=data["effective_centers_nm_assumed"],
                         aligned_wh=list(stack.shape[1::-1]), geometry=area, power=power,
                         levels_method=levels, endpoints=asdict(measured), gray_source=source,
                         gray_input=gray, gray_output=target, display_gamma=gamma, lift_requested=lift,
                         median_y_before_lift=before, median_y_preview=brightness(tables), stock_mid_rgb14=mid.tolist(),
-                        stock_gray_input=stock_gray, **counts)
+                        stock_gray_input=stock_gray, **counts,
+                        **({"tone_file": Path(tone_profile).name, "stored_levels_used": False,
+                            "enhanced_shadow": enhanced}
+                           if donor is not None else {}))
 
 
 def main(argv=None):
@@ -212,14 +236,21 @@ def main(argv=None):
     p.add_argument("raw", type=Path, nargs=3, help="R, G and B exposures in any order")
     p.add_argument("--film", required=True, choices=["pro-image", "ultramax"])
     p.add_argument("--lift", action="store_true", help="try a bounded gamma lift on very dark frames")
+    p.add_argument("--rvp", action="store_true",
+                   help="try the alternative scanner model derived from HCT 4062 and Velvia RVP slides")
     p.add_argument("--power", type=float, choices=[2., 2.2], default=2.)
     p.add_argument("--levels", choices=["histogram", "spatial"], default="histogram")
-    p.add_argument("--balance", choices=["scene", "stock"], default="scene")
+    tone = p.add_mutually_exclusive_group()
+    tone.add_argument("--balance", choices=["scene", "stock"], default="scene")
+    tone.add_argument("--tone-profile", type=Path, metavar="FILE",
+                      help="read Gray, gamma and curves from a FlexColor color negative setup or 3F. Recompute levels")
     p.add_argument("--base-rect", nargs=4, type=int, metavar=("X", "Y", "W", "H"))
     p.add_argument("--crop", nargs=4, type=int, metavar=("X", "Y", "W", "H"))
     p.add_argument("--rotate", type=int, choices=[0, 90, 180, 270], default=0, help="degrees clockwise")
     p.add_argument("-o", "--out", type=Path, help="new PNG or TIFF, 8 bits per channel")
     args = p.parse_args(argv)
+    if args.tone_profile is not None and args.lift:
+        p.error("use --tone-profile without --lift")
     try:
         if args.out and (args.out.suffix.lower() not in (".png", ".tif", ".tiff")
                          or os.path.lexists(args.out)):
@@ -227,7 +258,8 @@ def main(argv=None):
         stack, report, saturated = capture(args.raw)
         pixels, info = preview(stack, stock=args.film, power=args.power, levels=args.levels,
                                balance=args.balance, base_rect=args.base_rect, crop=args.crop,
-                               render=bool(args.out), saturated=saturated, lift=args.lift)
+                               render=bool(args.out), saturated=saturated, lift=args.lift,
+                               tone_profile=args.tone_profile, rvp=args.rvp)
         if args.out:
             _save_new(args.out, np.rot90(pixels, -args.rotate//90))
         print(json.dumps(dict(info, capture=report, rotate=args.rotate, saved=bool(args.out)),
